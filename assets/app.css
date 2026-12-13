@@ -629,3 +629,11 @@ button{font-family:inherit}
 .htt-patient-notes ul { margin:8px 0 0; padding-left:18px; }
 .htt-patient-notes li+li { margin-top:8px; }
 .htt-patient-note-meta { color:#475467; }
+
+/* Keep medication provenance visible without making it look like a status warning. */
+.htt-medication-origin {
+  display:inline-block; align-self:flex-start; width:fit-content; max-width:100%;
+  padding:0 4px; border-radius:3px; font-size:10px; line-height:1.3; font-weight:650;
+  color:#475467; background:#F1F4F8;
+}
+.htt-medication-origin[data-manual="true"] { color:#174D70; background:#E4F2FB; }

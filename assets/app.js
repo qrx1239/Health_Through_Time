@@ -798,6 +798,8 @@ class Component extends DCLogic {
     });
     // A medication the patient entered is already reported in this app.
     const isPatientEnteredMed = n => MEDS[n]?.manBy === 'Patient' && !recordedMedNames.has(n);
+    const medicationOrigin = n => isPatientEnteredMed(n) ? 'You added'
+      : recordedMedNames.has(n) ? 'From your records' : 'Manually added';
     const inMedicationHistory = n => recordedMedNames.has(n) || added.some(a=>!a.link && a.name===n && (a.by!=='Patient' || a.addToHistory!==false));
     const IMGS = {}, IMGORDER = [];
     ALL.forEach((s) => (s.img || []).forEach(([id, at, name, res, plain]) => { if (!IMGS[id]) { IMGS[id] = { id, at, m: MI(at[0], at[1]), name, res, plain, cond: s.key }; IMGORDER.push(id); } }));
@@ -1144,6 +1146,8 @@ class Component extends DCLogic {
       const outR = Object.assign({}, rowObj);
       outR.isMedSuggestion = !!(window.HTT_RECORD && M.links.some(l=>l.key===ctx && l.rel==='sug'));
       outR.medSourceName=name;
+      outR.medicationOrigin=medicationOrigin(name);
+      outR.medicationOriginManual=!recordedMedNames.has(name);
       outR.medGroupKey=displayMed.strength && displayMed.formulation ? JSON.stringify([displayMed.name.toLowerCase(),displayMed.formulation.toLowerCase()]) : 'exact:'+name;
       outR.medHasSupply=!!(M.supplySegments || []).some(g=>g[5]?.hasSupply);
       // All medication rows use the same display-only remove control.
@@ -1441,7 +1445,7 @@ class Component extends DCLogic {
       const displayRows=[], grouped=new Map();
       for(const row of ungroupedDisplayRows){
         if(!window.HTT_RECORD || !row.medSourceName){displayRows.push(row);continue;}
-        const groupKey=row.medGroupKey;
+        const groupKey=JSON.stringify([row.medGroupKey,row.medicationOrigin]);
         let group=grouped.get(groupKey);
         if(!group){group={...row,medMembers:[row.medSourceName],segs:[...(row.segs||[])],ticks:[...(row.ticks||[])],dots:[...(row.dots||[])]};grouped.set(groupKey,group);displayRows.push(group);}
         else{
@@ -1890,7 +1894,7 @@ class Component extends DCLogic {
       const cp = open ? confPopFor(n, 'list') : null, editing = st.editPop === 'list|' + n, ep = editing ? editPopFor(n, 'list') : null;
       const cpop = confPopFor(n, 'list'), epop = editPopFor(n, 'list');
       const pi = peInfo(n), heading = medicationHeading(n);
-      return { displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, patientReported:MEDS[n].manBy==='Patient', isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: stx.style, edge: stx.edge, bg: open || editing ? '#F9FAFB' : '#fff', cpop, epop,
+      return { displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: stx.style, edge: stx.edge, bg: open || editing ? '#F9FAFB' : '#fff', cpop, epop,
         open: open || editing, openStr: String(open || editing),
         toggle: () => this.setState(open || editing ? { confPop: null, editPop: null }
           : P && isPatientEnteredMed(n) ? {confPop:null,editPop:'list|' + n,peErr:'',pe:peInit(n)}
