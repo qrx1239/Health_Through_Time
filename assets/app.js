@@ -886,7 +886,7 @@ class Component extends DCLogic {
       return R({ label: label || T('Diagnosis records', 'Condition milestones'), color: '#101828', bg: '#FFFFFF', domId: 'row-' + ctx + '-dx-' + s.key, dots, badge: badgeFor('dx:' + s.key, ctx), pop: popFor('dx:' + s.key, ctx), hasSub: dots.length === 0, sub: dots.length === 0 ? 'Nothing in this date range' : '' });
     };
     const imgRow = (ids, label, rel) => {
-      const dots = ids.map((id) => IMGS[id]).filter((I) => I && inR(I.m)).map((I) => dotBase(I.id, pos(I.m), 8, '#667085', I.name + ' · ' + ML(I.m) + '\n' + (P ? I.plain : I.res)));
+      const dots = ids.map((id) => IMGS[id]).filter((I) => I && inR(I.m)).map((I) => dotBase(I.id, pos(I.m), 12, '#667085', I.name + ' · ' + ML(I.m) + '\n' + (P ? I.plain : I.res), {studyMarker:'test'}));
       const name=label || T('Imaging', 'Scans & imaging');
       const summaryId='imaging-summary:'+name+':'+ids.join(',');
       const education=P&&window.HTT_TEST_EDUCATION?window.HTT_TEST_EDUCATION.lookup({name}):null;
@@ -898,6 +898,15 @@ class Component extends DCLogic {
       if (/^echocardiogram(?:\s*\(echo\))?$/i.test(name)) return 'Heart ultrasound (echo)';
       if (/^(?:electrocardiogram(?:\s*\((?:ECG|EKG)\))?|ECG|EKG)$/i.test(name)) return 'Heart rhythm test (ECG)';
       return name;
+    };
+    // Test groups stay tests even when the source stores the test as a FHIR Procedure.
+    const diagnosticStudyGroups = new Set(['retinal','ecg','echo','stress','spirometry','chest','renal','colonImaging','dxa','knee','hip','hand']);
+    const studyMarkerKind = (group, entries) => {
+      if (diagnosticStudyGroups.has(group.key)) return 'test';
+      if (group.key === 'coronary') return entries.some(entry =>
+        entry.concept?.coding?.some(code=>code.code==='415070008')
+        || /\b(?:intervention|angioplasty|stent)\b/i.test(entry.name||'')) ? 'procedure' : 'test';
+      return 'procedure';
     };
     const studyRow = (group,ctx,rel) => {
       const displayName = P ? patientTestName(group.label) : group.label;
@@ -915,7 +924,7 @@ class Component extends DCLogic {
         putDet(id,{t:displayName+' · '+ML(m),c:'#475467',l:entries.slice().sort((a,b)=>a.date.localeCompare(b.date)).flatMap(e=>[
           ['Date',e.date],['Recorded item',e.name],['Source',e.id],['Status',e.sourceStatus||'Not supplied'],...(e.result?[['Result or status',e.result]]:[]),...(e.report?[['Report / outcome',e.report]]:[])
         ]),n:'A test and its report may both appear here.'},'study:'+group.key);
-        return dotBase(id,pos(m),entries.length>1?12:8,'#667085',displayName+' · '+ML(m)+'\n'+(entries.length>1?entries.length+' records · ':'')+'Select for details');
+        return dotBase(id,pos(m),entries.length>1?14:12,'#667085',displayName+' · '+ML(m)+'\n'+(entries.length>1?entries.length+' records · ':'')+'Select for details',{studyMarker:studyMarkerKind(group,entries)});
       });
       const shown=[...byMonth.values()].reduce((n,es)=>n+es.length,0);
       const summaryId='study-summary:'+ctx+':'+group.key;
@@ -1243,7 +1252,7 @@ class Component extends DCLogic {
         return medicationLegendEntries.filter((_, index)=>index<3||bars.some(used[index-3]));
       };
       const labLegend = [item('Above normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('#667085','#667085')),item('Below normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(0 0,100% 0,50% 100%)'),item('Range varies',circle('#FFFFFF','#667085')),item('Results over time','width:22px;height:2px;background:#B3BECC')];
-      const studyLegend = [item('Test or procedure',circle('#98A2B3','#667085'))];
+      const studyLegend = [{...item('Test','width:12px;height:12px'),kind:'test'}, {...item('Procedure','width:12px;height:12px'),kind:'procedure'}];
       const contributionLegend = [item('Patient-reported information',circle('#C11574','#C11574'))];
       return {legendRow,eventLegend,medicationLegend,labLegend,studyLegend,contributionLegend};
     })();

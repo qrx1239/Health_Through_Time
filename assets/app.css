@@ -478,3 +478,21 @@ button{font-family:inherit}
 .dot[data-lab-flag="high"]::before { clip-path:polygon(50% 0,100% 100%,0 100%); }
 .dot[data-lab-flag="low"]::before { clip-path:polygon(0 0,100% 0,50% 100%); }
 .lab-latest-value[data-lab-flag="high"], .lab-latest-value[data-lab-flag="low"] { color:#A33A4B; }
+
+/* Tests use a report; procedures use a hexagon. Visits retain the red cross. */
+.dot[data-study-marker="test"], .dot[data-study-marker="procedure"] { background:transparent!important; border:0!important; }
+.dot[data-study-marker="test"]::before, .dot[data-study-marker="procedure"]::before,
+[data-legend-kind="test"]::before,[data-legend-kind="procedure"]::before {
+  content:""; display:block; width:12px; height:12px; pointer-events:none;
+}
+.dot[data-study-marker="test"]::before,.dot[data-study-marker="procedure"]::before {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+}
+.dot[data-study-marker="test"]::before,[data-legend-kind="test"]::before {
+  background:linear-gradient(#fff,#fff) center 5px/5px 1px no-repeat,
+    linear-gradient(#fff,#fff) center 8px/5px 1px no-repeat,#2355A0;
+  clip-path:polygon(12% 0,66% 0,88% 22%,88% 100%,12% 100%);
+}
+.dot[data-study-marker="procedure"]::before,[data-legend-kind="procedure"]::before {
+  background:#694A87; clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);
+}
