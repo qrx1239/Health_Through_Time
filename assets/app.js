@@ -711,7 +711,13 @@ class Component extends DCLogic {
       for (let m = Math.ceil(rFrom); m <= rTo; m++) { const left = pos(m); if (m > rFrom) axisLines.push({ left, bg: m % 12 === 0 ? '#D0D5DD' : '#F2F4F7' }); if (m % every === 0) axisLabels.push({ left: Math.max(3, Math.min(97, left + 50 / SPAN)), label: MN[m % 12] + (m % 12 === 0 || m === rFrom ? ' ' + String(Math.floor(m / 12)).slice(2) : '') }); }
     } else {
       const big = SPAN > 140;
-      for (let y = Math.ceil(rFrom / 12); y * 12 <= rTo; y++) { const left = pos(y * 12); if (y * 12 > rFrom) axisLines.push({ left, bg: y % 5 === 0 ? '#D0D5DD' : '#EAECF0' }); if (!big || y % 5 === 0) axisLabels.push({ left: Math.max(2, left), label: String(y) }); }
+      for (let y = Math.ceil(rFrom / 12); y * 12 <= rTo; y++) {
+        if (big && y % 5 !== 0) continue;
+        // Use the label's centered position for its guide in every chart row.
+        const left = Math.max(2, pos(y * 12));
+        axisLabels.push({ left, label: String(y) });
+        axisLines.push({ left, bg: '#E3EAF0' });
+      }
     }
 
     // encounters
