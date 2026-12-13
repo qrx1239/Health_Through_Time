@@ -11,7 +11,7 @@
   };
   node('record-signout').addEventListener('click', window.HTT_SIGN_OUT);
   async function mount() {
-    const response = await fetch('./assets/app-template.json?v=compact-record-picker');
+    const response = await fetch('./assets/app-template.json?v=picker-control-contrast');
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
     window.HTT_MOUNT(tree);
