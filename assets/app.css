@@ -535,9 +535,6 @@ button{font-family:inherit}
 .htt-timeline-card [data-section-legend="records"] { border-left-color:#5947A9!important; }
 .htt-timeline-card [data-record-subkind] { background:#F4F6F8!important; border-bottom-color:#E3E8EF!important; }
 .htt-timeline-card .htt-category-horizontal-divider { border-top-color:#E0E5EC; }
-.htt-timeline-card .htt-event-hint { border-left-color:#254397!important; }
-.htt-timeline-card .htt-med-hint { border-left-color:#127A74!important; }
-.htt-timeline-card .htt-test-hint { border-left-color:#5947A9!important; }
 .htt-timeline-card .add-medication-inline { color:#116E69; border-color:#93C9C4; }
 .htt-timeline-card .add-medication-inline:hover { background:#EAF5F4; }
 .htt-timeline-card .add-medication-inline:focus-visible { outline-color:#127A74; }
@@ -548,3 +545,24 @@ button{font-family:inherit}
 .htt-timeline-card .test-picker .test-picker-done:hover { background:#463687; }
 .htt-timeline-card .test-picker-toggle:focus-visible,
 .htt-timeline-card .test-picker .test-picker-done:focus-visible { outline-color:#5947A9; }
+
+/* Light lavender controls, with cranberry used consistently for instructions. */
+.htt-timeline-card .htt-event-hint,.htt-timeline-card .htt-med-hint,.htt-timeline-card .htt-test-hint {
+  border-left-color:#B23A48!important;
+}
+.htt-timeline-card .dated-section-heading[data-section-tone="records"] {
+  --heading-accent:#514989; background:#EFEDF6!important; color:#49447D!important;
+  border-bottom-color:#E2DFEE!important;
+}
+.htt-timeline-card .dated-section-heading[data-section-tone="records"] svg { stroke:#514989; }
+.htt-timeline-card .tlrow[data-section-accent="records"]>.rowlbl,
+.htt-timeline-card [data-section-legend="records"] { border-left-color:#514989!important; }
+.htt-timeline-card .test-picker-toggle {
+  background:#EFEDF8!important; color:#49447D!important; border-color:#A7A0C6!important;
+}
+.htt-timeline-card .test-picker-toggle > span:last-child {
+  color:#49447D!important; border-left-color:#C2BBDD!important;
+}
+.htt-timeline-card .test-picker { border-top-color:#8178AE; }
+.htt-timeline-card .test-picker .test-picker-done { background:#E8E4F5; border-color:#A7A0C6; color:#49447D; }
+.htt-timeline-card .test-picker .test-picker-done:hover { background:#DCD5EF; }
