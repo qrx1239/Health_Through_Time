@@ -455,3 +455,9 @@ button{font-family:inherit}
 /* One quiet value per lab row, with result details still available on each dot. */
 .lab-latest-value { color: #344054; font-size: 11px; line-height: 13px; padding: 0 2px; background: #fff; }
 @media(max-width:760px) { .lab-latest-value { display: none; } }
+
+/* Label milestone markers only where there is room in the chart. */
+.milestone-dot-label { position:absolute; top:7px; display:flex; justify-content:center; padding-inline:2px; box-sizing:border-box; pointer-events:none; }
+.milestone-dot-label > span { max-width:min(100%, 11rem); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#173550; font-size:11px; font-weight:700; line-height:15px; }
+.tlrow[data-event-row="milestone"] .dot::after { content:""; position:absolute; inset:-6px; }
+@media(max-width:760px) { .milestone-dot-label { display:none; } }
