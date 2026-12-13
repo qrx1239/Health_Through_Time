@@ -1093,14 +1093,14 @@ class Component extends DCLogic {
         const needConf = window.HTT_RECORD ? canReview && (!cst || cst === 'unsure') : canReview && s === lastSeg && ((!cst && medActive && !b) || cst === 'unsure');
         const dotBg = '#FFF1B8', dotBorder = '#B58A14';
         const stoppedSupply = ['stopped','cancelled'].includes(sourceStatus) || (s===reviewSeg && (cst==='no' || PE?.status==='stopped'));
-        const supplyColor = stoppedSupply ? '#FEE4E2' : '#CDEBDD';
-        const supplyInk = stoppedSupply ? '#912018' : '#166344';
-        const supplyBorder = stoppedSupply ? '1px solid #C94B4B' : '1px solid #23835D';
+        const supplyColor = stoppedSupply ? '#EFF2F6' : '#CDE7E5';
+        const supplyInk = stoppedSupply ? '#526074' : '#125C58';
+        const supplyBorder = stoppedSupply ? '1px solid #98A4B6' : '1px solid #127A74';
         return Object.assign({ left, width, mid: Math.round((left + width / 2) * 10) / 10, needConf, dotBg, dotBorder, reviewMarkStyle: orderMark && d.directionsChange ? 'transform:rotate(-45deg);top:0;left:0' : 'top:0;left:0', padL: needConf ? 10 : 8, aria: tip.replace(/\n/g, ', ') + (needConf ? ', Needs your review' : ''),
           pick: () => { pick(id)(); if (canReview) this.setState({ confPop: ctx + '|' + name, editPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', mTab: 'timeline' }); }, label: !orderMark && displaySig && width >= Math.max(4,displaySig.length * 0.95) ? displaySig : '', orderCaption: false, caption: displaySig, sourceName:name, sourceId:id, isSupply:(disp && !!d.hasSupply)||admin, isOrderMarker:orderMark, isDoseChange:orderMark&&!!d.directionsChange, isAdministration:admin, markerStyle:orderMark ? (needConf && !d.directionsChange ? 'width:16px;height:16px;border-radius:50%;transform:translate(-50%,0);padding:0;min-width:0;overflow:visible' : d.directionsChange?'width:12px;height:12px;border-radius:2px;transform:translate(-50%,1px) rotate(45deg);padding:0;min-width:0':'width:12px;height:12px;border-radius:50%;transform:translate(-50%,1px);padding:0;min-width:0') : admin?'border-radius:4px':'', actualRight:right, captionAlign: left > 65 ? 'right: ' + (100-left) + '%; transform: translateX(-6px)' : 'left: ' + left + '%; transform: translateX(6px)', barTop:8,barHeight:22,barDisplay:'block',captionTop:8,
           shadow: (near(sm) || (b && near(em))) ? '0 0 0 2px #fff, 0 0 0 5px ' + BRICK : 'none',
-          bg: orderMark && needConf && !d.directionsChange ? '#FFF1B8' : orderMark && d.directionsChange ? '#FEF0C7' : admin ? '#BFE5DF' : disp&&d.hasSupply ? supplyColor : orderMark ? '#F2F4F7' : gap ? 'repeating-linear-gradient(45deg,#D0D5DD 0 4px,#fff 4px 8px)' : neutral ? '#E2E8F0' : man ? (active ? '#F6FEF9' : '#FEF3F2') : active ? '#ABEFC6' : '#FEE4E2',
-          fg: orderMark&&d.directionsChange ? '#93370D' : admin ? '#0F5C55' : disp&&d.hasSupply ? supplyInk : orderMark ? '#344054' : neutral ? '#475569' : active ? '#067647' : '#912018', border: orderMark && needConf && !d.directionsChange ? '1px solid #B58A14' : orderMark&&d.directionsChange ? '1px solid #DC6803' : admin ? '1px solid #0F766E' : disp&&d.hasSupply ? supplyBorder : orderMark ? '1px solid #667085' : gap ? (AV ? '2px solid #7F56D9' : '1px solid #98A2B3') : AV ? '2px solid #7F56D9' : pe ? '2px solid #DD2590' : neutral ? '1px solid #94A3B8' : man ? (active ? '2px dashed #079455' : '2px dashed #D92D20') : active ? '1px solid #47CD89' : '1px solid #F97066' }, hover(ctx + '-' + id, left + width / 2, tip + (needConf ? '\nSome medication information needs your review. Click here to review or update it.' : '')));
+          bg: orderMark && needConf && !d.directionsChange ? '#FFF1B8' : orderMark && d.directionsChange ? '#FEF0C7' : admin ? '#BFE5DF' : disp&&d.hasSupply ? supplyColor : orderMark ? '#F2F4F7' : gap ? 'repeating-linear-gradient(45deg,#D0D5DD 0 4px,#fff 4px 8px)' : neutral ? '#E2E8F0' : man ? (active ? '#E4F2F1' : '#EFF2F6') : active ? '#CDE7E5' : '#EFF2F6',
+          fg: orderMark&&d.directionsChange ? '#93370D' : admin ? '#0F5C55' : disp&&d.hasSupply ? supplyInk : orderMark ? '#344054' : neutral ? '#475569' : active ? '#125C58' : '#526074', border: orderMark && needConf && !d.directionsChange ? '1px solid #B58A14' : orderMark&&d.directionsChange ? '1px solid #DC6803' : admin ? '1px solid #0F766E' : disp&&d.hasSupply ? supplyBorder : orderMark ? '1px solid #667085' : gap ? (AV ? '2px solid #7F56D9' : '1px solid #98A2B3') : AV ? '2px solid #7F56D9' : pe ? '2px solid #DD2590' : neutral ? '1px solid #94A3B8' : man ? (active ? '2px dashed #127A74' : '2px dashed #98A4B6') : active ? '1px solid #127A74' : '1px solid #98A4B6' }, hover(ctx + '-' + id, left + width / 2, tip + (needConf ? '\nSome medication information needs your review. Click here to review or update it.' : '')));
       }).filter(Boolean);
       // Source orders remain discrete dated markers. Show a single caption per row,
       // with the reconciled regimen clearly identified rather than overwriting past orders.
@@ -1241,8 +1241,8 @@ class Component extends DCLogic {
         {...item('Condition milestone','width:19px;height:19px'),kind:'event-milestone'}
       ];
       const medicationLegendEntries = [
-        item('Recorded supply / taking reported',swatch('#CDEBDD','#23835D')),
-        item('Discontinued / no longer taking',swatch('#FEE4E2','#C94B4B')),
+        item('Recorded supply / taking reported',swatch('#CDE7E5','#127A74')),
+        item('Discontinued / no longer taking',swatch('#EFF2F6','#98A4B6')),
         item('Needs your review',circle('#FFF1B8','#B58A14')+';color:#805600;font-weight:800','!'),
         item('Directions changed',diamond('#FEF0C7','#DC6803')),
         item('Medication order',circle('#F2F4F7','#667085')),
@@ -1289,7 +1289,7 @@ class Component extends DCLogic {
     };
     const eventRow = row => Object.assign({}, row, {
       eventRowKind:row.ptEncSub?'visit':'milestone',
-      bg:'#EDF2F9', lblBg:'#EDF2F9', lblBorder:'4px solid #54749E', color:'#34475C', h:48,
+      bg:'#FFFFFF', lblBg:'#FFFFFF', lblBorder:'4px solid #254397', color:'#344054', h:48,
       dots:(row.dots||[]).map((d, _, dots)=>{
         if (row.ptEncSub) {
           const size=20;
@@ -2342,8 +2342,8 @@ class Component extends DCLogic {
           legVisit: 'Encounter', legDx: 'Diagnosis record', legLab: 'Lab result', legMed: 'Medication', sideTitle: 'Patient health information', findMed: 'Find a medication', noMatch: 'No current medication matches',
           footTitle: 'Data sources', footLinked: 'data sources', footExp: 'unavailable', footNote: 'Data exchange limitations may result in incomplete information. Verify relevant details before making clinical decisions.', footBtn: 'View data sources',
           srcIntro: window.HTT_RECORD ? 'Authorized records from the SMART FHIR sandbox. Pharmacy dispensing is shown when available; insurer claims are not connected. Review record availability before making clinical decisions.' : 'Illustrative data sources for this synthetic patient. To correct source data, update it in the source system.', srcOk: '✓ Available', srcExpLbl: '⚠ Unavailable' }, revListLbl: 'Open review list (' + counts.open + ')', nu: true, oldUI: false, isPat: P, notPat: !P, heartFill: '#AE424F', heartStroke: '#AE424F', heartLine: '#fff', lcolStyle: 'background:#fff;border:1px solid #EAECF0;border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,0.05)', tabsRowStyle: 'display:none',
-      hdBg: '#173550', hdLine: '1px solid #173550', hdTxt: '#FFFFFF', hdSub: '#D9E7F5', hdLink: '#D9E7F5', hdSize: '20px',
-      storyStyle: 'border: 1.5px solid #1849A9; background: #fff; color: #1849A9;', chipPad: '4px 16px 5px',
+      hdBg: '#1C2C47', hdLine: '1px solid #1C2C47', hdTxt: '#FFFFFF', hdSub: '#D9E7F5', hdLink: '#D9E7F5', hdSize: '20px',
+      storyStyle: 'border: 1px solid #D5DEEB; background: #fff; color: #1C2C47;', chipPad: '4px 16px 5px',
       showTabsC: false, scMax: '72vh', scRadius: '16px', medHeadStyle: 'text-transform:none;letter-spacing:0;font-size:16px;color:#101828',
       medQ: st.medQ || '', onMedQ: (e) => this.setState({ medQ: e.target.value }), medMoreShow: false, medMoreLbl: st.medAll ? 'Show fewer' : 'View all ' + curNames.length + (P ? ' medications →' : ' medications →'), medMore: () => this.setState({ medAll: !this.state.medAll }), medNoMatch: !!(st.medQ || '').trim() && curHit.length === 0,
       ptSpanBtns: spanBtns.map((b) => ({ label: ({ 'Last 1 yr': 'Last year', 'Last 5 yrs': 'Last 5 years', 'Last 10 yrs': 'Last 10 years' })[b.label] || (b.label.indexOf('All') === 0 ? 'All time' : b.label), pressed: b.pressed, pick: b.pick, style: b.pressed === 'true' ? 'background:#D5E5FA;color:#173550;border-color:#A9C3E2;font-weight:700' : 'background:#fff;color:#344054;border-color:#D0D5DD' })),

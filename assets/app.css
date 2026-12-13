@@ -509,3 +509,42 @@ button{font-family:inherit}
   background:#fff var(--event-icon) center/13px 13px no-repeat!important;
   border:1px solid var(--event-border)!important; border-radius:50%!important; box-sizing:border-box;
 }
+
+/* Timeline palette from the reference. Keep colors scoped to the timeline card. */
+.htt-timeline-card { outline-color:#DCE2EA; box-shadow:0 2px 5px rgb(28 44 71 / 9%)!important; }
+.tblmin { background:#EFF2F5!important; }
+.htt-timeline-card .dated-section-heading[data-section-tone="events"] {
+  --heading-accent:#254397; background:#E9EEF9!important; color:#254397!important;
+  border-bottom-color:#D8E1F0!important;
+}
+.htt-timeline-card .dated-section-heading[data-section-tone="medicines"] {
+  --heading-accent:#127A74; background:#E3F1F0!important; color:#116E69!important;
+  border-bottom-color:#D1E6E4!important;
+}
+.htt-timeline-card .dated-section-heading[data-section-tone="records"] {
+  --heading-accent:#5947A9; background:#EEEBF9!important; color:#5947A9!important;
+  border-bottom-color:#DEDAF1!important;
+}
+.htt-timeline-card .dated-section-heading[data-section-tone="records"] svg { stroke:#5947A9; }
+.htt-timeline-card .tlrow[data-event-row] { border-top-color:#DFE5ED!important; }
+.htt-timeline-card .tlrow[data-section-accent="events"]>.rowlbl,
+.htt-timeline-card [data-section-legend="events"] { border-left-color:#254397!important; }
+.htt-timeline-card .tlrow[data-section-accent="medicines"]>.rowlbl,
+.htt-timeline-card [data-section-legend="medicines"] { border-left-color:#127A74!important; }
+.htt-timeline-card .tlrow[data-section-accent="records"]>.rowlbl,
+.htt-timeline-card [data-section-legend="records"] { border-left-color:#5947A9!important; }
+.htt-timeline-card [data-record-subkind] { background:#F4F6F8!important; border-bottom-color:#E3E8EF!important; }
+.htt-timeline-card .htt-category-horizontal-divider { border-top-color:#E0E5EC; }
+.htt-timeline-card .htt-event-hint { border-left-color:#254397!important; }
+.htt-timeline-card .htt-med-hint { border-left-color:#127A74!important; }
+.htt-timeline-card .htt-test-hint { border-left-color:#5947A9!important; }
+.htt-timeline-card .add-medication-inline { color:#116E69; border-color:#93C9C4; }
+.htt-timeline-card .add-medication-inline:hover { background:#EAF5F4; }
+.htt-timeline-card .add-medication-inline:focus-visible { outline-color:#127A74; }
+.htt-timeline-card .row-remove-view { color:#526074; border-color:#A3AFC0; }
+.htt-timeline-card .row-remove-view:hover { border-color:#617186; background:#F1F4F7; }
+.htt-timeline-card .test-picker { border-top-color:#5947A9; }
+.htt-timeline-card .test-picker .test-picker-done { background:#5947A9; border-color:#5947A9; }
+.htt-timeline-card .test-picker .test-picker-done:hover { background:#463687; }
+.htt-timeline-card .test-picker-toggle:focus-visible,
+.htt-timeline-card .test-picker .test-picker-done:focus-visible { outline-color:#5947A9; }
