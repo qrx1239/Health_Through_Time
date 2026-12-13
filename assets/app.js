@@ -846,8 +846,12 @@ class Component extends DCLogic {
       return R({ label: T('Hospital, ER & urgent care', 'Visits'), ptEncSub: true, color: '#101828', bg: '#FFFFFF', hasSub: false, sub: '', dots });
     };
     // Use one label for the condition; individual milestone wording stays in the details.
-    const conditionMarkerName = name => {
-      if (/\b(?:chronic kidney disease|ckd)\b/i.test(name)) return 'CKD';
+    const conditionMarkerName = (name, recordedStage) => {
+      if (/\b(?:chronic kidney disease|ckd)\b/i.test(name)) {
+        return recordedStage ? 'CKD ' + recordedStage : 'CKD';
+      }
+      if (/^(?:(?:essential|primary)\s+)?hypertension(?:\s*\(.*\))?$/i.test(name) || /^high blood pressure$/i.test(name)) return 'High BP';
+      if (/^(?:type\s*[12]\s+)?diabetes(?:\s+mellitus)?$/i.test(name)) return 'Diabetes';
       if (name.length <= 20) return name;
       const short = name.slice(0, 20).replace(/\s+\S*$/, '');
       return (short || name.slice(0, 19)) + '…';
@@ -868,8 +872,11 @@ class Component extends DCLogic {
           const milestoneLabels=[...new Set(concise.length?concise:diagnoses.length?diagnoses:[s.name])];
           const tip=milestoneLabels.slice(0,2).join(' / ')+'\n'+ML(mm);
           putDet(id,{t:title+' · '+ML(mm),c:'#1849A9',l:[['Condition',s.name],...lines],n:'These milestones are documented in the available records, not inferred by the app. A change in test results after a medication change does not establish cause. First documentation may not be when the condition began.'},'dx:'+s.key);
+          const stages = [...new Set(concise.map(detail =>
+            detail.match(/(?:\bstage\s+|\bCKD\s+|^)([1-5][ab]?)\b/i)?.[1]).filter(Boolean))];
+          const recordedStage = stages.length === 1 ? stages[0].toUpperCase() : '';
           const onsetOnly=events.every(e=>e.kind==='onset'), endedOnly=events.every(e=>e.kind==='ended');
-          return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'#667085':'#1849A9',tip),{milestoneName:conditionMarkerName(s.name),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid #1849A9':'1.5px solid #fff'});
+          return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'#667085':'#1849A9',tip),{milestoneName:conditionMarkerName(s.name,recordedStage),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid #1849A9':'1.5px solid #fff'});
         });
         const months=history.map(e=>MI(e.at[0],e.at[1]));
         const sub=!months.length?'Date not available in your records':months.every(m=>m<rFrom)?'Milestones before selected date range':months.every(m=>m>rTo)?'Milestones after selected date range':'No milestones in selected date range';
@@ -1230,8 +1237,8 @@ class Component extends DCLogic {
       const circle=(bg,border)=>'width:12px;height:12px;border-radius:50%;background:'+bg+';border:1px solid '+border;
       const diamond=(bg,border)=>'width:10px;height:10px;border-radius:2px;transform:rotate(45deg);background:'+bg+';border:1px solid '+border;
       const eventLegend = [
-        item('Visit','width:15px;height:15px;border-radius:4px;background:'+BRICK+';border:1px solid #fff;color:#fff;font-size:12px;font-weight:800;line-height:1','+'),
-        item('Condition milestone',diamond('#1849A9','#1849A9'))
+        {...item('Visit','width:19px;height:19px'),isVisit:false,notVisit:true,kind:'event-visit'},
+        {...item('Condition milestone','width:19px;height:19px'),kind:'event-milestone'}
       ];
       const medicationLegendEntries = [
         item('Recorded supply / taking reported',swatch('#CDEBDD','#23835D')),
@@ -1280,32 +1287,32 @@ class Component extends DCLogic {
         ...records.filter(row=>!assigned.has(row))
       ];
     };
+    const eventRow = row => Object.assign({}, row, {
+      eventRowKind:row.ptEncSub?'visit':'milestone',
+      bg:'#EDF2F9', lblBg:'#EDF2F9', lblBorder:'4px solid #54749E', color:'#34475C', h:48,
+      dots:(row.dots||[]).map((d, _, dots)=>{
+        if (row.ptEncSub) {
+          const size=20;
+          return {...d,size,top:24-size/2,ml:-size/2,tipTop:22-size/2,
+            eventMarker:'visit',rot:'0deg',txt:'',op:1};
+        }
+        const size = 20;
+        // Reserve each label a share of the space between its nearest neighbors.
+        const gap = dots.reduce((closest, other) =>
+          other === d ? closest : Math.min(closest, Math.abs(d.left - other.left)), 100);
+        const labelLeft = Math.max(0, d.left - gap / 2);
+        const labelRight = Math.min(100, d.left + gap / 2);
+        const milestoneLabel = labelRight - labelLeft >= 6 ? d.milestoneName : '';
+        return {...d,size,top:31-size/2,ml:-size/2,tipTop:27-size/2,eventMarker:'milestone',rot:'0deg',
+          milestoneLabel, labelSize: milestoneLabel?.length <= 8 ? 'short' : milestoneLabel?.length <= 15 ? 'medium' : 'long', labelLeft,labelWidth:labelRight-labelLeft};
+      })
+    });
     const tablesCond = ALL.map((s) => {
       const hid = hiddenAll[s.key] || [], ext = extraAll[s.key] || [];
       const custOn = st.cust === s.key && !P;
       const canHide = custOn;
       const hideFn = (ref) => () => { const current=this.state.hidden[pid] || {}; this.setState({hidden:setPid('hidden',Object.assign({},current,{[s.key]:[...new Set((current[s.key]||[]).concat(ref))]}))}); };
       const removable=(ref,label)=>({canRemoveView:true,removeView:hideFn(ref),removeAria:'Remove '+label+' from this view',canHide:false});
-      const eventRow = row => Object.assign({}, row, {
-        eventRowKind:row.ptEncSub?'visit':'milestone',
-        bg:'#EDF2F9', lblBg:'#EDF2F9', lblBorder:'4px solid #54749E', color:'#34475C', h:48,
-        dots:(row.dots||[]).map((d, _, dots)=>{
-          if (row.ptEncSub) {
-            const size=Math.max(14,d.size+4);
-            return {...d,size,top:24-size/2,ml:-size/2,tipTop:22-size/2,
-              radius:'5px',txt:'+',op:d.op<1?Math.max(d.op,0.5):1};
-          }
-          const size = 10;
-          // Reserve each label a share of the space between its nearest neighbors.
-          const gap = dots.reduce((closest, other) =>
-            other === d ? closest : Math.min(closest, Math.abs(d.left - other.left)), 100);
-          const labelLeft = Math.max(0, d.left - gap / 2);
-          const labelRight = Math.min(100, d.left + gap / 2);
-          const milestoneLabel = labelRight - labelLeft >= 6 ? d.milestoneName : '';
-          return {...d,size,top:31-size/2,ml:-size/2,tipTop:27-size/2,
-            milestoneLabel, labelSize: milestoneLabel?.length <= 8 ? 'short' : milestoneLabel?.length <= 15 ? 'medium' : 'long', labelLeft,labelWidth:labelRight-labelLeft};
-        })
-      });
       const eventRows=[R({isEventSec:true,isLine:false,label:'Key health events'}),eventRow(encRow(s.key,['hosp','er','uc'],true))];
       if (s.dx.length || (window.HTT_RECORD && !s.custom && !s.unassigned)) eventRows.push(eventRow(dxRow(s)));
       const rows = [R({ isAxis: true, isLine: false, label: 'Timeline', axRec: false })];
@@ -1541,7 +1548,7 @@ class Component extends DCLogic {
     const eventRows=bRows.filter(r=>r.ptEncSub || String(r.label).startsWith('Condition milestones · ') || String(r.label).startsWith('Dx records · '));
     const medicineRows=bRows.filter(r=>r.medSourceName).sort((a,b)=>alphabeticMedicines(a.medSourceName,b.medSourceName));
     const recordRows=bRows.slice(1).filter(r=>!eventRows.includes(r)&&!medicineRows.includes(r));
-    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(r=>({...r,bg:'#EDF2F9',lblBg:'#EDF2F9',lblBorder:'4px solid #54749E'})),{...legendRow(eventLegend),sectionAccent:'events'}]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows,{...legendRow(medicationLegend(medicineRows)),sectionAccent:'medicines'}]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...withRecordLegends(recordRows)]:[])];
+    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(eventRow),{...legendRow(eventLegend),sectionAccent:'events'}]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows,{...legendRow(medicationLegend(medicineRows)),sectionAccent:'medicines'}]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...withRecordLegends(recordRows)]:[])];
     const buildTable = { isCond: false, isBuildCard: true, showCardBody: true, name: st.savedOn ? (st.saved[pid].find((v) => v.id === st.savedOn) || {}).name || T('Your view', 'My custom timeline') : T('Your view', 'My custom timeline'),
       summary: T('Everything below shares one timeline. Items keep their own source, review status, and patient comments wherever they appear.', 'Everything below is on the same timeline, so you can see what happened before, during, and after.'),
       ckey:'build',showAddMedicationRow:false,histLabel:'+ Add medication',histOpen:st.histOpen==='build',histStr:String(st.histOpen==='build'),histEmpty:st.histOpen==='build'&&!MEDORDER.some(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())),histItems:st.histOpen==='build'?MEDORDER.slice().sort(alphabeticMedicines).filter(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())).map(n=>({name:n,status:MEDS[n].sub,statusColor:'#475467',under:MEDS[n].links.map(l=>condName(l.key)).join(' · '),action:has('med:'+n)?'Already here':'+ Add to this view',actionColor:has('med:'+n)?'#475467':'#6941C6',aria:'Add '+n+' to this view',pick:()=>{this.setState({sel:setPid('sel',[...new Set(this.state.sel[pid].concat('med:'+n))]),histOpen:null,histQ:'',savedOn:null})}})):[],toggleHist:()=>this.setState({histOpen:st.histOpen==='build'?null:'build',histQ:''}),rows: withSectionAxes(customRows), cardBorder: '0', showLabChips: false, chipGroups: [], showFooter: false, emptyNote: { show: sel.length === 0, text: T('Pick items above to build your timeline.', 'Choose information above to begin building your timeline.') }, flags: [] };
