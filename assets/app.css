@@ -468,3 +468,13 @@ button{font-family:inherit}
 @container (max-width: 59px) { .milestone-dot-label > span { display:none; } }
 @container (max-width: 106px) { .milestone-dot-label[data-label-size="medium"] > span { display:none; } }
 @container (max-width: 145px) { .milestone-dot-label[data-label-size="long"] > span { display:none; } }
+
+/* Keep the button focusable and draw the directional lab symbol inside it. */
+.dot[data-lab-flag="high"], .dot[data-lab-flag="low"] { background:transparent!important; border:0!important; }
+.dot[data-lab-flag="high"]::before, .dot[data-lab-flag="low"]::before {
+  content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:10px; height:9px; background:#A33A4B; pointer-events:none;
+}
+.dot[data-lab-flag="high"]::before { clip-path:polygon(50% 0,100% 100%,0 100%); }
+.dot[data-lab-flag="low"]::before { clip-path:polygon(0 0,100% 0,50% 100%); }
+.lab-latest-value[data-lab-flag="high"], .lab-latest-value[data-lab-flag="low"] { color:#A33A4B; }
