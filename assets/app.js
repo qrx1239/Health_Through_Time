@@ -886,12 +886,12 @@ class Component extends DCLogic {
       return R({ label: label || T('Diagnosis records', 'Condition milestones'), color: '#101828', bg: '#FFFFFF', domId: 'row-' + ctx + '-dx-' + s.key, dots, badge: badgeFor('dx:' + s.key, ctx), pop: popFor('dx:' + s.key, ctx), hasSub: dots.length === 0, sub: dots.length === 0 ? 'Nothing in this date range' : '' });
     };
     const imgRow = (ids, label, rel) => {
-      const dots = ids.map((id) => IMGS[id]).filter((I) => I && inR(I.m)).map((I) => dotBase(I.id, pos(I.m), 12, '#667085', I.name + ' · ' + ML(I.m) + '\n' + (P ? I.plain : I.res), {studyMarker:'test'}));
+      const dots = ids.map((id) => IMGS[id]).filter((I) => I && inR(I.m)).map((I) => dotBase(I.id, pos(I.m), 24, '#667085', I.name + ' · ' + ML(I.m) + '\n' + (P ? I.plain : I.res), {studyMarker:String(I.id).startsWith('report-') ? 'test-report' : 'test-no-report'}));
       const name=label || T('Imaging', 'Scans & imaging');
       const summaryId='imaging-summary:'+name+':'+ids.join(',');
       const education=P&&window.HTT_TEST_EDUCATION?window.HTT_TEST_EDUCATION.lookup({name}):null;
       putDet(summaryId,{t:name,c:'#475467',l:[['Recorded studies',String(ids.length)],['In selected dates',String(dots.length)],['Outside selected dates',String(ids.length-dots.length)]].concat(education?[['What is this test?',education.text],['Education source',education.source]]:[]),n:'Select a marker on the timeline for its individual study details. Change the date range to see earlier studies.'},'img:'+ (ids.length===1?ids[0]:'all'));
-      return R(Object.assign({isStudy:true,label:name,fullLabel:name,labNamePick:pick(summaryId),labNameAria:'View study details for '+name,hasEducation:!!education,educationText:education?.text||'',educationId:'education-'+summaryId,educationSource:education?.source||'',color:'#475467',bg:'#F9FAFB',dots,hasSub:false},rel||{}));
+      return R(Object.assign({isStudy:true,label:name,fullLabel:name,labNamePick:pick(summaryId),labNameAria:'View study details for '+name,hasEducation:!!education,educationText:education?.text||'',educationId:'education-'+summaryId,educationSource:education?.source||'',color:'#475467',bg:'#F9FAFB',dots,hasSub:true,sub:'Test'},rel||{}));
     };
     // Keep the source wording in details and use familiar names on the patient timeline.
     const patientTestName = name => {
@@ -924,13 +924,18 @@ class Component extends DCLogic {
         putDet(id,{t:displayName+' · '+ML(m),c:'#475467',l:entries.slice().sort((a,b)=>a.date.localeCompare(b.date)).flatMap(e=>[
           ['Date',e.date],['Recorded item',e.name],['Source',e.id],['Status',e.sourceStatus||'Not supplied'],...(e.result?[['Result or status',e.result]]:[]),...(e.report?[['Report / outcome',e.report]]:[])
         ]),n:'A test and its report may both appear here.'},'study:'+group.key);
-        return dotBase(id,pos(m),entries.length>1?14:12,'#667085',displayName+' · '+ML(m)+'\n'+(entries.length>1?entries.length+' records · ':'')+'Select for details',{studyMarker:studyMarkerKind(group,entries)});
+        const kind = studyMarkerKind(group,entries);
+        const hasReport = entries.some(entry=>entry.kind==='DiagnosticReport');
+        const studyMarker = kind === 'procedure' ? kind : hasReport ? 'test-report' : 'test-no-report';
+        return dotBase(id,pos(m),24,'#667085',displayName+' · '+ML(m)+'\n'+(entries.length>1?entries.length+' records · ':'')+'Select for details',{studyMarker});
       });
+      const rowType = group.key === 'coronary' ? 'Test or procedure'
+        : studyMarkerKind(group,group.entries) === 'test' ? 'Test' : 'Procedure';
       const shown=[...byMonth.values()].reduce((n,es)=>n+es.length,0);
       const summaryId='study-summary:'+ctx+':'+group.key;
       const education=P&&window.HTT_TEST_EDUCATION?window.HTT_TEST_EDUCATION.lookup({name:group.label}):null;
       putDet(summaryId,{t:displayName,c:'#475467',l:[['Name in your record',group.label],['Records',String(group.entries.length)],['In selected dates',String(shown)],['Outside selected dates or undated',String(group.entries.length-shown)]].concat(education?[['What is this test?',education.text],['Education source',education.source]]:[]),n:'Select a dot for details. Change the dates to see earlier records.'},'study:'+group.key);
-      return R(Object.assign({isStudy:true,label:displayName,fullLabel:group.label,labNamePick:pick(summaryId),labNameAria:'View study details for '+group.label,hasEducation:!!education,educationText:education?.text||'',educationId:'education-'+summaryId,educationSource:education?.source||'',color:'#475467',bg:'#F9FAFB',dots,hasSub:false,domId:'row-'+ctx+'-study-'+group.key},rel||{}));
+      return R(Object.assign({isStudy:true,label:displayName,fullLabel:group.label,labNamePick:pick(summaryId),labNameAria:'View study details for '+group.label,hasEducation:!!education,educationText:education?.text||'',educationId:'education-'+summaryId,educationSource:education?.source||'',color:'#475467',bg:'#F9FAFB',dots,hasSub:true,sub:rowType,domId:'row-'+ctx+'-study-'+group.key},rel||{}));
     };
     const repRow = (list, label) => {
       const dots = list.map((r) => { const mm = MI(r.at[0], r.at[1]); return inR(mm) ? Object.assign(dotBase(r.id, pos(mm), 18, '#DD2590', 'Patient report · ' + r.kind + '\n' + (r.approx ? 'About ' : '') + ML(mm) + '\n' + r.text), { txt: 'P' }) : null; }).filter(Boolean);
@@ -1252,7 +1257,11 @@ class Component extends DCLogic {
         return medicationLegendEntries.filter((_, index)=>index<3||bars.some(used[index-3]));
       };
       const labLegend = [item('Above normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('#667085','#667085')),item('Below normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(0 0,100% 0,50% 100%)'),item('Range varies',circle('#FFFFFF','#667085')),item('Results over time','width:22px;height:2px;background:#B3BECC')];
-      const studyLegend = [{...item('Test','width:12px;height:12px'),kind:'test'}, {...item('Procedure','width:12px;height:12px'),kind:'procedure'}];
+      const studyLegend = [
+        {...item('Test with a report','width:22px;height:22px'),kind:'test-report'},
+        {...item('Test done, no report found','width:22px;height:22px'),kind:'test-no-report'},
+        {...item('Procedure','width:22px;height:22px'),kind:'procedure'}
+      ];
       const contributionLegend = [item('Patient-reported information',circle('#C11574','#C11574'))];
       return {legendRow,eventLegend,medicationLegend,labLegend,studyLegend,contributionLegend};
     })();
