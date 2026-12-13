@@ -596,3 +596,13 @@ button{font-family:inherit}
   display:flex; align-items:center; padding:6px 10px!important;
   background:#382766; color:#FAF7FF!important; border-left-color:#8270AA!important; white-space:nowrap;
 }
+
+/* The section banner toggles its table while keeping the shared dates visible. */
+.dated-section-heading { position:relative; }
+.timeline-section-toggle {
+  position:absolute; inset:0; width:100%; padding:0; border:0;
+  border-radius:inherit; background:transparent; cursor:pointer;
+}
+.timeline-section-toggle:hover { box-shadow:inset 0 0 0 1px currentColor; color:#667085; }
+.timeline-section-toggle:focus-visible { outline:2px solid #2355A0; outline-offset:2px; z-index:1; }
+.section-heading-caret { flex:none; width:.65rem; font-size:.85em; }
