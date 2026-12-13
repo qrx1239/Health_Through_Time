@@ -74,7 +74,7 @@
       this.cancelSearch();
       const query = clean(name), generation = this.generation;
       if (query.length < 2) { this.setState({options: [], open: false, active: -1, loading: false, message: 'Type at least 2 letters, or enter the name yourself.'}); return; }
-      this.setState({options: [], open: false, active: -1, loading: true, message: 'Looking for medicines…'});
+      this.setState({options: [], open: false, active: -1, loading: true, message: 'Looking for medications…'});
       this.debounce = setTimeout(async () => {
         this.controller = new AbortController();
         this.timeout = setTimeout(() => this.controller.abort(), 8000);
@@ -128,7 +128,7 @@
           'data-needs-info': !!required.name, onInput: event => this.inputName(event), onKeyDown: event => this.keyDown(event),
           onFocus: () => { this.focused = true; if (options.length) this.setState({open: true}); }
         })),
-        h('div', {id: id + '-results', role: 'listbox', 'aria-label': 'Matching medicines', class: 'medication-suggestions', hidden: !open}, options.map((medicine, i) =>
+        h('div', {id: id + '-results', role: 'listbox', 'aria-label': 'Matching medications', class: 'medication-suggestions', hidden: !open}, options.map((medicine, i) =>
           h('div', {id: id + '-option-' + i, key: medicine.name, role: 'option', 'aria-selected': active === i,
             class: 'medication-suggestion' + (active === i ? ' is-active' : ''),
             onMouseDown: event => event.preventDefault(), onClick: () => this.choose(medicine)}, medicine.name)))),

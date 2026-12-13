@@ -172,7 +172,7 @@ class Component extends DCLogic {
         { id: 'uc-sob', type: 'er', name: 'Short of breath, leg swelling', code: 'R06.02, R60.0', at: [2025, 11], stay: 'ER', more: 'Sent home. HF admission 7 weeks later', rel: { hf: ['sug', 'App suggestion: symptoms match HF; ER visit had no HF code'] } }
       ],
       conds: [
-        { key: 'dm', name: 'Type 2 diabetes mellitus', code: 'E11.9', summary: 'Since 2008 · 4 meds · last change Mar 2026', plain: 'Your body has trouble using sugar. 4 medicines, last changed March 2026.',
+        { key: 'dm', name: 'Type 2 diabetes mellitus', code: 'E11.9', summary: 'Since 2008 · 4 meds · last change Mar 2026', plain: 'Your body has trouble using sugar. 4 medications, last changed March 2026.',
           flags: ['A1c above goal'], who: 'Primary care · Dr. Ruiz', status: { v: 'confirmed', from: 'Problem list', by: 'Dr. Ruiz', date: 'Mar 2012' }, onset: 'About 2007 (patient report)', docLabs: ['a1c'],
           dx: [[[2008, 9], 'E11.9', 'Diabetes first diagnosed · metformin started', 'enc', true], [[2012, 3], 'E11.9', 'A1c 8.4 · add glipizide', 'prob'], [[2018, 5], 'E11.9', 'Routine', 'claim'],
                [[2022, 1], 'E11.9', 'A1c 8.9', 'claim'], [[2023, 1], 'E11.9', 'A1c 8.8', 'claim'], [[2024, 2], 'E11.65', 'A1c 9.0 · stop glipizide, start Jardiance', 'enc'],
@@ -187,7 +187,7 @@ class Component extends DCLogic {
                      ['oz2', [2026, 4], null, '1mg weekly', 'on', { t: 'Ozempic · after gap', c: G, l: [['Restarted', 'Apr 2026']], n: '' }]] }
           ],
           stable: [['Metformin', '1000mg BID', [2008, 9], 'Lowers blood sugar', '', 'doc', 'e-Prescription lists type 2 diabetes']] },
-        { key: 'hf', name: 'Chronic systolic (congestive) heart failure', code: 'I50.22', summary: 'Since 2019 · 5 meds · last change Feb 2026', plain: 'Your heart doesn’t pump as strongly as it should. 5 medicines, last changed February 2026.',
+        { key: 'hf', name: 'Chronic systolic (congestive) heart failure', code: 'I50.22', summary: 'Since 2019 · 5 meds · last change Feb 2026', plain: 'Your heart doesn’t pump as strongly as it should. 5 medications, last changed February 2026.',
           flags: [], who: 'Cardiology · Dr. Okafor', status: { v: 'confirmed', from: 'Problem list', by: 'Dr. Okafor', date: 'Apr 2019' }, onset: 'Apr 2019 (hospital stay)', docLabs: ['bnp', 'lvef'],
           dx: [[[2019, 4], 'I50.21', 'HF first diagnosed in hospital', 'enc', true], [[2019, 6], 'I50.22', 'Follow-up after admission', 'claim'], [[2021, 2], 'I50.22', 'Add carvedilol', 'enc'],
                [[2022, 3], 'I50.22', 'Stable', 'claim'], [[2023, 7], 'I50.22, I25.2', 'After heart attack · lisinopril → Entresto', 'enc'], [[2024, 2], 'I50.22', 'Start spironolactone 25mg', 'enc'],
@@ -208,7 +208,7 @@ class Component extends DCLogic {
               marks: [['spinote', [2024, 4], { t: 'Clinician note', c: '#101828', l: [['Added by', 'Anita Patel, PharmD'], ['Added', 'Apr 22, 2024 · 10:05 AM CT']], n: '"Spironolactone held for K 5.6 during AKI admission. Recheck BMP in 1 week."' }]] }
           ],
           stable: [['Carvedilol', '25mg BID', [2021, 2], 'Slows the heart rate and protects the heart', '', 'sug', 'App suggestion: started at a cardiology visit for heart failure. Indication isn’t on the prescription.']] },
-        { key: 'ckd', name: 'Chronic kidney disease, stage 3a', code: 'N18.31', summary: 'Since Jan 2024 · 2 meds (one shared with Diabetes)', plain: 'Your kidneys filter a little less than normal. 2 medicines.',
+        { key: 'ckd', name: 'Chronic kidney disease, stage 3a', code: 'N18.31', summary: 'Since Jan 2024 · 2 meds (one shared with Diabetes)', plain: 'Your kidneys filter a little less than normal. 2 medications.',
           flags: ['eGFR dropping'], who: 'Nephrology · Dr. Shah', status: { v: 'provisional', from: 'Problem list', by: 'Dr. Shah', date: 'Jan 2024' }, onset: 'Not recorded', docLabs: ['egfr'],
           dx: [[[2024, 1], 'N18.31', 'eGFR 58 · CKD 3a first coded', 'claim', true], [[2024, 5], 'N18.31, N17.9', 'After AKI · keep spironolactone off', 'enc'], [[2026, 5], 'N18.31, E87.2', 'Low bicarb · start sodium bicarbonate', 'prob']],
           img: [['im-rus', [2024, 4], 'Renal ultrasound', 'Normal size kidneys, no hydronephrosis', 'Kidneys look normal in size, no blockage']],
@@ -232,13 +232,13 @@ class Component extends DCLogic {
               marks: [['skynote', [2024, 9], { t: 'Clinician note', c: '#101828', l: [['Added by', 'Maria Torres, PharmD'], ['Added', 'Sep 10, 2024 · 3:40 PM CT']], n: '"Skyrizi held per rheumatology while inpatient for sepsis. Resume once antibiotics are done."' }]] },
             { name: 'Tremfya', active: false, sub: 'stopped Aug 2025', why: 'Calms the immune system', route: 'Injection', relWhy: 'Prior authorization lists psoriatic arthritis', segs: [['trem', [2025, 3], [2025, 8], '', 'on', { t: 'Tremfya', c: R, l: [['Dates', 'Mar – Aug 2025'], ['CRP during', '22 → 16'], ['Documented reason stopped', 'Not enough response (rheumatology note)']], n: '' }]] }
           ], stable: [] },
-        { key: 'lip', name: 'Hyperlipidemia', code: 'E78.5', summary: 'Since 2004 · 2 meds · last change Aug 2024', plain: 'High cholesterol. 2 medicines.',
+        { key: 'lip', name: 'Hyperlipidemia', code: 'E78.5', summary: 'Since 2004 · 2 meds · last change Aug 2024', plain: 'High cholesterol. 2 medications.',
           flags: [], who: 'Primary care · Dr. Ruiz', status: { v: 'confirmed', from: 'Problem list', by: 'Dr. Ruiz', date: 'Mar 2004' }, onset: 'Not recorded', docLabs: ['ldl'],
           dx: [[[2004, 3], 'E78.5', 'High cholesterol first coded', 'prob', true], [[2010, 6], 'E78.5', 'Diet and exercise', 'claim'], [[2020, 2], 'E78.5', 'Start atorvastatin', 'enc'], [[2024, 6], 'E78.5', 'LDL 118 · add ezetimibe', 'enc']],
           img: [],
           meds: [{ name: 'Ezetimibe', active: true, sub: '10mg daily', why: 'Lowers cholesterol', relWhy: 'e-Prescription lists hyperlipidemia', segs: [['eze', [2024, 8], null, '10mg daily', 'on', { t: 'Ezetimibe', c: G, l: [['Start', 'Aug 2024']], n: '' }]] }],
           stable: [['Atorvastatin', '40mg daily', [2020, 2], 'Lowers cholesterol', '', 'doc', 'e-Prescription lists hyperlipidemia']] },
-        { key: 'dep', name: 'Depression', code: 'F32.A', summary: 'Coded since 2009 · 3 meds · last change Aug 2026', plain: 'Mood. 3 medicines.',
+        { key: 'dep', name: 'Depression', code: 'F32.A', summary: 'Coded since 2009 · 3 meds · last change Aug 2026', plain: 'Mood. 3 medications.',
           flags: [], who: 'Primary care · Dr. Ruiz', status: { v: 'unconfirmed', from: 'Problem list', by: 'Dr. Ruiz', date: 'Oct 2009' }, onset: 'Not recorded', docLabs: ['phq'],
           dx: [[[2009, 10], 'F32.A', 'Depression first coded', 'claim', true], [[2015, 1], 'F32.A', 'Counseling', 'claim'], [[2021, 3], 'F32.A', 'Start sertraline', 'enc'], [[2023, 10], 'F32.A, G47.00', 'Trouble sleeping · add trazodone', 'enc'], [[2026, 7], 'F32.A', 'PHQ-9 12 · add bupropion', 'enc']],
           img: [],
@@ -246,7 +246,7 @@ class Component extends DCLogic {
             { name: 'Trazodone', active: true, sub: '50mg at bedtime', why: 'Sleep', rel: 'sug', relWhy: 'App suggestion: added at a visit coded depression and insomnia. The note says “for sleep,” so it may belong to insomnia instead.', segs: [['traz', [2023, 10], null, '50mg at bedtime', 'on', { t: 'Trazodone', c: G, l: [['Start', 'Oct 2023'], ['Documented reason', '“For sleep” (visit note)']], n: '' }]] },
             { name: 'Bupropion XL', active: true, sub: '150mg daily', changed: true, why: 'Mood', relWhy: 'e-Prescription lists depression', segs: [['bup', [2026, 8], null, '', 'on', { t: 'Bupropion XL', c: G, l: [['Start', 'Aug 2026'], ['Documented reason', 'PHQ-9 12 (visit note)']], n: '' }]] }
           ], stable: [['Sertraline', '100mg daily', [2021, 3], 'Mood (patient says: hot flashes)', '', 'unk', 'Relationship unknown: claims list depression, but the patient reports taking it for hot flashes. Not resolved.']] },
-        { key: 'oth', name: 'Not assigned to a condition', code: '', summary: 'Kept here so nothing disappears: meds with no documented condition and short courses', plain: 'Medicines we couldn’t match to one condition.',
+        { key: 'oth', name: 'Not assigned to a condition', code: '', summary: 'Kept here so nothing disappears: meds with no documented condition and short courses', plain: 'Medications we couldn’t match to one condition.',
           flags: ['Gabapentin: no diagnosis'], who: '', status: { v: 'none' }, onset: '', docLabs: [], unassigned: true,
           dx: [], img: [],
           meds: [
@@ -300,7 +300,7 @@ class Component extends DCLogic {
         { id: 'ev-pna2', type: 'hosp', name: 'Pneumonia', code: 'J18.9, D70.1', at: [2026, 3], stay: '4 days', more: 'Low white count. Lenalidomide held 4 weeks', rel: { mm: ['doc', 'Discharge summary: neutropenia on myeloma treatment'] } }
       ],
       conds: [
-        { key: 'mm', name: 'Multiple myeloma, in relapse', code: 'C90.02', summary: 'Diagnosed Mar 2023 · transplant Nov 2023 · relapse Jun 2026 · on DRd', plain: 'A cancer of plasma cells in the bone marrow. On 3 cancer medicines plus bone, clot, and infection protection.',
+        { key: 'mm', name: 'Multiple myeloma, in relapse', code: 'C90.02', summary: 'Diagnosed Mar 2023 · transplant Nov 2023 · relapse Jun 2026 · on DRd', plain: 'A cancer of plasma cells in the bone marrow. On 3 cancer medications plus bone, clot, and infection protection.',
           flags: ['M-spike rising'], who: 'Oncology · Dr. Nguyen', status: { v: 'confirmed', from: 'Problem list', by: 'Dr. Nguyen', date: 'Mar 2023' }, onset: 'Back pain from about Dec 2022 (patient report)', docLabs: ['mspike'],
           groups: ['Cancer treatment', 'Bone health', 'Clot prevention', 'Infection prevention', 'Supportive'],
           dx: [[[2023, 3], 'C90.00', 'Bone marrow biopsy, 40% plasma cells · first diagnosed', 'enc', true], [[2023, 4], 'C90.00', 'Start VRd induction', 'enc'], [[2023, 11], 'C90.00, Z52.011', 'Transplant admission', 'claim'],
@@ -318,7 +318,7 @@ class Component extends DCLogic {
                      ['len2', [2024, 2], [2026, 3], '10mg daily', 'on', { t: 'Lenalidomide · maintenance', c: G, l: [['Dates', 'Feb 2024 – Mar 2026'], ['PDC (12 mo)', '94%']], n: '' }],
                      ['lenhold', [2026, 3], [2026, 4], '', 'gap', { t: 'Lenalidomide held', c: GR, l: [['Dates', 'Mar 4 – Apr 2, 2026'], ['Documented reason', 'Pneumonia, ANC 0.8 (discharge summary)']], n: '' }],
                      ['len3', [2026, 4], null, '10mg daily (DRd)', 'on', { t: 'Lenalidomide · restarted', c: G, l: [['Restarted', 'Apr 2026']], n: '' }]] },
-            { name: 'Dexamethasone', group: 'Cancer treatment', route: 'Oral', active: true, changed: true, sub: '20mg weekly', why: 'Steroid that works with the cancer medicines', relWhy: 'Part of the documented VRd / DRd regimen',
+            { name: 'Dexamethasone', group: 'Cancer treatment', route: 'Oral', active: true, changed: true, sub: '20mg weekly', why: 'Steroid that works with the cancer medications', relWhy: 'Part of the documented VRd / DRd regimen',
               segs: [['dex1', [2023, 4], [2023, 9], '40mg weekly', 'on', { t: 'Dexamethasone · induction', c: G, l: [['Dates', 'Apr – Sep 2023']], n: '' }], ['dex2', [2026, 7], null, '20mg weekly', 'on', { t: 'Dexamethasone · DRd', c: G, l: [['Start', 'Jul 2026']], n: '' }]] },
             { name: 'Darzalex Faspro (daratumumab)', group: 'Cancer treatment', route: 'Injection · clinic', src: 'med', active: true, changed: true, sub: 'since Jul 2026', why: 'Cancer treatment shot, given at the clinic', relWhy: 'Medical claim J9144 with multiple myeloma in relapse',
               adm: weekly(2026, 7, 6, 8).concat([[2026, 9, 14, 9], [2026, 9, 28, 10], [2026, 10, 12, 11], [2026, 10, 26, 12], [2026, 11, 9, 13], [2026, 11, 23, 14]]).map((a) => [a[0], a[1], a[2], 'Dose ' + a[3] + ' · 1,800mg SC']),
@@ -352,7 +352,7 @@ class Component extends DCLogic {
           dx: [[[2023, 9], 'I82.412', 'ER: left popliteal DVT', 'claim', true], [[2024, 3], 'Z86.718', 'History of DVT · apixaban lowered to 2.5mg', 'claim']],
           img: [['im-dop', [2023, 9], 'Leg ultrasound (Doppler)', 'Occlusive thrombus, left popliteal vein', 'A clot in the vein behind the left knee']],
           meds: [{ name: 'Apixaban (Eliquis)', ref: true, rel: 'doc', relWhy: 'Prescription lists acute DVT, left leg' }], stable: [] },
-        { key: 'htn', name: 'Essential hypertension', code: 'I10', summary: 'Since 2016 · 1 med, no changes', plain: 'High blood pressure. 1 medicine.',
+        { key: 'htn', name: 'Essential hypertension', code: 'I10', summary: 'Since 2016 · 1 med, no changes', plain: 'High blood pressure. 1 medication.',
           flags: [], who: 'Primary care · Dr. Fox', status: { v: 'confirmed', from: 'Problem list', by: 'Dr. Fox', date: 'Jun 2016' }, onset: 'Not recorded', docLabs: [],
           dx: [[[2016, 6], 'I10', 'High blood pressure first coded', 'prob', true], [[2024, 6], 'I10', 'Annual visit', 'claim']], img: [], meds: [],
           stable: [['Amlodipine', '5mg daily', [2016, 6], 'Lowers blood pressure', '', 'doc', 'e-Prescription lists essential hypertension']] }
@@ -425,7 +425,7 @@ class Component extends DCLogic {
           dx: [[[2022, 1], 'M85.80', 'DEXA: osteopenia (T −2.1)', 'enc', true], [[2024, 1], 'M81.0', 'DEXA: osteoporosis (T −2.6)', 'prob']],
           img: [['im-dexa1', [2022, 1], 'DEXA scan', 'Osteopenia, lowest T-score −2.1 (hip)', 'Bones a little thin'], ['im-dexa2', [2024, 1], 'DEXA scan', 'Osteoporosis, lowest T-score −2.6 (hip)', 'Bones thin enough to break more easily'], ['im-hipx', [2024, 8], 'Hip X-ray (urgent care)', 'No fracture', 'No broken bone']],
           meds: [{ name: 'Xgeva (denosumab)', ref: true, rel: 'sug', relWhy: 'App suggestion: denosumab also treats osteoporosis, but these claims list bone metastases, not osteoporosis.' }], stable: [] },
-        { key: 'htn', name: 'Essential hypertension', code: 'I10', summary: 'Since 2012 · 1 med, no changes', plain: 'High blood pressure. 1 medicine.',
+        { key: 'htn', name: 'Essential hypertension', code: 'I10', summary: 'Since 2012 · 1 med, no changes', plain: 'High blood pressure. 1 medication.',
           flags: [], who: 'Primary care · Dr. Lee', status: { v: 'confirmed', from: 'Problem list', by: 'Dr. Lee', date: 'May 2012' }, onset: 'Not recorded', docLabs: [],
           dx: [[[2012, 5], 'I10', 'First coded', 'prob', true], [[2025, 9], 'I10', 'Annual visit', 'claim']], img: [], meds: [],
           stable: [['Amlodipine', '10mg daily', [2016, 3], 'Lowers blood pressure', '', 'doc', 'e-Prescription lists essential hypertension']] }
@@ -504,7 +504,7 @@ class Component extends DCLogic {
             { name: 'Carvedilol', active: true, sub: '6.25mg BID', why: 'Protects the heart', relWhy: 'Cardio-oncology note lists cardiomyopathy due to drug', segs: [['carv', [2025, 9], null, '6.25mg BID', 'on', { t: 'Carvedilol', c: G, l: [['Start', 'Sep 2025'], ['Documented reason', 'LVEF drop on trastuzumab']], n: '' }]] },
             { name: 'Lisinopril', active: true, sub: '5mg daily', why: 'Protects the heart', relWhy: 'Cardio-oncology note lists cardiomyopathy due to drug', segs: [['lisb', [2025, 9], null, '5mg daily', 'on', { t: 'Lisinopril', c: G, l: [['Start', 'Sep 2025']], n: '' }]] }
           ], stable: [] },
-        { key: 'ua', name: 'Not assigned to a condition', code: '', summary: 'Kept here so nothing disappears', plain: 'Medicines we couldn’t match to one condition.', flags: [], who: '', status: { v: 'none' }, onset: '', docLabs: [], unassigned: true, dx: [], img: [],
+        { key: 'ua', name: 'Not assigned to a condition', code: '', summary: 'Kept here so nothing disappears', plain: 'Medications we couldn’t match to one condition.', flags: [], who: '', status: { v: 'none' }, onset: '', docLabs: [], unassigned: true, dx: [], img: [],
           meds: [{ name: 'Lorazepam', active: true, sub: '0.5mg as needed', why: 'Indication not documented', rel: 'unk', relWhy: 'Relationship unknown: lorazepam can be used for nausea, anxiety, or sleep. The prescription doesn’t say, so the app doesn’t guess.', segs: [['lor', [2025, 1], null, '0.5mg as needed', 'on', { t: 'Lorazepam', c: G, l: [['Start', 'Jan 2025'], ['Indication on file', 'None']], n: '' }]] }], stable: [] }
       ],
       labs: [
@@ -560,6 +560,11 @@ class Component extends DCLogic {
     const parseM = (s) => (s && /^\d{4}-\d{2}(-\d{2})?$/.test(s) ? [parseInt(s.slice(0, 4), 10), parseInt(s.slice(5, 7), 10)] : null);
     const NOWM = window.HTT_RECORD ? window.HTT_RECORD.maxMonth : MI(2026, 12);
     const rFrom = st.rFrom, rTo = Math.max(st.rTo, rFrom), SPAN = rTo - rFrom + 1;
+    const firstTimelineYear = Math.floor(rFrom / 12), lastTimelineYear = Math.floor(rTo / 12);
+    const timelineYears = firstTimelineYear === lastTimelineYear
+      ? String(firstTimelineYear) : firstTimelineYear + '–' + lastTimelineYear;
+    const timelineBanner = (title, count) =>
+      title + (count == null ? '' : ' (' + count + ')') + ' · Timeline ' + timelineYears;
     const pos = (m) => Math.round((m - rFrom) / SPAN * 1000) / 10;
     const inR = (m) => m >= rFrom && m < rTo + 1;
     const hv = st.hover, det = {}, refFirst = {};
@@ -742,7 +747,7 @@ class Component extends DCLogic {
       putDet(e.id, { t: ENC[e.type][0] + ' · ' + e.name, c: e.type === 'hosp' ? BRICK : '#B54708', isEvent: true,
         l: [['When', ML(e.m)]].concat([['Length', e.stay], ['Notes', e.more], ['Source', 'Facility claim (Encounter)'], ['Linked conditions', links.length ? links.join('; ') : 'None documented']])
           .concat(before.length ? before : [['Before (60 days)', 'No med changes']]).concat(after.length ? after : [['After (30 days)', 'No med changes']]),
-        n: T('Matched by timing only. Meds that changed nearby are outlined in brick red. Check the discharge summary for documented reasons.', 'Medicines that changed around this visit are outlined in red. Happening at the same time doesn’t mean one caused the other.') }, 'ev:' + e.id);
+        n: T('Matched by timing only. Meds that changed nearby are outlined in brick red. Check the discharge summary for documented reasons.', 'Medications that changed around this visit are outlined in red. Happening at the same time doesn’t mean one caused the other.') }, 'ev:' + e.id);
     });
 
     // unified records
@@ -933,7 +938,7 @@ class Component extends DCLogic {
         const assessment=window.HTT_CLINICAL_REFERENCE.classify(l,v,recordedFlag,Number.isInteger(PT.birthYear)?y-PT.birthYear-1:NaN);
         const resultFlag=assessment.flag;
         const fl=resultFlag==='high'?' H':resultFlag==='low'?' L':'';
-        const resultStatus={high:'Above reference range',low:'Below reference range',normal:'Within reference range',unknown:'Range unavailable'}[resultFlag];
+        const resultStatus={high:'Above normal',low:'Below normal',normal:'Normal',unknown:'Normal range unknown'}[resultFlag];
         const resultColor={high:'#B42318',low:'#1849A9',normal:'#667085',unknown:'#FFFFFF'}[resultFlag];
         const near = changes.filter((c) => Math.abs(c.m - mm) <= 1).map((c) => ['Med change nearby', c.txt]);
         const enc = ACUTE.filter((e) => Math.abs(e.m - mm) <= 1).map((e) => ['Visit nearby', ENC[e.type][0] + ': ' + e.name + ' · ' + ML(e.m)]);
@@ -1239,7 +1244,7 @@ class Component extends DCLogic {
         let list = medNames.concat(extMeds).filter((n) => hid.indexOf('med:' + n) < 0).sort(alphabeticMedicines);
         if (s.groups) list = list.map((n) => ({ n, g: groups.indexOf(MEDS[n].group) >= 0 ? groups.indexOf(MEDS[n].group) : groups.length - 1 })).sort((a, b) => a.g - b.g || alphabeticMedicines(a.n,b.n)).map((x) => x.n);
         let lastG = null;
-        rows.push(R({ isSec: true, isLine: false, label: T('Medications', 'Medicines') + ' (' + list.length + ')' }));
+        rows.push(R({ isSec: true, isLine: false, label: timelineBanner('Medications', list.length) }));
         list.forEach((n) => {
           const M = MEDS[n], link = M.links.find((l) => l.key === s.key);
           if (s.groups) { const g = groups.indexOf(M.group) >= 0 ? M.group : 'Other'; if (g !== lastG) { rows.push(R({ isGrp: true, isLine: false, label: g })); lastG = g; } }
@@ -1290,7 +1295,7 @@ class Component extends DCLogic {
       const buildSel = presentKeys.filter((k) => hid.indexOf(k) < 0).concat(studyRefs).concat(['enc:hosp', 'enc:er', 'enc:uc']).concat(reps.length ? ['rep:all'] : []).filter((k, i, a) => a.indexOf(k) === i);
       // Keep date axis first; medication rows and their add control precede other records.
       const medStart=rows.findIndex(r=>r.isSec);
-      const orderedRows=medStart>=0 ? [rows[0],...eventRows,...rows.slice(medStart),{isMedicationEnd:true},R({isRecSec:true,isLine:false,label:'Health records'}),...rows.slice(1,medStart)] : [rows[0],...eventRows,{isMedicationEnd:true},R({isRecSec:true,isLine:false,label:'Health records'}),...rows.slice(1)];
+      const orderedRows=medStart>=0 ? [rows[0],...eventRows,...rows.slice(medStart),{isMedicationEnd:true},R({isRecSec:true,isLine:false,label:timelineBanner('Health Records')}),...rows.slice(1,medStart)] : [rows[0],...eventRows,{isMedicationEnd:true},R({isRecSec:true,isLine:false,label:timelineBanner('Health Records')}),...rows.slice(1)];
       const ungroupedDisplayRows=orderedRows.map(r=>{
         // Preserve condition-specific grouping information in existing hover and detail actions.
         if (!r.relType) return r;
@@ -1374,7 +1379,7 @@ class Component extends DCLogic {
       if(recStart>=0){
         const records=displayRows.splice(recStart+1);
         const categories=[
-          ['Labs and vitals',records.filter(r=>r.isLab),[item('Above range',diamond('#B42318','#B42318')),item('Within range',circle('#667085','#667085')),item('Below range','width:10px;height:10px;border-radius:1px;background:#1849A9;border:1px solid #1849A9'),item('Range unavailable',circle('#FFFFFF','#667085')),item('Result trend','width:22px;height:2px;background:#98A2B3')]],
+          ['Labs and vitals',records.filter(r=>r.isLab),[item('Above normal',diamond('#B42318','#B42318')),item('Normal',circle('#667085','#667085')),item('Below normal','width:10px;height:10px;border-radius:1px;background:#1849A9;border:1px solid #1849A9'),item('Normal range unknown',circle('#FFFFFF','#667085')),item('Results over time','width:22px;height:2px;background:#98A2B3')]],
           ['Procedures and studies',records.filter(r=>r.isStudy),[item('Study / procedure',circle('#98A2B3','#667085'))]],
           ['Patient contributions',records.filter(r=>!r.isLab&&!r.isStudy&&r.color==='#C11574'),[item('Patient-reported information',circle('#C11574','#C11574'))]]
         ];
@@ -1385,10 +1390,10 @@ class Component extends DCLogic {
       let sectionAccent='';
       for(const row of displayRows){if(row.isEventSec)sectionAccent='events';else if(row.isSec)sectionAccent='medicines';else if(row.isRecSec)sectionAccent='records';if(!row.isAxis)row.sectionAccent=sectionAccent;}
       const medHeader=displayRows.find(r=>r.isSec);
-      if(medHeader && window.HTT_RECORD)medHeader.label='Medicines ('+grouped.size+')';
+      if(medHeader && window.HTT_RECORD)medHeader.label=timelineBanner('Medications', grouped.size);
       return {
         isCond: true, isBuildCard: false, name: s.name, code: '',
-        hasMedicineSummary: !s.unassigned && shownLinkedHere.length>0, medicineSummary: [shownLinkedHere.filter(n=>MEDS[n].links.some(l=>l.key===s.key && l.rel!=='sug')).length+' medicines linked in your record',shownLinkedHere.filter(n=>MEDS[n].links.some(l=>l.key===s.key && l.rel==='sug')).length+' suggested associations'].filter(x=>!x.startsWith('0 ')).join(' · '),
+        hasMedicineSummary: !s.unassigned && shownLinkedHere.length>0, medicineSummary: [shownLinkedHere.filter(n=>MEDS[n].links.some(l=>l.key===s.key && l.rel!=='sug')).length+' medications linked in your record',shownLinkedHere.filter(n=>MEDS[n].links.some(l=>l.key===s.key && l.rel==='sug')).length+' suggested associations'].filter(x=>!x.startsWith('0 ')).join(' · '),
         hasHiddenMedicineMatches: hiddenMatches.length>0, restoreMedicineMatches: ()=>{const current=this.state.hidden[pid]||{};this.setState({hidden:setPid('hidden',Object.assign({},current,{[s.key]:(current[s.key]||[]).filter(ref=>!ref.startsWith('med:'))}))});},
         hasGroupingSuggestions: displayRows.some(r=>r.showGroupingInfo), summary: P ? (s.plain || s.summary) : s.summary, flags: P ? [] : s.flags,
         statusIcon: sts.icon, statusLabel: sts.label, statusStyle: sts.style, statusText: sts.text,
@@ -1464,7 +1469,7 @@ class Component extends DCLogic {
     const eventRows=bRows.filter(r=>r.ptEncSub || String(r.label).startsWith('Condition milestones · ') || String(r.label).startsWith('Dx records · '));
     const medicineRows=bRows.filter(r=>r.medSourceName).sort((a,b)=>alphabeticMedicines(a.medSourceName,b.medSourceName));
     const recordRows=bRows.slice(1).filter(r=>!eventRows.includes(r)&&!medicineRows.includes(r));
-    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(r=>({...r,bg:'#EDF2F9',lblBg:'#EDF2F9',lblBorder:'4px solid #54749E'}))]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medicines'}),...medicineRows]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health records'}),...recordRows]:[])];
+    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(r=>({...r,bg:'#EDF2F9',lblBg:'#EDF2F9',lblBorder:'4px solid #54749E'}))]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:timelineBanner('Medications', medicineRows.length)}),...medicineRows]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:timelineBanner('Health Records')}),...recordRows]:[])];
     const buildTable = { isCond: false, isBuildCard: true, showCardBody: true, name: st.savedOn ? (st.saved[pid].find((v) => v.id === st.savedOn) || {}).name || T('Your view', 'My custom timeline') : T('Your view', 'My custom timeline'),
       summary: T('Everything below shares one timeline. Items keep their own source, review status, and patient comments wherever they appear.', 'Everything below is on the same timeline, so you can see what happened before, during, and after.'),
       ckey:'build',showAddMedicationRow:false,histLabel:'+ Add medication',histOpen:st.histOpen==='build',histStr:String(st.histOpen==='build'),histEmpty:st.histOpen==='build'&&!MEDORDER.some(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())),histItems:st.histOpen==='build'?MEDORDER.slice().sort(alphabeticMedicines).filter(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())).map(n=>({name:n,status:MEDS[n].sub,statusColor:'#475467',under:MEDS[n].links.map(l=>condName(l.key)).join(' · '),action:has('med:'+n)?'Already here':'+ Add to this view',actionColor:has('med:'+n)?'#475467':'#6941C6',aria:'Add '+n+' to this view',pick:()=>{this.setState({sel:setPid('sel',[...new Set(this.state.sel[pid].concat('med:'+n))]),histOpen:null,histQ:'',savedOn:null})}})):[],toggleHist:()=>this.setState({histOpen:st.histOpen==='build'?null:'build',histQ:''}),rows: customRows, cardBorder: '0', showLabChips: false, chipGroups: [], showFooter: false, emptyNote: { show: sel.length === 0, text: T('Pick items above to build your timeline.', 'Choose information above to begin building your timeline.') }, flags: [] };
@@ -1474,7 +1479,7 @@ class Component extends DCLogic {
     const grp = (label, items) => { const f2 = items.filter((x) => x.match); const opened=st.bCategory===label; return { label, items:f2, empty:!f2.length, opened, expanded:String(opened), count:items.filter(x=>x.checked==='true').length+' selected', toggle:()=>this.setState({bCategory:opened?'':label,bSearch:''}) }; };
     const pickGroups = [
       grp(T('Conditions', 'Health conditions'), ALL.filter((s) => !s.unassigned).map((s) => pickItem('cond:' + s.key, s.name, P ? 'Diagnosis records' : (s.custom ? 'Entered by hand · diagnosis records' : 'Diagnosis records')))),
-      grp(T('Medications', 'Medicines'), MEDORDER.map((n) => pickItem('med:' + n, n, MEDS[n].links.length ? MEDS[n].links.map((l) => condName(l.key)).join(', ') : 'Not assigned'))),
+      grp('Medications', MEDORDER.map((n) => pickItem('med:' + n, n, MEDS[n].links.length ? MEDS[n].links.map((l) => condName(l.key)).join(', ') : 'Not assigned'))),
       grp(T('Labs & measurements', 'Tests & measurements'), LABS.map((l) => pickItem('lab:' + l.key, l.name, l.unit + ' · ref ' + l.ref, (l.sourceName || '') + ' ' + (l.code || '')))),
       grp(T('Imaging', 'Scans'), [pickItem('img:all', T('All imaging', 'All scans'), IMGORDER.length + ' studies · search to pick one')].concat(IMGORDER.map((id) => pickItem('img:' + id, IMGS[id].name, ML(IMGS[id].m))))),
       grp('Procedures & studies',Object.values(STUDIES).map(g=>pickItem('study:'+g.key,g.label,g.entries.length+' recorded entries'))),
@@ -1526,7 +1531,7 @@ class Component extends DCLogic {
     const f = st.f, secKey = formFor;
     const inSec = secKey ? MEDORDER.filter((n) => MEDS[n].links.some((l) => l.key === secKey)) : [];
     const linkOpts = [{ v: '', label: 'No, it’s not in the claims (enter it by hand)' }].concat(MEDORDER.filter((n) => inSec.indexOf(n) < 0).map((n) => ({ v: n, label: 'Yes: ' + n + (MEDS[n].links.length ? ' (now under ' + MEDS[n].links.map((l) => condName(l.key)).join(', ') + ')' : '') })));
-    const stopOpts = [{ v: '', label: 'Choose a medicine' }].concat(inSec.map((n) => ({ v: n, label: n })));
+    const stopOpts = [{ v: '', label: 'Choose a medication' }].concat(inSec.map((n) => ({ v: n, label: n })));
     const medicineDetails = F => {
       const entry = window.HTT_DOSE_ENTRY;
       const quantity = entry.amount(F.qty), unit = F.unit === 'Other' ? F.customUnit.trim() : F.unit;
@@ -1534,7 +1539,7 @@ class Component extends DCLogic {
       const quantityValid = !!quantity && !entry.validate({amount:quantity, unit:'tablet', frequency:'once a day', status:'active'});
       const incomplete = !F.strength.trim() || !quantityValid || !unit || (!frequency && !F.prn);
       const error = F.qty.trim() && !quantityValid ? 'Enter a quantity greater than zero, such as 1, 0.5, or 1/2.'
-        : !F.unknownInstructions && incomplete ? 'Complete the highlighted medicine fields, or select that you are not sure of the instructions.' : '';
+        : !F.unknownInstructions && incomplete ? 'Complete the highlighted medication fields, or select that you are not sure of the instructions.' : '';
       // Product strength is kept explicitly separate from the reported amount taken.
       const dose = [quantityValid && unit ? quantity + ' ' + unit : '', frequency, F.prn ? 'as needed' : '',
         F.strength.trim() ? 'Strength and form: ' + F.strength.trim() : '', F.unknownInstructions ? 'Instructions incomplete — needs review' : ''].filter(Boolean).join(' · ');
@@ -1552,8 +1557,8 @@ class Component extends DCLogic {
     const savePat = () => {
       const F = this.state.f, when = stamp(), isMed = F.kind === 'Missing medicine' || F.kind === 'Samples';
       const sidebarEntry=secKey==='__medication_list__', targetCondition=sidebarEntry ? (ALL.some(x=>x.key===F.listCondition&&!x.unassigned)?F.listCondition:'') : secKey;
-      if(sidebarEntry){if(!['active','stopped','unknown'].includes(F.listStatus)){this.setState({fErr:'Choose whether you currently take this medicine.'});return;}if(MEDORDER.some(n=>n.trim().toLowerCase()===F.name.trim().toLowerCase())){this.setState({fErr:'This exact medicine is already in your list. Review its existing entry instead.'});return;}if(F.listStatus==='stopped'&&(!F.listStop||!parseM(F.listStop)||F.listStop<F.start)){this.setState({fErr:'Enter a stop date on or after the start date.'});return;}}
-      if (F.kind === 'Why I stopped' && !F.stopMed) { this.setState({ fErr: 'Choose which medicine you stopped.' }); return; }
+      if(sidebarEntry){if(!['active','stopped','unknown'].includes(F.listStatus)){this.setState({fErr:'Choose whether you currently take this medication.'});return;}if(MEDORDER.some(n=>n.trim().toLowerCase()===F.name.trim().toLowerCase())){this.setState({fErr:'This exact medicine is already in your list. Review its existing entry instead.'});return;}if(F.listStatus==='stopped'&&(!F.listStop||!parseM(F.listStop)||F.listStop<F.start)){this.setState({fErr:'Enter a stop date on or after the start date.'});return;}}
+      if (F.kind === 'Why I stopped' && !F.stopMed) { this.setState({ fErr: 'Choose which medication you stopped.' }); return; }
       if (!F.name.trim() && F.kind !== 'Why I stopped') { this.setState({ fErr: 'Tell us what you’re adding.' }); return; }
       const at = parseM(F.start), id = 'pt' + Date.now();
       if (!at) { this.setState({fErr:'Choose an approximate or exact date.'}); return; }
@@ -1564,7 +1569,7 @@ class Component extends DCLogic {
       const patientEntry = completePatientEntry ? {dose:window.HTT_DOSE_ENTRY.format(details.dosage),dosage:details.dosage,status:F.listStatus,start:F.start,stop:F.listStatus==='stopped'?F.listStop:'',by:pname,when} : null;
 
       let newAdded = added, newReports = reports, ref, title;
-      if (isMed) { newAdded = added.concat([{ id, sec: targetCondition, link: '', name: F.name.trim(), dose: reportedDose, dosage:details.dosage, strength:F.strength.trim(), medicationCoding:F.medicationCoding, source: F.kind === 'Samples' ? 'Samples' : sidebarEntry ? 'Patient-reported medication' : 'Patient says they take it', start: F.start, stop: sidebarEntry&&F.listStatus==='stopped'?F.listStop:'', ...(sidebarEntry?{listStatus:F.listStatus}:{}), off: false, note: F.note.trim(), by: 'Patient', at: when, approx: !!F.approx, addToHistory: sidebarEntry||!!F.addToHistory }]); ref = 'med:' + F.name.trim(); title = 'Patient added a medicine: ' + F.name.trim(); }
+      if (isMed) { newAdded = added.concat([{ id, sec: targetCondition, link: '', name: F.name.trim(), dose: reportedDose, dosage:details.dosage, strength:F.strength.trim(), medicationCoding:F.medicationCoding, source: F.kind === 'Samples' ? 'Samples' : sidebarEntry ? 'Patient-reported medication' : 'Patient says they take it', start: F.start, stop: sidebarEntry&&F.listStatus==='stopped'?F.listStop:'', ...(sidebarEntry?{listStatus:F.listStatus}:{}), off: false, note: F.note.trim(), by: 'Patient', at: when, approx: !!F.approx, addToHistory: sidebarEntry||!!F.addToHistory }]); ref = 'med:' + F.name.trim(); title = 'Patient added a medication: ' + F.name.trim(); }
       else { const text = F.kind === 'Why I stopped' ? 'Stopped ' + F.stopMed + ': ' + (F.name.trim() || F.note.trim() || 'no reason given') : F.name.trim() + (F.note.trim() ? '. ' + F.note.trim() : '');
         newReports = reports.concat([{ id, sec: secKey, at, kind: F.kind, text, approx: !!F.approx, when, rm: id }]); ref = F.kind === 'Why I stopped' ? 'med:' + F.stopMed : 'rep:' + id; title = 'Patient added: ' + F.kind.toLowerCase(); }
       const h = { who: 'Patient', when, act: 'comment', text: F.kind + ': ' + (F.name.trim() || F.stopMed) + (F.note.trim() ? ' · ' + F.note.trim() : '') + (F.approx ? ' (date approximate)' : '') };
@@ -1581,7 +1586,7 @@ class Component extends DCLogic {
       this.setState({ conds: setPid('conds', conds.concat([{ key, name: F.name.trim(), code: F.code.trim(), since: parseM(F.start), note: F.note.trim(), by: byLabel, at: stamp() }])), formFor: null,
         [openKey]: Object.assign({}, this.state[openKey], { [pid]: Object.assign({}, open, { [key]: true }) }), labsBy: setPid('labsBy', Object.assign({}, lb, { [key]: [] })) });
     };
-    const kindLbl = { 'Missing medicine': ['Medicine name', 'e.g. Turmeric, ibuprofen'], 'Samples': ['Medicine name', 'e.g. Ozempic samples'], 'Outside care': ['Where and what care', 'e.g. Foot doctor, Dr. Lin, for nerve pain'], 'Symptom': ['What you noticed', 'e.g. Dizzy when standing'], 'Why I stopped': ['Why did you stop?', 'e.g. Made me dizzy / too expensive'] };
+    const kindLbl = { 'Missing medicine': ['Medication name', 'e.g. Turmeric, ibuprofen'], 'Samples': ['Medication name', 'e.g. Ozempic samples'], 'Outside care': ['Where and what care', 'e.g. Foot doctor, Dr. Lin, for nerve pain'], 'Symptom': ['What you noticed', 'e.g. Dizzy when standing'], 'Why I stopped': ['Why did you stop?', 'e.g. Made me dizzy / too expensive'] };
 
     // details
     const selectedDetail = det[st.picked] || { t: 'Nothing selected', c: '#475467', l: [], n: T('Click, tap, or press Enter on any dot, bar, or tick to see its details here. Click a hospital or ER visit to focus on the period around it.', 'Tap any dot or bar to see what it means. You can tell your care team if something looks wrong or is missing.') };
@@ -1726,7 +1731,7 @@ class Component extends DCLogic {
       { tag: REL.unk[0], style: REL.unk[1], text: T('Relationship unknown: not enough information. The item stays visible (often under “Not assigned”) so it never drops out of the history.', 'No direct link recorded: we keep the item visible so nothing is lost.') },
       { tag: 'Also in: …', style: 'background:#F2F4F7;color:#475467', text: T('Shown under more than one condition. That’s separate from how the link was made, and it’s still one record: source details, patient comments, and review status stay the same everywhere.', 'This shows up under more than one condition. It’s the same item each time.') },
       { tag: '✎ Added to this table', style: REL.added[1], text: T('Added or hidden by a user to customize the display. This never deletes a record, confirms a diagnosis, reconciles a med, or closes a review.', 'Changing what you see doesn’t change your medical record.') },
-      { tag: 'Not inferred', style: 'background:#fff;color:#344054;border:1px solid #D0D5DD', text: T('The app never assigns a med to a condition from its drug class alone, and every visit is shown in every table but faded unless the record links it to that condition.', 'We don’t guess what a medicine is for from the type of medicine. Visits that aren’t linked to a condition are shown faded.') }
+      { tag: 'Not inferred', style: 'background:#fff;color:#344054;border:1px solid #D0D5DD', text: T('The app never assigns a med to a condition from its drug class alone, and every visit is shown in every table but faded unless the record links it to that condition.', 'We don’t guess what a medication is for from the type of medicine. Visits that aren’t linked to a condition are shown faded.') }
     ];
 
     // patient medication list (all meds, independent of filters)
@@ -1808,7 +1813,7 @@ class Component extends DCLogic {
     const MQ = (st.medQ || '').trim().toLowerCase(), curHit = MQ ? curNames.filter(n=>n.toLowerCase().includes(MQ)) : curNames;
     const pastHit=MQ?pastNames.filter(n=>n.toLowerCase().includes(MQ)):pastNames;
     const activeItem=n=>{const x=mkItem(n);return Object.assign({},x,{statusText:P?x.statusText.replace('Needs your review','Needs review').replace('Confirmed by you','Confirmed'):x.statusText,pres:presNow(n),chev:'›'});};
-    const medItems=[{isHead:true,isMed:false,isToggle:false,label:(window.HTT_RECORD?(curNames.some(n=>MEDS[n].manBy==='Patient')?'Current medication records (':'Active medication orders ('):(P?'Current medicines (':'Current medications ('))+curNames.length+')'}]
+    const medItems=[{isHead:true,isMed:false,isToggle:false,label:(window.HTT_RECORD?(curNames.some(n=>MEDS[n].manBy==='Patient')?'Current medication records (':'Active medication orders ('):(P?'Current medications (':'Current medications ('))+curNames.length+')'}]
       .concat(groupedMedItems(curHit,true,activeItem))
       .concat(pastHit.length?[{isToggle:true,isMed:false,isHead:false}]:[])
       .concat(st.showPast?groupedMedItems(pastHit,false,n=>Object.assign({},mkItem(n),{chev:'›'})):[]);
@@ -1843,13 +1848,13 @@ class Component extends DCLogic {
         const name=c.name, lower=name.toLowerCase();
         const kind=/kidney|\bckd\b/.test(lower)||codes.some(x=>/^N18/.test(x))?'kidney':/heart failure|cardiomyopathy/.test(lower)?'heart':/diabetes/.test(lower)?'diabetes':/cholesterol|lipid/.test(lower)?'lipids':/hypertension|high blood pressure/.test(lower)?'bp':/coronary|ischemic heart/.test(lower)?'coronary':'other';
         const education={
-          kidney:['Your kidneys filter waste and extra fluid from your blood. Kidney disease can reduce how well they do this.','Blood pressure, blood sugar and kidney health are connected. Compare your kidney tests with your medicine history.','How has my kidney function changed? What can I do to help protect it?'],
-          heart:['Heart failure means the heart has difficulty pumping or filling with blood.','Compare heart function, visits and medicine changes on your timeline.','What changes should I watch for? What can I do to support my heart health?'],
+          kidney:['Your kidneys filter waste and extra fluid from your blood. Kidney disease can reduce how well they do this.','Blood pressure, blood sugar and kidney health are connected. Compare your kidney tests with your medication history.','How has my kidney function changed? What can I do to help protect it?'],
+          heart:['Heart failure means the heart has difficulty pumping or filling with blood.','Compare heart function, visits and medication changes on your timeline.','What changes should I watch for? What can I do to support my heart health?'],
           diabetes:['Diabetes affects how your body manages blood sugar. A1c reflects average blood sugar over about three months.','Compare your blood sugar tests with treatment changes and visits.','What blood sugar goals are right for me? What habits could help me reach them?'],
-          lipids:['Cholesterol is a type of fat in your blood. LDL cholesterol can contribute to plaque in arteries.','Compare your cholesterol results with medicine changes.','What cholesterol goals are appropriate for me?'],
-          bp:['Blood pressure measures the force of blood against artery walls. High blood pressure can affect your heart and kidneys.','Compare blood pressure readings with medicine changes and visits.','What blood pressure goal is right for me? How should I track it at home?'],
-          coronary:['Coronary heart disease affects the arteries that supply blood to the heart.','Compare cholesterol tests, heart-related visits and medicines.','What can I do to lower my risk of future heart problems?'],
-          other:['Explore how this condition has appeared in your available health records.','Look for changes in your results, visits and medicines over time.','What changes in my records matter most? What can I do to support my health?']
+          lipids:['Cholesterol is a type of fat in your blood. LDL cholesterol can contribute to plaque in arteries.','Compare your cholesterol results with medication changes.','What cholesterol goals are appropriate for me?'],
+          bp:['Blood pressure measures the force of blood against artery walls. High blood pressure can affect your heart and kidneys.','Compare blood pressure readings with medication changes and visits.','What blood pressure goal is right for me? How should I track it at home?'],
+          coronary:['Coronary heart disease affects the arteries that supply blood to the heart.','Compare cholesterol tests, heart-related visits and medications.','What can I do to lower my risk of future heart problems?'],
+          other:['Explore how this condition has appeared in your available health records.','Look for changes in your results, visits and medications over time.','What changes in my records matter most? What can I do to support my health?']
         }[kind];
         const sections=[], section=(title,icon,color,items)=>sections.push({title,icon,color,items:items.map(t=>({t}))});
         const whenText=v=>{const m=String(v||'').match(/^(\\d{4})-(\\d{2})/);return m&&+m[2]>=1&&+m[2]<=12?ML(MI(+m[1],+m[2])):'Date not recorded';};
@@ -1960,8 +1965,8 @@ class Component extends DCLogic {
         if (isPt) return /^teens$/i.test(v) ? 'you said it started in your teens' : /^about /i.test(v) ? 'you said it started ' + v.charAt(0).toLowerCase() + v.slice(1) : 'you said: ' + v.charAt(0).toLowerCase() + v.slice(1);
         return 'it was first noted in ' + v + (where ? ' (' + where + ')' : ''); })();
       pp.push('Your records first list ' + c.name.toLowerCase() + (f != null ? ' in ' + ML(f) : '') + (onsetTxt ? ', and ' + onsetTxt : '') + '.');
-      if (cur.length) pp.push('You’re taking ' + cur.length + (cur.length === 1 ? ' medicine' : ' medicines') + ' for it now: ' + cur.join(', ') + '.');
-      if (past.length) pp.push('Past medicines: ' + past.join(', ') + '.');
+      if (cur.length) pp.push('You’re taking ' + cur.length + (cur.length === 1 ? ' medication' : ' medications') + ' for it now: ' + cur.join(', ') + '.');
+      if (past.length) pp.push('Past medications: ' + past.join(', ') + '.');
       if (recent.length) { pp.push('{H}In the last 12 months'); recent.slice().reverse().forEach((e) => pp.push('{B}' + ML(e.m) + ': ' + e.t)); }
       if (labLines.length) pp.push('{H}Lab results');
       labLines.forEach((x) => pp.push('{B}Your latest ' + x.L.name + ' was ' + x.v[2] + ' ' + x.L.unit + ' in ' + ML(MI(x.v[0], x.v[1])) + (x.L.ref ? ' (normal range ' + x.L.ref + ')' : '') + (x.v0 !== x.v ? ', compared with ' + x.v0[2] + ' in ' + ML(MI(x.v0[0], x.v0[1])) : '') + '.'));
@@ -1977,7 +1982,7 @@ class Component extends DCLogic {
     const SMALLW = ['of', 'and', 'or', 'in', 'on', 'the', 'to', 'a', 'an', 'for', 'with', 'at', 'by'];
     const capW = (v) => (v || '').replace(/(^|[\s(\/-])([A-Za-z]+)/g, (m0, a, b, off) => a + (off > 0 && SMALLW.indexOf(b.toLowerCase()) >= 0 ? b.toLowerCase() : b.charAt(0).toUpperCase() + b.slice(1)));
     const ADDCFG = {
-      allergies: { btn: '+ Add an allergy or intolerance', title: 'Add an allergy or intolerance', toggle: { label: 'Type', opts: ['Allergy', 'Intolerance'] }, fields: [{ k: 'name', label: 'Allergy or intolerance (medicine, food or other)', req: true, list: 'sg-allergies', ph: 'e.g. Penicillin', cap: true }, { k: 'reaction', label: 'Reaction (optional)', list: 'sg-react', ph: 'e.g. Rash, Hives, Upset stomach', cap: true }] },
+      allergies: { btn: '+ Add an allergy or intolerance', title: 'Add an allergy or intolerance', toggle: { label: 'Type', opts: ['Allergy', 'Intolerance'] }, fields: [{ k: 'name', label: 'Allergy or intolerance (medication, food or other)', req: true, list: 'sg-allergies', ph: 'e.g. Penicillin', cap: true }, { k: 'reaction', label: 'Reaction (optional)', list: 'sg-react', ph: 'e.g. Rash, Hives, Upset stomach', cap: true }] },
       conds: { btn: '+ Add a health condition', title: 'Add a health condition', fields: [{ k: 'name', label: 'Condition', req: true, list: 'sg-conds', ph: 'e.g. Asthma', cap: true }, { k: 'date', label: 'When it started (optional)', type: 'date' }, { k: 'note', label: 'Notes (optional)', ph: 'e.g. Diagnosed at urgent care', cap: true }] },
       vax: { btn: '+ Add a vaccine', title: 'Add a vaccine', fields: [{ k: 'name', label: 'Vaccine', req: true, list: 'sg-vax', ph: 'e.g. Influenza (Flu)', cap: true }, { k: 'date', label: 'Date given (optional)', type: 'date' }, { k: 'dose', label: 'Dose (optional)', list: 'sg-dose', ph: 'e.g. Dose 2 of 2, Booster', cap: true }] },
       tests: { btn: P ? '+ Add a test result from somewhere else' : '+ Add a lab result', title: P ? 'Add a test result from somewhere else' : 'Add a lab result', fields: [{ k: 'name', label: 'Lab test', req: true, list: 'sg-tests', ph: 'e.g. A1c', cap: true }, { k: 'value', label: 'Result (optional)', ph: 'e.g. 7.1' }, { k: 'unit', label: 'Units (optional)', list: 'sg-units', ph: 'e.g. %, mg/dL' }, { k: 'date', label: 'Date of test (optional)', type: 'date' }] },
@@ -2050,7 +2055,7 @@ class Component extends DCLogic {
     }
     if (SD && SD.kind === 'cond') { const c = ALL.find((x) => x.key === SD.id); if (c) { const so = statusOf(c), f = firstOf(c), oe = (st.onsetEd[pid] || {})[c.key];
       const meds = MEDORDER.filter((n) => MEDS[n].links.some((l) => l.key === c.key));
-      sd = { title: c.name, color: '#1D2939', tag: so.icon + ' ' + so.label, tagStyle: so.style, lines: [[T('Status', 'Status'), so.label], [T('First recorded', 'First in your records'), f != null ? ML(f) : '—'], [(window.HTT_RECORD ? 'Onset from source' : T('Patient-stated onset', 'You said it started')), oe || c.onset || '—'], [window.HTT_RECORD ? 'Active medication orders' : T('Current meds', 'Current medicines'), meds.filter(isCurrent).join(', ') || '—'], [window.HTT_RECORD ? 'Other medication orders' : T('Past meds', 'Past medicines'), meds.filter((n) => !isCurrent(n)).join(', ') || '—']].concat((c.sourceRecords || []).flatMap(r => [['Source entry', r.id], ['Original record wording', r.name], ['Recorded', r.date], ['Clinical status', r.clinical], ['Verification status', r.verification], ['Onset from source', r.onset]].concat(r.stage ? [['Stage from source',r.stage]] : []).concat(r.notes ? [['Source notes',r.notes]] : []))),
+      sd = { title: c.name, color: '#1D2939', tag: so.icon + ' ' + so.label, tagStyle: so.style, lines: [[T('Status', 'Status'), so.label], [T('First recorded', 'First in your records'), f != null ? ML(f) : '—'], [(window.HTT_RECORD ? 'Onset from source' : T('Patient-stated onset', 'You said it started')), oe || c.onset || '—'], [window.HTT_RECORD ? 'Active medication orders' : T('Current meds', 'Current medications'), meds.filter(isCurrent).join(', ') || '—'], [window.HTT_RECORD ? 'Other medication orders' : T('Past meds', 'Past medications'), meds.filter((n) => !isCurrent(n)).join(', ') || '—']].concat((c.sourceRecords || []).flatMap(r => [['Source entry', r.id], ['Original record wording', r.name], ['Recorded', r.date], ['Clinical status', r.clinical], ['Verification status', r.verification], ['Onset from source', r.onset]].concat(r.stage ? [['Stage from source',r.stage]] : []).concat(r.notes ? [['Source notes',r.notes]] : []))),
         goLabel: 'Show on timeline', go: () => revealCondition(c.key) }; } }
     if (SD && SD.kind === 'story') { const c = ALL.find((x) => x.key === SD.id); if (c) { const so = storyOf(c);
       sd = { title: c.name, color: '#1D2939', tag: '✦ Story', tagStyle: 'background:#F2F4F7;color:#1D2939;border:1px solid #D0D5DD', lines: [], story: so, goLabel: '', go: null }; } }
@@ -2105,10 +2110,10 @@ class Component extends DCLogic {
     // patient: where the records come from (SMART on FHIR connections)
     const PLAN = 'Desert Valley Health Plan';
     const CONN = {
-      dol: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medicines filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Sun City Medical Center', type: 'Patient portal', gives: 'Lab results, scans, problem list, visit notes', upd: 'Today' }, { id: 'h2', name: 'Mesa Heart & Vascular', type: 'Patient portal', gives: 'Heart tests and cardiology visits', upd: 'Dec 2, 2026', expired: true }, { id: 'rx', name: 'Westside Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Today' }],
-      mm: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medicines filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Franklin Cancer Center', type: 'Patient portal', gives: 'Treatments given, lab results, scans, visit notes', upd: 'Today' }, { id: 'h2', name: 'Sun City Medical Center', type: 'Patient portal', gives: 'Primary care visits and labs', upd: 'Nov 30, 2026', expired: true }, { id: 'rx', name: 'Westside Specialty Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Today' }],
-      pc: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medicines filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Franklin Cancer Center', type: 'Patient portal', gives: 'Treatments given, lab results, scans, visit notes', upd: 'Today' }, { id: 'h2', name: 'Sun City Medical Center', type: 'Patient portal', gives: 'Primary care visits and labs', upd: 'Today' }, { id: 'rx', name: 'Westside Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Dec 1, 2026', expired: true }],
-      bc: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medicines filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Franklin Cancer Center', type: 'Patient portal', gives: 'Treatments given, lab results, scans, visit notes', upd: 'Today' }, { id: 'h2', name: 'Mesa Heart & Vascular', type: 'Patient portal', gives: 'Echo results and cardio-oncology visits', upd: 'Dec 3, 2026', expired: true }, { id: 'rx', name: 'Westside Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Today' }] };
+      dol: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medications filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Sun City Medical Center', type: 'Patient portal', gives: 'Lab results, scans, problem list, visit notes', upd: 'Today' }, { id: 'h2', name: 'Mesa Heart & Vascular', type: 'Patient portal', gives: 'Heart tests and cardiology visits', upd: 'Dec 2, 2026', expired: true }, { id: 'rx', name: 'Westside Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Today' }],
+      mm: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medications filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Franklin Cancer Center', type: 'Patient portal', gives: 'Treatments given, lab results, scans, visit notes', upd: 'Today' }, { id: 'h2', name: 'Sun City Medical Center', type: 'Patient portal', gives: 'Primary care visits and labs', upd: 'Nov 30, 2026', expired: true }, { id: 'rx', name: 'Westside Specialty Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Today' }],
+      pc: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medications filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Franklin Cancer Center', type: 'Patient portal', gives: 'Treatments given, lab results, scans, visit notes', upd: 'Today' }, { id: 'h2', name: 'Sun City Medical Center', type: 'Patient portal', gives: 'Primary care visits and labs', upd: 'Today' }, { id: 'rx', name: 'Westside Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Dec 1, 2026', expired: true }],
+      bc: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medications filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Franklin Cancer Center', type: 'Patient portal', gives: 'Treatments given, lab results, scans, visit notes', upd: 'Today' }, { id: 'h2', name: 'Mesa Heart & Vascular', type: 'Patient portal', gives: 'Echo results and cardio-oncology visits', upd: 'Dec 3, 2026', expired: true }, { id: 'rx', name: 'Westside Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Today' }] };
     const CONN0 = window.HTT_RECORD ? [{ id: 'h1', name: 'SMART FHIR sandbox', type: 'FHIR test server', gives: 'Authorized patient records', upd: 'This session' }] : (CONN[pid] || CONN.dol), CST = (st.connSt || {})[pid] || {};
     const connOf = (c) => CST[c.id] || (c.expired ? 'expired' : 'ok');
 
@@ -2188,7 +2193,7 @@ class Component extends DCLogic {
       showTabs, showRTabs, showMedList: medTab, showDetails: !medTab, tabMedsSel: String(medTab), tabDetSel: String(!medTab), tabMedsStyle: medTab ? tabSel : tabOff, tabDetStyle: !medTab ? tabSel : tabOff,
       tabMeds: () => this.setState({ rTab: 'meds' }), tabDet: () => this.setState({ rTab: 'details' }),
       sidebarMedFormOpen:P&&formFor==='__medication_list__', openSidebarMedForm:()=>this.setState({formFor:'__medication_list__',f:Object.assign({},BLANK,{addToHistory:true}),fErr:'',confPop:null,editPop:null,medReviewGuide:false}), sidebarConditionOptions:[{v:'',label:'No condition selected'},...ALL.filter(x=>!x.unassigned).map(x=>({v:x.key,label:x.name}))], sidebarStatusOptions:[{v:'',label:'Choose current status'},{v:'active',label:'I currently take it'},{v:'stopped',label:'I no longer take it'},{v:'unknown',label:'I am not sure'}], sidebarStopped:f.listStatus==='stopped', sidebarStatusMissing:!f.listStatus, sidebarStopMissing:!f.listStop, onSidebarCondition:setF('listCondition'), onSidebarStatus:setF('listStatus'), onSidebarStop:setF('listStop'),
-      medItems, showMedReviewNote: !P || !!st.medReviewGuide, medReviewNoteClass: P && st.medReviewGuide ? 'htt-med-review-note htt-review-note-active' : 'htt-med-review-note', medListNote: P && st.medReviewGuide ? 'Select a medication below to confirm how you take it.' : T('All medications across every condition (not affected by timeline filters). Select a medication to review its source information or reconcile use when needed.', 'Select a medicine to review how you take it.'),
+      medItems, showMedReviewNote: !P || !!st.medReviewGuide, medReviewNoteClass: P && st.medReviewGuide ? 'htt-med-review-note htt-review-note-active' : 'htt-med-review-note', medListNote: P && st.medReviewGuide ? 'Select a medication below to confirm how you take it.' : T('All medications across every condition (not affected by timeline filters). Select a medication to review its source information or reconcile use when needed.', 'Select a medication to review how you take it.'),
       togglePast: () => this.setState({ showPast: !this.state.showPast }), pastStr: String(st.showPast), pastLabel: window.HTT_RECORD ? (st.showPast ? '▾ Hide treatment and medication history' : '▸ Show treatment and medication history (' + pastNames.length + ')') : (st.showPast ? '▾ Hide past medications' : '▸ Show past medications (' + pastNames.length + ')'),
       shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ shareOpen: !this.state.shareOpen,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
       signedInAs: window.HTT_RECORD ? pname + ' (sandbox patient)' : P ? pname : byLabel, signOutNote: false, signOut: () => window.HTT_SIGN_OUT(),
@@ -2199,7 +2204,7 @@ class Component extends DCLogic {
       aboutHead: T('About this data.', 'About this page.'),
       aboutText: T('Data exchange limitations may result in incomplete or inaccurate information; verify relevant details before making clinical decisions.', 'Some information may be missing or incorrect because healthcare systems don’t always share complete records; review it with your care team.'),
       addText: T('Clinicians can add or link meds, add conditions, customize tables, and review entries. Patients can add missing meds, samples, outside care, symptoms, and why they stopped a med, and respond to any entry. Additions have a dashed outline and show who added them and when. Original records are never changed here.',
-        'You can add medicines we’re missing, samples, care you got somewhere else, symptoms, or why you stopped a medicine, and respond to anything on this page. Edits in this classroom version stay in the current session. Your notes never erase the original record. Both are shown side by side.'),
+        'You can add medications we’re missing, samples, care you got somewhere else, symptoms, or why you stopped a medication, and respond to anything on this page. Edits in this classroom version stay in the current session. Your notes never erase the original record. Both are shown side by side.'),
       viewNote: T('Codes, sources, grouping logic, and the review workflow are shown.', 'Plain language. Tap anything to see what it means or to tell your care team something.'),
       needsN: counts.open, needsAria: 'Needs review: ' + counts.open + ' items. Opens the review panel.',
       openNeeds: () => this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'open' }), toggleRev: () => this.setState({ revOpen: !this.state.revOpen }), revOpenStr: String(st.revOpen),
@@ -2242,8 +2247,8 @@ class Component extends DCLogic {
       conditionEmpty: visibleConditions.length === 0,
       conditionEmptyText: conditionOptions.length ? 'No ongoing conditions are selected. You can choose conditions to display or use Show all recorded conditions to see other source entries.' : 'No condition records were returned. Check Record availability for details.',
       tables: isBuild ? [buildTable] : condTables, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose tests, measurements & procedures'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
-          howBars: window.HTT_RECORD ? 'Colored bars estimate medicine supply. Green: active order; red: stopped or cancelled order; gray: other or unknown order status. Markers without supply duration show dates only.' : 'Medication dates recorded in your history.', howDots: 'Visits and test results over time.', howTapK: 'Tap an item:', howTap: 'See its details.', chipHint: 'Tap a test to show or hide it. This only changes your view.', dotHint: 'Select a dot or medicine for details.',
-          legVisit: 'Visit', legDx: 'Condition milestones', legLab: 'Test result', legMed: 'Medicine', sideTitle: 'Your health information', findMed: 'Find a medicine', noMatch: 'No current medicine matches',
+          howBars: window.HTT_RECORD ? 'Colored bars estimate medication supply. Green: active order; red: stopped or cancelled order; gray: other or unknown order status. Markers without supply duration show dates only.' : 'Medication dates recorded in your history.', howDots: 'Visits and test results over time.', howTapK: 'Tap an item:', howTap: 'See its details.', chipHint: 'Tap a test to show or hide it. This only changes your view.', dotHint: 'Select a dot or medication for details.',
+          legVisit: 'Visit', legDx: 'Condition milestones', legLab: 'Test result', legMed: 'Medication', sideTitle: 'Your health information', findMed: 'Find a medication', noMatch: 'No current medication matches',
           footTitle: 'Connected records', footLinked: 'sources linked', footExp: 'needs sign-in', footNote: 'Records may be incomplete or incorrect. Review them with your care team.', footBtn: 'Manage connections',
           srcIntro: window.HTT_RECORD ? 'This session reads records from one SMART FHIR test server. Record availability shows which requests succeeded.' : 'Places you connected so Health Through Time can read your records. To fix something in your records, contact that office.', srcOk: '✓ Connected', srcExpLbl: '⚠ Sign-in expired' }
         : { title: 'Patient health summary', viewTag: 'Clinician view', overTitle: 'Patient timeline', overSub: 'Medications, results, and encounters on one timeline.', overSub2: 'Condition-specific tests and studies are preselected from available records. Adjust the timeline for clinical review; the source record remains unchanged.',
@@ -2254,7 +2259,7 @@ class Component extends DCLogic {
       hdBg: '#173550', hdLine: '1px solid #173550', hdTxt: '#FFFFFF', hdSub: '#D9E7F5', hdLink: '#D9E7F5', hdSize: '20px',
       storyStyle: 'border: 1.5px solid #1849A9; background: #fff; color: #1849A9;', chipPad: '10px 16px 12px 16px',
       showTabsC: false, scMax: '72vh', scRadius: '16px', medHeadStyle: 'text-transform:none;letter-spacing:0;font-size:16px;color:#101828',
-      medQ: st.medQ || '', onMedQ: (e) => this.setState({ medQ: e.target.value }), medMoreShow: false, medMoreLbl: st.medAll ? 'Show fewer' : 'View all ' + curNames.length + (P ? ' medicines →' : ' medications →'), medMore: () => this.setState({ medAll: !this.state.medAll }), medNoMatch: !!(st.medQ || '').trim() && curHit.length === 0,
+      medQ: st.medQ || '', onMedQ: (e) => this.setState({ medQ: e.target.value }), medMoreShow: false, medMoreLbl: st.medAll ? 'Show fewer' : 'View all ' + curNames.length + (P ? ' medications →' : ' medications →'), medMore: () => this.setState({ medAll: !this.state.medAll }), medNoMatch: !!(st.medQ || '').trim() && curHit.length === 0,
       ptSpanBtns: spanBtns.map((b) => ({ label: ({ 'Last 1 yr': 'Last year', 'Last 5 yrs': 'Last 5 years', 'Last 10 yrs': 'Last 10 years' })[b.label] || (b.label.indexOf('All') === 0 ? 'All time' : b.label), pressed: b.pressed, pick: b.pick, style: b.pressed === 'true' ? 'background:#D5E5FA;color:#173550;border-color:#A9C3E2;font-weight:700' : 'background:#fff;color:#344054;border-color:#D0D5DD' })),
       custOpen: !!st.custDates, custStr: String(!!st.custDates), toggleCust: () => this.setState({ custDates: !this.state.custDates }), custStyle: st.custDates ? 'background:#D5E5FA;color:#173550;border-color:#A9C3E2' : 'background:#fff;color:#344054;border-color:#D0D5DD',
       ptRange: (() => { const fm = (v) => { const d = new Date(toStr(v) + '-01T00:00:00'); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }; return fm(rFrom) + ' – ' + fm(rTo); })(), tabsStyle: P ? 'display:none' : '', ptModeLbl: st.mode === 'build' ? (P ? 'Back to my conditions' : 'Back to conditions') : (P ? 'Build my own timeline' : 'Build custom view'), ptModeToggle: () => this.setState({ mode: this.state.mode === 'build' ? 'cond' : 'build', bPanel: false }),
@@ -2271,20 +2276,20 @@ class Component extends DCLogic {
         this.setState({ conf: Object.assign({}, this.state.conf, { [pid]: Object.assign({}, this.state.conf[pid], add) }), shlDone: Object.assign({}, this.state.shlDone, { [pid]: true }) }); },
       needConfN: MEDORDER.filter((n) => isCurrent(n) && (!CONF[n] || CONF[n].status === 'unsure' || (CONF[n].status === 'yes' && !hasCompleteDose(n))) && MEDS[n].segs.some((g2) => g2[4] !== 'gap' && !g2[2])).length,
       histHead: T('Add from medication history to', 'Show a past medicine in'), histQ: st.histQ, onHistQ: (e) => this.setState({ histQ: e.target.value }),
-      histSearchLbl: T('Search current and stopped medicines', 'Search your medicines'),
-      histNote: T('Shows the medicine in this table only, for comparison. Its source, indication, dates, and review status stay the same. “Added to view” doesn’t mean it’s wrong, off-label, new, or patient-reported.', 'This only changes what this card shows. It doesn’t change your medical record.'),
+      histSearchLbl: T('Search current and stopped medications', 'Search your medications'),
+      histNote: T('Shows the medication in this table only, for comparison. Its source, indication, dates, and review status stay the same. “Added to view” doesn’t mean it’s wrong, off-label, new, or patient-reported.', 'This only changes what this card shows. It doesn’t change your medical record.'),
       byLabel, f, fManual: !f.link, fErr: st.fErr, hasErr: !!st.fErr, linkOpts, stopOpts,
       medicationFormKey:pid+'|'+formFor+'|'+f.kind,
       onMedicationUpdate:patch=>this.setState({f:Object.assign({},this.state.f,patch),fErr:''}),
       fNonMedKind:f.kind !== 'Missing medicine' && f.kind !== 'Samples',
       contributionNameSuggestions: (() => {
-        const medicines = ['Ozempic (semaglutide)','Wegovy (semaglutide)','Mounjaro (tirzepatide)','Zepbound (tirzepatide)','Trulicity (dulaglutide)','Jardiance (empagliflozin)','Farxiga (dapagliflozin)','Metformin','Lisinopril','Losartan','Amlodipine','Atorvastatin','Rosuvastatin','Gabapentin','Levothyroxine','Ibuprofen','Acetaminophen','Aspirin','Omeprazole','Pantoprazole','Furosemide','Hydrochlorothiazide','Insulin glargine','Albuterol','Prednisone','Amoxicillin','Vitamin D','Turmeric'];
+        const medications = ['Ozempic (semaglutide)','Wegovy (semaglutide)','Mounjaro (tirzepatide)','Zepbound (tirzepatide)','Trulicity (dulaglutide)','Jardiance (empagliflozin)','Farxiga (dapagliflozin)','Metformin','Lisinopril','Losartan','Amlodipine','Atorvastatin','Rosuvastatin','Gabapentin','Levothyroxine','Ibuprofen','Acetaminophen','Aspirin','Omeprazole','Pantoprazole','Furosemide','Hydrochlorothiazide','Insulin glargine','Albuterol','Prednisone','Amoxicillin','Vitamin D','Turmeric'];
         const lists = {
-          'Missing medicine': MEDORDER.concat(medicines),
-          'Samples': MEDORDER.concat(medicines),
+          'Missing medicine': MEDORDER.concat(medications),
+          'Samples': MEDORDER.concat(medications),
           'Outside care': ['Primary care visit','Specialist visit','Urgent care visit','Emergency room visit','Hospital stay','Blood test','Urine test','X-ray','CT scan','MRI','Ultrasound','Echocardiogram','Physical therapy','Infusion','Injection','Surgery','Vaccination','Dialysis','Dental visit','Eye exam'],
           'Symptom': ['Pain','Headache','Dizziness','Fatigue','Nausea','Vomiting','Diarrhea','Constipation','Shortness of breath','Cough','Fever','Swelling','Rash','Itching','Chest pain','Palpitations','Numbness','Tingling','Weakness','Loss of appetite','Difficulty sleeping','Joint pain','Back pain','Abdominal pain'],
-          'Why I stopped': ['Side effects','Too expensive','Insurance stopped covering it','Medicine did not help','Doctor told me to stop','Finished treatment','Ran out','Forgot to take it','Difficulty swallowing','Could not get a refill','Concern about side effects','Symptoms improved','Other reason']
+          'Why I stopped': ['Side effects','Too expensive','Insurance stopped covering it','Medication did not help','Doctor told me to stop','Finished treatment','Ran out','Forgot to take it','Difficulty swallowing','Could not get a refill','Concern about side effects','Symptoms improved','Other reason']
         };
         return [...new Set((lists[f.kind] || []).filter(x=>typeof x==='string' && x.trim()))].sort((a,b)=>a.localeCompare(b));
       })(),
@@ -2303,7 +2308,7 @@ class Component extends DCLogic {
       contributionFrequencies:['','Once daily','Twice daily','Three times daily','Four times daily','Every 4 hours','Every 6 hours','Every 8 hours','Every 12 hours','Once weekly','Every other day','At bedtime','Every morning','With meals','Other'].map(v=>({v,label:v||'Select frequency'})),
       onContributionStrength:setF('strength'), onContributionQty:setF('qty'), onContributionUnit:setF('unit'), onContributionCustomUnit:setF('customUnit'), onContributionFrequency:setF('frequency'), onContributionCustomFrequency:setF('customFrequency'), onContributionPrn:setF('prn',true), onContributionUnknown:setF('unknownInstructions',true),
       contributionDoseSuggestions: ['Once daily','Twice daily','Three times daily','Four times daily','Once weekly','Every other day','As needed','At bedtime','Every morning','With meals'],
-      contributionNoteOptions: (({'Missing medicine':[],'Samples':['Received samples from my doctor','Not filled at a pharmacy'],'Outside care':['Seen outside my usual health system','Results not available yet'],'Symptom':['Comes and goes','Getting worse','Getting better','Started after a medicine change'],'Why I stopped':['Discussed with my doctor','Have not discussed with my doctor yet']})[f.kind] || []).map(label=>({label,pick:()=>this.setState({f:Object.assign({},this.state.f,{note:[this.state.f.note,label].filter(Boolean).join('. ')})})})),
+      contributionNoteOptions: (({'Missing medicine':[],'Samples':['Received samples from my doctor','Not filled at a pharmacy'],'Outside care':['Seen outside my usual health system','Results not available yet'],'Symptom':['Comes and goes','Getting worse','Getting better','Started after a medication change'],'Why I stopped':['Discussed with my doctor','Have not discussed with my doctor yet']})[f.kind] || []).map(label=>({label,pick:()=>this.setState({f:Object.assign({},this.state.f,{note:[this.state.f.note,label].filter(Boolean).join('. ')})})})),
       contributionCategories: [
         ['Missing medicine','Missing medication','medicine','💊'],
         ['Samples','Doctor samples','samples','🎁'],
@@ -2330,7 +2335,7 @@ class Component extends DCLogic {
         const goTopic = (t) => () => { this.setState({ sTopic: t, sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }); if (narrowNow()) showTop('rcol-top'); };
         const Y = 'background:#FFFAEB;color:#B54708;border-color:#DC6803';
         const items = [nAns ? { act: 'Answer', label: nAns + (nAns === 1 ? ' question to answer' : ' questions to answer'), style: Y, go: () => { this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'need' }); if (narrowNow()) showTop('rcol-top'); } } : null,
-          nConf ? { act: 'Review', label: nConf + (nConf === 1 ? ' medicine to confirm' : ' medicines to confirm'), style: Y, go: () => this.openMedicationReviewGuide() } : null,
+          nConf ? { act: 'Review', label: nConf + (nConf === 1 ? ' medication to confirm' : ' medications to confirm'), style: Y, go: () => this.openMedicationReviewGuide() } : null,
           nExp ? { act: 'Sign in', label: nExp + (nExp === 1 ? ' record source to reconnect' : ' record sources to reconnect'), style: Y, go: goTopic('sources') } : null].filter(Boolean);
         if (!P) { const nRev = counts.open, nPt = Object.keys(DXA).length + Object.values(CONF).filter((c) => c && !/\((verified at med rec|checked with patient)\)/.test(c.by || '')).length + (reports || []).length, cItems = [nRev ? { act: 'Review', label: nRev + (nRev === 1 ? ' item needs review' : ' items need review'), go: () => { this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'open' }); if (narrowNow()) showTop('rcol-top'); } } : null,
             nPt ? { act: 'See changes', label: nPt + (nPt === 1 ? ' patient-reported update' : ' patient-reported updates'), go: goTopic('changed') } : null,
