@@ -566,3 +566,15 @@ button{font-family:inherit}
 .htt-timeline-card .test-picker { border-top-color:#8178AE; }
 .htt-timeline-card .test-picker .test-picker-done { background:#E8E4F5; border-color:#A7A0C6; color:#49447D; }
 .htt-timeline-card .test-picker .test-picker-done:hover { background:#DCD5EF; }
+
+/* Lavender headings distinguish the two results groups; the picker stays neutral. */
+.htt-timeline-card [data-record-subkind="labs"],
+.htt-timeline-card [data-record-subkind="procedures"] {
+  background:#EFEDF6!important; color:#49447D!important; border-bottom-color:#E2DFEE!important;
+}
+.htt-timeline-card .test-picker-toggle {
+  background:#F2F4F7!important; border-color:#AAB4C3!important; color:#253549!important;
+}
+.htt-timeline-card .test-picker-toggle > span:last-child {
+  color:#475467!important; border-left-color:#CBD3DE!important;
+}
