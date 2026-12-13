@@ -845,6 +845,13 @@ class Component extends DCLogic {
       });
       return R({ label: T('Hospital, ER & urgent care', 'Visits'), ptEncSub: true, color: '#101828', bg: '#FFFFFF', hasSub: false, sub: '', dots });
     };
+    // Use one label for the condition; individual milestone wording stays in the details.
+    const conditionMarkerName = name => {
+      if (/\b(?:chronic kidney disease|ckd)\b/i.test(name)) return 'CKD';
+      if (name.length <= 20) return name;
+      const short = name.slice(0, 20).replace(/\s+\S*$/, '');
+      return (short || name.slice(0, 19)) + '…';
+    };
     const dxRow = (s, label, ctx0) => { const ctx = ctx0 || s.key;
       if (window.HTT_RECORD && !s.custom && !s.unassigned) {
         const history = s.history || [];
@@ -862,7 +869,7 @@ class Component extends DCLogic {
           const tip=milestoneLabels.slice(0,2).join(' / ')+'\n'+ML(mm);
           putDet(id,{t:title+' · '+ML(mm),c:'#1849A9',l:[['Condition',s.name],...lines],n:'These milestones are documented in the available records, not inferred by the app. A change in test results after a medication change does not establish cause. First documentation may not be when the condition began.'},'dx:'+s.key);
           const onsetOnly=events.every(e=>e.kind==='onset'), endedOnly=events.every(e=>e.kind==='ended');
-          return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'#667085':'#1849A9',tip),{milestoneName:milestoneLabels[0],radius:'1px',rot:'45deg',border:onsetOnly?'2px solid #1849A9':'1.5px solid #fff'});
+          return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'#667085':'#1849A9',tip),{milestoneName:conditionMarkerName(s.name),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid #1849A9':'1.5px solid #fff'});
         });
         const months=history.map(e=>MI(e.at[0],e.at[1]));
         const sub=!months.length?'Date not available in your records':months.every(m=>m<rFrom)?'Milestones before selected date range':months.every(m=>m>rTo)?'Milestones after selected date range':'No milestones in selected date range';
@@ -874,7 +881,7 @@ class Component extends DCLogic {
           l: [['Condition', s.name]].concat([['Source', DXSRC[src]], ['Provider', s.who || 'Not listed'], ['What happened', what]]).concat(first ? [['Actual onset', s.onset || 'Not recorded']] : []),
           n: first ? T('“First recorded” is the first time it appears in these records. It may not be the diagnosis or onset date.', 'This is the first time it shows up in your records. It may have started earlier.') : '' }, 'dx:' + s.key);
         if (!inR(mm)) return null;
-        return Object.assign(dotBase(id, left, first ? 10 : 8, P ? '#1849A9' : '#444CE7', s.name + '\n' + ML(mm)), { milestoneName:s.name, radius: P ? '1px' : (src === 'prob' ? '2px' : '50%'), rot: P ? '45deg' : '0deg', txt: '', border: '1.5px solid #fff' });
+        return Object.assign(dotBase(id, left, first ? 10 : 8, P ? '#1849A9' : '#444CE7', s.name + '\n' + ML(mm)), { milestoneName:conditionMarkerName(s.name), radius: P ? '1px' : (src === 'prob' ? '2px' : '50%'), rot: P ? '45deg' : '0deg', txt: '', border: '1.5px solid #fff' });
       }).filter(Boolean);
       return R({ label: label || T('Diagnosis records', 'Condition milestones'), color: '#101828', bg: '#FFFFFF', domId: 'row-' + ctx + '-dx-' + s.key, dots, badge: badgeFor('dx:' + s.key, ctx), pop: popFor('dx:' + s.key, ctx), hasSub: dots.length === 0, sub: dots.length === 0 ? 'Nothing in this date range' : '' });
     };
@@ -1217,7 +1224,7 @@ class Component extends DCLogic {
           const labelRight = Math.min(100, d.left + gap / 2);
           const milestoneLabel = labelRight - labelLeft >= 6 ? d.milestoneName : '';
           return {...d,size,top:31-size/2,ml:-size/2,tipTop:27-size/2,
-            milestoneLabel,labelLeft,labelWidth:labelRight-labelLeft};
+            milestoneLabel, labelSize: milestoneLabel?.length <= 8 ? 'short' : milestoneLabel?.length <= 15 ? 'medium' : 'long', labelLeft,labelWidth:labelRight-labelLeft};
         })
       });
       const eventRows=[R({isEventSec:true,isLine:false,label:'Key health events'}),eventRow(encRow(s.key,['hosp','er','uc'],true))];
