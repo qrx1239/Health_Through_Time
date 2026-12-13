@@ -429,3 +429,8 @@ button{font-family:inherit}
 /* Use the same cranberry accent for all three timeline instructions. */
 .htt-med-hint,.htt-test-hint,.htt-event-hint { border-left: 4px solid #B23A48 !important; }
 .htt-event-hint { margin: 4px 16px 5px; font-size: 14px; font-weight: 650; }
+
+/* Keep the Health Records instructions close to the chart. */
+.htt-test-hint { margin-bottom: 0; }
+.test-picker-toggle:focus-visible { outline-color: #982E3D; }
+[data-record-subkind="labs"],[data-record-subkind="procedures"],[data-record-subkind="contributions"] { margin-top: 4px !important; }

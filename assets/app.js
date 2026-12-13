@@ -1721,7 +1721,14 @@ class Component extends DCLogic {
     const CHO = (st.chipOpen || {})[pid] || {};
     condTables.forEach((t) => { const onN = (lb[t.ckey] || []).length + (t.chipGroups || []).reduce((a, g) => a + g.chips.filter((c) => c.pressed === 'true').length, 0), opened = !!CHO[t.chipKey];
       t.chipsShown = opened; t.chipPatBtn = true; if (!t.expanded) t.showLabChips = false; t.chipBtnLbl = ''; t.chipCaret = opened ? '▴' : '▾'; t.chipCount = onN + (onN === 1 ? ' test shown' : ' tests shown'); t.chipOpenStr = String(opened);
-      t.chipToggle = () => this.setState({ chipOpen: Object.assign({}, this.state.chipOpen, { [pid]: Object.assign({}, CHO, { [t.chipKey]: !opened }) }) }); });
+      t.chipToggle = () => this.setState({
+        chipOpen: Object.assign({}, this.state.chipOpen, { [pid]: Object.assign({}, CHO, { [t.chipKey]: !opened }) })
+      }, () => {
+        if (opened) return;
+        const picker = document.getElementById('test-picker-' + t.chipKey);
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        picker?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+      }); });
     const allOpen = condTables.length > 0 && condTables.every(t => open[t.ckey]);
     const pidBtns = Object.keys(this.D).map((k) => ({ label: this.D[k].label, pressed: String(pid === k), style: pid === k ? 'background:#4338CA;color:#fff;border:1.5px solid #4338CA;font-weight:700' : 'background:#fff;color:#312E81;border:1.5px solid #A5B4FC',
       pick: () => this.setState({ pid: k, medReviewGuide:false, picked: null, hover: null, formFor: null, revExp: null, respSent: null, cust: null, savedOn: null, focus: null, rFrom: NOWM - 59, rTo: NOWM }) }));
@@ -2261,7 +2268,7 @@ class Component extends DCLogic {
           footTitle: 'Data sources', footLinked: 'data sources', footExp: 'unavailable', footNote: 'Data exchange limitations may result in incomplete information. Verify relevant details before making clinical decisions.', footBtn: 'View data sources',
           srcIntro: window.HTT_RECORD ? 'Authorized records from the SMART FHIR sandbox. Pharmacy dispensing is shown when available; insurer claims are not connected. Review record availability before making clinical decisions.' : 'Illustrative data sources for this synthetic patient. To correct source data, update it in the source system.', srcOk: '✓ Available', srcExpLbl: '⚠ Unavailable' }, revListLbl: 'Open review list (' + counts.open + ')', nu: true, oldUI: false, isPat: P, notPat: !P, heartFill: '#AE424F', heartStroke: '#AE424F', heartLine: '#fff', lcolStyle: 'background:#fff;border:1px solid #EAECF0;border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,0.05)', tabsRowStyle: 'display:none',
       hdBg: '#173550', hdLine: '1px solid #173550', hdTxt: '#FFFFFF', hdSub: '#D9E7F5', hdLink: '#D9E7F5', hdSize: '20px',
-      storyStyle: 'border: 1.5px solid #1849A9; background: #fff; color: #1849A9;', chipPad: '10px 16px 12px 16px',
+      storyStyle: 'border: 1.5px solid #1849A9; background: #fff; color: #1849A9;', chipPad: '4px 16px 5px',
       showTabsC: false, scMax: '72vh', scRadius: '16px', medHeadStyle: 'text-transform:none;letter-spacing:0;font-size:16px;color:#101828',
       medQ: st.medQ || '', onMedQ: (e) => this.setState({ medQ: e.target.value }), medMoreShow: false, medMoreLbl: st.medAll ? 'Show fewer' : 'View all ' + curNames.length + (P ? ' medications →' : ' medications →'), medMore: () => this.setState({ medAll: !this.state.medAll }), medNoMatch: !!(st.medQ || '').trim() && curHit.length === 0,
       ptSpanBtns: spanBtns.map((b) => ({ label: ({ 'Last 1 yr': 'Last year', 'Last 5 yrs': 'Last 5 years', 'Last 10 yrs': 'Last 10 years' })[b.label] || (b.label.indexOf('All') === 0 ? 'All time' : b.label), pressed: b.pressed, pick: b.pick, style: b.pressed === 'true' ? 'background:#D5E5FA;color:#173550;border-color:#A9C3E2;font-weight:700' : 'background:#fff;color:#344054;border-color:#D0D5DD' })),
