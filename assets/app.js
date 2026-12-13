@@ -714,7 +714,7 @@ class Component extends DCLogic {
       for (let y = Math.ceil(rFrom / 12); y * 12 <= rTo; y++) {
         if (big && y % 5 !== 0) continue;
         // Use the label's centered position for its guide in every chart row.
-        const left = Math.max(2, pos(y * 12));
+        const left = Math.max(2.5, pos(y * 12));
         axisLabels.push({ left, label: String(y) });
         axisLines.push({ left, bg: '#E3EAF0' });
       }
@@ -1194,15 +1194,9 @@ class Component extends DCLogic {
     // Use the same name ordering in condition tables and medication lists.
     const medicineSortName=n=>n.replace(/^\s*\d+(?:[.,]\d+)?\s*(?:hr|hours?|days?|weeks?)\b\s*/i,'').trim();
     const alphabeticMedicines=(a,b)=>medicineSortName(a).localeCompare(medicineSortName(b),'en',{sensitivity:'base',numeric:true}) || a.localeCompare(b,'en',{sensitivity:'base',numeric:true});
-    // Put the shared date scale after each section header and its controls.
-    const withSectionAxes = rows => {
-      const section = row => row.isEventSec ? 'events' : row.isSec ? 'medicines' : row.isRecSec ? 'records' : '';
-      if (!rows.some(section)) return rows;
-      return rows.filter(row => !row.isAxis).flatMap(row => {
-        const accent = section(row);
-        return accent ? [row, R({ isAxis: true, isLine: false, label: '', axisSection: accent })] : [row];
-      });
-    };
+    // Section headings render their own dates; an unsectioned view keeps its standalone axis.
+    const withSectionAxes = rows => rows.some(row => row.isEventSec || row.isSec || row.isRecSec)
+      ? rows.filter(row => !row.isAxis) : rows;
     const tablesCond = ALL.map((s) => {
       const hid = hiddenAll[s.key] || [], ext = extraAll[s.key] || [];
       const custOn = st.cust === s.key && !P;

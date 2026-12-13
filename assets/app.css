@@ -405,17 +405,23 @@ button{font-family:inherit}
 .htt-tight-header>.htt-compact-header{align-items:flex-start}
 @media(max-width:760px){.htt-tight-header .htt-inline-records>.htt-record-retrieved{justify-self:start;text-align:left}}
 
-/* Attach each date scale to its category without shifting the shared chart columns. */
-.tlrow[data-axis-section="events"],
-.tlrow[data-axis-section="medicines"],
-.tlrow[data-axis-section="records"] {
-  margin: 0 16px;
-  padding: 8px 0 !important;
-  background: var(--axis-tint) !important;
-  box-shadow: inset 4px 0 var(--axis-accent);
-  border-top: 0 !important;
+/* Use the category heading itself as the date scale, with the same label width as its rows. */
+.dated-section-heading[data-section-tone] {
+  display:flex!important; align-items:center; gap:0!important;
+  padding:0!important; border-left:0!important;
+  box-shadow:inset 4px 0 var(--heading-accent);
 }
-.tlrow[data-axis-section="events"] { --axis-tint: #EDF2F9; --axis-accent: #54749E; }
-.tlrow[data-axis-section="medicines"] { --axis-tint: #EDF5F3; --axis-accent: #719A98; }
-.tlrow[data-axis-section="records"] { --axis-tint: #FBF4E0; --axis-accent: #C49A32; }
-.tlrow[data-axis-section] > .axlbl + div { font-variant-numeric: tabular-nums; }
+.dated-section-heading[data-section-tone="events"] { --heading-accent:#54749E; }
+.dated-section-heading[data-section-tone="medicines"] { --heading-accent:#719A98; }
+.dated-section-heading[data-section-tone="records"] { --heading-accent:#C49A32; }
+.dated-section-title { display:flex; align-items:center; gap:5px; width:190px; flex:none;
+  min-width:0; padding:6px 8px 6px 12px; box-sizing:border-box; }
+.dated-section-title svg { flex:none; }
+.dated-section-years { flex:1; min-width:0; height:22px; line-height:22px; position:relative;
+  color:#152C40; font-size:13px; font-weight:800; letter-spacing:0;
+  text-transform:none; font-variant-numeric:tabular-nums; }
+.dated-section-years > span { position:absolute; transform:translateX(-50%); white-space:nowrap;
+  background:#FFFFFF; box-shadow:inset 0 0 0 1px #C3D0DC; border-radius:4px; padding:0 4px; }
+@media(max-width:760px) {
+  .dated-section-title { font-size:11px; letter-spacing:.02em; }
+}
