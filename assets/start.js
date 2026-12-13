@@ -75,57 +75,6 @@
       node('welcome').hidden = false;
     }
   }
-  // Convert a single-patient FHIR export to the existing timeline model in browser memory.
-  function importBundle(bundle) {
-    if (bundle?.resourceType !== 'Bundle' || !Array.isArray(bundle.entry)) {
-      throw new Error('Choose a FHIR JSON Bundle.');
-    }
-    const resources = bundle.entry.map(entry => entry?.resource).filter(Boolean);
-    const patients = resources.filter(resource => resource.resourceType === 'Patient');
-    if (patients.length !== 1 || !patients[0].id) {
-      throw new Error('The export must contain exactly one patient with an ID.');
-    }
-    const [patient] = patients;
-    const records = Object.fromEntries(types.map(type => [
-      type, resources.filter(resource => resource.resourceType === type && HTT_FHIR.belongs(resource, patient.id))
-    ]));
-    const record = HTT_FHIR.mapRecord(patient, records, 'local-export');
-    record.shareIdentity = { name: record.patientData.label, birthDate: patient.birthDate || '', synthetic: false };
-    record.retrievedAt = new Date().toISOString();
-    record.availabilityMessages = types.map(type => type + ': ' + records[type].length + ' records in the local export.');
-    return record;
-  }
-
-  // Read the selected file after a click. No FHIR writes or uploads are used.
-  node('local-record-open').addEventListener('click', async () => {
-    const button = node('local-record-open');
-    const file = node('local-record-file').files[0];
-    const error = node('session-error');
-    error.hidden = true;
-    if (!file) {
-      error.textContent = 'Choose a FHIR JSON file first.';
-      error.hidden = false;
-      return;
-    }
-    button.disabled = true;
-    const priorRecord = window.HTT_RECORD;
-    try {
-      window.HTT_RECORD = importBundle(JSON.parse(await file.text()));
-      await mount();
-      node('record-tools').querySelector('a').hidden = true;
-      node('record-signout').textContent = 'Close saved record';
-      node('record-signout').addEventListener('click', event => {
-        event.stopImmediatePropagation();
-        location.href = './';
-      }, { capture: true, once: true });
-    } catch (failure) {
-      window.HTT_RECORD = priorRecord;
-      error.textContent = failure instanceof SyntaxError ? 'The selected file is not valid JSON.' : failure.message;
-      error.hidden = false;
-    } finally {
-      button.disabled = false;
-    }
-  });
   start();
 })();
 

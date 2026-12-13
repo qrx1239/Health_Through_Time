@@ -23,7 +23,7 @@
   <script defer src="./assets/clinical-reference-ranges.js?v=cholesterol-guidance"></script>
   <script defer src="./assets/patient-test-education.js?v=education-ejection-fraction-studies"></script>
   <script defer src="./assets/app.js?v=cholesterol-guidance"></script>
-  <script defer src="./assets/start.js?v=consistent-condition-labels"></script>
+  <script defer src="./assets/start.js?v=smart-sign-in"></script>
 </head>
 <body>
   <main id="welcome">
@@ -42,13 +42,6 @@
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
       </ul>
-    </section>
-    <section class="welcome-card" aria-labelledby="local-record-heading">
-      <h2 id="local-record-heading">Open a saved sandbox record</h2>
-      <p>Choose a FHIR JSON export, such as Eleanor Smith’s saved history. The file stays in this browser.</p>
-      <p><label for="local-record-file">FHIR JSON file</label>
-      <input type="file" id="local-record-file" accept=".json,application/json,application/fhir+json"></p>
-      <button id="local-record-open" type="button">Open saved record</button>
     </section>
     <p id="session-status" role="status">Checking sign-in…</p>
     <p id="session-error" role="alert" hidden></p>
