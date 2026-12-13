@@ -404,3 +404,18 @@ button{font-family:inherit}
 .htt-tight-header .htt-record-explanation-body{grid-column:1/-1;grid-row:2;min-width:0;font-size:12px;color:#475467;line-height:1.5;text-align:left}
 .htt-tight-header>.htt-compact-header{align-items:flex-start}
 @media(max-width:760px){.htt-tight-header .htt-inline-records>.htt-record-retrieved{justify-self:start;text-align:left}}
+
+/* Attach each date scale to its category without shifting the shared chart columns. */
+.tlrow[data-axis-section="events"],
+.tlrow[data-axis-section="medicines"],
+.tlrow[data-axis-section="records"] {
+  margin: 0 16px;
+  padding: 8px 0 !important;
+  background: var(--axis-tint) !important;
+  box-shadow: inset 4px 0 var(--axis-accent);
+  border-top: 0 !important;
+}
+.tlrow[data-axis-section="events"] { --axis-tint: #EDF2F9; --axis-accent: #54749E; }
+.tlrow[data-axis-section="medicines"] { --axis-tint: #EDF5F3; --axis-accent: #719A98; }
+.tlrow[data-axis-section="records"] { --axis-tint: #FBF4E0; --axis-accent: #C49A32; }
+.tlrow[data-axis-section] > .axlbl + div { font-variant-numeric: tabular-nums; }

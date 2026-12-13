@@ -1194,10 +1194,15 @@ class Component extends DCLogic {
     // Use the same name ordering in condition tables and medication lists.
     const medicineSortName=n=>n.replace(/^\s*\d+(?:[.,]\d+)?\s*(?:hr|hours?|days?|weeks?)\b\s*/i,'').trim();
     const alphabeticMedicines=(a,b)=>medicineSortName(a).localeCompare(medicineSortName(b),'en',{sensitivity:'base',numeric:true}) || a.localeCompare(b,'en',{sensitivity:'base',numeric:true});
-    // Repeat the chart's existing date axis above the medication and record sections.
-    const withSectionAxes = rows => rows.flatMap(row => row.isSec || row.isRecSec
-      ? [R({ isAxis: true, isLine: false, label: 'Timeline' }), row]
-      : [row]);
+    // Put the shared date scale after each section header and its controls.
+    const withSectionAxes = rows => {
+      const section = row => row.isEventSec ? 'events' : row.isSec ? 'medicines' : row.isRecSec ? 'records' : '';
+      if (!rows.some(section)) return rows;
+      return rows.filter(row => !row.isAxis).flatMap(row => {
+        const accent = section(row);
+        return accent ? [row, R({ isAxis: true, isLine: false, label: '', axisSection: accent })] : [row];
+      });
+    };
     const tablesCond = ALL.map((s) => {
       const hid = hiddenAll[s.key] || [], ext = extraAll[s.key] || [];
       const custOn = st.cust === s.key && !P;
