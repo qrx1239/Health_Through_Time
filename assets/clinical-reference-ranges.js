@@ -32,5 +32,25 @@ function classify(l,value,recordedFlag,age){
  if(!fallback)return {flag:'unknown',basis:'No applicable reference range'};
  return {flag:from(fallback),basis:'General adult reference (not supplied by laboratory)',reference:[Number.isFinite(fallback.lo)?'≥ '+fallback.lo:'',Number.isFinite(fallback.hi)?'≤ '+fallback.hi:''].filter(Boolean).join('; '),source:fallback.source,url:fallback.url};
 }
-root.HTT_CLINICAL_REFERENCE={lookup,classify,rules};
+// Education only. These values never determine a timeline marker or a personal goal.
+const cholesterolGuide = [
+ {codes:['2089-1','18262-6','13457-7','43396-1'],names:['ldl','ldl cholesterol'],text:'Below 100 mg/dL is a general benchmark. Your LDL goal may be lower based on your heart risk.'},
+ {codes:['2093-3'],names:['total cholesterol','cholesterol total','cholesterol'],text:'Below 200 mg/dL is a general benchmark.'},
+ {codes:['2085-9'],names:['hdl','hdl cholesterol'],text:'60 mg/dL or higher is considered best. Below 40 mg/dL in men or 50 mg/dL in women is considered low.'},
+ {codes:['2571-8','14927-8'],names:['triglycerides','triglyceride'],text:'Below 150 mg/dL is the general benchmark.',triglycerides:true}
+];
+function lipidGuidance(lab){
+ const codes=(lab.concept?.coding||[]).filter(c=>c.system==='http://loinc.org').map(c=>c.code);
+ const name=String(lab.name||'').trim().toLowerCase();
+ const item=cholesterolGuide.find(entry=>codes.length
+   ? entry.codes.some(code=>codes.includes(code))
+   : entry.names.includes(name));
+ if(!item)return [];
+ return [
+   ['General adult guidance',item.text],
+   ['About this guidance','These are general benchmarks. Your lab’s range or your personal goal may differ.'],
+   ['Guidance source',item.triglycerides?'https://medlineplus.gov/triglycerides.html':'https://medlineplus.gov/lab-tests/cholesterol-levels/']
+ ];
+}
+root.HTT_CLINICAL_REFERENCE={lookup,classify,rules,lipidGuidance};
 })(window);

@@ -936,6 +936,7 @@ class Component extends DCLogic {
       let lo = Math.min.apply(null, nums), hi = Math.max.apply(null, nums);
       if (hi === lo) { hi += 1; lo -= 1; }
       const H = 40, TOP = 21, BOT = 6, yOf = (v) => Math.round((TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOT)) * 10) / 10;
+      const lipidGuidance = window.HTT_CLINICAL_REFERENCE.lipidGuidance(l);
       const dots = vis.map(([y, m, v, recordedFlag], i) => {
         const mm = MI(y, m), left = pos(mm), id = 'lab-' + k + '-' + i, cy = yOf(v);
         const hasLow=Number.isFinite(l.lo),hasHigh=Number.isFinite(l.hi);
@@ -943,12 +944,12 @@ class Component extends DCLogic {
         const assessment=window.HTT_CLINICAL_REFERENCE.classify(l,v,recordedFlag,Number.isInteger(PT.birthYear)?y-PT.birthYear-1:NaN);
         const resultFlag=assessment.flag;
         const fl=resultFlag==='high'?' H':resultFlag==='low'?' L':'';
-        const resultStatus={high:'Above normal',low:'Below normal',normal:'Normal',unknown:'Normal range unknown'}[resultFlag];
+        const resultStatus={high:'Above normal',low:'Below normal',normal:'Normal',unknown:'Range varies'}[resultFlag];
         const resultColor={high:'#B42318',low:'#1849A9',normal:'#667085',unknown:'#FFFFFF'}[resultFlag];
         const near = changes.filter((c) => Math.abs(c.m - mm) <= 1).map((c) => ['Med change nearby', c.txt]);
         const enc = ACUTE.filter((e) => Math.abs(e.m - mm) <= 1).map((e) => ['Visit nearby', ENC[e.type][0] + ': ' + e.name + ' · ' + ML(e.m)]);
         putDet(id, { t: l.name + ' · ' + v + ' ' + l.unit, c: resultFlag==='unknown'?'#667085':resultColor,
-          l: [['Date', ML(mm)], ['Result', v + ' ' + l.unit + (fl === ' H' ? ' (high)' : fl === ' L' ? ' (low)' : '')], ['Reference range', (l.ref || 'Not supplied') + ' (' + l.unit + ')'], ['Status', resultStatus], ['Interpretation basis', assessment.basis], ... (assessment.reference ? [['General reference',assessment.reference+' '+l.unit],['Reference source',assessment.source],['Reference URL',assessment.url]] : []), ['Source', k === 'lvef' ? 'Echo report (Observation from DiagnosticReport)' : 'Lab result (Observation)']].concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName],['Test code',l.code || 'Not supplied']] : []).concat(near).concat(enc),
+          l: [['Date', ML(mm)], ['Result', v + ' ' + l.unit + (fl === ' H' ? ' (high)' : fl === ' L' ? ' (low)' : '')], ['Reference range', (l.ref || 'Not supplied') + ' (' + l.unit + ')'], ['Status', resultStatus], ['Interpretation basis', resultFlag === 'unknown' ? 'No range was applied to this result. Ranges can vary by lab, test method, or person.' : assessment.basis], ...lipidGuidance, ... (assessment.reference ? [['General reference',assessment.reference+' '+l.unit],['Reference source',assessment.source],['Reference URL',assessment.url]] : []), ['Source', k === 'lvef' ? 'Echo report (Observation from DiagnosticReport)' : 'Lab result (Observation)']].concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName],['Test code',l.code || 'Not supplied']] : []).concat(near).concat(enc),
           n: near.length || enc.length ? T('Nearby items (±1 month) shown for timing only.', 'Things that happened around the same time are listed. That doesn’t mean one caused the other.') : '' }, 'lab:' + k);
         return Object.assign(dotBase(id, left, 14, resultColor, v + (l.unit ? ' '+String(l.unit).replace(/\{1\.73_m2\}/g,'1.73 m²') : '') + '\n' + ML(mm)),
           { size: 8, top: cy - 5.5, ml: -5.5, cy, tipTop: cy - 8, valTop: cy - 20, v: String(v), showVal: i === vis.length - 1, radius:resultFlag==='high'||resultFlag==='low'?'1px':'50%', rot:resultFlag==='high'?'45deg':'0deg', border:resultFlag==='unknown'?'1.5px solid #667085':'1.5px solid #fff' });
@@ -956,7 +957,7 @@ class Component extends DCLogic {
       const education = P && window.HTT_TEST_EDUCATION ? window.HTT_TEST_EDUCATION.lookup({...l,displayName:shortLabName}) : null;
       const summaryId = 'lab-summary:' + ctx + ':' + k;
       const lastDate = l.vals[l.vals.length - 1];
-      putDet(summaryId, {t:l.name,c:'#854A0E',l:[['Latest result',last+(l.unit?' '+l.unit:'')],['Latest recorded',ML(MI(lastDate[0],lastDate[1]))],['Reference range',l.ref || 'Not supplied']].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
+      putDet(summaryId, {t:l.name,c:'#854A0E',l:[['Latest result',last+(l.unit?' '+l.unit:'')],['Latest recorded',ML(MI(lastDate[0],lastDate[1]))],['Reference range',l.ref || 'Not supplied'],...lipidGuidance].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
       return R(Object.assign({ isLab: true, h: 40, bg: '#FFFFFF', label: shortLabName, fullLabel: l.name === fullLabName ? fullLabName : l.name + ' — ' + fullLabName, labNamePick:pick(summaryId), labNameAria:'View test details for '+(l.sourceName || l.name), hasEducation:!!education, educationText:education?.text||'', educationId:'education-'+ctx+'-'+k, educationSource:education?.source||'', color: '#101828',
         dots, pts: dots.map((d) => d.left + ',' + d.cy).join(' '), refLines: [], encLines: ACUTE.filter((e) => inR(e.m)).map((e) => ({ left: pos(e.m), color: ENC[e.type][1] })), badge: badgeFor('lab:' + k, ctx), pop: popFor('lab:' + k, ctx), domId: 'row-' + ctx + '-lab-' + k }, rel || {}));
     };
@@ -1398,7 +1399,7 @@ class Component extends DCLogic {
       if(recStart>=0){
         const records=displayRows.splice(recStart+1);
         const categories=[
-          ['Labs and vitals',records.filter(r=>r.isLab),[item('Above normal',diamond('#B42318','#B42318')),item('Normal',circle('#667085','#667085')),item('Below normal','width:10px;height:10px;border-radius:1px;background:#1849A9;border:1px solid #1849A9'),item('Normal range unknown',circle('#FFFFFF','#667085')),item('Results over time','width:22px;height:2px;background:#98A2B3')]],
+          ['Labs and vitals',records.filter(r=>r.isLab),[item('Above normal',diamond('#B42318','#B42318')),item('Normal',circle('#667085','#667085')),item('Below normal','width:10px;height:10px;border-radius:1px;background:#1849A9;border:1px solid #1849A9'),item('Range varies',circle('#FFFFFF','#667085')),item('Results over time','width:22px;height:2px;background:#98A2B3')]],
           ['Procedures and studies',records.filter(r=>r.isStudy),[item('Study / procedure',circle('#98A2B3','#667085'))]],
           ['Patient contributions',records.filter(r=>!r.isLab&&!r.isStudy&&r.color==='#C11574'),[item('Patient-reported information',circle('#C11574','#C11574'))]]
         ];
