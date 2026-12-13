@@ -578,3 +578,21 @@ button{font-family:inherit}
 .htt-timeline-card .test-picker-toggle > span:last-child {
   color:#475467!important; border-left-color:#CBD3DE!important;
 }
+
+/* A single picker button with separate action and count colors. */
+.htt-timeline-card .test-picker-toggle {
+  display:inline-grid!important; grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:stretch!important; gap:0!important; padding:0!important;
+  background:#51408F!important; border-color:#44337E!important; color:#FFFFFF!important;
+  overflow:hidden;
+}
+.htt-timeline-card .test-picker-toggle > strong {
+  align-self:center; padding:6px 0 6px 10px;
+}
+.htt-timeline-card .test-picker-toggle > span[aria-hidden="true"] {
+  align-self:center; padding:6px 9px 6px 6px;
+}
+.htt-timeline-card .test-picker-toggle > span:last-child {
+  display:flex; align-items:center; padding:6px 10px!important;
+  background:#382766; color:#FAF7FF!important; border-left-color:#8270AA!important; white-space:nowrap;
+}
