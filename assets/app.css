@@ -599,12 +599,6 @@ button{font-family:inherit}
 
 /* The section banner toggles its table while keeping the shared dates visible. */
 .dated-section-heading { position:relative; }
-.timeline-section-toggle {
-  position:absolute; inset:0; width:100%; padding:0; border:0;
-  border-radius:inherit; background:transparent; cursor:pointer;
-}
-.timeline-section-toggle:hover { box-shadow:inset 0 0 0 1px currentColor; color:#667085; }
-.timeline-section-toggle:focus-visible { outline:2px solid #2355A0; outline-offset:2px; z-index:1; }
 .section-heading-caret { flex:none; width:.65rem; font-size:.85em; }
 
 /* Keep long history forms reachable above the app's fixed bottom bar. */
@@ -637,3 +631,17 @@ button{font-family:inherit}
   color:#475467; background:#F1F4F8;
 }
 .htt-medication-origin[data-manual="true"] { color:#174D70; background:#E4F2FB; }
+
+button.dated-section-heading[data-section-tone] {
+  box-sizing:border-box; width:calc(100% - 32px); cursor:pointer;
+  font-family:inherit; text-align:left; border-top:0; border-right:0;
+}
+button.dated-section-heading:hover { filter:brightness(.98); }
+button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible {
+  outline:2px solid #4E85D9; outline-offset:2px;
+}
+.condition-title-toggle {
+  width:100%; border:0; background:transparent; cursor:pointer;
+  padding:0; text-align:left; font-family:inherit;
+}
+.condition-title-caret { font-size:.72em; flex:none; }
