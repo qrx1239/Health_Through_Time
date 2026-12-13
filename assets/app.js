@@ -1202,6 +1202,33 @@ class Component extends DCLogic {
     // Section headings render their own dates; an unsectioned view keeps its standalone axis.
     const withSectionAxes = rows => rows.some(row => row.isEventSec || row.isSec || row.isRecSec)
       ? rows.filter(row => !row.isAxis) : rows;
+    const {legendRow,eventLegend,medicationLegend,recordLegend}=(()=>{
+      const legendRow = entries => ({isLocalLegend:true,isLine:false,legendEntries:entries});
+      const item = (label,style,mark='')=>({label,style,mark,isVisit:label==='Visit',notVisit:label!=='Visit'});
+      const swatch=(bg,border)=>'width:24px;height:10px;border-radius:4px;background:'+bg+';border:1px solid '+border;
+      const circle=(bg,border)=>'width:12px;height:12px;border-radius:50%;background:'+bg+';border:1px solid '+border;
+      const diamond=(bg,border)=>'width:10px;height:10px;border-radius:2px;transform:rotate(45deg);background:'+bg+';border:1px solid '+border;
+      const eventLegend = [
+        item('Visit','width:15px;height:15px;border-radius:4px;background:'+BRICK+';border:1px solid #fff;color:#fff;font-size:12px;font-weight:800;line-height:1','+'),
+        item('Condition milestone',diamond('#1849A9','#1849A9'))
+      ];
+      const medicationLegend = [
+        item('Recorded supply / taking reported',swatch('#CDEBDD','#23835D')),
+        item('Discontinued / no longer taking',swatch('#FEE4E2','#C94B4B')),
+        item('Needs your review',circle('#FFF1B8','#B58A14')+';color:#805600;font-weight:800','!'),
+        item('Directions changed',diamond('#FEF0C7','#DC6803')),
+        item('Medication order',circle('#F2F4F7','#667085')),
+        item('Recorded administration',swatch('#BFE5DF','#0F766E')),
+        item('Status not recorded',swatch('#E2E8F0','#94A3B8')),
+        item('Treatment gap',swatch('#F2F4F7','#98A2B3'))
+      ];
+      const recordLegend = [
+        ...[item('Above normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('#667085','#667085')),item('Below normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(0 0,100% 0,50% 100%)'),item('Range varies',circle('#FFFFFF','#667085')),item('Results over time','width:22px;height:2px;background:#B3BECC')],
+        item('Study / procedure',circle('#98A2B3','#667085')),
+        item('Patient-reported information',circle('#C11574','#C11574'))
+      ];
+      return {legendRow,eventLegend,medicationLegend,recordLegend};
+    })();
     const tablesCond = ALL.map((s) => {
       const hid = hiddenAll[s.key] || [], ext = extraAll[s.key] || [];
       const custOn = st.cust === s.key && !P;
@@ -1375,37 +1402,23 @@ class Component extends DCLogic {
         for(const seg of segments){if(seg.barTop==null)seg.barTop=4; if(seg.barHeight==null)seg.barHeight=14;seg.captionTop=4+Math.max(1,lanes.length)*18;}
         group.segs=segments;group.h=Math.max(30,Math.max(1,lanes.length)*18+8+(keep?.orderCaption?18:0));
       }
-      const legendRow = entries => ({isLocalLegend:true,isLine:false,legendEntries:entries});
-      const item = (label,style,mark='')=>({label,style,mark,isVisit:label==='Visit',notVisit:label!=='Visit'});
-      const swatch=(bg,border)=>'width:24px;height:10px;border-radius:4px;background:'+bg+';border:1px solid '+border;
-      const circle=(bg,border)=>'width:12px;height:12px;border-radius:50%;background:'+bg+';border:1px solid '+border;
-      const diamond=(bg,border)=>'width:10px;height:10px;border-radius:2px;transform:rotate(45deg);background:'+bg+';border:1px solid '+border;
-      const medRowsHere=displayRows.filter(r=>r.medSourceName);
-      const visibleSegs=medRowsHere.flatMap(r=>r.segs||[]).filter(x=>!x.hideBar&&x.barDisplay!=='none');
-      const ml=[];
-      if(visibleSegs.some(x=>['#CDEBDD','#ABEFC6','#F6FEF9'].includes(x.bg)))ml.push(item('Recorded supply / taking reported',swatch('#CDEBDD','#23835D')));
-      if(medRowsHere.length)ml.push(item('Discontinued / no longer taking',swatch('#FEE4E2','#C94B4B')));
-      if(visibleSegs.some(x=>x.needConf))ml.push(item('Needs your review',circle('#FFF1B8','#B58A14')+';color:#805600;font-weight:800','!'));
-      if(visibleSegs.some(x=>x.isDoseChange))ml.push(item('Directions changed',diamond('#FEF0C7','#DC6803')));
-      if(visibleSegs.some(x=>x.isOrderMarker&&!x.isDoseChange&&!x.needConf))ml.push(item('Medication order',circle('#F2F4F7','#667085')));
-      if(visibleSegs.some(x=>x.isAdministration))ml.push(item('Recorded administration',swatch('#BFE5DF','#0F766E')));
-      if(visibleSegs.some(x=>x.bg==='#E2E8F0'))ml.push(item('Status not recorded',swatch('#E2E8F0','#94A3B8')));
-      if(visibleSegs.some(x=>String(x.bg).includes('repeating-linear-gradient')))ml.push(item('Treatment gap',swatch('#F2F4F7','#98A2B3')));
       const eventEnd=displayRows.findIndex(r=>r.isSec||r.isMedicationEnd||r.isRecSec);
-      if(eventEnd>=0&&eventRows.some(r=>(r.dots||[]).length)){const entries=[];if(eventRows.some(r=>r.ptEncSub&&(r.dots||[]).length))entries.push(Object.assign(item('Visit','width:15px;height:15px;border-radius:4px;background:'+BRICK+';border:1px solid #fff;color:#fff;font-size:12px;font-weight:800;line-height:1','+'),{kind:'visit'}));if(eventRows.some(r=>!r.ptEncSub&&(r.dots||[]).length))entries.push(item('Condition milestone',diamond('#1849A9','#1849A9')));if(entries.length)displayRows.splice(eventEnd,0,legendRow(entries));}
+      if(eventEnd>=0)displayRows.splice(eventEnd,0,legendRow(eventLegend));
       const medEnd=displayRows.findIndex(r=>r.isMedicationEnd);
-      if(medEnd>=0&&ml.length)displayRows.splice(medEnd+1,0,legendRow(ml));
+      if(medEnd>=0&&displayRows.some(r=>r.isSec))displayRows.splice(medEnd+1,0,legendRow(medicationLegend));
       const recStart=displayRows.findIndex(r=>r.isRecSec);
       if(recStart>=0){
         const records=displayRows.splice(recStart+1);
         const categories=[
-          ['Labs and vitals',records.filter(r=>r.isLab),[item('Above normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('#667085','#667085')),item('Below normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(0 0,100% 0,50% 100%)'),item('Range varies',circle('#FFFFFF','#667085')),item('Results over time','width:22px;height:2px;background:#B3BECC')]],
-          ['Procedures and studies',records.filter(r=>r.isStudy),[item('Study / procedure',circle('#98A2B3','#667085'))]],
-          ['Patient contributions',records.filter(r=>!r.isLab&&!r.isStudy&&r.color==='#C11574'),[item('Patient-reported information',circle('#C11574','#C11574'))]]
+          ['Labs and vitals','labs',records.filter(r=>r.isLab)],
+          ['Procedures and studies','procedures',records.filter(r=>r.isStudy)],
+          ['Patient contributions','contributions',records.filter(r=>!r.isLab&&!r.isStudy&&r.color==='#C11574')]
         ];
-        const assigned=new Set(categories.flatMap(g=>g[1]));
-        for(const [label,items,entries] of categories)if(items.length){displayRows.push({isRecordSubhead:true,isLine:false,label,recordSubkind:label==='Labs and vitals'?'labs':label==='Procedures and studies'?'procedures':'contributions'},...items);if(items.some(r=>(r.dots||[]).length||r.pts))displayRows.push(legendRow(entries));}
-        displayRows.push(...records.filter(r=>!assigned.has(r)));
+        const assigned=new Set(categories.flatMap(g=>g[2]));
+        for(const [label,recordSubkind,items] of categories)if(items.length){
+          displayRows.push({isRecordSubhead:true,isLine:false,label,recordSubkind},...items);
+        }
+        displayRows.push(...records.filter(r=>!assigned.has(r)),legendRow(recordLegend));
       }
       let sectionAccent='';
       for(const row of displayRows){if(row.isEventSec)sectionAccent='events';else if(row.isSec)sectionAccent='medicines';else if(row.isRecSec)sectionAccent='records';if(!row.isAxis)row.sectionAccent=sectionAccent;}
@@ -1489,7 +1502,7 @@ class Component extends DCLogic {
     const eventRows=bRows.filter(r=>r.ptEncSub || String(r.label).startsWith('Condition milestones · ') || String(r.label).startsWith('Dx records · '));
     const medicineRows=bRows.filter(r=>r.medSourceName).sort((a,b)=>alphabeticMedicines(a.medSourceName,b.medSourceName));
     const recordRows=bRows.slice(1).filter(r=>!eventRows.includes(r)&&!medicineRows.includes(r));
-    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(r=>({...r,bg:'#EDF2F9',lblBg:'#EDF2F9',lblBorder:'4px solid #54749E'}))]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...recordRows]:[])];
+    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(r=>({...r,bg:'#EDF2F9',lblBg:'#EDF2F9',lblBorder:'4px solid #54749E'})),{...legendRow(eventLegend),sectionAccent:'events'}]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows,{...legendRow(medicationLegend),sectionAccent:'medicines'}]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...recordRows,{...legendRow(recordLegend),sectionAccent:'records'}]:[])];
     const buildTable = { isCond: false, isBuildCard: true, showCardBody: true, name: st.savedOn ? (st.saved[pid].find((v) => v.id === st.savedOn) || {}).name || T('Your view', 'My custom timeline') : T('Your view', 'My custom timeline'),
       summary: T('Everything below shares one timeline. Items keep their own source, review status, and patient comments wherever they appear.', 'Everything below is on the same timeline, so you can see what happened before, during, and after.'),
       ckey:'build',showAddMedicationRow:false,histLabel:'+ Add medication',histOpen:st.histOpen==='build',histStr:String(st.histOpen==='build'),histEmpty:st.histOpen==='build'&&!MEDORDER.some(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())),histItems:st.histOpen==='build'?MEDORDER.slice().sort(alphabeticMedicines).filter(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())).map(n=>({name:n,status:MEDS[n].sub,statusColor:'#475467',under:MEDS[n].links.map(l=>condName(l.key)).join(' · '),action:has('med:'+n)?'Already here':'+ Add to this view',actionColor:has('med:'+n)?'#475467':'#6941C6',aria:'Add '+n+' to this view',pick:()=>{this.setState({sel:setPid('sel',[...new Set(this.state.sel[pid].concat('med:'+n))]),histOpen:null,histQ:'',savedOn:null})}})):[],toggleHist:()=>this.setState({histOpen:st.histOpen==='build'?null:'build',histQ:''}),rows: withSectionAxes(customRows), cardBorder: '0', showLabChips: false, chipGroups: [], showFooter: false, emptyNote: { show: sel.length === 0, text: T('Pick items above to build your timeline.', 'Choose information above to begin building your timeline.') }, flags: [] };
