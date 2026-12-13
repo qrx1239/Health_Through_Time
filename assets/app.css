@@ -620,3 +620,12 @@ button{font-family:inherit}
   box-shadow:0 -6px 8px #fff;
 }
 .htt-contribution-actions button { min-height:40px; }
+
+/* Patient-entered notes stay grouped in the side panel. */
+.htt-patient-notes { padding:8px 10px; background:#F3F6FB; border:1px solid #CCD8EB; border-radius:8px; color:#173550; }
+.htt-patient-notes summary { min-height:38px; cursor:pointer; font-weight:700; padding-block:8px; }
+.htt-patient-notes summary:focus-visible { outline:2px solid #2355A0; outline-offset:2px; }
+.htt-patient-notes p { margin:3px 0; font-size:13px; overflow-wrap:anywhere; }
+.htt-patient-notes ul { margin:8px 0 0; padding-left:18px; }
+.htt-patient-notes li+li { margin-top:8px; }
+.htt-patient-note-meta { color:#475467; }

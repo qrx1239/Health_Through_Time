@@ -1536,7 +1536,7 @@ class Component extends DCLogic {
         showAddMedicationRow:true,
         histLabel: '+ Add medication',
         toggleHist: () => this.setState({ histOpen: histOn ? null : s.key, histQ: '', [openKey]:Object.assign({},this.state[openKey],{[pid]:Object.assign({},open,{[s.key]:true})}) }),
-        addLabel: P ? '+ Add to your health history' : '+ Add a med to ' + s.name,
+        addLabel: P ? '+ Add a note for your next visit' : '+ Add a med to ' + s.name,
         openForm: () => this.setState({ formFor: s.key, histOpen:null, fErr: '', f: Object.assign({}, BLANK) }, () => { requestAnimationFrame(() => { const card = document.getElementById('card-'+s.key); const form = card && card.querySelector('.htt-contribution-form, .form'); if (!form) return; const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; const rect = form.getBoundingClientRect(); const banner = document.querySelector('.htt-floating-sources'); const viewport = window.visualViewport; const top = viewport ? viewport.offsetTop : 0; const bottom = top + (viewport ? viewport.height : window.innerHeight); const bannerRect = banner && banner.getBoundingClientRect(); const visibleBottom = bannerRect && bannerRect.height > 0 && bannerRect.top < bottom ? Math.max(top, bannerRect.top) : bottom; const safeTop = top + 12; const safeBottom = visibleBottom - 16; const available = Math.max(0, safeBottom - safeTop); if (P) form.style.setProperty('--contribution-height', Math.max(220, available) + 'px'); const targetTop = safeTop + Math.max(0, (available - form.getBoundingClientRect().height) / 2); window.scrollBy({top:rect.top-targetTop,behavior:reduced?'auto':'smooth'}); if (P) form.focus({preventScroll:true}); }); }),
         remove: () => this.setState({ conds: setPid('conds', conds.filter((c) => c.key !== s.key)), added: setPid('added', added.filter((a) => a.sec !== s.key)), formFor: null })
       };
@@ -1682,6 +1682,22 @@ class Component extends DCLogic {
       this.setState({ conds: setPid('conds', conds.concat([{ key, name: F.name.trim(), code: F.code.trim(), since: parseM(F.start), note: F.note.trim(), by: byLabel, at: stamp() }])), formFor: null,
         [openKey]: Object.assign({}, this.state[openKey], { [pid]: Object.assign({}, open, { [key]: true }) }), labsBy: setPid('labsBy', Object.assign({}, lb, { [key]: [] })) });
     };
+    // Collect only entries this patient saved in the current app session.
+    const noteDate = (value, approx) => {
+      const date = Array.isArray(value) ? value : parseM(value || '');
+      return date ? (approx ? 'About ' : '') + ML(MI(date[0],date[1])) : '';
+    };
+    const patientNoteItems = [
+      ...added.filter(entry => entry.by === 'Patient').map(entry => ({
+        id:entry.id, title:entry.name, kind:entry.source === 'Samples' ? 'Medication sample' : 'Medication',
+        date:noteDate(entry.start,entry.approx), note:entry.note || '',
+        details:[entry.strength,entry.dose,entry.stop ? 'Stopped ' + noteDate(entry.stop,false) : ''].filter(Boolean).join(' · ')
+      })),
+      ...reports.filter(entry => entry.rm && entry.id === entry.rm).map(entry => ({
+        id:entry.id, title:entry.kind === 'Why I stopped' ? 'Stopped medication' : entry.kind,
+        kind:'',date:noteDate(entry.at,entry.approx),note:entry.text,details:''
+      }))
+    ].sort((a,b)=>Number(b.id.slice(2))-Number(a.id.slice(2)));
     const kindLbl = { 'Missing medicine': ['Medication name', 'e.g. Turmeric, ibuprofen'], 'Samples': ['Medication name', 'e.g. Ozempic samples'], 'Outside care': ['Where and what care', 'e.g. Foot doctor, Dr. Lin, for nerve pain'], 'Symptom': ['What you noticed', 'e.g. Dizzy when standing'], 'Why I stopped': ['Why did you stop?', 'e.g. Made me dizzy / too expensive'] };
 
     // details
@@ -2295,6 +2311,8 @@ class Component extends DCLogic {
       rBandTitle: medTab ? 'Medication list' : 'Details', rBandBg: medTab ? '#ECFDF3' : '#F2F4F7', rBandLine: medTab ? '#079455' : '#475467', rBandColor: medTab ? '#067647' : '#1D2939', rBandBorder: medTab ? '#ABEFC6' : '#D0D5DD',
       showTabs, showRTabs, showMedList: medTab, showDetails: !medTab, tabMedsSel: String(medTab), tabDetSel: String(!medTab), tabMedsStyle: medTab ? tabSel : tabOff, tabDetStyle: !medTab ? tabSel : tabOff,
       tabMeds: () => this.setState({ rTab: 'meds' }), tabDet: () => this.setState({ rTab: 'details' }),
+      patientNoteItems, hasPatientNoteItems:patientNoteItems.length>0, noPatientNoteItems:patientNoteItems.length===0,
+      patientNotesLabel:'What I added ('+patientNoteItems.length+')',
       sidebarMedFormOpen:P&&formFor==='__medication_list__', openSidebarMedForm:()=>this.setState({formFor:'__medication_list__',f:Object.assign({},BLANK,{addToHistory:true}),fErr:'',confPop:null,editPop:null,medReviewGuide:false}), sidebarConditionOptions:[{v:'',label:'No condition selected'},...ALL.filter(x=>!x.unassigned).map(x=>({v:x.key,label:x.name}))], sidebarStatusOptions:[{v:'',label:'Choose current status'},{v:'active',label:'I currently take it'},{v:'stopped',label:'I no longer take it'},{v:'unknown',label:'I am not sure'}], sidebarStopped:f.listStatus==='stopped', sidebarStatusMissing:!f.listStatus, sidebarStopMissing:!f.listStop, onSidebarCondition:setF('listCondition'), onSidebarStatus:setF('listStatus'), onSidebarStop:setF('listStop'),
       medItems, showMedReviewNote: !P || !!st.medReviewGuide, medReviewNoteClass: P && st.medReviewGuide ? 'htt-med-review-note htt-review-note-active' : 'htt-med-review-note', medListNote: P && st.medReviewGuide ? 'Select a medication below to confirm how you take it.' : T('All medications across every condition (not affected by timeline filters). Select a medication to review its source information or reconcile use when needed.', 'Select a medication to review how you take it.'),
       togglePast: () => this.setState({ showPast: !this.state.showPast }), pastStr: String(st.showPast), pastLabel: window.HTT_RECORD ? (st.showPast ? '▾ Hide treatment and medication history' : '▸ Show treatment and medication history (' + pastNames.length + ')') : (st.showPast ? '▾ Hide past medications' : '▸ Show past medications (' + pastNames.length + ')'),
