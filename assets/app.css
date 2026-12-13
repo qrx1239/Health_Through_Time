@@ -606,3 +606,17 @@ button{font-family:inherit}
 .timeline-section-toggle:hover { box-shadow:inset 0 0 0 1px currentColor; color:#667085; }
 .timeline-section-toggle:focus-visible { outline:2px solid #2355A0; outline-offset:2px; z-index:1; }
 .section-heading-caret { flex:none; width:.65rem; font-size:.85em; }
+
+/* Keep long history forms reachable above the app's fixed bottom bar. */
+.htt-contribution-entry-help { flex-basis:100%; margin:0; color:#475467; font-size:12px; line-height:1.4; }
+.htt-contribution-form {
+  box-sizing:border-box; max-height:var(--contribution-height,75dvh);
+  overflow-y:auto; scrollbar-gutter:stable; scroll-padding-bottom:4rem;
+}
+.htt-contribution-form:focus-visible { outline:2px solid #2355A0; outline-offset:2px; }
+.htt-contribution-actions {
+  position:sticky; bottom:0; z-index:2; flex:none; flex-wrap:wrap;
+  padding:8px 0 2px; background:#fff; border-top:1px solid #DCE4ED;
+  box-shadow:0 -6px 8px #fff;
+}
+.htt-contribution-actions button { min-height:40px; }
