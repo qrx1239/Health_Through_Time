@@ -560,11 +560,6 @@ class Component extends DCLogic {
     const parseM = (s) => (s && /^\d{4}-\d{2}(-\d{2})?$/.test(s) ? [parseInt(s.slice(0, 4), 10), parseInt(s.slice(5, 7), 10)] : null);
     const NOWM = window.HTT_RECORD ? window.HTT_RECORD.maxMonth : MI(2026, 12);
     const rFrom = st.rFrom, rTo = Math.max(st.rTo, rFrom), SPAN = rTo - rFrom + 1;
-    const firstTimelineYear = Math.floor(rFrom / 12), lastTimelineYear = Math.floor(rTo / 12);
-    const timelineYears = firstTimelineYear === lastTimelineYear
-      ? String(firstTimelineYear) : firstTimelineYear + '–' + lastTimelineYear;
-    const timelineBanner = (title, count) =>
-      title + (count == null ? '' : ' (' + count + ')') + ' · Timeline ' + timelineYears;
     const pos = (m) => Math.round((m - rFrom) / SPAN * 1000) / 10;
     const inR = (m) => m >= rFrom && m < rTo + 1;
     const hv = st.hover, det = {}, refFirst = {};
@@ -1193,6 +1188,10 @@ class Component extends DCLogic {
     // Use the same name ordering in condition tables and medication lists.
     const medicineSortName=n=>n.replace(/^\s*\d+(?:[.,]\d+)?\s*(?:hr|hours?|days?|weeks?)\b\s*/i,'').trim();
     const alphabeticMedicines=(a,b)=>medicineSortName(a).localeCompare(medicineSortName(b),'en',{sensitivity:'base',numeric:true}) || a.localeCompare(b,'en',{sensitivity:'base',numeric:true});
+    // Repeat the chart's existing date axis above the medication and record sections.
+    const withSectionAxes = rows => rows.flatMap(row => row.isSec || row.isRecSec
+      ? [R({ isAxis: true, isLine: false, label: 'Timeline' }), row]
+      : [row]);
     const tablesCond = ALL.map((s) => {
       const hid = hiddenAll[s.key] || [], ext = extraAll[s.key] || [];
       const custOn = st.cust === s.key && !P;
@@ -1244,7 +1243,7 @@ class Component extends DCLogic {
         let list = medNames.concat(extMeds).filter((n) => hid.indexOf('med:' + n) < 0).sort(alphabeticMedicines);
         if (s.groups) list = list.map((n) => ({ n, g: groups.indexOf(MEDS[n].group) >= 0 ? groups.indexOf(MEDS[n].group) : groups.length - 1 })).sort((a, b) => a.g - b.g || alphabeticMedicines(a.n,b.n)).map((x) => x.n);
         let lastG = null;
-        rows.push(R({ isSec: true, isLine: false, label: timelineBanner('Medications', list.length) }));
+        rows.push(R({ isSec: true, isLine: false, label: 'Medications (' + list.length + ')' }));
         list.forEach((n) => {
           const M = MEDS[n], link = M.links.find((l) => l.key === s.key);
           if (s.groups) { const g = groups.indexOf(M.group) >= 0 ? M.group : 'Other'; if (g !== lastG) { rows.push(R({ isGrp: true, isLine: false, label: g })); lastG = g; } }
@@ -1295,7 +1294,7 @@ class Component extends DCLogic {
       const buildSel = presentKeys.filter((k) => hid.indexOf(k) < 0).concat(studyRefs).concat(['enc:hosp', 'enc:er', 'enc:uc']).concat(reps.length ? ['rep:all'] : []).filter((k, i, a) => a.indexOf(k) === i);
       // Keep date axis first; medication rows and their add control precede other records.
       const medStart=rows.findIndex(r=>r.isSec);
-      const orderedRows=medStart>=0 ? [rows[0],...eventRows,...rows.slice(medStart),{isMedicationEnd:true},R({isRecSec:true,isLine:false,label:timelineBanner('Health Records')}),...rows.slice(1,medStart)] : [rows[0],...eventRows,{isMedicationEnd:true},R({isRecSec:true,isLine:false,label:timelineBanner('Health Records')}),...rows.slice(1)];
+      const orderedRows=medStart>=0 ? [rows[0],...eventRows,...rows.slice(medStart),{isMedicationEnd:true},R({isRecSec:true,isLine:false,label:'Health Records'}),...rows.slice(1,medStart)] : [rows[0],...eventRows,{isMedicationEnd:true},R({isRecSec:true,isLine:false,label:'Health Records'}),...rows.slice(1)];
       const ungroupedDisplayRows=orderedRows.map(r=>{
         // Preserve condition-specific grouping information in existing hover and detail actions.
         if (!r.relType) return r;
@@ -1390,7 +1389,7 @@ class Component extends DCLogic {
       let sectionAccent='';
       for(const row of displayRows){if(row.isEventSec)sectionAccent='events';else if(row.isSec)sectionAccent='medicines';else if(row.isRecSec)sectionAccent='records';if(!row.isAxis)row.sectionAccent=sectionAccent;}
       const medHeader=displayRows.find(r=>r.isSec);
-      if(medHeader && window.HTT_RECORD)medHeader.label=timelineBanner('Medications', grouped.size);
+      if(medHeader && window.HTT_RECORD)medHeader.label='Medications (' + grouped.size + ')';
       return {
         isCond: true, isBuildCard: false, name: s.name, code: '',
         hasMedicineSummary: !s.unassigned && shownLinkedHere.length>0, medicineSummary: [shownLinkedHere.filter(n=>MEDS[n].links.some(l=>l.key===s.key && l.rel!=='sug')).length+' medications linked in your record',shownLinkedHere.filter(n=>MEDS[n].links.some(l=>l.key===s.key && l.rel==='sug')).length+' suggested associations'].filter(x=>!x.startsWith('0 ')).join(' · '),
@@ -1426,7 +1425,7 @@ class Component extends DCLogic {
         revPill: 'ⓘ ' + openN + (P ? (openN === 1 ? ' item to review' : ' items to review') : (openN === 1 ? ' item needs review' : ' items need review')), ptLegend: true, hasOpen: openN > 0, openN, hasInrev: inrevN > 0, inrevN, caFlagged: !P && !!(FLG['cond:' + s.key] || FLG['dx:' + s.key]),
         expanded, showCardBody: expanded, collapsedCard: !expanded, headerBottomRadius: expanded ? '0' : '12px', expandedStr: String(expanded), chev: expanded ? '▾' : '▸',
         toggle: () => this.setState({ [openKey]: Object.assign({}, this.state[openKey], { [pid]: Object.assign({}, open, { [s.key]: !expanded }) }) }),
-        chipKey: s.key, showLabChips: true, showPatientTestGuide:P && expanded && !!s.testGuide?.length, testGuideText:(s.testGuide||[]).join(' · '), testPicker: testPickerFor(s.key), rows: displayRows,
+        chipKey: s.key, showLabChips: true, showPatientTestGuide:P && expanded && !!s.testGuide?.length, testGuideText:(s.testGuide||[]).join(' · '), testPicker: testPickerFor(s.key), rows: withSectionAxes(displayRows),
         emptyNote: { show: false, text: '' },
         isAdded: !!s.custom, addedTag: s.custom ? s.by + ' · ' + s.at : '', cardBorder: s.custom ? '2px dashed #667085' : s.unassigned ? '1.5px dashed #98A2B3' : '1px solid #D0D5DD',
         showFooter: (P && formFor !== s.key) || formFor === s.key || (!!s.custom && !P), canOpen: formFor !== s.key, medFormOpen: formFor === s.key && !P, patFormOpen: formFor === s.key && P, canRemove: !!s.custom && !P, showManualMedEntry:!P,
@@ -1469,10 +1468,10 @@ class Component extends DCLogic {
     const eventRows=bRows.filter(r=>r.ptEncSub || String(r.label).startsWith('Condition milestones · ') || String(r.label).startsWith('Dx records · '));
     const medicineRows=bRows.filter(r=>r.medSourceName).sort((a,b)=>alphabeticMedicines(a.medSourceName,b.medSourceName));
     const recordRows=bRows.slice(1).filter(r=>!eventRows.includes(r)&&!medicineRows.includes(r));
-    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(r=>({...r,bg:'#EDF2F9',lblBg:'#EDF2F9',lblBorder:'4px solid #54749E'}))]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:timelineBanner('Medications', medicineRows.length)}),...medicineRows]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:timelineBanner('Health Records')}),...recordRows]:[])];
+    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(r=>({...r,bg:'#EDF2F9',lblBg:'#EDF2F9',lblBorder:'4px solid #54749E'}))]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...recordRows]:[])];
     const buildTable = { isCond: false, isBuildCard: true, showCardBody: true, name: st.savedOn ? (st.saved[pid].find((v) => v.id === st.savedOn) || {}).name || T('Your view', 'My custom timeline') : T('Your view', 'My custom timeline'),
       summary: T('Everything below shares one timeline. Items keep their own source, review status, and patient comments wherever they appear.', 'Everything below is on the same timeline, so you can see what happened before, during, and after.'),
-      ckey:'build',showAddMedicationRow:false,histLabel:'+ Add medication',histOpen:st.histOpen==='build',histStr:String(st.histOpen==='build'),histEmpty:st.histOpen==='build'&&!MEDORDER.some(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())),histItems:st.histOpen==='build'?MEDORDER.slice().sort(alphabeticMedicines).filter(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())).map(n=>({name:n,status:MEDS[n].sub,statusColor:'#475467',under:MEDS[n].links.map(l=>condName(l.key)).join(' · '),action:has('med:'+n)?'Already here':'+ Add to this view',actionColor:has('med:'+n)?'#475467':'#6941C6',aria:'Add '+n+' to this view',pick:()=>{this.setState({sel:setPid('sel',[...new Set(this.state.sel[pid].concat('med:'+n))]),histOpen:null,histQ:'',savedOn:null})}})):[],toggleHist:()=>this.setState({histOpen:st.histOpen==='build'?null:'build',histQ:''}),rows: customRows, cardBorder: '0', showLabChips: false, chipGroups: [], showFooter: false, emptyNote: { show: sel.length === 0, text: T('Pick items above to build your timeline.', 'Choose information above to begin building your timeline.') }, flags: [] };
+      ckey:'build',showAddMedicationRow:false,histLabel:'+ Add medication',histOpen:st.histOpen==='build',histStr:String(st.histOpen==='build'),histEmpty:st.histOpen==='build'&&!MEDORDER.some(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())),histItems:st.histOpen==='build'?MEDORDER.slice().sort(alphabeticMedicines).filter(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())).map(n=>({name:n,status:MEDS[n].sub,statusColor:'#475467',under:MEDS[n].links.map(l=>condName(l.key)).join(' · '),action:has('med:'+n)?'Already here':'+ Add to this view',actionColor:has('med:'+n)?'#475467':'#6941C6',aria:'Add '+n+' to this view',pick:()=>{this.setState({sel:setPid('sel',[...new Set(this.state.sel[pid].concat('med:'+n))]),histOpen:null,histQ:'',savedOn:null})}})):[],toggleHist:()=>this.setState({histOpen:st.histOpen==='build'?null:'build',histQ:''}),rows: withSectionAxes(customRows), cardBorder: '0', showLabChips: false, chipGroups: [], showFooter: false, emptyNote: { show: sel.length === 0, text: T('Pick items above to build your timeline.', 'Choose information above to begin building your timeline.') }, flags: [] };
 
     const q = st.bSearch.trim().toLowerCase();
     const pickItem = (k, label, sub, searchAlias = '') => { const c = has(k); return { label, sub, checked: String(c), mark: c ? '✓' : '', box: c ? '#101828' : '#98A2B3', boxBg: c ? '#101828' : '#fff', style: c ? 'background:#F9FAFB;border-color:#101828' : '', toggle: toggleKey(k), match: !q || (label + ' ' + sub + ' ' + searchAlias).toLowerCase().indexOf(q) >= 0 }; };
