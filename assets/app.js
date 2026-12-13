@@ -1202,7 +1202,7 @@ class Component extends DCLogic {
     // Section headings render their own dates; an unsectioned view keeps its standalone axis.
     const withSectionAxes = rows => rows.some(row => row.isEventSec || row.isSec || row.isRecSec)
       ? rows.filter(row => !row.isAxis) : rows;
-    const {legendRow,eventLegend,medicationLegend,recordLegend}=(()=>{
+    const {legendRow,eventLegend,medicationLegend,labLegend,studyLegend,contributionLegend}=(()=>{
       const legendRow = entries => ({isLocalLegend:true,isLine:false,legendEntries:entries});
       const item = (label,style,mark='')=>({label,style,mark,isVisit:label==='Visit',notVisit:label!=='Visit'});
       const swatch=(bg,border)=>'width:24px;height:10px;border-radius:4px;background:'+bg+';border:1px solid '+border;
@@ -1222,13 +1222,26 @@ class Component extends DCLogic {
         item('Status not recorded',swatch('#E2E8F0','#94A3B8')),
         item('Treatment gap',swatch('#F2F4F7','#98A2B3'))
       ];
-      const recordLegend = [
-        ...[item('Above normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('#667085','#667085')),item('Below normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(0 0,100% 0,50% 100%)'),item('Range varies',circle('#FFFFFF','#667085')),item('Results over time','width:22px;height:2px;background:#B3BECC')],
-        item('Study / procedure',circle('#98A2B3','#667085')),
-        item('Patient-reported information',circle('#C11574','#C11574'))
-      ];
-      return {legendRow,eventLegend,medicationLegend,recordLegend};
+      const labLegend = [item('Above normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('#667085','#667085')),item('Below normal','display:inline-block;width:11px;height:10px;background:#A33A4B;clip-path:polygon(0 0,100% 0,50% 100%)'),item('Range varies',circle('#FFFFFF','#667085')),item('Results over time','width:22px;height:2px;background:#B3BECC')];
+      const studyLegend = [item('Study / procedure',circle('#98A2B3','#667085'))];
+      const contributionLegend = [item('Patient-reported information',circle('#C11574','#C11574'))];
+      return {legendRow,eventLegend,medicationLegend,labLegend,studyLegend,contributionLegend};
     })();
+    // Group legends with their own Health Records rows, even when those rows have no dated markers.
+    const withRecordLegends = records => {
+      const groups = [
+        ['Labs and vitals','labs',records.filter(r=>r.isLab),labLegend],
+        ['Procedures and studies','procedures',records.filter(r=>r.isStudy),studyLegend],
+        ['Patient contributions','contributions',records.filter(r=>!r.isLab&&!r.isStudy&&r.color==='#C11574'),contributionLegend]
+      ];
+      const assigned = new Set(groups.flatMap(group=>group[2]));
+      return [
+        ...groups.flatMap(([label,recordSubkind,items,entries]) => items.length || (!records.length && recordSubkind==='labs')
+          ? [{isRecordSubhead:true,isLine:false,label,recordSubkind},...items,{...legendRow(entries),sectionAccent:'records'}]
+          : []),
+        ...records.filter(row=>!assigned.has(row))
+      ];
+    };
     const tablesCond = ALL.map((s) => {
       const hid = hiddenAll[s.key] || [], ext = extraAll[s.key] || [];
       const custOn = st.cust === s.key && !P;
@@ -1407,19 +1420,7 @@ class Component extends DCLogic {
       const medEnd=displayRows.findIndex(r=>r.isMedicationEnd);
       if(medEnd>=0&&displayRows.some(r=>r.isSec))displayRows.splice(medEnd+1,0,legendRow(medicationLegend));
       const recStart=displayRows.findIndex(r=>r.isRecSec);
-      if(recStart>=0){
-        const records=displayRows.splice(recStart+1);
-        const categories=[
-          ['Labs and vitals','labs',records.filter(r=>r.isLab)],
-          ['Procedures and studies','procedures',records.filter(r=>r.isStudy)],
-          ['Patient contributions','contributions',records.filter(r=>!r.isLab&&!r.isStudy&&r.color==='#C11574')]
-        ];
-        const assigned=new Set(categories.flatMap(g=>g[2]));
-        for(const [label,recordSubkind,items] of categories)if(items.length){
-          displayRows.push({isRecordSubhead:true,isLine:false,label,recordSubkind},...items);
-        }
-        displayRows.push(...records.filter(r=>!assigned.has(r)),legendRow(recordLegend));
-      }
+      if(recStart>=0)displayRows.push(...withRecordLegends(displayRows.splice(recStart+1)));
       let sectionAccent='';
       for(const row of displayRows){if(row.isEventSec)sectionAccent='events';else if(row.isSec)sectionAccent='medicines';else if(row.isRecSec)sectionAccent='records';if(!row.isAxis)row.sectionAccent=sectionAccent;}
       const medHeader=displayRows.find(r=>r.isSec);
@@ -1502,7 +1503,7 @@ class Component extends DCLogic {
     const eventRows=bRows.filter(r=>r.ptEncSub || String(r.label).startsWith('Condition milestones · ') || String(r.label).startsWith('Dx records · '));
     const medicineRows=bRows.filter(r=>r.medSourceName).sort((a,b)=>alphabeticMedicines(a.medSourceName,b.medSourceName));
     const recordRows=bRows.slice(1).filter(r=>!eventRows.includes(r)&&!medicineRows.includes(r));
-    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(r=>({...r,bg:'#EDF2F9',lblBg:'#EDF2F9',lblBorder:'4px solid #54749E'})),{...legendRow(eventLegend),sectionAccent:'events'}]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows,{...legendRow(medicationLegend),sectionAccent:'medicines'}]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...recordRows,{...legendRow(recordLegend),sectionAccent:'records'}]:[])];
+    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(r=>({...r,bg:'#EDF2F9',lblBg:'#EDF2F9',lblBorder:'4px solid #54749E'})),{...legendRow(eventLegend),sectionAccent:'events'}]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows,{...legendRow(medicationLegend),sectionAccent:'medicines'}]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...withRecordLegends(recordRows)]:[])];
     const buildTable = { isCond: false, isBuildCard: true, showCardBody: true, name: st.savedOn ? (st.saved[pid].find((v) => v.id === st.savedOn) || {}).name || T('Your view', 'My custom timeline') : T('Your view', 'My custom timeline'),
       summary: T('Everything below shares one timeline. Items keep their own source, review status, and patient comments wherever they appear.', 'Everything below is on the same timeline, so you can see what happened before, during, and after.'),
       ckey:'build',showAddMedicationRow:false,histLabel:'+ Add medication',histOpen:st.histOpen==='build',histStr:String(st.histOpen==='build'),histEmpty:st.histOpen==='build'&&!MEDORDER.some(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())),histItems:st.histOpen==='build'?MEDORDER.slice().sort(alphabeticMedicines).filter(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())).map(n=>({name:n,status:MEDS[n].sub,statusColor:'#475467',under:MEDS[n].links.map(l=>condName(l.key)).join(' · '),action:has('med:'+n)?'Already here':'+ Add to this view',actionColor:has('med:'+n)?'#475467':'#6941C6',aria:'Add '+n+' to this view',pick:()=>{this.setState({sel:setPid('sel',[...new Set(this.state.sel[pid].concat('med:'+n))]),histOpen:null,histQ:'',savedOn:null})}})):[],toggleHist:()=>this.setState({histOpen:st.histOpen==='build'?null:'build',histQ:''}),rows: withSectionAxes(customRows), cardBorder: '0', showLabChips: false, chipGroups: [], showFooter: false, emptyNote: { show: sel.length === 0, text: T('Pick items above to build your timeline.', 'Choose information above to begin building your timeline.') }, flags: [] };
