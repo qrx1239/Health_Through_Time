@@ -447,3 +447,7 @@ button{font-family:inherit}
 }
 .test-picker .test-picker-done:hover { background: #7D2432; }
 .test-picker .test-picker-done:focus-visible { outline-color: #982E3D; }
+
+/* Keep each instruction directly above its dated category heading. */
+.htt-event-hint,.htt-med-hint,.htt-test-hint { margin: 6px 16px 4px; }
+.htt-event-hint + .dated-section-heading,.htt-med-hint + .dated-section-heading,.htt-test-hint + .dated-section-heading { margin-top: 0 !important; }
