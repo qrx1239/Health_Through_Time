@@ -451,3 +451,7 @@ button{font-family:inherit}
 /* Keep each instruction directly above its dated category heading. */
 .htt-event-hint,.htt-med-hint,.htt-test-hint { margin: 6px 16px 4px; }
 .htt-event-hint + .dated-section-heading,.htt-med-hint + .dated-section-heading,.htt-test-hint + .dated-section-heading { margin-top: 0 !important; }
+
+/* One quiet value per lab row, with result details still available on each dot. */
+.lab-latest-value { color: #344054; font-size: 11px; line-height: 13px; padding: 0 2px; background: #fff; }
+@media(max-width:760px) { .lab-latest-value { display: none; } }

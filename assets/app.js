@@ -822,8 +822,6 @@ class Component extends DCLogic {
     REPS.forEach((r) => { const mm = MI(r.at[0], r.at[1]); putDet(r.id, { t: 'Patient report · ' + r.kind, c: '#C11574', l: [['About when', (r.approx ? 'About ' : '') + ML(mm)], ['Type', r.kind], ['Added by', 'Patient']].concat(r.when ? [['Added', r.when]] : []).concat([['Under', condName(r.sec)]]), n: 'Patient says: “' + r.text + '”', rm: r.rm }, 'rep:' + r.id); });
 
     // row builders
-    const outOf = (l, v) => (l.hi !== undefined && v > l.hi) || (l.lo !== undefined && v < l.lo);
-    const flagOf = (l, v) => (l.hi !== undefined && v > l.hi ? ' H' : l.lo !== undefined && v < l.lo ? ' L' : '');
     const relInfo = (type, why, also, ctx, ref) => {
       if (!type) return { hasRel: false };
       const id = 'rel:' + ctx + ':' + ref;
@@ -926,12 +924,11 @@ class Component extends DCLogic {
       const shortLabName = (P ? (PLAB[l.key] || l.name) : l.name).replace(/\s*\((?:serum(?:\s*(?:\/|or|and)\s*plasma)?|plasma(?:\s*(?:\/|or|and)\s*serum)?|(?:whole\s+|venous\s+|arterial\s+|capillary\s+)?blood|urine|saliva|csf|cerebrospinal fluid)\)\s*/gi,' ').trim();
       const last = l.vals[l.vals.length - 1][2];
       const vis = l.vals.filter(([y, m]) => inR(MI(y, m)));
-      const limits = window.HTT_TESTS.referenceLimits(l,vis.map(x=>x[2]).concat(last));
       const nums = vis.map((x) => x[2]);
       if (!nums.length) nums.push(last);
       let lo = Math.min.apply(null, nums), hi = Math.max.apply(null, nums);
       if (hi === lo) { hi += 1; lo -= 1; }
-      const H = 40, TOP = 7, BOT = 7, yOf = (v) => Math.round((TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOT)) * 10) / 10;
+      const H = 40, TOP = 21, BOT = 6, yOf = (v) => Math.round((TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOT)) * 10) / 10;
       const dots = vis.map(([y, m, v, recordedFlag], i) => {
         const mm = MI(y, m), left = pos(mm), id = 'lab-' + k + '-' + i, cy = yOf(v);
         const hasLow=Number.isFinite(l.lo),hasHigh=Number.isFinite(l.hi);
@@ -947,13 +944,13 @@ class Component extends DCLogic {
           l: [['Date', ML(mm)], ['Result', v + ' ' + l.unit + (fl === ' H' ? ' (high)' : fl === ' L' ? ' (low)' : '')], ['Reference range', (l.ref || 'Not supplied') + ' (' + l.unit + ')'], ['Status', resultStatus], ['Interpretation basis', assessment.basis], ... (assessment.reference ? [['General reference',assessment.reference+' '+l.unit],['Reference source',assessment.source],['Reference URL',assessment.url]] : []), ['Source', k === 'lvef' ? 'Echo report (Observation from DiagnosticReport)' : 'Lab result (Observation)']].concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName],['Test code',l.code || 'Not supplied']] : []).concat(near).concat(enc),
           n: near.length || enc.length ? T('Nearby items (±1 month) shown for timing only.', 'Things that happened around the same time are listed. That doesn’t mean one caused the other.') : '' }, 'lab:' + k);
         return Object.assign(dotBase(id, left, 14, resultColor, v + (l.unit ? ' '+String(l.unit).replace(/\{1\.73_m2\}/g,'1.73 m²') : '') + '\n' + ML(mm)),
-          { size: 8, top: cy - 5.5, ml: -5.5, cy, tipTop: cy - 8, valTop: cy - 18, v: v + fl, showVal: false, radius:resultFlag==='high'||resultFlag==='low'?'1px':'50%', rot:resultFlag==='high'?'45deg':'0deg', border:resultFlag==='unknown'?'1.5px solid #667085':'1.5px solid #fff' });
+          { size: 8, top: cy - 5.5, ml: -5.5, cy, tipTop: cy - 8, valTop: cy - 20, v: String(v), showVal: i === vis.length - 1, radius:resultFlag==='high'||resultFlag==='low'?'1px':'50%', rot:resultFlag==='high'?'45deg':'0deg', border:resultFlag==='unknown'?'1.5px solid #667085':'1.5px solid #fff' });
       });
       const education = P && window.HTT_TEST_EDUCATION ? window.HTT_TEST_EDUCATION.lookup({...l,displayName:shortLabName}) : null;
       const summaryId = 'lab-summary:' + ctx + ':' + k;
       const lastDate = l.vals[l.vals.length - 1];
       putDet(summaryId, {t:l.name,c:'#854A0E',l:[['Latest result',last+(l.unit?' '+l.unit:'')],['Latest recorded',ML(MI(lastDate[0],lastDate[1]))],['Reference range',l.ref || 'Not supplied']].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
-      return R(Object.assign({ isLab: true, h: 40, bg: '#FFFFFF', label: shortLabName, fullLabel: l.name === fullLabName ? fullLabName : l.name + ' — ' + fullLabName, labNamePick:pick(summaryId), labNameAria:'View test details for '+(l.sourceName || l.name), hasEducation:!!education, educationText:education?.text||'', educationId:'education-'+ctx+'-'+k, educationSource:education?.source||'', color: '#101828', hasSub: true, sub: (P ? 'Latest: ' : 'Latest ') + last + (P ? '' : flagOf(l, last)) + (l.unit ? ' ' + l.unit : '') + (limits.length ? ' · ' + limits.map(x=>x.label).join(' · ') : ''), subColor: outOf(l, last) ? '#B93815' : '#475467',
+      return R(Object.assign({ isLab: true, h: 40, bg: '#FFFFFF', label: shortLabName, fullLabel: l.name === fullLabName ? fullLabName : l.name + ' — ' + fullLabName, labNamePick:pick(summaryId), labNameAria:'View test details for '+(l.sourceName || l.name), hasEducation:!!education, educationText:education?.text||'', educationId:'education-'+ctx+'-'+k, educationSource:education?.source||'', color: '#101828',
         dots, pts: dots.map((d) => d.left + ',' + d.cy).join(' '), refLines: [], encLines: ACUTE.filter((e) => inR(e.m)).map((e) => ({ left: pos(e.m), color: ENC[e.type][1] })), badge: badgeFor('lab:' + k, ctx), pop: popFor('lab:' + k, ctx), domId: 'row-' + ctx + '-lab-' + k }, rel || {}));
     };
     const TAG = { off: ['Off-label', 'background:#F4EBFF;color:#53389E'], hand: ['Added by hand', 'background:#F2F4F7;color:#344054'], linked: ['Linked here', 'background:#EEF4FF;color:#3538CD'], pat: ['Patient-reported', 'background:#FCE7F6;color:#C11574'] };
