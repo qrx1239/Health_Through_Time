@@ -534,7 +534,7 @@ button{font-family:inherit}
 .htt-timeline-card .tlrow[data-section-accent="records"]>.rowlbl,
 .htt-timeline-card [data-section-legend="records"] { border-left-color:#5947A9!important; }
 .htt-timeline-card [data-record-subkind] { background:#F4F6F8!important; border-bottom-color:#E3E8EF!important; }
-.htt-timeline-card .htt-category-horizontal-divider { border-top-color:#E0E5EC; }
+.htt-timeline-card .htt-category-horizontal-divider { border-top:3px solid #1C2C47; }
 .htt-timeline-card .add-medication-inline { color:#116E69; border-color:#93C9C4; }
 .htt-timeline-card .add-medication-inline:hover { background:#EAF5F4; }
 .htt-timeline-card .add-medication-inline:focus-visible { outline-color:#127A74; }
