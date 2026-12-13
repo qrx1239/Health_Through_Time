@@ -1958,7 +1958,7 @@ class Component extends DCLogic {
     const showTabs = P, showRTabs = true, medTab = st.rTab === 'meds';
     const shareItems = curNames.map((n) => { const stx = statusOf2(n), pi = peInfo(n); return { name: n, dose: doseOf(n), peHas: pi.has && pi.differs, peNote: pi.has ? 'You reported' + (pi.when ? ' ' + pi.when : '') + ' · From your records: ' + pi.recDose : '', statusText: stx.text, statusColor: stx.color }; });
     // ---- sidebar topics
-    const TOPICS = [['meds', 'Medications'], ['allergies', 'Allergies'], ['conds', T('Diagnoses / problem list','Health conditions')], ['vax', T('Immunizations','Vaccinations')], ['tests', T('Laboratory and diagnostic results','Lab results')], ['procs', 'Procedures and devices'], ['visits', T('Encounters','Hospitalizations and urgent care visits')], ['story', T('Condition summaries','Read the story')], ['changed', T('Clinical updates','What changed')], ['done', 'Completed reviews']].concat([['sources', P ? 'Connected records' : 'Data sources']]);
+    const TOPICS = [['meds', 'Medications'], ['allergies', 'Allergies'], ['conds', T('Diagnoses / problem list','Health conditions')], ['vax', T('Immunizations','Vaccinations')], ['tests', T('Laboratory and diagnostic results','Lab results')], ['procs', 'Procedures and devices'], ['visits', T('Encounters','Hospitalizations and urgent care visits')], ['story', T('Condition summaries','Read the story')], ['changed', T('Clinical updates','What changed')], ['done', 'Completed reviews']].concat(P ? [['patientNotes', 'What I added']] : [], [['sources', P ? 'Connected records' : 'Data sources']]);
     const TOPIC_INFO = ['meds', 'allergies', 'conds', 'vax', 'tests', 'procs', 'visits'];
     const TCOL = { done: ['#ECFDF3', '#079455', '#067647', '#ABEFC6'], story: ['#F2F4F7', '#1D2939', '#1D2939', '#D0D5DD'], meds: ['#ECFDF3', '#079455', '#067647', '#ABEFC6'], conds: ['#F2F4F7', '#1D2939', '#1D2939', '#D0D5DD'], allergies: ['#FEF3F2', '#B42318', '#B42318', '#FECDCA'], tests: ['#FEFBE8', '#CA8504', '#854A0E', '#FEEE95'],
       procs: ['#F2F4F7', '#475467', '#1D2939', '#D0D5DD'], vax: ['#E6F4F1', '#0F766E', '#0F5C55', '#A7D8CF'], visits: ['#FEF3F2', '#B42318', '#912018', '#FECDCA'], changed: ['#EEF4FF', '#444CE7', '#2D31A6', '#C7D7FE'] };
@@ -2271,7 +2271,7 @@ class Component extends DCLogic {
         });
       },
       tBg: '#1570EF', tLine: '#1570EF', tColor: '#1849A9', tBorder: '#EAECF0',
-      vReview: inRev || (inList && topic === 'done'), revBack: inRev, vDetails: inDet, vSDet: inSD, vMeds: inList && topic === 'meds', vChanged: inList && topic === 'changed', vGeneric: inList && topic !== 'meds' && topic !== 'changed' && topic !== 'done' && topic !== 'sources' && !DATED, vSources: inList && topic === 'sources', vDated: inList && DATED, dGroups, dEmpty: dGroups.length === 0,
+      vReview: inRev || (inList && topic === 'done'), revBack: inRev, vDetails: inDet, vSDet: inSD, vMeds: inList && topic === 'meds', vChanged: inList && topic === 'changed', vPatientNotes: inList && topic === 'patientNotes', vGeneric: inList && topic !== 'patientNotes' && topic !== 'meds' && topic !== 'changed' && topic !== 'done' && topic !== 'sources' && !DATED, vSources: inList && topic === 'sources', vDated: inList && DATED, dGroups, dEmpty: dGroups.length === 0,
       tItems, tEmpty: tItems.length === 0, tHasNote: !!tNotes[topic] && (DATED ? dGroups.length > 0 : tItems.length > 0), tNote: tNotes[topic] || '',
       ...(() => {
         const allergy=SD?.kind==='allergy' ? ALG.find(x=>x.id===SD.id) : null;
