@@ -54,7 +54,7 @@ body { margin: 0; background: #f5f5fc; }
   min-height: 58px;
   padding: 12px 28px;
   border-radius: 12px;
-  background: #0F6E68;
+  background: #B23A48;
   color: white;
   font-size: 20px;
   font-weight: 750;
@@ -62,7 +62,7 @@ body { margin: 0; background: #f5f5fc; }
   text-decoration: none;
 }
 .welcome-signin svg { flex-shrink: 0; }
-.welcome-signin:hover { background: #0B5753; }
+.welcome-signin:hover { background: #922F3C; }
 #welcome a:focus-visible { outline: 3px solid var(--welcome-deep); outline-offset: 4px; }
 .welcome-note { margin: 14px 0 0; color: var(--welcome-muted); font-size: 16px; }
 #welcome #session-status, #welcome #session-error { margin: 12px 0 0; color: var(--welcome-text); }
