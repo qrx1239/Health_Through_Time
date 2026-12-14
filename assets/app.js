@@ -29,7 +29,6 @@ class Component extends DCLogic {
       this.state.view = 'pat';
       this.state.medAll = true;
       this.state.rTo = window.HTT_RECORD.maxMonth;
-      if (window.HTT_RECORD.featuredCondition) this.state.rFrom = 2020 * 12;
       this.state.allergies.dol = window.HTT_RECORD.allergies;
       this.D.dol.conds.forEach(c => { this.state.open.dol[c.key] = c.displayPolicy?.main === true || c.unassigned; });
     }
