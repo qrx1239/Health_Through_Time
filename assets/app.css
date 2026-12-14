@@ -576,6 +576,23 @@ button{font-family:inherit}
 }
 .htt-timeline-card .htt-category-horizontal-divider { border-top: 1px solid var(--border); }
 .htt-action-hint:not(.htt-side-hint) { border-left: 0 !important; padding-left: 0; }
+.htt-numbered-prompt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.htt-prompt-number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.5em;
+  block-size: 1.5em;
+  border-radius: 50%;
+  background: var(--primary);
+  color: white;
+  font-weight: 700;
+  line-height: 1;
+}
 .htt-side-hint { border-left-color: white; }
 .htt-timeline-card .add-medication-inline { color: var(--link); background: var(--meds-tint); border-color: var(--meds); }
 .htt-timeline-card .add-medication-inline:hover { background: var(--med-bar); }
