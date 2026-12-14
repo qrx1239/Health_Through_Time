@@ -869,16 +869,16 @@ class Component extends DCLogic {
           if (kind === 'assessment') {
             const kidney = detail.match(/^Kidney function stabilized within stage ([1-5][ab]?);\s*eGFR ([\d.]+) and creatinine ([\d.]+) mg\/dL\.\s*Urine albumin\/creatinine ratio declined from ([\d.]+) mg\/g in (\w+ \d{4}) to ([\d.]+) mg\/g in (\w+ \d{4}), with persistent albuminuria\.?$/i);
             if (kidney) {
-              const [,stage,filter,,before,from,after,to] = kidney;
+              const [,stage,filter,creatinine,before,from,after,to] = kidney;
               return [
                 ['What your care team wrote', 'Your kidneys were working about the same. Your kidney disease stayed at stage ' + stage + '.'],
-                ['Your blood test', 'Your eGFR was ' + filter + '. This test estimates how well your kidneys filter your blood.'],
+                ['Your blood test', 'Your eGFR was ' + filter + '. This test estimates how well your kidneys filter your blood. Your creatinine level was ' + creatinine + ' mg/dL. Creatinine is a waste product measured in this blood test.'],
                 ['Your urine test', 'There was less protein in your urine. The result fell from ' + before + ' mg/g in ' + from + ' to ' + after + ' mg/g in ' + to + '. Your urine still had extra protein.']
               ];
             }
             return [['Your care team’s note', detail || 'Your care team added a note about this condition.']];
           }
-          if (kind === 'firstRecorded') return [['What happened', 'This is the first time this condition appears in the records shown here. It may have started earlier.']];
+          if (kind === 'firstRecorded') return [['What happened', 'This is the first time this condition appears in the records shown here. It may have started earlier.'], ...(detail ? [['First entry', detail]] : [])];
           if (kind === 'onset') return [['What happened', 'Your chart lists this as the time the condition began.']];
           if (kind === 'ended') return [['What happened', 'Your chart lists this as the time the condition ended.']];
           const parts = detail.split(' → ');
@@ -895,7 +895,7 @@ class Component extends DCLogic {
           const diagnoses=events.flatMap(e=>e.entries.map(x=>x.diagnosis)).filter(Boolean);
           const milestoneLabels=[...new Set(concise.length?concise:diagnoses.length?diagnoses:[s.name])];
           const tip=milestoneLabels.slice(0,2).join(' / ')+'\n'+ML(mm);
-          putDet(id,{t:title+' · '+ML(mm),c:'var(--link)',l:[], conditionUpdates:events.flatMap(e=>e.entries.flatMap(x=>patientUpdate(e.kind,x))), conditionName:s.name, sourceLines:lines, n:''},'dx:'+s.key);
+          putDet(id,{t:title+' · '+ML(mm),c:'var(--link)',l:[['Condition',s.name], ...events.flatMap(e=>e.entries.flatMap(x=>[['Date in your chart',x.date], ...patientUpdate(e.kind,x)]))], sourceLines:lines, n:''},'dx:'+s.key);
           const stages = [...new Set(concise.map(detail =>
             detail.match(/(?:\bstage\s+|\bCKD\s+|^)([1-5][ab]?)\b/i)?.[1]).filter(Boolean))];
           const recordedStage = stages.length === 1 ? stages[0].toUpperCase() : '';
@@ -2489,7 +2489,7 @@ class Component extends DCLogic {
       saveMed, savePat, saveCond, cancelForm: () => this.setState({ formFor: null, fErr: '' }),
       canAddCond: !P && !isBuild && formFor !== 'cond', showPatCondNote: P && !isBuild, condOpen: formFor === 'cond' && !P && !isBuild,
       openCond: () => this.setState({ formFor: 'cond', fErr: '', f: Object.assign({}, BLANK) }),
-      conditionName: d.conditionName, conditionUpdates: (d.conditionUpdates || []).map(([label,text])=>({label,text})), conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
+      hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
       dIsEvent: !!d.isEvent, dFocus: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, false); }, dBuildAround: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, true); },
       dBuildLabel: T('Open in Build my view with nearby items', 'What changed around this visit?'),
       dHasRev: !!dRev, dRecord: dRev ? dRev.source : '', dHasP: !!(dRev && (dRev.pChoice || dRev.pComment)), dPatient: dRev ? (dRev.pChoice + ' ' + dRev.pComment).trim() : '',
