@@ -421,10 +421,14 @@
       const cls = r.class?.code || '', type = ['IMP','ACUTE','NONAC'].includes(cls) ? 'hosp' : cls === 'EMER' ? 'er' : null;
       const name = (r.reasonCode || []).map(x => label(x)).join('; ') || (r.type || []).map(x => label(x)).join('; ') || 'Encounter';
       const period = [r.period?.start, r.period?.end].filter(Boolean).join(' to ');
-      if (!at || !type) { otherVisits.push(displayRow(r, name, when, cls || 'Encounter class not supplied', period)); continue; }
+      const place = r.location?.map(x => x.location?.display).filter(Boolean).join(', ') || r.serviceProvider?.display || '';
+      if (!at || !type) {
+        otherVisits.push({...displayRow(r, name, when, cls, period), visitEnd:r.period?.end, place});
+        continue;
+      }
       const rel = {};
       for (const c of explicitConditions((r.diagnosis || []).map(d => d.condition))) rel[c.key] = ['doc', 'Encounter.diagnosis links to this condition.'];
-      acute.push({id: 'encounter-' + r.id, type, at, name, code: code(r.type?.[0]), stay: period || 'Not recorded', more: 'Source: Encounter/' + r.id + ' · Status: ' + r.status, rel});
+      acute.push({id: 'encounter-' + r.id, type, at, name, visitStart:when, visitEnd:r.period?.end, place, code: code(r.type?.[0]), stay: period || 'Not recorded', more: 'Source: Encounter/' + r.id + ' · Status: ' + r.status, rel});
     }
     const allergies = (lists.AllergyIntolerance || []).filter(r => status(r.verificationStatus) !== 'entered-in-error').map(r => ({id: r.id, name: label(r.code, 'Unnamed allergy'),
       reaction: (r.reaction || []).flatMap(x => x.manifestation || []).map(x => label(x)).join('; '), kind: r.type === 'intolerance' ? 'Intolerance' : 'Allergy',

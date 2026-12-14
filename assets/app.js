@@ -566,7 +566,7 @@ class Component extends DCLogic {
     const BLANK = this.blank();
     const narrowNow = () => { try { return window.matchMedia('(max-width: 900px)').matches; } catch (e) { return false; } };
     const showTop = (elId) => narrowNow() && setTimeout(() => { try { const el = document.getElementById(elId); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* ignore */ } }, 120);
-    const pick = (id, hid) => () => { if (narrowNow() && this.state.picked !== id) { this.setState({ mTab: 'meds' }); showTop('rcol-top'); } this.setState({ picked: this.state.picked === id ? null : id, selectedGrouping: null, hover: hid || id, respSent: null, resp: { choice: '', comment: '' }, rTab: this.state.picked === id ? this.state.rTab : 'details' }); };
+    const pick = (id, hid) => () => { if (narrowNow() && this.state.picked !== id) { this.setState({ mTab: 'meds' }); showTop('rcol-top'); } this.setState({ ...(det[id]?.isEvent ? {sTopic:'visits'} : {}), picked: this.state.picked === id ? null : id, selectedGrouping: null, hover: hid || id, respSent: null, resp: { choice: '', comment: '' }, rTab: this.state.picked === id ? this.state.rTab : 'details' }); };
     const hover = (id, left, tip, aria) => ({ hovered: hv === id, tip, aria: aria || tip.replace(/\n/g, ', '),
       shift: left < 14 ? '0%' : left > 86 ? '-100%' : '-50%', enter: () => this.setState({ hover: id }), leave: () => this.setState({ hover: null }) });
     const putDet = (id, d, ref) => { det[id] = Object.assign({ ref }, d); if (ref && !refFirst[ref]) refFirst[ref] = id; };
@@ -734,21 +734,41 @@ class Component extends DCLogic {
         const prev = m.segs[i - 1], next = m.segs[i + 1];
         const prevEnd = prev && prev[2] ? MI(prev[2][0], prev[2][1]) : null;
         const add = (mm, txt) => { const k = mm + txt; if (!seen[k]) { seen[k] = 1; changes.push({ m: mm, med: m.name, txt: txt + ' · ' + ML(mm) }); } };
-        if (kind === 'gap') add(sm, m.name + ' held / no claims');
+        if (window.HTT_RECORD && kind !== 'gap') add(sm, 'Prescription order: ' + m.name);
+        else if (kind === 'gap') add(sm, m.name + ' held / no claims');
         else if (!prev) add(sm, (window.HTT_RECORD ? 'Order recorded: ' : 'Started ') + m.name);
         else if (prev[4] === 'gap' || prevEnd !== sm) add(sm, 'Restarted ' + m.name);
         else add(sm, m.name + ' changed to ' + label);
         if (!window.HTT_RECORD && em !== null && kind !== 'gap' && !(next && MI(next[1][0], next[1][1]) === em)) add(em, 'Stopped ' + m.name);
       });
     }));
-    ACUTE.forEach((e) => {
-      const before = changes.filter((c) => c.m - e.m >= -2 && c.m - e.m < 0).map((c) => ['Before (60 days)', c.txt]);
-      const after = changes.filter((c) => c.m - e.m >= 0 && c.m - e.m <= 1).map((c) => ['After (30 days)', c.txt]);
-      const links = Object.keys(e.rel || {}).map((k) => { const c = PT.conds.find((x) => x.key === k); return (c ? c.name : k) + ': ' + (e.rel[k][0] === 'doc' ? 'documented' : 'suggested') + ' (' + e.rel[k][1] + ')'; });
-      putDet(e.id, { t: ENC[e.type][0] + ' · ' + e.name, c: e.type === 'hosp' ? BRICK : 'var(--review-ink)', isEvent: true,
-        l: [['When', ML(e.m)]].concat([['Length', e.stay], ['Notes', e.more], ['Source', 'Facility claim (Encounter)'], ['Linked conditions', links.length ? links.join('; ') : 'None documented']])
-          .concat(before.length ? before : [['Before (60 days)', 'No med changes']]).concat(after.length ? after : [['After (30 days)', 'No med changes']]),
-        n: T('Matched by timing only. Meds that changed nearby are outlined in brick red. Check the discharge summary for documented reasons.', 'Medications that changed around this visit are outlined in red. Happening at the same time doesn’t mean one caused the other.') }, 'ev:' + e.id);
+    const visitReason = name => String(name || 'Visit')
+      .replace(/acute decompensated heart failure/gi, 'Heart failure that got worse suddenly')
+      .replace(/^Encounter$/, 'Visit');
+    function visitDay(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(value || '');
+      if (!match) return value || '';
+      return new Date(Date.UTC(+match[1], +match[2]-1, +match[3])).toLocaleDateString('en-US',
+        {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'});
+    }
+    function visitDates(start, end) {
+      const first = visitDay(start), last = visitDay(end);
+      if (!first && last) return 'Ended ' + last;
+      return first && last && first !== last ? first + ' to ' + last : first || last;
+    }
+    ACUTE.forEach(e => {
+      const dates = visitDates(e.visitStart, e.visitEnd) || ML(e.m);
+      const rows = [['Visit dates', dates]];
+      if (!window.HTT_RECORD && e.stay) rows.push(['Length of stay', e.stay]);
+      if (e.place) rows.push(['Where you went', e.place]);
+      if (!window.HTT_RECORD && e.more) rows.push(['About your visit', e.more]);
+      const related = PT.conds.filter(c => e.rel?.[c.key]?.[0] === 'doc');
+      if (related.length) rows.push(['Conditions listed for this visit', related.map(c => c.name).join('; ')]);
+      const nearby = changes.filter(c => c.m >= e.m - 2 && c.m <= e.m + 1);
+      nearby.forEach(c => rows.push([c.m < e.m ? 'Medicine before your visit' :
+        c.m === e.m ? 'Medicine in the same month' : 'Medicine the next month', c.txt]));
+      putDet(e.id, {t:ENC[e.type][0] + ' · ' + visitReason(e.name), c:ENC[e.type][1], isEvent:true, l:rows,
+        n:nearby.length ? 'These dates can help you review your medicines with your care team.' : ''}, 'ev:' + e.id);
     });
 
     // unified records
@@ -2179,11 +2199,11 @@ class Component extends DCLogic {
       conds: CHRONIC_CONDS.map((c) => { const so = statusOf(c), f = firstOf(c); return item({ name: c.name, sub: f != null ? T('From record: ', 'From your records: ') + ML(f) : T('No date in record', 'No date listed'), tag: so.icon + ' ' + so.label, tagStyle: so.style, edge: 'var(--text)', open: openSD('cond', c.key) }); }),
       tests: (LABS.length ? [head('Lab results')] : []).concat(LABS.map((L) => { const v = lastVal(L), fl = labFlag(L, v[2]); return item({ name: L.name, sub: v[2] + ' ' + L.unit + ' · ' + ML(MI(v[0], v[1])) + (L.ref ? ' · ref ' + L.ref : ''), tag: fl, tagStyle: labStatusStyle(fl), edge: 'var(--records)', open: openSD('lab', L.key) }); }))
         .concat(IMGORDER.length ? [head(T('Imaging', 'Scans'))] : []).concat(IMGORDER.slice().sort((a, b) => IMGS[b].m - IMGS[a].m).map((id) => { const I = IMGS[id]; return item({ name: I.name, sub: ML(I.m) + (I.res ? ' · ' + (P && I.plain ? I.plain : I.res) : ''), edge: 'var(--text-muted)', open: openSD('img', id) }); })),
-      visits: uOf('visits').map((u) => item({ name: u.vals.kind + ': ' + u.vals.name, sub: (u.vals.date ? fullD(u.vals.date) : 'Date not given') + (u.vals.place ? ' · ' + u.vals.place : ''), tag: uTag(u), tagStyle: uTagStyle(u), edge: 'var(--link)', open: openSD('uadd', u.id) })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => item({ name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m) + (e.stay && e.type === 'hosp' ? ' · ' + e.stay : ''), edge: ENC[e.type][1], open: () => this.setState({ picked: e.id, hover: e.id, rTab: 'details', sDet: null }) }))),
+      visits: uOf('visits').map((u) => item({ name: u.vals.kind + ': ' + u.vals.name, sub: (u.vals.date ? fullD(u.vals.date) : 'Date not given') + (u.vals.place ? ' · ' + u.vals.place : ''), tag: uTag(u), tagStyle: uTagStyle(u), edge: 'var(--link)', open: openSD('uadd', u.id) })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => item({ name: visitReason(e.name), sub: ENC[e.type][0] + ' · ' + (visitDates(e.visitStart,e.visitEnd) || ML(e.m)), edge: ENC[e.type][1], open: () => this.setState({ picked: e.id, hover: e.id, rTab: 'details', sDet: null }) }))),
       allergies: ALG.map((a) => item({ name: a.name, sub: (a.kind || 'Allergy') + ' · ' + (a.reaction ? T('Reaction: ', 'Reaction: ') + a.reaction : T('Reaction not recorded', 'Reaction not recorded')) + ' · ' + a.by + ' · ' + a.when.split(' · ')[0], tag: P ? allergyReviewLabel(a) : a.src === 'fhir' ? 'From sandbox record' : a.src === 'pt' ? T('Patient reported', 'Added by you') : T('Clinician entered', 'Added by care team'), tagStyle: P ? allergyReviewStyle(a) : 'background:var(--med-stopped);color:var(--text-2);border:1px solid var(--med-stopped-border)', edge: 'var(--text-2)', open: openSD('allergy', a.id) })), procs: [], vax: [],
       story: CONDS.map((c) => item({ name: c.name, sub: P ? storyOf(c).teaser : storyOf(c).head, tag: '✦ Story', tagStyle: 'background:var(--page-bg);color:var(--text);border:1px solid var(--border)', edge: 'var(--text)', open: openSD('story', c.key) })) };
     const tItems = DATA[topic] || [];
-    if (window.HTT_RECORD && topic === 'visits') (PT.otherVisits || []).forEach(e => tItems.push(item({name: e.name, sub: [e.date || 'Date not supplied', e.result].filter(Boolean).join(' · '), tag: 'From sandbox', edge: 'var(--text-2)', open: openSD('fhir', e.id)})));
+    if (window.HTT_RECORD && topic === 'visits') (PT.otherVisits || []).forEach(e => tItems.push(item({name: visitReason(e.name), sub: visitDates(e.date,e.visitEnd) || 'Date not listed', edge: 'var(--text-2)', open: openSD('fhir', e.id)})));
 
     const tNotes = { allergies: window.HTT_RECORD ? 'Allergies returned by the sandbox, plus anything added during this session.' : T('Allergies entered in this app. Each shows who added it and when.', 'Allergies you or your care team added. Each shows who added it and when.'), story: T('A short summary for each condition, built from the record.', 'A short summary of each health condition, in plain words. Tap one to read it.'), conds: 'Chronic diagnoses from your records. Other source entries remain under Show all recorded conditions.', tests: T('All lab and imaging results, newest first. Click a name for its history or details.', 'Your lab results and scans, newest first. Tap a name for more.'), visits: T('Hospital stays, ER and urgent care visits.', 'Your hospital stays, ER and urgent care visits.') };
 
@@ -2215,7 +2235,10 @@ class Component extends DCLogic {
     let sd = null; const SD = st.sDet;
     if (SD && SD.kind === 'fhir' && PT.dated) {
       const entry = Object.values(PT.dated).flat().concat(PT.otherVisits || []).find(e => e.id === SD.id);
-      if (entry) sd = {title: entry.name, color: 'var(--text-2)', tag: 'From sandbox record', tagStyle: '', lines: [['Source', entry.id], ['Date', entry.date || 'Not supplied'], ['Result', entry.result || entry.report || 'Not supplied']].concat(entry.sourceName && entry.sourceName!==entry.name ? [['Original test name',entry.sourceName]] : []), goLabel: '', go: null};
+      if (entry?.kind === 'Encounter') {
+        sd = {title:visitReason(entry.name), color:'var(--text)', lines:[['Visit dates', visitDates(entry.date,entry.visitEnd) || 'Date not listed']]};
+        if (entry.place) sd.lines.push(['Where you went', entry.place]);
+      } else if (entry) sd = {title: entry.name, color: 'var(--text-2)', tag: 'From sandbox record', tagStyle: '', lines: [['Source', entry.id], ['Date', entry.date || 'Not supplied'], ['Result', entry.result || entry.report || 'Not supplied']].concat(entry.sourceName && entry.sourceName!==entry.name ? [['Original test name',entry.sourceName]] : []), goLabel: '', go: null};
     }
     if (SD && SD.kind === 'cond') { const c = ALL.find((x) => x.key === SD.id); if (c) { const so = statusOf(c), f = firstOf(c), oe = (st.onsetEd[pid] || {})[c.key];
       const meds = MEDORDER.filter((n) => MEDS[n].links.some((l) => l.key === c.key));
@@ -2224,7 +2247,7 @@ class Component extends DCLogic {
     if (SD && SD.kind === 'story') { const c = ALL.find((x) => x.key === SD.id); if (c) { const so = storyOf(c);
       sd = { title: c.name, color: 'var(--text)', tag: '✦ Story', tagStyle: 'background:var(--page-bg);color:var(--text);border:1px solid var(--border)', lines: [], story: so, goLabel: '', go: null }; } }
     if (SD && SD.kind === 'uadd') { const u = UADD.find((x) => x.id === SD.id); if (u) { const cfg = ADDCFG[u.topic];
-      sd = { title: (u.vals.kind && u.topic === 'visits' ? u.vals.kind + ': ' : '') + u.vals.name, color: 'var(--text)', tag: uTag(u), tagStyle: uTagStyle(u), lines: cfg.fields.filter((f0) => f0.k !== 'name').map((f0) => [f0.label.replace(/ \(optional\)$/, ''), f0.type === 'date' ? (fullD(u.vals[f0.k]) || 'Not given') : (u.vals[f0.k] || 'Not given')]).concat([[T('Entered by', 'Added by'), u.by], [T('Date entered', 'Date added'), u.when], ['Source', T('Entered in this app, not from the record', 'Added in this app, not from your records')]]), goLabel: '', go: null }; } }
+      sd = { title: (u.vals.kind && u.topic === 'visits' ? u.vals.kind + ': ' : '') + u.vals.name, color: 'var(--text)', tag: uTag(u), tagStyle: uTagStyle(u), lines: cfg.fields.filter((f0) => f0.k !== 'name' && (u.topic !== 'visits' || u.vals[f0.k])).map((f0) => [f0.label.replace(/ \(optional\)$/, ''), f0.type === 'date' ? (fullD(u.vals[f0.k]) || 'Not given') : (u.vals[f0.k] || 'Not given')]).concat(u.topic === 'visits' ? [] : [[T('Entered by', 'Added by'), u.by], [T('Date entered', 'Date added'), u.when], ['Source', T('Entered in this app, not from the record', 'Added in this app, not from your records')]]), goLabel: '', go: null }; } }
     if (SD && SD.kind === 'allergy') { const a = ALG.find((x) => x.id === SD.id); if (a) sd = { title: a.name, color: 'var(--text-2)', tag: a.kind || 'Allergy', tagStyle: 'background:var(--med-stopped);color:var(--text-2);border:1px solid var(--med-stopped-border)', lines: [['Type', a.kind || 'Allergy'], [T('Reaction', 'Reaction'), a.reaction || 'Not recorded'], [T('Entered by', 'Added by'), a.by], [T('Date entered', 'Date added'), a.when], [T('Source', 'Source'), a.src === 'fhir' ? 'FHIR AllergyIntolerance' : a.src === 'pt' ? 'Patient reported' : 'Clinician entered']], goLabel: '', go: null }; }
     if (SD && SD.kind === 'lab') { const L = LABS.find((x) => x.key === SD.id); if (L) { const v = lastVal(L);
       sd = { title: L.name + ' (' + L.unit + ')', color: 'var(--records)', tag: labFlag(L, v[2]), tagStyle: labStatusStyle(labFlag(L, v[2])), lines: [[T('Latest', 'Latest'), v[2] + ' ' + L.unit + ' · ' + ML(MI(v[0], v[1]))], [T('Reference', 'Normal range'), L.ref || '—']].concat(L.sourceName && L.sourceName!==L.name ? [['Original test name',L.sourceName],['Test code',L.code || 'Not supplied']] : []).concat(L.vals.slice().reverse().slice(0, 12).map((x) => [ML(MI(x[0], x[1])), x[2] + ' ' + L.unit + (labFlag(L, x[2]) ? ' · ' + labFlag(L, x[2]) : '')])),
@@ -2489,7 +2512,7 @@ class Component extends DCLogic {
       saveMed, savePat, saveCond, cancelForm: () => this.setState({ formFor: null, fErr: '' }),
       canAddCond: !P && !isBuild && formFor !== 'cond', showPatCondNote: P && !isBuild, condOpen: formFor === 'cond' && !P && !isBuild,
       openCond: () => this.setState({ formFor: 'cond', fErr: '', f: Object.assign({}, BLANK) }),
-      hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
+      hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
       dIsEvent: !!d.isEvent, dFocus: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, false); }, dBuildAround: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, true); },
       dBuildLabel: T('Open in Build my view with nearby items', 'What changed around this visit?'),
       dHasRev: !!dRev, dRecord: dRev ? dRev.source : '', dHasP: !!(dRev && (dRev.pChoice || dRev.pComment)), dPatient: dRev ? (dRev.pChoice + ' ' + dRev.pComment).trim() : '',
@@ -2535,4 +2558,3 @@ class Component extends DCLogic {
 window.HTT_MOUNT = function(tree) {
   __dcMount(Component, tree, document.getElementById('app'));
 };
-
