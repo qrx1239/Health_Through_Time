@@ -7,7 +7,7 @@ const {patient, input} = require('./fixtures.js');
 const root = path.join(__dirname, '..');
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
 async function open({demo=false, data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
-  const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Smart_FHIR_App/' + (demo?'?demo=1':''),runScripts:'outside-only',pretendToBeVisual:true});
+  const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + (demo?'?demo=1':''),runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window, errors=[], requests=[];
   for(const [key,value] of Object.entries(storedChoices)) w.localStorage.setItem(key,value);
   w.addEventListener('error',e => errors.push(e.error || e.message));

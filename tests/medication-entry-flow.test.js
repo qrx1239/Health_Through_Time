@@ -9,7 +9,7 @@ const settle=()=>new Promise(resolve=>setTimeout(resolve,25));
 async function waitFor(check){const until=Date.now()+1800;while(!check()){if(Date.now()>until)throw Error('Timed out waiting for app');await settle();}}
 const reply=[1,['Example catalog medicine (Oral Pill)'],{STRENGTHS_AND_FORMS:[['25 mg Tab','50 mg Tab']],RXCUIS:[['1234','5678']]},[['Example catalog medicine (Oral Pill)']]];
 async function openApp(){
- const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:'https://example.org/Smart_FHIR_App/',runScripts:'outside-only',pretendToBeVisual:true});
+ const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:'https://example.org/Health_Through_Time/',runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window,errors=[],requests=[];let app;
  w.addEventListener('error',event=>errors.push(event.error||event.message));
  w.matchMedia=()=>({matches:false});w.scrollBy=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
