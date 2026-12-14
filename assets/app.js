@@ -1009,24 +1009,38 @@ class Component extends DCLogic {
       if (hi === lo) { hi += 1; lo -= 1; }
       const H = 40, TOP = 24, BOT = 7, yOf = (v) => Math.round((TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOT)) * 10) / 10;
       const lipidGuidance = window.HTT_CLINICAL_REFERENCE.lipidGuidance(l);
+      const education = P && window.HTT_TEST_EDUCATION ? window.HTT_TEST_EDUCATION.lookup({...l,displayName:shortLabName}) : null;
+      const unit = String(l.unit || '').replace(/\{1\.73_m2\}/g, '1.73 m²');
+      const withUnit = value => [value, unit].filter(part => part !== '').join(' ');
       const dots = vis.map(([y, m, v, recordedFlag], i) => {
         const mm = MI(y, m), left = pos(mm), id = 'lab-' + k + '-' + i, cy = yOf(v);
-        const hasLow=Number.isFinite(l.lo),hasHigh=Number.isFinite(l.hi);
-        const rangeFlag=hasLow&&v<l.lo?'low':hasHigh&&v>l.hi?'high':(hasLow||hasHigh)?'normal':'unknown';
         const assessment=window.HTT_CLINICAL_REFERENCE.classify(l,v,recordedFlag,Number.isInteger(PT.birthYear)?y-PT.birthYear-1:NaN);
         const resultFlag=assessment.flag;
-        const fl=resultFlag==='high'?' H':resultFlag==='low'?' L':'';
-        const resultStatus={high:'Above normal',low:'Below normal',normal:'Normal',unknown:'Range varies'}[resultFlag];
         const resultColor={high:'var(--alert-red)',low:'var(--lab-low)',normal:'var(--lab-normal)',unknown:'#FFFFFF'}[resultFlag];
-        const near = changes.filter((c) => Math.abs(c.m - mm) <= 1).map((c) => ['Med change nearby', c.txt]);
-        const enc = ACUTE.filter((e) => Math.abs(e.m - mm) <= 1).map((e) => ['Visit nearby', ENC[e.type][0] + ': ' + e.name + ' · ' + ML(e.m)]);
-        putDet(id, { t: l.name + ' · ' + v + ' ' + l.unit, c: resultFlag==='high'||resultFlag==='low' ? resultColor : 'var(--text-2)',
-          l: [['Date', ML(mm)], ['Result', v + ' ' + l.unit + (fl === ' H' ? ' (high)' : fl === ' L' ? ' (low)' : '')], ['Reference range', (l.ref || 'Not supplied') + ' (' + l.unit + ')'], ['Status', resultStatus], ['Interpretation basis', resultFlag === 'unknown' ? 'No range was applied to this result. Ranges can vary by lab, test method, or person.' : assessment.basis], ...lipidGuidance, ... (assessment.reference ? [['General reference',assessment.reference+' '+l.unit],['Reference source',assessment.source],['Reference URL',assessment.url]] : []), ['Source', k === 'lvef' ? 'Echo report (Observation from DiagnosticReport)' : 'Lab result (Observation)']].concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName],['Test code',l.code || 'Not supplied']] : []).concat(near).concat(enc),
-          n: near.length || enc.length ? T('Nearby items (±1 month) shown for timing only.', 'Things that happened around the same time are listed. That doesn’t mean one caused the other.') : '' }, 'lab:' + k);
+        const rows = [['Your result', withUnit(v)], ['Test date', ML(mm)]];
+        if (education) rows.push(['What this test measures', education.text]);
+        const comparison = {low:'below', high:'above', normal:'within'}[resultFlag];
+        if (assessment.reference) {
+          const range = assessment.reference.split('; ').map(limit => {
+            const [,sign,number] = limit.split(/^(≥|≤) /);
+            return withUnit(number) + (sign === '≥' ? ' or higher' : ' or lower');
+          }).join(' and ');
+          rows.push(['How it compares', 'Your result is ' + comparison + ' the general adult range.'],
+            ['General adult range', range + '. Your lab did not give a range for this result.']);
+        } else {
+          if (comparison) rows.push(['How it compares', assessment.basis === 'Recorded laboratory interpretation'
+            ? 'Your lab marked this result as ' + ({low:'low', high:'high', normal:'normal'}[resultFlag]) + '.'
+            : 'Your result is ' + comparison + ' the range listed by your lab.']);
+          if (l.ref && l.ref !== 'Not supplied') rows.push(['Range from your lab', String(l.ref).replace(/\{1\.73_m2\}/g, '1.73 m²')]);
+          else if (!comparison) rows.push(['How it compares', 'There is no range listed for comparison.']);
+        }
+        if (lipidGuidance.length) rows.push(['About this test', lipidGuidance[0][1]]);
+        putDet(id, {t:shortLabName, c:resultColor === '#FFFFFF' ? 'var(--text)' : resultColor,
+          isLabPoint:true, l:rows, n:''}, 'lab:' + k);
         return Object.assign(dotBase(id, left, 14, resultColor, v + (l.unit ? ' '+String(l.unit).replace(/\{1\.73_m2\}/g,'1.73 m²') : '') + '\n' + ML(mm)),
           { size: 8, top: cy - 5.5, ml: -5.5, cy, tipTop: cy - 8, valTop: cy - 23, v: String(v), showVal: i === vis.length - 1, labFlag:resultFlag, radius:'50%', rot:'0deg', border:resultFlag==='unknown'?'1.5px solid var(--lab-neutral)':'1.5px solid #fff' });
       });
-      const education = P && window.HTT_TEST_EDUCATION ? window.HTT_TEST_EDUCATION.lookup({...l,displayName:shortLabName}) : null;
+
       const summaryId = 'lab-summary:' + ctx + ':' + k;
       const lastDate = l.vals[l.vals.length - 1];
       putDet(summaryId, {t:l.name,c:'var(--records)',l:[['Latest result',last+(l.unit?' '+l.unit:'')],['Latest recorded',ML(MI(lastDate[0],lastDate[1]))],['Reference range',l.ref || 'Not supplied'],...lipidGuidance].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
@@ -1759,7 +1773,7 @@ class Component extends DCLogic {
     // details
     const selectedDetail = det[st.picked] || { t: 'Nothing selected', c: 'var(--text-2)', l: [], n: T('Click, tap, or press Enter on any dot, bar, or tick to see its details here. Click a hospital or ER visit to focus on the period around it.', 'Tap any dot or bar to see what it means. You can tell your care team if something looks wrong or is missing.') };
     const groupingDetail = st.selectedGrouping;
-    const d = groupingDetail && groupingDetail.id === st.picked ? Object.assign({},selectedDetail,{l:(selectedDetail.l || []).concat([['Condition grouping',groupingDetail.condition+' — '+groupingDetail.label],['Why it is shown',groupingDetail.reason]])}) : selectedDetail;
+    const d = !selectedDetail.isLabPoint && groupingDetail && groupingDetail.id === st.picked ? Object.assign({},selectedDetail,{l:(selectedDetail.l || []).concat([['Condition grouping',groupingDetail.condition+' — '+groupingDetail.label],['Why it is shown',groupingDetail.reason]])}) : selectedDetail;
     const dRef = d.ref || '';
     const dRev = dRef && dRef.indexOf('rel:') !== 0 ? revFor(dRef) : null;
     const SCOPE = { 'Corrected in this app only': 'This correction shows only in this app. The original medical record has not changed.', 'Correction sent to the original record': 'A correction request was sent to the source system. The original record changes only if that office updates it.' };
@@ -2512,13 +2526,13 @@ class Component extends DCLogic {
       saveMed, savePat, saveCond, cancelForm: () => this.setState({ formFor: null, fErr: '' }),
       canAddCond: !P && !isBuild && formFor !== 'cond', showPatCondNote: P && !isBuild, condOpen: formFor === 'cond' && !P && !isBuild,
       openCond: () => this.setState({ formFor: 'cond', fErr: '', f: Object.assign({}, BLANK) }),
-      hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
+      hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
       dIsEvent: !!d.isEvent, dFocus: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, false); }, dBuildAround: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, true); },
       dBuildLabel: T('Open in Build my view with nearby items', 'What changed around this visit?'),
       dHasRev: !!dRev, dRecord: dRev ? dRev.source : '', dHasP: !!(dRev && (dRev.pChoice || dRev.pComment)), dPatient: dRev ? (dRev.pChoice + ' ' + dRev.pComment).trim() : '',
       dRevText: dRev ? RVS[dRev.status].text : '', dRevStyle: dRev ? RVS[dRev.status].style : '', dRevTitle: dRev ? (P ? dRev.ptitle || dRev.title : dRev.title) : '', dScope: dRev ? scopeOf(dRev) : '',
       dOpenRev: () => this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'all', revExp: dRev ? dRev.id : null }),
-      dCanRespond: P && !!dRef && dRef.indexOf('rep:') !== 0 && dRef.indexOf('rel:') !== 0, respOpts, resp: st.resp, onRespComment: (e) => this.setState({ resp: Object.assign({}, this.state.resp, { comment: e.target.value }) }), sendResp, respSent: st.respSent === dRef && !!dRef,
+      dCanRespond: P && !d.isLabPoint && !!dRef && dRef.indexOf('rep:') !== 0 && dRef.indexOf('rel:') !== 0, respOpts, resp: st.resp, onRespComment: (e) => this.setState({ resp: Object.assign({}, this.state.resp, { comment: e.target.value }) }), sendResp, respSent: st.respSent === dRef && !!dRef,
       dCanRemove: !!d.rm, dRemove: () => this.setState({ added: setPid('added', added.filter((a) => a.id !== d.rm)), reports: setPid('reports', reports.filter((r) => r.id !== d.rm)), picked: null }),
       ...(() => { const nAns = pcounts.need, nConf = curNames.filter((n) => !isPatientEnteredMed(n) && (!CONF[n] || CONF[n].status === 'unsure' || (CONF[n].status === 'yes' && !hasCompleteDose(n)))).length, nExp = CONN0.filter((c) => connOf(c) === 'expired').length;
         const attentionState = entries => ({
