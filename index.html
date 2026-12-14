@@ -6,7 +6,7 @@
   <title>Health Through Time</title>
   <link rel="icon" href="./assets/logo.png">
   <link rel="stylesheet" href="./assets/app.css?v=navy-section-dividers">
-  <link rel="stylesheet" href="./assets/welcome.css?v=blue-gradient-20261209">
+  <link rel="stylesheet" href="./assets/welcome.css?v=welcome-reference">
   <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script defer src="./assets/preact.js"></script>
   <script defer src="./assets/template-runtime.js?v=calendar-scroll-and-checkbox"></script>
@@ -23,29 +23,44 @@
   <script defer src="./assets/clinical-reference-ranges.js?v=cholesterol-guidance"></script>
   <script defer src="./assets/patient-test-education.js?v=education-ejection-fraction-studies"></script>
   <script defer src="./assets/app.js?v=add-missing-item"></script>
-  <script defer src="./assets/start.js?v=add-missing-item"></script>
+  <script defer src="./assets/start.js?v=welcome-sneak-peek"></script>
 </head>
 <body>
   <main id="welcome">
-    <header class="welcome-hero">
-      <div class="welcome-brand">
-        <img src="./assets/logo.png" width="100" height="100" alt="Health Through Time logo">
+    <div class="welcome-shell">
+      <header class="welcome-banner">
+        <img src="./assets/logo.png" width="76" height="76" alt="">
         <div>
-          <h1>Health Through Time</h1>
-          <p class="welcome-statement">Health history, told as a story</p>
+          <p class="welcome-brand-name">Health Through Time</p>
+          <p class="welcome-tagline">Health history, told as a story</p>
+        </div>
+      </header>
+      <div class="welcome-layout">
+        <section class="welcome-intro" aria-labelledby="welcome-title">
+          <h1 id="welcome-title">See your health history as one story.</h1>
+          <p class="welcome-lead">Your visits, medications and test results are often spread across different doctors and portals. Health Through Time pulls them from your health records and lines them up on one timeline, so you can see what changed, when it changed and how it all connects.</p>
+          <a class="welcome-signin" href="./launch.html">
+            <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5M3 12h11m-5-5 5 5-5 5"/></svg>
+            Sign in to see your timeline
+          </a>
+          <p class="welcome-note">You'll sign in securely through your health system. In this demo, you'll choose a synthetic test patient from the SMART sandbox.</p>
+          <p id="session-status" role="status">Checking sign-in…</p>
+          <p id="session-error" role="alert" hidden></p>
+          <noscript><p>Enable JavaScript to sign in.</p></noscript>
+          <ul class="welcome-features">
+            <li class="welcome-events"><h2>Key health events</h2><p>Hospital stays, ER visits, and when your conditions started or changed.</p></li>
+            <li class="welcome-meds"><h2>Medications</h2><p>What you've taken, when doses changed, and anything you're asked to double-check.</p></li>
+            <li class="welcome-records"><h2>Health records</h2><p>Lab results, measurements and procedures, so you can spot trends over time.</p></li>
+            <li class="welcome-share"><h2>Share with your care team</h2><p>Send a snapshot to a new doctor or pharmacist with a QR code instead of filling out the clipboard.</p></li>
+          </ul>
+          <a class="welcome-health-check" href="./health.html">Health check</a>
+        </section>
+        <div class="welcome-picture" aria-hidden="true">
+          <img src="./assets/welcome-timeline.svg" width="918" height="742" alt="">
+          <span class="welcome-picture-caption">Your timeline fills in once you sign in</span>
         </div>
       </div>
-    </header>
-    <section class="welcome-card" aria-label="Get started">
-      <p>Sign in to see your medications, health conditions, test results, and visits together.</p>
-      <ul class="welcome-links">
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
-    </section>
-    <p id="session-status" role="status">Checking sign-in…</p>
-    <p id="session-error" role="alert" hidden></p>
-    <noscript><p>Enable JavaScript to sign in or preview the timeline.</p></noscript>
+    </div>
   </main>
   <div id="record-tools" hidden>
     <a href="./summary.html">Original FHIR summary &amp; health link</a>

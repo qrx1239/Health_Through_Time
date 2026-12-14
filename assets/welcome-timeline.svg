@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="918" height="742" viewBox="0 0 918 742" aria-hidden="true" focusable="false">
+  <!-- Decorative sample: the names, dates and values are all placeholders. -->
+  <defs>
+    <style>
+      text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .section { font-size: 13px; font-weight: 800; letter-spacing: 1px; }
+      .rule { fill: none; stroke: #eeece7; }
+      .current { fill: #CDE6E2; stroke: #1E7A73; }
+      .stopped { fill: #F4F3F0; stroke: #C9C6BF; }
+    </style>
+    <g id="years" fill="#fff" opacity=".86">
+      <rect x="194" y="7" width="40" height="20" rx="4"/>
+      <rect x="297" y="7" width="40" height="20" rx="4"/>
+      <rect x="399" y="7" width="40" height="20" rx="4"/>
+      <rect x="502" y="7" width="40" height="20" rx="4"/>
+      <rect x="604" y="7" width="40" height="20" rx="4"/>
+    </g>
+    <g id="visit">
+      <circle r="11" fill="white" stroke="#edcfc1" stroke-width="1.8"/>
+      <path d="m-6-2 6-4.5L6-2v7H-6Z" fill="#B5533A"/>
+    </g>
+    <g id="flag">
+      <circle r="11" fill="white" stroke="#c3d4d2" stroke-width="1.8"/>
+      <path d="M-3.5 6.5v-13" fill="none" stroke="#0F3B3A" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M-3.5-6H5L2.6-2.8 5 .5h-8.5Z" fill="#0F3B3A"/>
+    </g>
+    <rect id="heading-strip" width="652" height="34"/>
+    <clipPath id="round-events"><rect width="652" height="126" rx="5"/></clipPath>
+    <clipPath id="round-meds"><rect width="652" height="218" rx="5"/></clipPath>
+    <clipPath id="round-labs"><rect width="652" height="172" rx="5"/></clipPath>
+    <circle id="dot" r="4.8" fill="white" stroke="#8FA19D" stroke-width="1.8"/>
+    <path id="triangle" d="m0-5.3 6 10h-12Z" fill="#B42318"/>
+    <g id="sidebar-card">
+      <rect x=".5" y=".5" width="223" height="93" rx="7" fill="white" stroke="#E6E2DA"/>
+      <path d="M5 1Q0 1 0 8v78q0 7 5 7Z" fill="#1E7A73"/>
+      <rect x="15" y="12" width="89" height="9" rx="4.5" fill="#e4e1da"/>
+      <rect x="15" y="29" width="112" height="14" rx="7" fill="#d6d2ca"/>
+      <rect x="15" y="51" width="145" height="12" rx="6" fill="#e4e1da"/>
+      <rect x="15" y="71" width="111" height="12" rx="6" fill="#e4e1da"/>
+    </g>
+  </defs>
+
+  <!-- Condition header above the three illustrated timelines. -->
+  <rect width="652" height="67" rx="10" fill="#0F3B3A"/>
+  <rect x="18" y="16" width="250" height="16" rx="6" fill="#62807e"/>
+  <rect x="18" y="41" width="170" height="10" rx="5" fill="#416461"/>
+  <rect x="496" y="18" width="138" height="32" rx="8" fill="#fff"/>
+  <path d="M516 32c-3.6-5-10.2-.7-3.5 5.4l3.5 3 3.5-3c6.7-6.1.1-10.4-3.5-5.4Z" fill="#B42318"/>
+  <text x="530" y="38.5" font-size="13" font-weight="750" fill="#14211F">Read my story</text>
+
+  <g transform="translate(0 81)">
+    <g clip-path="url(#round-events)">
+      <use href="#heading-strip" fill="#E8DCC6"/>
+      <rect y="34" width="186" height="92" fill="#F7F1E6"/>
+    </g>
+    <path d="M2 5v121" stroke="#E8DCC6" stroke-width="4"/>
+    <text class="section" x="15" y="22" fill="#4A3A20">KEY HEALTH EVENTS</text>
+    <use href="#years"/>
+    <g fill="#e2ded4">
+      <rect x="16" y="50" width="110" height="12" rx="6"/>
+      <rect x="16" y="96" width="130" height="12" rx="6"/>
+    </g>
+    <path class="rule" d="M3 79.5h649M3 125.5h649"/>
+    <use href="#visit" x="476" y="57"/>
+    <use href="#flag" x="356" y="103"/>
+    <use href="#flag" x="476" y="103"/>
+    <use href="#flag" x="586" y="103"/>
+  </g>
+
+  <g transform="translate(0 221)">
+    <g clip-path="url(#round-meds)">
+      <use href="#heading-strip" fill="#1E7A73"/>
+      <rect y="34" width="186" height="184" fill="#E3F1EF"/>
+    </g>
+    <path d="M2 5v213" stroke="#1E7A73" stroke-width="4"/>
+    <text class="section" x="15" y="22" fill="white">MEDICATIONS</text>
+    <use href="#years"/>
+    <g fill="#d0dedc">
+      <rect x="16" y="50" width="110" height="12" rx="6"/>
+      <rect x="16" y="96" width="90" height="12" rx="6"/>
+      <rect x="16" y="142" width="125" height="12" rx="6"/>
+      <rect x="16" y="188" width="100" height="12" rx="6"/>
+    </g>
+    <path class="rule" d="M3 79.5h649M3 125.5h649M3 171.5h649M3 217.5h649"/>
+    <rect class="stopped" x="192" y="49" width="239" height="15" rx="7.5"/>
+    <rect class="current" x="436" y="49" width="209" height="15" rx="7.5"/>
+    <rect class="current" x="336" y="95" width="309" height="15" rx="7.5"/>
+    <rect class="stopped" x="192" y="141" width="119" height="15" rx="7.5"/>
+    <rect class="current" x="276" y="187" width="369" height="15" rx="7.5"/>
+  </g>
+
+  <g transform="translate(0 453)">
+    <g clip-path="url(#round-labs)">
+      <use href="#heading-strip" fill="#4A6378"/>
+      <rect y="34" width="186" height="138" fill="#E6ECF1"/>
+    </g>
+    <path d="M2 5v167" stroke="#4A6378" stroke-width="4"/>
+    <text class="section" x="15" y="22" fill="white">HEALTH RECORDS</text>
+    <use href="#years"/>
+    <g fill="#d3d9dd">
+      <rect x="16" y="50" width="110" height="12" rx="6"/>
+      <rect x="16" y="96" width="90" height="12" rx="6"/>
+      <rect x="16" y="142" width="120" height="12" rx="6"/>
+    </g>
+    <path class="rule" d="M3 79.5h649M3 125.5h649M3 171.5h649"/>
+    <g stroke="#8FA19D" stroke-opacity=".42" fill="none" stroke-width="1.6">
+      <path d="m211 62 67-1 68-1 67-2 68 3 67-1 68-1"/>
+      <path d="m211 110 67-1 68-1 67-1 68-2 67 1 68-2"/>
+    </g>
+    <use href="#dot" x="211" y="62"/><use href="#dot" x="278" y="61"/>
+    <use href="#dot" x="346" y="60"/><use href="#dot" x="413" y="58"/>
+    <use href="#dot" x="481" y="61"/><use href="#dot" x="548" y="60"/>
+    <use href="#dot" x="616" y="59"/>
+    <use href="#triangle" x="211" y="110"/><use href="#triangle" x="278" y="109"/>
+    <use href="#triangle" x="346" y="108"/><use href="#triangle" x="413" y="107"/>
+    <use href="#triangle" x="481" y="105"/><use href="#triangle" x="548" y="106"/>
+    <use href="#triangle" x="616" y="104"/>
+  </g>
+
+  <g transform="translate(668 0)">
+    <rect x=".5" y=".5" width="249" height="736" rx="11" fill="white" stroke="#E6E2DA"/>
+    <path d="M11 1h228q10 0 10 10v78H1V11Q1 1 11 1Z" fill="#0F3B3A"/>
+    <text x="15" y="31" fill="white" font-weight="700" font-size="16">Your health information</text>
+    <rect x="15" y="45" width="220" height="30" rx="6" fill="white"/>
+    <rect x="13" y="101" width="223" height="33" rx="7" fill="#E3F1EF" stroke="#acd6d2"/>
+    <rect x="13" y="151" width="150" height="14" rx="7" fill="#e4e1da"/>
+    <rect x="13" y="175.5" width="223" height="33" rx="7" fill="white" stroke="#E6E2DA"/>
+    <use href="#sidebar-card" x="13" y="219"/>
+    <use href="#sidebar-card" x="13" y="324"/>
+    <use href="#sidebar-card" x="13" y="429"/>
+    <use href="#sidebar-card" transform="translate(13 534) scale(1 .8)"/>
+  </g>
+</svg>

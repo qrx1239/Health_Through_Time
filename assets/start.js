@@ -27,12 +27,12 @@
   async function start() {
     try {
       if (params.get('demo') === '1') { await mount(); return; }
-      if (!window.FHIR?.oauth2) throw new Error('The sign-in service could not load. Refresh to try again, or use the sample preview.');
+      if (!window.FHIR?.oauth2) throw new Error('The sign-in service could not load. Refresh the page and try again.');
       let client;
       try { client = await FHIR.oauth2.ready(); }
       catch (error) {
         if (['code','error','state'].some(key => params.has(key))) throw new Error('Sign-in could not be completed. Please select Sign in to try again.');
-        status('Classroom sandbox · Sign in or preview a fictional patient.');
+        status('');
         return;
       }
       if (!client.patient?.id) throw new Error('No patient was selected. Start a new sign-in.');
@@ -68,7 +68,7 @@
       if (params.has('code') || params.has('state')) history.replaceState(null, '', location.pathname);
       await mount();
     } catch (error) {
-      status('Choose Sign in to try again, or open the sample preview.');
+      status('');
       node('session-error').textContent = error.message || 'The timeline could not be loaded.';
       node('session-error').hidden = false;
       node('app').hidden = true;

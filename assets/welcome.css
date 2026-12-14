@@ -1,23 +1,135 @@
 body { margin: 0; background: #f5f5fc; }
 [hidden] { display: none !important; }
-#welcome { padding: 24px; color: #252d4b; font: 400 20px/1.6 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-.welcome-hero { min-height: 236px; display: grid; place-items: center; padding: 32px 40px; box-sizing: border-box; border: none; border-radius: 16px; background: linear-gradient(100deg, #0B1F44 0%, #12357A 50%, #1849A9 100%); color: #FFFFFF; box-shadow: 0 6px 18px rgba(16, 24, 40, 0.18); }
-.welcome-brand { display: flex; align-items: center; justify-content: center; gap: 28px; text-align: center; }
-.welcome-brand img { width: 100px; height: 100px; object-fit: contain; background: #fff; border-radius: 24px; padding: 12px; flex: none; box-sizing: border-box; }
-.welcome-brand h1 { margin: 0; font-size: clamp(32px, 4.2vw, 58px); font-weight: 750; letter-spacing: -.025em; line-height: 1.2; color: #FFFFFF; }
-.welcome-statement { margin: 16px 0 0; font-size: clamp(18px, 2.1vw, 29px); font-weight: 600; color: #D1E0FF; }
-.welcome-card { margin-top: 32px; padding: 40px; background: #fff; border: 2px solid #dfe1f5; border-radius: 28px; }
-.welcome-card > p { margin: 0 0 28px; max-width: 1100px; font-size: clamp(20px, 2vw, 30px); line-height: 1.6; }
-.welcome-links { margin: 0; padding-left: 30px; }
-.welcome-links li + li { margin-top: 10px; }
-.welcome-links a { font-size: clamp(20px, 2vw, 28px); }
-#welcome a { color: #4d43ad; text-underline-offset: 6px; }
-#welcome a:hover { color: #30287e; }
-#welcome a:focus-visible, #record-tools :focus-visible { outline: 3px solid #126f83; outline-offset: 5px; border-radius: 3px; }
-.welcome-preview { display: flex; align-items: baseline; gap: 12px 24px; flex-wrap: wrap; margin-top: 32px; padding-top: 22px; border-top: 1px solid #ececf5; font-size: 16px; }
-.welcome-preview span { color: #58627c; }
-#session-status { margin: 28px 0 0; color: #58627c; font-size: 17px; }
-#session-error { margin: 20px 0 0; color: #a32525; font-size: 18px; }
+
+/* Limit the welcome palette and layout to the screen that appears before sign-in. */
+#welcome {
+  --welcome-ink: #14211F;
+  --welcome-text: #33433F;
+  --welcome-muted: #5F6B68;
+  --welcome-border: #E6E2DA;
+  --welcome-deep: #0F3B3A;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(14px, 1.6vw, 26px) clamp(16px, 2.44vw, 40px) 32px;
+  background: #F6F4F0;
+  color: var(--welcome-ink);
+  font: 400 16px/1.5 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+#welcome, #welcome * { box-sizing: border-box; }
+.welcome-shell { max-width: 1560px; margin-inline: auto; }
+.welcome-banner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 17px 22px;
+  border-radius: 16px;
+  color: white;
+  background: var(--welcome-deep);
+}
+.welcome-banner img { display: block; flex: none; width: 76px; height: 76px; padding: 7px; background: #fff; border-radius: 15px; }
+.welcome-brand-name { margin: 0; font-size: clamp(22px, 2vw, 30px); line-height: 1.15; font-weight: 800; letter-spacing: -.03em; }
+.welcome-tagline { margin: 3px 0 0; color: #C9DCD8; font-size: clamp(15px, 1.2vw, 18px); }
+.welcome-layout {
+  display: grid;
+  grid-template-columns: clamp(320px, 36%, 560px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(24px, 2.7vw, 44px);
+  margin-top: clamp(24px, 2.44vw, 40px);
+}
+.welcome-intro { min-width: 0; padding-top: 8px; }
+#welcome-title {
+  margin: 0;
+  color: var(--welcome-ink);
+  font-size: clamp(34px, 3.6vw, 44px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -.026em;
+}
+.welcome-lead { margin: 20px 0 28px; color: var(--welcome-text); font-size: clamp(18px, 1.5vw, 20px); line-height: 1.55; }
+.welcome-signin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 12px 28px;
+  border-radius: 12px;
+  background: #0F6E68;
+  color: white;
+  font-size: 20px;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+}
+.welcome-signin svg { flex-shrink: 0; }
+.welcome-signin:hover { background: #0B5753; }
+#welcome a:focus-visible { outline: 3px solid var(--welcome-deep); outline-offset: 4px; }
+.welcome-note { margin: 14px 0 0; color: var(--welcome-muted); font-size: 16px; }
+#welcome #session-status, #welcome #session-error { margin: 12px 0 0; color: var(--welcome-text); }
+#welcome #session-status:empty { display: none; }
+#welcome #session-error { padding-inline-start: 12px; border-inline-start: 3px solid var(--welcome-deep); font-weight: 650; }
+.welcome-features { display: grid; gap: 14px; list-style: none; padding: 0; margin: 34px 0 14px; }
+.welcome-features li {
+  position: relative;
+  overflow: hidden;
+  padding: 13px 18px 14px 42px;
+  border: 1.5px solid var(--welcome-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.welcome-features li::before { content: ""; position: absolute; inset: 14px auto 14px 17px; width: 8px; border-radius: 5px; background: var(--stripe); }
+.welcome-events { --stripe: #E8DCC6; }
+.welcome-meds { --stripe: #1E7A73; }
+.welcome-records { --stripe: #4A6378; }
+.welcome-share { --stripe: #0F3B3A; }
+.welcome-features h2 { margin: 0 0 4px; font-size: 18px; font-weight: 750; line-height: 1.3; }
+.welcome-features p { margin: 0; color: var(--welcome-text); font-size: 16px; line-height: 1.43; }
+.welcome-health-check { display: inline-block; padding-block: 5px; color: var(--welcome-deep); text-underline-offset: 3px; }
+.welcome-picture {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(8px, 1.1vw, 18px);
+  border: 1px solid var(--welcome-border);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 16px 44px rgb(15 35 31 / 13%);
+  pointer-events: none;
+  user-select: none;
+}
+.welcome-picture img { display: block; width: 100%; height: auto; }
+.welcome-picture::after { content: ""; position: absolute; inset: auto 0 0; height: 25%; background: linear-gradient(to bottom, transparent, #fff 90%); }
+.welcome-picture-caption {
+  position: absolute;
+  z-index: 1;
+  bottom: clamp(10px, 1.7vw, 24px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 18px);
+  transform: translateX(-50%);
+  padding: 8px clamp(12px, 1.4vw, 22px);
+  border: 1px solid var(--welcome-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--welcome-text);
+  box-shadow: 0 3px 12px rgb(20 33 31 / 7%);
+  font-size: clamp(12px, 1.1vw, 17px);
+  font-weight: 650;
+  text-align: center;
+}
+@media (max-width: 899px) {
+  .welcome-layout { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
+  .welcome-shell { max-width: 720px; }
+  .welcome-intro { padding-top: 0; }
+  .welcome-features { margin-top: 24px; }
+}
+@media (max-width: 480px) {
+  .welcome-banner { gap: 12px; padding: 14px; }
+  .welcome-banner img { width: 52px; height: 52px; padding: 5px; border-radius: 11px; }
+  .welcome-signin { width: 100%; }
+}
+
+/* Existing controls for the signed-in page. */
+#record-tools :focus-visible { outline: 3px solid #126f83; outline-offset: 5px; border-radius: 3px; }
 .record-notice { border: 1px solid #b2d5e8; background: #eef7fb; color: #244b60; border-radius: 12px; padding: 12px 16px; font-size: 13px; line-height: 1.6; }
 #record-tools { max-width: 1260px; margin: 18px auto 0; padding: 0 20px; font: 14px/1.5 system-ui, sans-serif; color: #344054; }
 #record-tools a { color: #1849a9; margin-right: 20px; }
@@ -25,14 +137,3 @@ body { margin: 0; background: #f5f5fc; }
 #load-details { margin-top: 12px; }
 #load-details summary { cursor: pointer; }
 #load-status { max-height: 180px; overflow: auto; }
-@media (max-width: 650px) {
-  #welcome { padding: 16px; }
-  .welcome-hero { min-height: 280px; padding: 28px 18px; }
-  .welcome-brand { flex-direction: column; gap: 20px; }
-  .welcome-brand img { width: 82px; height: 82px; border-radius: 20px; }
-  .welcome-brand h1 { font-size: 33px; }
-  .welcome-statement { font-size: 18px; margin-top: 10px; }
-  .welcome-card { margin-top: 22px; padding: 26px 24px; border-radius: 22px; }
-  .welcome-card > p { font-size: 20px; margin-bottom: 22px; }
-  .welcome-links a { font-size: 21px; }
-}
