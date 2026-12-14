@@ -24,6 +24,19 @@
       node('record-signout').textContent = 'Back to sign-in';
     }
   }
+  function featureEleanorDiabetes(record, patient, records) {
+    if (!record.patientData.syntheticDemo) return;
+    const ids = {'eds-complex-care-patient':'eds-complex-care-4', 'htt-complex-care-patient':'htt-complex-care-4'};
+    const conditionId = ids[patient.id];
+    if (!conditionId) return;
+    const key = record.patientData.conditionAliases['condition-' + conditionId];
+    const diabetes = record.patientData.conds.find(c => c.key === key);
+    if (!diabetes) return;
+    record.featuredCondition = diabetes.key;
+    const firstOrder = med => (records.MedicationRequest || []).filter(order => order.medicationCodeableConcept?.text === med.name)
+      .map(order => order.authoredOn).filter(Boolean).sort()[0] || '9999';
+    diabetes.meds.sort((a,b) => firstOrder(a).localeCompare(firstOrder(b)));
+  }
   async function start() {
     try {
       if (params.get('case') === 'eleanor') {
@@ -34,11 +47,8 @@
         for (const {resource} of bundle.entry) (records[resource.resourceType] ||= []).push(resource);
         const patient = records.Patient[0];
         const record = HTT_FHIR.mapRecord(patient, records, 'eleanor-classroom', new Date('2026-12-14T12:00:00Z'));
-        record.featuredCondition = record.patientData.conditionAliases['condition-eds-complex-care-4'];
-        const diabetes = record.patientData.conds.find(c => c.key === record.featuredCondition);
-        const firstOrder = med => records.MedicationRequest.filter(order => order.medicationCodeableConcept?.text === med.name)
-          .map(order => order.authoredOn).sort()[0] || '9999';
-        diabetes.meds.sort((a,b) => firstOrder(a).localeCompare(firstOrder(b)));
+        record.isClassroomFile = true;
+        featureEleanorDiabetes(record, patient, records);
         record.unavailable = [];
         record.availabilityMessages = ['Fictional patient history for this classroom demonstration.'];
         window.HTT_RECORD = record;
@@ -76,6 +86,7 @@
       });
       records.Medication=[...medicationIncludes.values()];
       window.HTT_RECORD = HTT_FHIR.mapRecord(patient, records, client.state?.serverUrl || 'sandbox');
+      featureEleanorDiabetes(HTT_RECORD, patient, records);
       HTT_RECORD.shareIdentity = {name: HTT_RECORD.patientData.label, birthDate: patient.birthDate || '', synthetic: !!HTT_RECORD.patientData.syntheticDemo && /^https:\/\/(?:r4\.smarthealthit\.org(?:\/|$)|launch\.smarthealthit\.org\/v\/r4\/sim\/[^/?#]+\/fhir\/?$)/i.test(client.state?.serverUrl || '')};
       HTT_RECORD.unavailable = types.filter((type, i) => results[i].status === 'rejected');
       if (HTT_RECORD.unavailable.length) node('load-details').open = true;
