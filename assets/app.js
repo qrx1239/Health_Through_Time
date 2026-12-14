@@ -875,7 +875,13 @@ class Component extends DCLogic {
       return R({ label: T('Hospital, ER & urgent care', 'Visits'), ptEncSub: true, color: 'var(--text)', bg: '#FFFFFF', hasSub: false, sub: '', dots });
     };
     // Use one label for the condition; individual milestone wording stays in the details.
-    const conditionMarkerName = (name, recordedStage) => {
+    const conditionMarkerName = (name, recordedStage, details = []) => {
+      if (/\bheart failure\b|\bCHF\b/i.test(name)) {
+        const classes = {I:1, II:2, III:3, IV:4};
+        const values = new Set(details.map(text => /^NYHA\s+class\s+(I{1,3}|IV|[1-4])$/i.exec(text)?.[1])
+          .filter(Boolean).map(value => classes[value.toUpperCase()] || Number(value)));
+        return values.size === 1 ? 'CHF class ' + [...values][0] : 'CHF';
+      }
       if (/\b(?:chronic kidney disease|ckd)\b/i.test(name)) {
         return recordedStage ? 'CKD ' + recordedStage : 'CKD';
       }
@@ -925,7 +931,7 @@ class Component extends DCLogic {
             detail.match(/(?:\bstage\s+|\bCKD\s+|^)([1-5][ab]?)\b/i)?.[1]).filter(Boolean))];
           const recordedStage = stages.length === 1 ? stages[0].toUpperCase() : '';
           const onsetOnly=events.every(e=>e.kind==='onset'), endedOnly=events.every(e=>e.kind==='ended');
-          return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'var(--text-muted)':'var(--link)',tip),{milestoneName:conditionMarkerName(s.name,recordedStage),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid var(--link)':'1.5px solid #fff'});
+          return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'var(--text-muted)':'var(--link)',tip),{milestoneName:conditionMarkerName(s.name,recordedStage,concise),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid var(--link)':'1.5px solid #fff'});
         });
         const months=history.map(e=>MI(e.at[0],e.at[1]));
         const sub=!months.length?'Date not available in your records':months.every(m=>m<rFrom)?'Milestones before selected date range':months.every(m=>m>rTo)?'Milestones after selected date range':'No milestones in selected date range';
@@ -1415,9 +1421,10 @@ class Component extends DCLogic {
           other === d ? closest : Math.min(closest, Math.abs(d.left - other.left)), 100);
         const labelLeft = Math.max(0, d.left - gap / 2);
         const labelRight = Math.min(100, d.left + gap / 2);
-        const milestoneLabel = labelRight - labelLeft >= 6 ? d.milestoneName : '';
+        const compactHeartLabel = /^CHF(?: class [1-4])?$/.test(d.milestoneName);
+        const milestoneLabel = compactHeartLabel || labelRight - labelLeft >= 6 ? d.milestoneName : '';
         return {...d,size,top:31-size/2,ml:-size/2,tipTop:27-size/2,eventMarker:'milestone',rot:'0deg',
-          milestoneLabel, labelSize: milestoneLabel?.length <= 8 ? 'short' : milestoneLabel?.length <= 15 ? 'medium' : 'long', labelLeft,labelWidth:labelRight-labelLeft, labelAnchor:labelRight > labelLeft ? 100 * (d.left-labelLeft)/(labelRight-labelLeft) : 50};
+          milestoneLabel, labelSize: compactHeartLabel ? 'heart' : milestoneLabel?.length <= 8 ? 'short' : milestoneLabel?.length <= 15 ? 'medium' : 'long', labelLeft,labelWidth:labelRight-labelLeft, labelAnchor:labelRight > labelLeft ? 100 * (d.left-labelLeft)/(labelRight-labelLeft) : 50};
       })
     });
     const tablesCond = ALL.map((s) => {

@@ -679,3 +679,7 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
   padding:0; text-align:left; font-family:inherit;
 }
 .condition-title-caret { font-size:.72em; flex:none; }
+
+/* Short heart failure labels fit beside closer milestones. */
+.milestone-dot-label[data-label-size="heart"] { display:flex; }
+.milestone-dot-label[data-label-size="heart"] > span { display:block; }
