@@ -1372,13 +1372,12 @@ class Component extends DCLogic {
         const bars = rows.filter(row=>row.medSourceName)
           .flatMap(row=>row.segs||[]).filter(bar=>!bar.hideBar&&bar.barDisplay!=='none');
         const used = [
-          bar=>bar.isDoseChange&&bar.orderCaption,
           bar=>bar.isOrderMarker&&!bar.isDoseChange&&!bar.needConf,
           bar=>bar.isAdministration,
           bar=>bar.statusNotRecorded,
           bar=>String(bar.bg).includes('repeating-linear-gradient')
         ];
-        return medicationLegendEntries.filter((_, index)=>index<3||bars.some(used[index-3])).map((entry, index)=>
+        return medicationLegendEntries.filter((_, index)=>index<4||bars.some(used[index-4])).map((entry, index)=>
           index===2 && !bars.some(bar=>bar.needConf) ? {...entry,style:circle('var(--card-bg)','var(--text-muted)')+';color:var(--text-muted);font-weight:800'} : entry
         );
       };
