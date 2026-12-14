@@ -501,8 +501,8 @@ button{font-family:inherit}
 @media(max-width:760px) { .milestone-dot-label { display:none; } }
 
 /* Hide labels in narrow slots instead of truncating the same name differently. */
-.milestone-dot-label { container-type:inline-size; }
-.milestone-dot-label > span { max-width:none; overflow:visible; }
+.milestone-dot-label { container-type:inline-size; padding-inline:0; }
+.milestone-dot-label > span { position:absolute; left:var(--flag-anchor); max-width:100%; overflow:hidden; transform:translateX(clamp(calc(0px - var(--flag-anchor)), -50%, calc(100cqw - var(--flag-anchor) - 100%))); }
 @container (max-width: 59px) { .milestone-dot-label > span { display:none; } }
 @container (max-width: 106px) { .milestone-dot-label[data-label-size="medium"] > span { display:none; } }
 @container (max-width: 145px) { .milestone-dot-label[data-label-size="long"] > span { display:none; } }

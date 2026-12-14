@@ -1417,7 +1417,7 @@ class Component extends DCLogic {
         const labelRight = Math.min(100, d.left + gap / 2);
         const milestoneLabel = labelRight - labelLeft >= 6 ? d.milestoneName : '';
         return {...d,size,top:31-size/2,ml:-size/2,tipTop:27-size/2,eventMarker:'milestone',rot:'0deg',
-          milestoneLabel, labelSize: milestoneLabel?.length <= 8 ? 'short' : milestoneLabel?.length <= 15 ? 'medium' : 'long', labelLeft,labelWidth:labelRight-labelLeft};
+          milestoneLabel, labelSize: milestoneLabel?.length <= 8 ? 'short' : milestoneLabel?.length <= 15 ? 'medium' : 'long', labelLeft,labelWidth:labelRight-labelLeft, labelAnchor:labelRight > labelLeft ? 100 * (d.left-labelLeft)/(labelRight-labelLeft) : 50};
       })
     });
     const tablesCond = ALL.map((s) => {
