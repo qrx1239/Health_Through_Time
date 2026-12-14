@@ -2513,7 +2513,18 @@ class Component extends DCLogic {
       medQ: st.medQ || '', onMedQ: (e) => this.setState({ medQ: e.target.value }), medMoreShow: false, medMoreLbl: st.medAll ? 'Show fewer' : 'View all ' + curNames.length + (P ? ' medications →' : ' medications →'), medMore: () => this.setState({ medAll: !this.state.medAll }), medNoMatch: !!(st.medQ || '').trim() && curHit.length === 0,
       ptSpanBtns: spanBtns.map((b) => ({ label: ({ 'Last 1 yr': 'Last year', 'Last 5 yrs': 'Last 5 years', 'Last 10 yrs': 'Last 10 years' })[b.label] || (b.label.indexOf('All') === 0 ? 'All time' : b.label), pressed: b.pressed, pick: b.pick, style: b.pressed === 'true' ? 'background:var(--selected-bg);color:var(--selected-text);border-color:var(--primary);font-weight:700' : 'background:#fff;color:var(--text-2);border-color:var(--border)' })),
       custOpen: !!st.custDates, custStr: String(!!st.custDates), toggleCust: () => this.setState({ custDates: !this.state.custDates }), custStyle: st.custDates ? 'background:var(--selected-bg);color:var(--selected-text);border-color:var(--primary)' : 'background:#fff;color:var(--text-2);border-color:var(--border)',
-      ptRange: (() => { const fm = (v) => { const d = new Date(toStr(v) + '-01T00:00:00'); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }; return fm(rFrom) + ' – ' + fm(rTo); })(), tabsStyle: P ? 'display:none' : '', ptModeLbl: st.mode === 'build' ? (P ? 'Back to my conditions' : 'Back to conditions') : (P ? 'Build my own timeline' : 'Build custom view'), ptModeToggle: () => this.setState({ mode: this.state.mode === 'build' ? 'cond' : 'build', bPanel: false }),
+      ptRange: (() => { const fm = (v) => { const d = new Date(toStr(v) + '-01T00:00:00'); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }; return fm(rFrom) + ' – ' + fm(rTo); })(), tabsStyle: P ? 'display:none' : '', ptModeLbl: st.mode === 'build' ? (P ? 'Back to my conditions' : 'Back to conditions') : (P ? 'Build my own timeline' : 'Build custom view'), ptModeToggle: () => {
+        const opening = this.state.mode !== 'build';
+        this.setState({ mode: opening ? 'build' : 'cond', bPanel: false }, () => {
+          if (!opening || !P) return;
+          const options = document.getElementById('timeline-builder-options');
+          if (!options) return;
+          options.scrollIntoView({
+            block: options.offsetHeight > window.innerHeight ? 'start' : 'center',
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+          });
+        });
+      },
       bTitle: 'Build my timeline', bPanelOpen: st.bPanel, bPanelStr: String(st.bPanel), bPanelLabel: st.bPanel ? 'Hide item list' : 'Choose items', togglePanel: () => this.setState({ bPanel: !this.state.bPanel }),
       quickLabel: T('Start from:', 'Questions to explore:'), quickBtns, selCount: sel.length, selEmpty: sel.length === 0, selChips, canClear: sel.length > 0, clearSel: () => this.setState({ sel: setPid('sel', []), bAdded: setPid('bAdded', []), savedOn: null }),
       searchLabel: T('Search items', 'Search'), searchPh: T('e.g. LVEF, Zometa, echo, hospital', 'e.g. heart, sugar, scan'), bSearch: st.bSearch, onSearch: (e) => this.setState({ bSearch: e.target.value }),
