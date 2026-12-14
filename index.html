@@ -6,7 +6,7 @@
   <title>Health Through Time</title>
   <link rel="icon" href="./assets/logo.png">
   <link rel="stylesheet" href="./assets/app.css?v=numbered-prompts">
-  <link rel="stylesheet" href="./assets/welcome.css?v=cranberry-signin">
+  <link rel="stylesheet" href="./assets/welcome.css?v=compact-welcome">
   <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script defer src="./assets/preact.js"></script>
   <script defer src="./assets/template-runtime.js?v=calendar-scroll-and-checkbox"></script>
@@ -34,6 +34,7 @@
           <p class="welcome-brand-name">Health Through Time</p>
           <p class="welcome-tagline">Health history, told as a story</p>
         </div>
+        <a class="welcome-health-check" href="./health.html">Health check</a>
       </header>
       <div class="welcome-layout">
         <section class="welcome-intro" aria-labelledby="welcome-title">
@@ -47,14 +48,13 @@
           <p id="session-status" role="status">Checking sign-in…</p>
           <p id="session-error" role="alert" hidden></p>
           <noscript><p>Enable JavaScript to sign in.</p></noscript>
-          <ul class="welcome-features">
-            <li class="welcome-events"><h2>Key health events</h2><p>Hospital stays, ER visits, and when your conditions started or changed.</p></li>
-            <li class="welcome-meds"><h2>Medications</h2><p>What you've taken, when doses changed, and anything you're asked to double-check.</p></li>
-            <li class="welcome-records"><h2>Health records</h2><p>Lab results, measurements and procedures, so you can spot trends over time.</p></li>
-            <li class="welcome-share"><h2>Share with your care team</h2><p>Send a snapshot to a new doctor or pharmacist with a QR code instead of filling out the clipboard.</p></li>
-          </ul>
-          <a class="welcome-health-check" href="./health.html">Health check</a>
         </section>
+        <ul class="welcome-features">
+          <li class="welcome-events"><h2>Key health events</h2><p>Hospital stays, ER visits, and when your conditions started or changed.</p></li>
+          <li class="welcome-meds"><h2>Medications</h2><p>What you've taken, when doses changed, and anything you're asked to double-check.</p></li>
+          <li class="welcome-records"><h2>Health records</h2><p>Lab results, measurements and procedures, so you can spot trends over time.</p></li>
+          <li class="welcome-share"><h2>Share with your care team</h2><p>Send a snapshot to a new doctor or pharmacist with a QR code instead of filling out the clipboard.</p></li>
+        </ul>
         <div class="welcome-picture" aria-hidden="true">
           <img src="./assets/welcome-timeline.svg" width="918" height="742" alt="">
           <span class="welcome-picture-caption">Your timeline fills in once you sign in</span>
