@@ -26,6 +26,25 @@
   }
   async function start() {
     try {
+      if (params.get('case') === 'eleanor') {
+        const response = await fetch('./assets/cases/eleanor.json');
+        if (!response.ok) throw new Error('Eleanor’s sample history could not be loaded.');
+        const bundle = await response.json();
+        const records = {};
+        for (const {resource} of bundle.entry) (records[resource.resourceType] ||= []).push(resource);
+        const patient = records.Patient[0];
+        const record = HTT_FHIR.mapRecord(patient, records, 'eleanor-classroom', new Date('2026-12-14T12:00:00Z'));
+        record.featuredCondition = record.patientData.conditionAliases['condition-eds-complex-care-4'];
+        const diabetes = record.patientData.conds.find(c => c.key === record.featuredCondition);
+        const firstOrder = med => records.MedicationRequest.filter(order => order.medicationCodeableConcept?.text === med.name)
+          .map(order => order.authoredOn).sort()[0] || '9999';
+        diabetes.meds.sort((a,b) => firstOrder(a).localeCompare(firstOrder(b)));
+        record.unavailable = [];
+        record.availabilityMessages = ['Fictional patient history for this classroom demonstration.'];
+        window.HTT_RECORD = record;
+        await mount();
+        return;
+      }
       if (params.get('demo') === '1') { await mount(); return; }
       if (!window.FHIR?.oauth2) throw new Error('The sign-in service could not load. Refresh the page and try again.');
       let client;

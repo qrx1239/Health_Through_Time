@@ -29,6 +29,7 @@ class Component extends DCLogic {
       this.state.view = 'pat';
       this.state.medAll = true;
       this.state.rTo = window.HTT_RECORD.maxMonth;
+      if (window.HTT_RECORD.featuredCondition) this.state.rFrom = 2020 * 12;
       this.state.allergies.dol = window.HTT_RECORD.allergies;
       this.D.dol.conds.forEach(c => { this.state.open.dol[c.key] = c.displayPolicy?.main === true || c.unassigned; });
     }
@@ -165,7 +166,7 @@ class Component extends DCLogic {
         { id: 'ev-mi', type: 'hosp', name: 'Heart attack (NSTEMI)', code: 'I21.4, I50.22', at: [2023, 6], stay: '4 days', more: 'Troponin peak 2.8', rel: { hf: ['doc', 'Discharge diagnoses include chronic systolic heart failure'] } },
         { id: 'ev-aki', type: 'hosp', name: 'Acute kidney injury', code: 'N17.9, E86.0, E87.5', at: [2024, 4], stay: '3 days', more: 'Creatinine 1.1 → 2.3, K 5.6', rel: { ckd: ['doc', 'Discharge summary lists CKD 3a'], dm: ['sug', 'App suggestion: Jardiance started 1 month before. Not documented as the cause.'] } },
         { id: 'ev-sep', type: 'hosp', name: 'Sepsis (urinary source)', code: 'A41.51, N39.0', at: [2024, 9], stay: '6 days (2 in ICU)', more: 'E. coli in urine and blood', rel: {} },
-        { id: 'ev-hf', type: 'hosp', vitals:[{when:'2026-01-12T08:30:00',reading:'Blood pressure: 146/86 mmHg'}, {when:'2026-01-12T08:30:00',reading:'Pulse: 88 beats per minute'}], name: 'Heart failure flare', code: 'I50.23', at: [2026, 1], stay: '5 days', more: 'BNP 1,840, up 9 lbs', rel: { hf: ['doc', 'Discharge diagnosis acute on chronic systolic heart failure'] } },
+        { id: 'ev-hf', type: 'hosp', name: 'Heart failure flare', code: 'I50.23', at: [2026, 1], stay: '5 days', more: 'BNP 1,840, up 9 lbs', rel: { hf: ['doc', 'Discharge diagnosis acute on chronic systolic heart failure'] } },
         { id: 'uc-bron', type: 'uc', name: 'Acute bronchitis', code: 'J20.9', at: [2023, 2], stay: 'Urgent care', more: 'Prednisone 5-day burst', rel: {} },
         { id: 'uc-gi', type: 'uc', name: 'Stomach bug, dehydrated', code: 'A08.4, E86.0', at: [2024, 3], stay: 'Urgent care', more: 'IV fluids. AKI admission 3 weeks later', rel: { ckd: ['sug', 'App suggestion: 3 weeks before the AKI admission'] } },
         { id: 'uc-uti', type: 'uc', name: 'UTI', code: 'N39.0', at: [2024, 8], stay: 'Urgent care', more: 'Nitrofurantoin. Sepsis admission 4 weeks later', rel: {} },
@@ -777,7 +778,8 @@ class Component extends DCLogic {
       summary: (c.since ? 'Since ' + ML(MI(c.since[0], c.since[1])) + ' · ' : '') + 'Not from claims' + (c.note ? ' · ' + c.note : ''), plain: 'Added by your care team.',
       flags: [], who: '', status: { v: 'manual' }, onset: c.since ? ML(MI(c.since[0], c.since[1])) + ' (entered by hand)' : 'Not recorded', dx: [], img: [], meds: [], stable: [] }));
     const isUA = (c) => !!(c.unassigned || c.key === 'oth' || c.key === 'ua');
-    const ALL = PT.conds.slice().sort((a, b) => (isUA(a) - isUA(b)) || a.name.localeCompare(b.name)).concat(CUST);
+    const featuredCondition = window.HTT_RECORD?.featuredCondition;
+    const ALL = PT.conds.slice().sort((a, b) => Number(b.key === featuredCondition) - Number(a.key === featuredCondition) || (isUA(a) - isUA(b)) || a.name.localeCompare(b.name)).concat(CUST);
     const conditionPrefs = (st.conditionPrefs || {})[pid] || {};
     const chosenCondition = (c) => c.unassigned || (Object.prototype.hasOwnProperty.call(conditionPrefs, c.key) ? conditionPrefs[c.key] === true : c.displayPolicy ? c.displayPolicy.main : true);
     const persistConditionPrefs = (prefs) => { try { window.localStorage.setItem(this.storageKey + ':conditions', JSON.stringify(prefs)); } catch (_) {} };
@@ -1244,7 +1246,7 @@ class Component extends DCLogic {
     // condition tables
     const openKey = P ? 'openPt' : 'open';
     const firstCondition = ALL.find(c => !c.unassigned && (st.conditionMode === 'all' || chosenCondition(c))) || ALL.find(c => c.unassigned);
-    const defaultPatientOpen = window.HTT_RECORD ? Object.fromEntries(ALL.filter(c=>!c.unassigned && chosenCondition(c)).slice(0,3).map(c=>[c.key,true])) : (firstCondition ? { [firstCondition.key]: true } : {});
+    const defaultPatientOpen = window.HTT_RECORD ? Object.fromEntries(ALL.filter(c=>!c.unassigned && chosenCondition(c)).slice(0,featuredCondition ? 1 : 3).map(c=>[c.key,true])) : (firstCondition ? { [firstCondition.key]: true } : {});
     const open = P ? ((st.openPt || {})[pid] || defaultPatientOpen) : st.open[pid], formFor = st.formFor, hiddenAll = st.hidden[pid], extraAll = st.extra[pid];
     const DXA = (st.dxAns || {})[pid] || {};
     const statusOf = (s) => {
@@ -2097,7 +2099,11 @@ class Component extends DCLogic {
             else if(h.kind==='status'||h.kind==='verification')milestones.push(date+': The recorded condition status changed: '+e.detail.replace(' → ',' to ')+'.');
           }
         }
-        section('Where your journey began','◷','var(--records)',milestones.length?milestones.slice(0,5):['No dated condition milestones are available in your records.']);
+        if (c.key === featuredCondition) {
+          section('Your diabetes visits and treatment changes','◷','var(--records)',history
+            .filter(event=>event.kind === 'assessment')
+            .flatMap(event=>event.entries.map(entry=>ML(MI(event.at[0],event.at[1]))+' · '+entry.detail)));
+        } else section('Where your journey began','◷','var(--records)',milestones.length?milestones.slice(0,5):['No dated condition milestones are available in your records.']);
         const events=[];
         for(const n of MEDORDER.filter(n=>MEDS[n].links.some(l=>l.key===c.key))){
           const M=MEDS[n], link=M.links.find(l=>l.key===c.key), product=medicineParts(n);
@@ -2348,11 +2354,11 @@ class Component extends DCLogic {
       mm: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medications filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Franklin Cancer Center', type: 'Patient portal', gives: 'Treatments given, lab results, scans, visit notes', upd: 'Today' }, { id: 'h2', name: 'Sun City Medical Center', type: 'Patient portal', gives: 'Primary care visits and labs', upd: 'Nov 30, 2026', expired: true }, { id: 'rx', name: 'Westside Specialty Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Today' }],
       pc: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medications filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Franklin Cancer Center', type: 'Patient portal', gives: 'Treatments given, lab results, scans, visit notes', upd: 'Today' }, { id: 'h2', name: 'Sun City Medical Center', type: 'Patient portal', gives: 'Primary care visits and labs', upd: 'Today' }, { id: 'rx', name: 'Westside Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Dec 1, 2026', expired: true }],
       bc: [{ id: 'plan', name: PLAN, type: 'Health plan', gives: 'Claims: medications filled, visits, diagnoses', upd: 'Today' }, { id: 'h1', name: 'Franklin Cancer Center', type: 'Patient portal', gives: 'Treatments given, lab results, scans, visit notes', upd: 'Today' }, { id: 'h2', name: 'Mesa Heart & Vascular', type: 'Patient portal', gives: 'Echo results and cardio-oncology visits', upd: 'Dec 3, 2026', expired: true }, { id: 'rx', name: 'Westside Pharmacy', type: 'Pharmacy', gives: 'Fill history', upd: 'Today' }] };
-    const CONN0 = window.HTT_RECORD ? [{ id: 'h1', name: 'SMART FHIR sandbox', type: 'FHIR test server', gives: 'Authorized patient records', upd: 'This session' }] : (CONN[pid] || CONN.dol), CST = (st.connSt || {})[pid] || {};
+    const CONN0 = featuredCondition ? [{id:'h1',name:'Eleanor’s classroom case',type:'Fictional FHIR record',gives:'Sample history',upd:'This session'}] : window.HTT_RECORD ? [{ id: 'h1', name: 'SMART FHIR sandbox', type: 'FHIR test server', gives: 'Authorized patient records', upd: 'This session' }] : (CONN[pid] || CONN.dol), CST = (st.connSt || {})[pid] || {};
     const connOf = (c) => CST[c.id] || (c.expired ? 'expired' : 'ok');
 
     return Object.assign(caOut, {
-      isDemo: !window.HTT_RECORD, hasFHIRRecord: !!window.HTT_RECORD, retrievedLabel: window.HTT_RECORD?.retrievedAt ? 'Records retrieved: '+new Date(window.HTT_RECORD.retrievedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}) : '', recordAvailability: window.HTT_RECORD?.availabilityMessages || [], recordBrief: window.HTT_RECORD ? (window.HTT_RECORD.unavailable?.length ? 'Some records unavailable · ' : '')+'Sandbox records · Review with your care team. Sharing is a prototype.' : 'Fictional sample records for demonstration.', recordNotice: window.HTT_RECORD ? (window.HTT_RECORD.unavailable?.length ? 'Some record sections are unavailable; see Record availability. ' : '') + 'Sandbox records · Medication bars estimate supply from recorded fills; markers without days’ supply show recorded dates only. Neither confirms use. Reviews and edits stay in this session; they are not sent to the EHR or care team. Sharing is a prototype.' : 'Sample preview · Fictional patients. Reviews, edits, connections, and sharing are demonstration features.',
+      isDemo: !window.HTT_RECORD, hasFHIRRecord: !!window.HTT_RECORD, retrievedLabel: window.HTT_RECORD?.retrievedAt ? 'Records retrieved: '+new Date(window.HTT_RECORD.retrievedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}) : '', recordAvailability: window.HTT_RECORD?.availabilityMessages || [], recordBrief: featuredCondition ? 'Fictional classroom case · Eleanor’s diabetes history.' : window.HTT_RECORD ? (window.HTT_RECORD.unavailable?.length ? 'Some records unavailable · ' : '')+'Sandbox records · Review with your care team. Sharing is a prototype.' : 'Fictional sample records for demonstration.', recordNotice: window.HTT_RECORD ? (window.HTT_RECORD.unavailable?.length ? 'Some record sections are unavailable; see Record availability. ' : '') + 'Sandbox records · Medication bars estimate supply from recorded fills; markers without days’ supply show recorded dates only. Neither confirms use. Reviews and edits stay in this session; they are not sent to the EHR or care team. Sharing is a prototype.' : 'Sample preview · Fictional patients. Reviews, edits, connections, and sharing are demonstration features.',
       recordFooter: window.HTT_RECORD ? 'Read-only FHIR sandbox connection. Only retrieved records are shown. Missing data is not proof that an event did not happen.' : 'Fictional sample records for a classroom demonstration.',
       sTopic: topic, topicOpts: TOPICS.map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsInfo: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) >= 0).map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsTools: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) < 0).map(([v, label]) => ({ v, label, sel: v === topic })), optInfoLabel: T('Health information', 'Your health information'), topicLabel: backTo,
       onTopic: (e) => {
@@ -2432,7 +2438,7 @@ class Component extends DCLogic {
       medItems, showMedReviewNote: !P || !!st.medReviewGuide, medReviewNoteClass: P && st.medReviewGuide ? 'htt-med-review-note htt-review-note-active' : 'htt-med-review-note', medListNote: P && st.medReviewGuide ? 'Select a medication below to confirm how you take it.' : T('All medications across every condition (not affected by timeline filters). Select a medication to review its source information or reconcile use when needed.', 'Select a medication to review how you take it.'),
       togglePast: () => this.setState({ showPast: !this.state.showPast }), pastStr: String(st.showPast), pastLabel: window.HTT_RECORD ? (st.showPast ? '▾ Hide treatment and medication history' : '▸ Show treatment and medication history (' + pastNames.length + ')') : (st.showPast ? '▾ Hide past medications' : '▸ Show past medications (' + pastNames.length + ')'),
       shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ shareOpen: !this.state.shareOpen,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
-      signedInAs: window.HTT_RECORD ? pname + ' (sandbox patient)' : P ? pname : byLabel, signOutNote: false, signOut: () => window.HTT_SIGN_OUT(),
+      signedInAs: window.HTT_RECORD ? pname + (featuredCondition ? ' (fictional case)' : ' (sandbox patient)') : P ? pname : byLabel, signOutNote: false, signOut: () => window.HTT_SIGN_OUT(),
       viewBarBg: P ? 'var(--link)' : 'var(--text)', viewBarFill: '#FFFFFF', viewTitle: P ? 'Patient view' : 'Clinician view', viewIcon: P ? '' : '🩺',
       pidBtns, viewBtns, showRecordViewSwitch:false, modeTabs, ptName: PT.name, ptShort: PT.name.split(' · ')[0], ptInitials: PT.name.split(' · ')[0].trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>Array.from(n)[0].toLocaleUpperCase()).join('') || '—', ptAge: 'Age ' + (PT.name.split(' · ')[1] || ''), syntheticDemoPatient: !window.HTT_RECORD || !!PT.syntheticDemo, chips: [ALL.filter((c) => !c.unassigned && c.key !== 'ua').length + ' conditions', curNames.length + ' current meds · ' + pastNames.length + ' past', PT.chips[2]],
       eyebrow: T('Longitudinal clinical history · Synthetic patient', 'Your health timeline · Sample patient (synthetic data)'),
