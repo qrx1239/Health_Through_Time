@@ -183,7 +183,7 @@ class Component extends DCLogic {
             { name: 'Jardiance', active: true, sub: '10mg daily', why: 'Lowers blood sugar; also protects kidneys and heart', relWhy: 'e-Prescription lists type 2 diabetes with high blood sugar', segs: [['jard', [2024, 3], null, '10mg daily', 'on', { t: 'Jardiance', c: G, l: [['Start', 'Mar 2024'], ['PDC (12 mo)', '97%']], n: '' }]] },
             { name: 'Ozempic', active: true, sub: '1mg weekly', changed: true, why: 'Lowers blood sugar and weight', route: 'Injection', relWhy: 'e-Prescription lists type 2 diabetes',
               segs: [['oz1', [2025, 1], [2026, 3], '0.5mg → 1mg weekly', 'on', { t: 'Ozempic', c: G, l: [['Start', 'Jan 2025'], ['PDC (12 mo)', '88%']], n: '' }],
-                     ['ozgap', [2026, 3], [2026, 4], '', 'gap', { t: 'Gap · no claims', c: GR, l: [['Dates', 'Mar 9 – Apr 14, 2026'], ['Length', '36 days']], n: 'No pharmacy claims during this time.' }],
+                     ['ozgap', [2026, 3], [2026, 4], '', 'gap', { t: 'No pharmacy record for these dates', c: GR, l: [['Dates', 'Mar 9 – Apr 14, 2026'], ['Length', '36 days']], n: '' }],
                      ['oz2', [2026, 4], null, '1mg weekly', 'on', { t: 'Ozempic · after gap', c: G, l: [['Restarted', 'Apr 2026']], n: '' }]] }
           ],
           stable: [['Metformin', '1000mg BID', [2008, 9], 'Lowers blood sugar', '', 'doc', 'e-Prescription lists type 2 diabetes']] },
@@ -341,7 +341,7 @@ class Component extends DCLogic {
               man: { by: 'Patient' }, segs: [['asa', [2025, 7], null, '81mg daily', 'man', { t: 'Aspirin 81mg (patient-reported)', c: G, l: [['Source', 'Over the counter'], ['Started', 'About Jul 2025 (approximate)'], ['Added by', 'Patient'], ['Added', 'Sep 18, 2025 · 8:02 PM']], n: 'Patient says: “I take a baby aspirin every day instead. My sister told me to.”' }]] },
             { name: 'Acyclovir', group: 'Infection prevention', route: 'Oral', active: true, sub: '400mg BID', why: 'Prevents shingles and other virus flares', relWhy: 'Oncology order set: “antiviral prophylaxis with bortezomib/daratumumab”',
               segs: [['acy1', [2023, 4], [2024, 9], '400mg BID', 'on', { t: 'Acyclovir', c: G, l: [['Dates', 'Apr 2023 – Sep 2024']], n: '' }],
-                     ['acygap', [2024, 9], [2024, 11], '', 'gap', { t: 'Gap · no claims', c: GR, l: [['Dates', 'Sep 3 – Nov 1, 2024'], ['Length', '59 days']], n: '' }],
+                     ['acygap', [2024, 9], [2024, 11], '', 'gap', { t: 'No pharmacy record for these dates', c: GR, l: [['Dates', 'Sep 3 – Nov 1, 2024'], ['Length', '59 days']], n: '' }],
                      ['acy2', [2024, 11], null, '400mg BID', 'on', { t: 'Acyclovir · restarted', c: G, l: [['Restarted', 'Nov 2024']], n: '' }]] },
             { name: 'Levofloxacin', group: 'Infection prevention', route: 'Oral', active: false, sub: '12 wks with induction', why: 'Antibiotic to prevent infection', relWhy: 'Oncology order set (induction)', segs: [['levo', [2023, 4], [2023, 7], '500mg daily', 'on', { t: 'Levofloxacin', c: R, l: [['Dates', 'Apr – Jul 2023']], n: '' }]] },
             { name: 'Bactrim DS', group: 'Infection prevention', route: 'Oral', active: false, sub: 'M/W/F after transplant', why: 'Antibiotic to prevent pneumonia (PJP)', relWhy: 'Transplant discharge med list', segs: [['smx', [2023, 11], [2024, 5], '1 tab M/W/F', 'on', { t: 'Bactrim DS', c: R, l: [['Dates', 'Nov 2023 – May 2024']], n: '' }]] }
@@ -735,7 +735,7 @@ class Component extends DCLogic {
         const prevEnd = prev && prev[2] ? MI(prev[2][0], prev[2][1]) : null;
         const add = (mm, txt) => { const k = mm + txt; if (!seen[k]) { seen[k] = 1; changes.push({ m: mm, med: m.name, txt: txt + ' · ' + ML(mm) }); } };
         if (window.HTT_RECORD && kind !== 'gap') add(sm, 'Prescription order: ' + m.name);
-        else if (kind === 'gap') add(sm, m.name + ' held / no claims');
+        else if (kind === 'gap') add(sm, m.name + ' · No pharmacy record for these dates');
         else if (!prev) add(sm, (window.HTT_RECORD ? 'Order recorded: ' : 'Started ') + m.name);
         else if (prev[4] === 'gap' || prevEnd !== sm) add(sm, 'Restarted ' + m.name);
         else add(sm, m.name + ' changed to ' + label);
@@ -1806,7 +1806,7 @@ class Component extends DCLogic {
     const SCOPE = { 'Corrected in this app only': 'This correction shows only in this app. The original medical record has not changed.', 'Correction sent to the original record': 'A correction request was sent to the source system. The original record changes only if that office updates it.' };
     const latestReview = (r) => { const hs = r.history.filter((h) => h.act === 'review'); return hs.length ? hs[hs.length - 1] : null; };
     const scopeOf = (r) => { const lr = latestReview(r); return lr && SCOPE[lr.outcome] ? SCOPE[lr.outcome] : 'Nothing here changes the original medical record. Patient notes and reviews are shown next to it.'; };
-    const RESP = ['“I don’t remember being told this.”', '“I think this may be incorrect.”', '“I’m taking this differently.”', '“I stopped taking this.”', '“I have a question.”'];
+    const RESP = ['“I don’t remember being told this.”', '“I think this may be incorrect.”', ...(dRef.startsWith('med:') ? ['“I’m taking this differently.”', '“I stopped taking this.”'] : []), '“I have a question.”'];
     const respOpts = RESP.map((r) => ({ label: r, pressed: String(st.resp.choice === r), mark: st.resp.choice === r ? '●' : '○', style: st.resp.choice === r ? 'background:var(--selected-bg);color:var(--link);border-color:var(--link)' : 'background:#fff;color:var(--text)', pick: () => this.setState({ resp: Object.assign({}, this.state.resp, { choice: r }), respSent: null }) }));
     const condsWithRef = (ref) => { if (ref.indexOf('med:') === 0) { const M = MEDS[ref.slice(4)]; return M ? M.links.map((l) => l.key) : []; } if (ref.indexOf('dx:') === 0) return [ref.slice(3)]; if (ref.indexOf('ev:') === 0) { const e = ACUTE.find((x) => 'ev:' + x.id === ref); return e ? Object.keys(e.rel || {}) : []; } return []; };
     const sendResp = () => {
@@ -2194,7 +2194,7 @@ class Component extends DCLogic {
       if (past.length) pp.push('Past medications: ' + past.join(', ') + '.');
       if (recent.length) { pp.push('{H}In the last 12 months'); recent.slice().reverse().forEach((e) => pp.push('{B}' + ML(e.m) + ': ' + e.t)); }
       if (labLines.length) pp.push('{H}Lab results');
-      labLines.forEach((x) => pp.push('{B}Your latest ' + x.L.name + ' was ' + x.v[2] + ' ' + x.L.unit + ' in ' + ML(MI(x.v[0], x.v[1])) + (x.L.ref ? ' (normal range ' + x.L.ref + ')' : '') + (x.v0 !== x.v ? ', compared with ' + x.v0[2] + ' in ' + ML(MI(x.v0[0], x.v0[1])) : '') + '.'));
+      labLines.forEach((x) => pp.push('{B}Your latest ' + x.L.name + ' was ' + x.v[2] + ' ' + x.L.unit + ' in ' + ML(MI(x.v[0], x.v[1])) + (x.L.ref && x.L.ref !== 'Not supplied' ? ' (your lab’s range: ' + x.L.ref + ')' : '') + (x.v0 !== x.v ? ', compared with ' + x.v0[2] + ' in ' + ML(MI(x.v0[0], x.v0[1])) : '') + '.'));
       const encs = ev.filter((e) => e.k === 'enc'); if (encs.length) pp.push('Your records link ' + encs.length + (encs.length === 1 ? ' hospital or ER visit' : ' hospital or ER visits') + ' to this condition.');
       const needP = revs.filter((r) => ptS(r) === 'need').length; if (needP) pp.push(needP === 1 ? 'There is 1 question waiting for your answer about this condition.' : 'There are ' + needP + ' questions waiting for your answer about this condition.');
       // clinician
@@ -2238,7 +2238,7 @@ class Component extends DCLogic {
     const uM = (u) => { const d = u.vals.date; if (!d) return null; const pp2 = d.split('-'); return MI(+pp2[0], +pp2[1]); };
     const DATA = {
       conds: CHRONIC_CONDS.map((c) => { const so = statusOf(c), f = firstOf(c); return item({ name: c.name, sub: f != null ? T('From record: ', 'From your records: ') + ML(f) : T('No date in record', 'No date listed'), tag: so.icon + ' ' + so.label, tagStyle: so.style, edge: 'var(--text)', open: openSD('cond', c.key) }); }),
-      tests: (LABS.length ? [head('Lab results')] : []).concat(LABS.map((L) => { const v = lastVal(L), fl = labFlag(L, v[2]); return item({ name: L.name, sub: v[2] + ' ' + L.unit + ' · ' + ML(MI(v[0], v[1])) + (L.ref ? ' · ref ' + L.ref : ''), tag: fl, tagStyle: labStatusStyle(fl), edge: 'var(--records)', open: openSD('lab', L.key) }); }))
+      tests: (LABS.length ? [head('Lab results')] : []).concat(LABS.map((L) => { const v = lastVal(L), fl = labFlag(L, v[2]); return item({ name: L.name, sub: v[2] + ' ' + L.unit + ' · ' + ML(MI(v[0], v[1])) + (L.ref && L.ref !== 'Not supplied' ? ' · Your lab’s range: ' + L.ref : ''), tag: fl, tagStyle: labStatusStyle(fl), edge: 'var(--records)', open: openSD('lab', L.key) }); }))
         .concat(IMGORDER.length ? [head(T('Imaging', 'Scans'))] : []).concat(IMGORDER.slice().sort((a, b) => IMGS[b].m - IMGS[a].m).map((id) => { const I = IMGS[id]; return item({ name: I.name, sub: ML(I.m) + (I.res ? ' · ' + (P && I.plain ? I.plain : I.res) : ''), edge: 'var(--text-muted)', open: openSD('img', id) }); })),
       visits: uOf('visits').map((u) => item({ name: u.vals.kind + ': ' + u.vals.name, sub: (u.vals.date ? fullD(u.vals.date) : 'Date not given') + (u.vals.place ? ' · ' + u.vals.place : ''), tag: uTag(u), tagStyle: uTagStyle(u), edge: 'var(--link)', open: openSD('uadd', u.id) })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => item({ name: visitReason(e.name), sub: ENC[e.type][0] + ' · ' + (visitDates(e.visitStart,e.visitEnd) || ML(e.m)), edge: ENC[e.type][1], open: () => this.setState({ picked: e.id, hover: e.id, rTab: 'details', sDet: null }) }))),
       allergies: ALG.map((a) => item({ name: a.name, sub: (a.kind || 'Allergy') + ' · ' + (a.reaction ? T('Reaction: ', 'Reaction: ') + a.reaction : T('Reaction not recorded', 'Reaction not recorded')) + ' · ' + a.by + ' · ' + a.when.split(' · ')[0], tag: P ? allergyReviewLabel(a) : a.src === 'fhir' ? 'From sandbox record' : a.src === 'pt' ? T('Patient reported', 'Added by you') : T('Clinician entered', 'Added by care team'), tagStyle: P ? allergyReviewStyle(a) : 'background:var(--med-stopped);color:var(--text-2);border:1px solid var(--med-stopped-border)', edge: 'var(--text-2)', open: openSD('allergy', a.id) })), procs: [], vax: [],
@@ -2246,7 +2246,7 @@ class Component extends DCLogic {
     const tItems = DATA[topic] || [];
     if (window.HTT_RECORD && topic === 'visits') (PT.otherVisits || []).forEach(e => tItems.push(item({name: visitReason(e.name), sub: visitDates(e.date,e.visitEnd) || 'Date not listed', edge: 'var(--text-2)', open: openSD('fhir', e.id)})));
 
-    const tNotes = { allergies: window.HTT_RECORD ? 'Allergies returned by the sandbox, plus anything added during this session.' : T('Allergies entered in this app. Each shows who added it and when.', 'Allergies you or your care team added. Each shows who added it and when.'), story: T('A short summary for each condition, built from the record.', 'A short summary of each health condition, in plain words. Tap one to read it.'), conds: 'Chronic diagnoses from your records. Other source entries remain under Show all recorded conditions.', tests: T('All lab and imaging results, newest first. Click a name for its history or details.', 'Your lab results and scans, newest first. Tap a name for more.'), visits: T('Hospital stays, ER and urgent care visits.', 'Your hospital stays, ER and urgent care visits.') };
+    const tNotes = { allergies: window.HTT_RECORD ? 'Allergies returned by the sandbox, plus anything added during this session.' : T('Allergies entered in this app. Each shows who added it and when.', 'Allergies you or your care team added. Each shows who added it and when.'), story: T('A short summary for each condition, built from the record.', 'A short summary of each health condition, in plain words. Tap one to read it.'), conds: 'This list shows long-term health conditions in your chart. Choose “Show all recorded conditions” to see the full list.', tests: T('All lab and imaging results, newest first. Click a name for its history or details.', 'Your lab results and scans, newest first. Tap a name for more.'), visits: T('Hospital stays, ER and urgent care visits.', 'Your hospital stays, ER and urgent care visits.') };
 
     // ---- date-grouped records (tests, procedures, vaccinations)
     const DATED = topic === 'tests' || topic === 'procs' || topic === 'vax';
@@ -2259,7 +2259,7 @@ class Component extends DCLogic {
     if (DATED) uOf(topic).forEach((u) => datedEntries.push({ m: uM(u), id: u.id, kind: uTag(u), kindColor: u.src === 'pt' ? 'var(--link)' : 'var(--text)', name: u.vals.name,
       result: topic === 'tests' ? [u.vals.value, u.vals.unit].filter(Boolean).join(' ') : topic === 'vax' ? (u.vals.dose || '') : '', ref: u.vals.date ? fullD(u.vals.date) : '', flag: '', report: topic === 'procs' ? (u.vals.detail || '') : '', open: openSD('uadd', u.id) }));
     if (topic === 'tests') {
-      LABS.forEach((L) => L.vals.forEach((x, i) => { const fl = labFlag(L, x[2]); datedEntries.push({ m: MI(x[0], x[1]), id: L.key + ':' + i, kind: T('Lab', 'Lab result'), kindColor: 'var(--records)', name: L.name, result: x[2] + ' ' + L.unit, ref: L.ref ? T('Reference: ', 'Normal range: ') + L.ref : '', flag: fl, report: '', open: openSD('lab', L.key) }); }));
+      LABS.forEach((L) => L.vals.forEach((x, i) => { const fl = labFlag(L, x[2]); datedEntries.push({ m: MI(x[0], x[1]), id: L.key + ':' + i, kind: T('Lab', 'Lab result'), kindColor: 'var(--records)', name: L.name, result: x[2] + ' ' + L.unit, ref: L.ref && L.ref !== 'Not supplied' ? 'Your lab’s range: ' + L.ref : 'Your lab didn’t list a range for this test.', flag: fl, report: '', open: openSD('lab', L.key) }); }));
       IMGORDER.forEach((id) => { const I = IMGS[id]; datedEntries.push({ m: I.at ? I.m : null, id, kind: T('Imaging', 'Scan'), kindColor: 'var(--text-2)', name: I.name, result: '', ref: '', flag: '', report: (P && I.plain ? I.plain : I.res) || '', open: openSD('img', id) }); });
     }
     const RO = st.rptOpen || {};
