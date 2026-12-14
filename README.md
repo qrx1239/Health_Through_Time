@@ -6,11 +6,11 @@ This patient-facing SMART on FHIR classroom app uses synthetic records. Its time
 
 ## Launch instructions
 
-1. Open [Health Through Time](https://qrx1239.github.io/Smart_FHIR_App/) and select **Sign in**.
+1. Open [Health Through Time](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in**.
 2. Choose a test patient in the SMART Health IT sandbox and approve the requested access. The app opens the timeline for that patient.
 3. Select a condition to explore its history. The initial view covers five years. Choose **All time** to include older records.
 
-For a walkthrough without sandbox sign-in, open the [sample preview](https://qrx1239.github.io/Smart_FHIR_App/?demo=1).
+For a walkthrough without sandbox sign-in, open the [sample preview](https://qrx1239.github.io/Health_Through_Time/?demo=1).
 
 ## 1. What patients can do
 
@@ -56,7 +56,7 @@ At intake, a patient may be asked to write down medications and long-term condit
 
 In the timeline's sharing dialog, review the available sections and select what to include. When you create a **SMART Health Link**, the browser packages the selection as a FHIR summary, encrypts it locally and uploads the encrypted copy to the demo service. The app then displays a viewer link and QR code. A recipient can open the link to review the snapshot with the patient. The link carries the information needed to decrypt the summary, so anyone who receives it can read the shared contents.
 
-The [original classroom summary](https://github.com/qrx1239/Smart_FHIR_App/blob/main/summary.html) also demonstrates a narrower sharing workflow using patient identity and matching observations.
+The [original classroom summary](summary.html) also demonstrates a narrower sharing workflow using patient identity and matching observations.
 
 ## Behind the scenes
 
