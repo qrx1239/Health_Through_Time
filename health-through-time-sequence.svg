@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1136"><title>Health Through Time sequence diagram</title><rect width="1200" height="1136" fill="#F6F4F0"/><defs><marker id="a" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#33433F"/></marker></defs>
+<path d="M120 56 V1118" stroke="#A4B0AA" stroke-dasharray="4 5"/>
+<rect x="14" y="18" width="212" height="38" rx="7" fill="#0F3B3A"/>
+<text x="120" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="white">Patient</text>
+<path d="M360 56 V1118" stroke="#A4B0AA" stroke-dasharray="4 5"/>
+<rect x="254" y="18" width="212" height="38" rx="7" fill="#0F3B3A"/>
+<text x="360" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="white">Health Through Time</text>
+<path d="M600 56 V1118" stroke="#A4B0AA" stroke-dasharray="4 5"/>
+<rect x="494" y="18" width="212" height="38" rx="7" fill="#0F3B3A"/>
+<text x="600" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="white">SMART authorization</text>
+<path d="M840 56 V1118" stroke="#A4B0AA" stroke-dasharray="4 5"/>
+<rect x="734" y="18" width="212" height="38" rx="7" fill="#0F3B3A"/>
+<text x="840" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="white">FHIR R4 server</text>
+<path d="M1080 56 V1118" stroke="#A4B0AA" stroke-dasharray="4 5"/>
+<rect x="974" y="18" width="212" height="38" rx="7" fill="#0F3B3A"/>
+<text x="1080" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="white">Health Link service</text>
+<rect x="14" y="76" width="1172" height="38" rx="7" fill="#0F3B3A"/>
+<text x="600" y="101" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="white">Sign in and authorize access</text>
+<text x="240.0" y="142" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">1. Select Sign in</text>
+<path d="M120 152 H360" fill="none" stroke="#33433F" stroke-width="2" marker-end="url(#a)"/>
+<text x="480.0" y="194" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">2. Request patient context and read access</text>
+<path d="M360 204 H600" fill="none" stroke="#33433F" stroke-width="2" marker-end="url(#a)"/>
+<text x="360.0" y="246" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">3. Select test patient and approve access</text>
+<path d="M120 256 H600" fill="none" stroke="#33433F" stroke-width="2" marker-end="url(#a)"/>
+<text x="480.0" y="298" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">4. Redirect to index.html with authorization code</text>
+<path d="M600 308 H360" fill="none" stroke="#33433F" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="480.0" y="350" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">5. Exchange code for access token</text>
+<path d="M360 360 H600" fill="none" stroke="#33433F" stroke-width="2" marker-end="url(#a)"/>
+<text x="480.0" y="402" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">6. Return token and selected patient ID</text>
+<path d="M600 412 H360" fill="none" stroke="#33433F" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="14" y="440" width="1172" height="38" rx="7" fill="#0F3B3A"/>
+<text x="600" y="465" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="white">Retrieve records and build the timeline</text>
+<text x="600.0" y="506" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">7. Request patient identity and clinical records</text>
+<path d="M360 516 H840" fill="none" stroke="#33433F" stroke-width="2" marker-end="url(#a)"/>
+<text x="600.0" y="558" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">8. Return available records for this patient</text>
+<path d="M840 568 H360" fill="none" stroke="#33433F" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="510" y="610" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">9. Group conditions and place dated events on timeline</text>
+<path d="M360 617 h55 v14 H360" fill="none" stroke="#33433F" stroke-width="2" marker-end="url(#a)"/>
+<text x="240.0" y="662" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">10. Display timeline and record availability</text>
+<path d="M360 672 H120" fill="none" stroke="#33433F" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="14" y="700" width="1172" height="38" rx="7" fill="#0F3B3A"/>
+<text x="600" y="725" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="white">Kill the Clipboard — share a selected summary</text>
+<text x="240.0" y="766" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">11. Review sections and create a health link</text>
+<path d="M120 776 H360" fill="none" stroke="#33433F" stroke-width="2" marker-end="url(#a)"/>
+<text x="510" y="818" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">12. Build FHIR summary and encrypt in browser</text>
+<path d="M360 825 h55 v14 H360" fill="none" stroke="#33433F" stroke-width="2" marker-end="url(#a)"/>
+<text x="720.0" y="870" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">13. Request a new health link</text>
+<path d="M360 880 H1080" fill="none" stroke="#33433F" stroke-width="2" marker-end="url(#a)"/>
+<text x="720.0" y="922" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">14. Return link ID and upload credential</text>
+<path d="M1080 932 H360" fill="none" stroke="#33433F" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="720.0" y="974" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">15. Upload encrypted summary</text>
+<path d="M360 984 H1080" fill="none" stroke="#33433F" stroke-width="2" marker-end="url(#a)"/>
+<text x="720.0" y="1026" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">16. Confirm upload</text>
+<path d="M1080 1036 H360" fill="none" stroke="#33433F" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="240.0" y="1078" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#14211F">17. Display viewer link and QR code</text>
+<path d="M360 1088 H120" fill="none" stroke="#33433F" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+</svg>
