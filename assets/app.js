@@ -165,7 +165,7 @@ class Component extends DCLogic {
         { id: 'ev-mi', type: 'hosp', name: 'Heart attack (NSTEMI)', code: 'I21.4, I50.22', at: [2023, 6], stay: '4 days', more: 'Troponin peak 2.8', rel: { hf: ['doc', 'Discharge diagnoses include chronic systolic heart failure'] } },
         { id: 'ev-aki', type: 'hosp', name: 'Acute kidney injury', code: 'N17.9, E86.0, E87.5', at: [2024, 4], stay: '3 days', more: 'Creatinine 1.1 → 2.3, K 5.6', rel: { ckd: ['doc', 'Discharge summary lists CKD 3a'], dm: ['sug', 'App suggestion: Jardiance started 1 month before. Not documented as the cause.'] } },
         { id: 'ev-sep', type: 'hosp', name: 'Sepsis (urinary source)', code: 'A41.51, N39.0', at: [2024, 9], stay: '6 days (2 in ICU)', more: 'E. coli in urine and blood', rel: {} },
-        { id: 'ev-hf', type: 'hosp', name: 'Heart failure flare', code: 'I50.23', at: [2026, 1], stay: '5 days', more: 'BNP 1,840, up 9 lbs', rel: { hf: ['doc', 'Discharge diagnosis acute on chronic systolic heart failure'] } },
+        { id: 'ev-hf', type: 'hosp', vitals:[{when:'2026-01-12T08:30:00',reading:'Blood pressure: 146/86 mmHg'}, {when:'2026-01-12T08:30:00',reading:'Pulse: 88 beats per minute'}], name: 'Heart failure flare', code: 'I50.23', at: [2026, 1], stay: '5 days', more: 'BNP 1,840, up 9 lbs', rel: { hf: ['doc', 'Discharge diagnosis acute on chronic systolic heart failure'] } },
         { id: 'uc-bron', type: 'uc', name: 'Acute bronchitis', code: 'J20.9', at: [2023, 2], stay: 'Urgent care', more: 'Prednisone 5-day burst', rel: {} },
         { id: 'uc-gi', type: 'uc', name: 'Stomach bug, dehydrated', code: 'A08.4, E86.0', at: [2024, 3], stay: 'Urgent care', more: 'IV fluids. AKI admission 3 weeks later', rel: { ckd: ['sug', 'App suggestion: 3 weeks before the AKI admission'] } },
         { id: 'uc-uti', type: 'uc', name: 'UTI', code: 'N39.0', at: [2024, 8], stay: 'Urgent care', more: 'Nitrofurantoin. Sepsis admission 4 weeks later', rel: {} },
@@ -767,7 +767,7 @@ class Component extends DCLogic {
       const nearby = changes.filter(c => c.m >= e.m - 2 && c.m <= e.m + 1);
       nearby.forEach(c => rows.push([c.m < e.m ? 'Medicine before your visit' :
         c.m === e.m ? 'Medicine in the same month' : 'Medicine the next month', c.txt]));
-      putDet(e.id, {t:ENC[e.type][0] + ' · ' + visitReason(e.name), c:ENC[e.type][1], isEvent:true, l:rows,
+      putDet(e.id, {t:ENC[e.type][0] + ' · ' + visitReason(e.name), c:ENC[e.type][1], isEvent:true, l:rows, hospitalVisitId:e.id, hospitalVitals:e.vitals,
         n:nearby.length ? 'These dates can help you review your medicines with your care team.' : ''}, 'ev:' + e.id);
     });
 
@@ -2560,6 +2560,13 @@ class Component extends DCLogic {
       canAddCond: !P && !isBuild && formFor !== 'cond', showPatCondNote: P && !isBuild, condOpen: formFor === 'cond' && !P && !isBuild,
       openCond: () => this.setState({ formFor: 'cond', fErr: '', f: Object.assign({}, BLANK) }),
       hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
+      hospitalVisitId:d.hospitalVisitId,
+      hospitalVitals:(d.hospitalVitals || []).slice().sort((a,b) => (a.when || "9999").localeCompare(b.when || "9999")).map(v => {
+        const time = /T(\d{2}):(\d{2})/.exec(v.when);
+        const clock = time ? ' at ' + (+time[1] % 12 || 12) + ':' + time[2] + (+time[1] < 12 ? ' AM' : ' PM') : '';
+        return {date:(visitDay(v.when) || 'Date not listed') + clock, reading:v.reading};
+      }),
+      hasHospitalVitals:!!d.hospitalVitals?.length,
       dIsEvent: !!d.isEvent, dFocus: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, false); }, dBuildAround: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, true); },
       dBuildLabel: T('Open in Build my view with nearby items', 'What changed around this visit?'),
       dHasRev: !!dRev, dRecord: dRev ? dRev.source : '', dHasP: !!(dRev && (dRev.pChoice || dRev.pComment)), dPatient: dRev ? (dRev.pChoice + ' ' + dRev.pComment).trim() : '',

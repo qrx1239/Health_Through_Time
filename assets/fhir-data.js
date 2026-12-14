@@ -414,6 +414,33 @@
       dated.tests.push(displayRow(r, name, when, '', r.conclusion || 'Narrative result not supplied'));
       if (at && (r.category || []).some(x => x.coding?.some(c => ['RAD','imaging'].includes(c.code)))) other.img.push(['report-' + r.id, at, name, r.conclusion || 'Narrative not supplied', r.conclusion || 'Narrative not supplied']);
     }
+    // Only use readings explicitly linked to this patient's encounter.
+    const vitalsByVisit = new Map();
+    for (const obs of lists.Observation || []) {
+      if (['entered-in-error','cancelled'].includes(obs.status)) continue;
+      const encounter = /(?:^|\/)Encounter\/([^/]+)(?:\/_history\/[^/]+)?$/.exec(obs.encounter?.reference || '');
+      if (!encounter) continue;
+      const parts = {};
+      for (const measurement of [obs, ...(obs.component || [])]) {
+        const quantity = measurement.valueQuantity;
+        if (!Number.isFinite(quantity?.value)) continue;
+        const unit = quantity.code || quantity.unit || '';
+        for (const coding of measurement.code?.coding || []) {
+          if (coding.system !== 'http://loinc.org') continue;
+          const kind = {'8480-6':'top', '8462-4':'bottom', '8867-4':'pulse'}[coding.code];
+          if (!kind || !(kind === 'pulse' ? /^(?:\/min|beats?\/min|bpm)$/i : /^(?:mm\[Hg\]|mmHg|mm Hg)$/i).test(unit)) continue;
+          parts[kind] = (quantity.comparator || '') + quantity.value;
+        }
+      }
+      const readings = [];
+      if (parts.top && parts.bottom) readings.push('Blood pressure: ' + parts.top + '/' + parts.bottom + ' mmHg');
+      else if (parts.top || parts.bottom) readings.push('Blood pressure (' + (parts.top ? 'top' : 'bottom') + ' number): ' + (parts.top || parts.bottom) + ' mmHg');
+      if (parts.pulse) readings.push('Pulse: ' + parts.pulse + ' beats per minute');
+      if (!readings.length) continue;
+      if (!vitalsByVisit.has(encounter[1])) vitalsByVisit.set(encounter[1], []);
+      const when = obs.effectiveDateTime || obs.effectiveInstant || obs.effectivePeriod?.start || '';
+      for (const reading of readings) vitalsByVisit.get(encounter[1]).push({when,reading});
+    }
     const acute = [], otherVisits = [];
     for (const r of lists.Encounter || []) {
       if (r.status === 'entered-in-error') continue;
@@ -428,7 +455,7 @@
       }
       const rel = {};
       for (const c of explicitConditions((r.diagnosis || []).map(d => d.condition))) rel[c.key] = ['doc', 'Encounter.diagnosis links to this condition.'];
-      acute.push({id: 'encounter-' + r.id, type, at, name, visitStart:when, visitEnd:r.period?.end, place, code: code(r.type?.[0]), stay: period || 'Not recorded', more: 'Source: Encounter/' + r.id + ' · Status: ' + r.status, rel});
+      acute.push({id: 'encounter-' + r.id, type, at, name, vitals:type === 'hosp' ? vitalsByVisit.get(r.id) || [] : [], visitStart:when, visitEnd:r.period?.end, place, code: code(r.type?.[0]), stay: period || 'Not recorded', more: 'Source: Encounter/' + r.id + ' · Status: ' + r.status, rel});
     }
     const allergies = (lists.AllergyIntolerance || []).filter(r => status(r.verificationStatus) !== 'entered-in-error').map(r => ({id: r.id, name: label(r.code, 'Unnamed allergy'),
       reaction: (r.reaction || []).flatMap(x => x.manifestation || []).map(x => label(x)).join('; '), kind: r.type === 'intolerance' ? 'Intolerance' : 'Allergy',
