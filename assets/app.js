@@ -1832,6 +1832,10 @@ class Component extends DCLogic {
       const condition = ALL.find(c => c.key === t.ckey);
       return !!condition && !condition.unassigned && (st.conditionMode === 'all' || chosenCondition(condition));
     });
+    const displayedTables = isBuild ? [buildTable] : condTables;
+    const firstExpandedTable = displayedTables.find(table => table.showCardBody);
+    if (firstExpandedTable) firstExpandedTable.showTimelineInstructions = true;
+
     const conditionOptions = ALL.filter(c => !c.unassigned).map(c => ({
       key: c.key, name: c.name, checked: chosenCondition(c), description: c.displayPolicy ? c.displayPolicy.label : 'Main health condition',
       toggle: e => chooseCondition(c.key, e.target.checked),
@@ -2388,7 +2392,7 @@ class Component extends DCLogic {
       resetConditionChoices: () => { const prefs=Object.assign({},this.state.conditionPrefs,{[pid]:{}}); persistConditionPrefs(prefs); this.setState({conditionPrefs:prefs,conditionMode:'main'}); },
       conditionEmpty: visibleConditions.length === 0,
       conditionEmptyText: conditionOptions.length ? 'No ongoing conditions are selected. You can choose conditions to display or use Show all recorded conditions to see other source entries.' : 'No condition records were returned. Check Record availability for details.',
-      tables: isBuild ? [buildTable] : condTables, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose what to show'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
+      tables: displayedTables, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose what to show'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
           howBars: window.HTT_RECORD ? 'Colored bars estimate medication supply. Green: active order; red: stopped or cancelled order; gray: other or unknown order status. Markers without supply duration show dates only.' : 'Medication dates recorded in your history.', howDots: 'Visits and test results over time.', howTapK: 'Tap an item:', howTap: 'See its details.', chipHint: 'Tap a test to show or hide it. This only changes your view.', dotHint: 'Select a dot or medication for details.',
           legVisit: 'Visit', legDx: 'Condition milestones', legLab: 'Test result', legMed: 'Medication', sideTitle: 'Your health information', findMed: 'Find a medication', noMatch: 'No current medication matches',
           footTitle: 'Connected records', footLinked: 'sources linked', footExp: 'needs sign-in', footNote: 'Records may be incomplete or incorrect. Review them with your care team.', footBtn: 'Manage connections',
