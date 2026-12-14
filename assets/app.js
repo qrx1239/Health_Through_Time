@@ -761,6 +761,7 @@ class Component extends DCLogic {
       const dates = visitDates(e.visitStart, e.visitEnd) || ML(e.m);
       const rows = [['Visit dates', dates]];
       if (!window.HTT_RECORD && e.stay) rows.push(['Length of stay', e.stay]);
+      for (const [day,text] of e.careNotes || []) rows.push([visitDay(day),text]);
       if (e.place) rows.push(['Where you went', e.place]);
       if (!window.HTT_RECORD && e.more) rows.push(['About your visit', e.more]);
       const related = PT.conds.filter(c => e.rel?.[c.key]?.[0] === 'doc');
@@ -779,7 +780,9 @@ class Component extends DCLogic {
       flags: [], who: '', status: { v: 'manual' }, onset: c.since ? ML(MI(c.since[0], c.since[1])) + ' (entered by hand)' : 'Not recorded', dx: [], img: [], meds: [], stable: [] }));
     const isUA = (c) => !!(c.unassigned || c.key === 'oth' || c.key === 'ua');
     const featuredCondition = window.HTT_RECORD?.featuredCondition;
-    const ALL = PT.conds.slice().sort((a, b) => Number(b.key === featuredCondition) - Number(a.key === featuredCondition) || (isUA(a) - isUA(b)) || a.name.localeCompare(b.name)).concat(CUST);
+    const orderedKeys = window.HTT_RECORD?.conditionOrder || [];
+    const conditionRank = c => orderedKeys.includes(c.key) ? orderedKeys.indexOf(c.key) : orderedKeys.length;
+    const ALL = PT.conds.slice().sort((a, b) => conditionRank(a) - conditionRank(b) || (isUA(a) - isUA(b)) || a.name.localeCompare(b.name)).concat(CUST);
     const conditionPrefs = (st.conditionPrefs || {})[pid] || {};
     const chosenCondition = (c) => c.unassigned || (Object.prototype.hasOwnProperty.call(conditionPrefs, c.key) ? conditionPrefs[c.key] === true : c.displayPolicy ? c.displayPolicy.main : true);
     const persistConditionPrefs = (prefs) => { try { window.localStorage.setItem(this.storageKey + ':conditions', JSON.stringify(prefs)); } catch (_) {} };
@@ -2099,10 +2102,10 @@ class Component extends DCLogic {
             else if(h.kind==='status'||h.kind==='verification')milestones.push(date+': The recorded condition status changed: '+e.detail.replace(' → ',' to ')+'.');
           }
         }
-        if (c.key === featuredCondition) {
-          section('Your diabetes visits and treatment changes','◷','var(--records)',history
+        if (orderedKeys.includes(c.key)) {
+          section(kind === 'heart' ? 'Your heart failure visits and medicine changes' : 'Your diabetes visits and treatment changes','◷','var(--records)',history
             .filter(event=>event.kind === 'assessment')
-            .flatMap(event=>event.entries.map(entry=>ML(MI(event.at[0],event.at[1]))+' · '+entry.detail)));
+            .flatMap(event=>event.entries.map(entry=>visitDay(entry.date)+' · '+entry.detail)));
         } else section('Where your journey began','◷','var(--records)',milestones.length?milestones.slice(0,5):['No dated condition milestones are available in your records.']);
         const events=[];
         for(const n of MEDORDER.filter(n=>MEDS[n].links.some(l=>l.key===c.key))){
@@ -2284,6 +2287,7 @@ class Component extends DCLogic {
       const entry = Object.values(PT.dated).flat().concat(PT.otherVisits || []).find(e => e.id === SD.id);
       if (entry?.kind === 'Encounter') {
         sd = {title:visitReason(entry.name), color:'var(--text)', lines:[['Visit dates', visitDates(entry.date,entry.visitEnd) || 'Date not listed']]};
+        for (const [day,text] of entry.careNotes || []) sd.lines.push([visitDay(day),text]);
         if (entry.place) sd.lines.push(['Where you went', entry.place]);
       } else if (entry && ['Procedure','DiagnosticReport','Observation'].includes(entry.kind)) {
         const title = patientTestName(entry.name);
@@ -2358,7 +2362,7 @@ class Component extends DCLogic {
     const connOf = (c) => CST[c.id] || (c.expired ? 'expired' : 'ok');
 
     return Object.assign(caOut, {
-      isDemo: !window.HTT_RECORD, hasFHIRRecord: !!window.HTT_RECORD, retrievedLabel: window.HTT_RECORD?.retrievedAt ? 'Records retrieved: '+new Date(window.HTT_RECORD.retrievedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}) : '', recordAvailability: window.HTT_RECORD?.availabilityMessages || [], recordBrief: window.HTT_RECORD?.isClassroomFile ? 'Fictional classroom case · Eleanor’s diabetes history.' : window.HTT_RECORD ? (window.HTT_RECORD.unavailable?.length ? 'Some records unavailable · ' : '')+'Sandbox records · Review with your care team. Sharing is a prototype.' : 'Fictional sample records for demonstration.', recordNotice: window.HTT_RECORD ? (window.HTT_RECORD.unavailable?.length ? 'Some record sections are unavailable; see Record availability. ' : '') + 'Sandbox records · Medication bars estimate supply from recorded fills; markers without days’ supply show recorded dates only. Neither confirms use. Reviews and edits stay in this session; they are not sent to the EHR or care team. Sharing is a prototype.' : 'Sample preview · Fictional patients. Reviews, edits, connections, and sharing are demonstration features.',
+      isDemo: !window.HTT_RECORD, hasFHIRRecord: !!window.HTT_RECORD, retrievedLabel: window.HTT_RECORD?.retrievedAt ? 'Records retrieved: '+new Date(window.HTT_RECORD.retrievedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}) : '', recordAvailability: window.HTT_RECORD?.availabilityMessages || [], recordBrief: window.HTT_RECORD?.isClassroomFile ? 'Fictional classroom case · Eleanor’s heart failure and diabetes history.' : window.HTT_RECORD ? (window.HTT_RECORD.unavailable?.length ? 'Some records unavailable · ' : '')+'Sandbox records · Review with your care team. Sharing is a prototype.' : 'Fictional sample records for demonstration.', recordNotice: window.HTT_RECORD ? (window.HTT_RECORD.unavailable?.length ? 'Some record sections are unavailable; see Record availability. ' : '') + 'Sandbox records · Medication bars estimate supply from recorded fills; markers without days’ supply show recorded dates only. Neither confirms use. Reviews and edits stay in this session; they are not sent to the EHR or care team. Sharing is a prototype.' : 'Sample preview · Fictional patients. Reviews, edits, connections, and sharing are demonstration features.',
       recordFooter: window.HTT_RECORD ? 'Read-only FHIR sandbox connection. Only retrieved records are shown. Missing data is not proof that an event did not happen.' : 'Fictional sample records for a classroom demonstration.',
       sTopic: topic, topicOpts: TOPICS.map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsInfo: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) >= 0).map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsTools: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) < 0).map(([v, label]) => ({ v, label, sel: v === topic })), optInfoLabel: T('Health information', 'Your health information'), topicLabel: backTo,
       onTopic: (e) => {

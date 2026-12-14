@@ -24,23 +24,38 @@
       node('record-signout').textContent = 'Back to sign-in';
     }
   }
-  function featureEleanorDiabetes(record, patient, records) {
+  function featureEleanorConditions(record, patient, records) {
     if (!record.patientData.syntheticDemo) return;
-    const ids = {'eds-complex-care-patient':'eds-complex-care-4', 'htt-complex-care-patient':'htt-complex-care-4'};
-    const conditionId = ids[patient.id];
-    if (!conditionId) return;
-    const key = record.patientData.conditionAliases['condition-' + conditionId];
-    const diabetes = record.patientData.conds.find(c => c.key === key);
-    if (!diabetes) return;
-    record.featuredCondition = diabetes.key;
+    const prefixes = {'eds-complex-care-patient':'eds-complex-care-', 'htt-complex-care-patient':'htt-complex-care-'};
+    const prefix = prefixes[patient.id];
+    if (!prefix) return;
+    const data = record.patientData;
+    const preferred = [3,4].map(id => data.conditionAliases['condition-' + prefix + id])
+      .map(key => data.conds.find(c => c.key === key)).filter(Boolean);
+    record.conditionOrder = preferred.map(c => c.key);
+    record.featuredCondition = record.conditionOrder[0];
     const firstOrder = med => (records.MedicationRequest || []).filter(order => order.medicationCodeableConcept?.text === med.name)
       .map(order => order.authoredOn).filter(Boolean).sort()[0] || '9999';
-    diabetes.meds.sort((a,b) => firstOrder(a).localeCompare(firstOrder(b)));
+    for (const condition of preferred) condition.meds.sort((a,b) => firstOrder(a).localeCompare(firstOrder(b)));
+    const heart = preferred.find(c => c.key === data.conditionAliases['condition-' + prefix + '3']);
+    if (!heart) return;
+    const visits = new Map([...data.acute.map(e=>['Encounter/'+e.id.slice('encounter-'.length),e]), ...data.otherVisits.map(e=>[e.id,e])]);
+    for (const event of heart.history.filter(e=>e.kind==='assessment')) {
+      for (const entry of event.entries) {
+        for (const reference of entry.evidence || []) {
+          const visit = visits.get(reference);
+          if (!visit) continue;
+          const start = visit.visitStart || visit.date, end = visit.visitEnd || start;
+          if (entry.date < start || entry.date > end) continue;
+          (visit.careNotes ||= []).push([entry.date,entry.detail]);
+        }
+      }
+    }
   }
   async function start() {
     try {
       if (params.get('case') === 'eleanor') {
-        const response = await fetch('./assets/cases/eleanor.json');
+        const response = await fetch('./assets/cases/eleanor.json?v=hf-story');
         if (!response.ok) throw new Error('Eleanor’s sample history could not be loaded.');
         const bundle = await response.json();
         const records = {};
@@ -48,7 +63,7 @@
         const patient = records.Patient[0];
         const record = HTT_FHIR.mapRecord(patient, records, 'eleanor-classroom', new Date('2026-12-14T12:00:00Z'));
         record.isClassroomFile = true;
-        featureEleanorDiabetes(record, patient, records);
+        featureEleanorConditions(record, patient, records);
         record.unavailable = [];
         record.availabilityMessages = ['Fictional patient history for this classroom demonstration.'];
         window.HTT_RECORD = record;
@@ -86,7 +101,7 @@
       });
       records.Medication=[...medicationIncludes.values()];
       window.HTT_RECORD = HTT_FHIR.mapRecord(patient, records, client.state?.serverUrl || 'sandbox');
-      featureEleanorDiabetes(HTT_RECORD, patient, records);
+      featureEleanorConditions(HTT_RECORD, patient, records);
       HTT_RECORD.shareIdentity = {name: HTT_RECORD.patientData.label, birthDate: patient.birthDate || '', synthetic: !!HTT_RECORD.patientData.syntheticDemo && /^https:\/\/(?:r4\.smarthealthit\.org(?:\/|$)|launch\.smarthealthit\.org\/v\/r4\/sim\/[^/?#]+\/fhir\/?$)/i.test(client.state?.serverUrl || '')};
       HTT_RECORD.unavailable = types.filter((type, i) => results[i].status === 'rejected');
       if (HTT_RECORD.unavailable.length) node('load-details').open = true;
