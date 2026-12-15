@@ -6,8 +6,8 @@ const {JSDOM} = require('jsdom');
 const {patient, input} = require('./fixtures.js');
 const root = path.join(__dirname, '..');
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
-async function open({demo=false, data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
-  const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + (demo?'?demo=1':''),runScripts:'outside-only',pretendToBeVisual:true});
+async function open({fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
+  const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window, errors=[], requests=[];
   for(const [key,value] of Object.entries(storedChoices)) w.localStorage.setItem(key,value);
   w.addEventListener('error',e => errors.push(e.error || e.message));
@@ -15,12 +15,13 @@ async function open({demo=false, data=input, fail=[], missingPatient=false, sign
   w.HTMLElement.prototype.scrollIntoView=function(){};
   w.fetch=async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8'))});
   w.FHIR={oauth2:{ready:async()=>{
-    if (!signedIn) throw Error('No session');
+    if (!signedIn || fixtureOnly) throw Error('No session');
     return {patient:{id:missingPatient?null:patientRecord.id,read:async()=>patientRecord},state:{serverUrl:'https://example.org/fhir'},request:async(url,opts)=>{
       requests.push({url,opts});const type=url.split('?')[0];if(fail.includes(type)) throw Error('Access denied');return data[type]||[];
     }};
   }}};
   for (const f of ['preact.js','template-runtime.js','condition-display.js','test-picker.js','medication-links.js','medication-display.js','condition-tests.js','fhir-data.js','dose-entry.js','app.js','start.js']) w.eval(fs.readFileSync(path.join(root,'assets',f),'utf8'));
+  if (fixtureOnly) w.HTT_MOUNT(JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8')));
   await settle();
   return {dom,w,errors,requests};
 }
@@ -32,12 +33,15 @@ test('signed-out landing keeps the supplied title, statement, logo and sign-in l
   assert.equal(w.document.querySelector('.welcome-links a').getAttribute('href'),'./launch.html');
   assert.equal(w.document.getElementById('app').hidden,true);assert.deepEqual(errors,[]);dom.window.close();
 });
-test('sample preview mounts the supplied app without requesting patient data',async()=>{
-  const {dom,w,errors,requests}=await open({demo:true});
-  assert.equal(w.document.getElementById('app').hidden,false);
-  assert.match(w.document.getElementById('app').textContent,/Dolores M\./);
-  assert.equal(requests.length,0);assert.deepEqual(errors,[]);dom.window.close();
-});
+for (const query of ['?demo=1', '?case=eleanor']) {
+  test('signed-out timeline requires SMART sign-in at ' + query, async()=>{
+    const {dom,w,errors,requests}=await open({query,signedIn:false});
+    assert.equal(w.document.getElementById('app').hidden,true);
+    assert.equal(w.document.getElementById('welcome').hidden,false);
+    assert.equal(w.document.querySelector('.welcome-signin').getAttribute('href'),'./launch.html');
+    assert.equal(requests.length,0);assert.deepEqual(errors,[]);dom.window.close();
+  });
+}
 test('connected timeline uses the sandbox patient and never the sample identity',async()=>{
   const {dom,w,errors,requests}=await open();
   assert.equal(w.document.getElementById('app').hidden,false);
@@ -94,7 +98,7 @@ test('every patient condition table keeps its legend and add actions when collap
   assert.deepEqual(errors,[]);dom.window.close();
 });
 test('clinician condition tables retain their footer after Collapse all',async()=>{
-  const {dom,w,errors}=await open({demo:true});
+  const {dom,w,errors}=await open({fixtureOnly:true});
   const collapse=[...w.document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Collapse all');
   collapse.click();await settle();
   for(const card of w.document.querySelectorAll('[id^="card-"]')) {
@@ -384,7 +388,7 @@ test('a complete recorded dose can be confirmed directly while an incomplete see
   w.document.querySelector('#sidecard .medication-card-button').click();await settle();button(w,'✓ Yes, taking').click();await settle();
   assert.match(w.document.querySelector('#sidecard .medication-status').textContent,/Confirmed/);
   assert.equal(w.document.querySelector('#sidecard .dose-entry'),null);assert.deepEqual(errors,[]);dom.window.close();
-  ({dom,w,errors}=await open({demo:true}));button(w,'Patient view').click();await settle();
+  ({dom,w,errors}=await open({fixtureOnly:true}));button(w,'Patient view').click();await settle();
   const card=[...w.document.querySelectorAll('#sidecard .medication-card')].find(c=>c.querySelector('.medication-name').textContent==='Entresto');
   assert(card);assert.match(card.querySelector('.medication-status').textContent,/Needs review/);
   assert.doesNotMatch(card.querySelector('.medication-status').textContent,/Confirmed/);
