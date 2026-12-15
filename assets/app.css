@@ -715,3 +715,11 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 /* Short condition names use the space allocated to each timeline flag. */
 .milestone-dot-label[data-label-size="short"] { display:flex; }
 .milestone-dot-label[data-label-size="short"] > span { display:block; }
+
+.order-review{display:block;width:fit-content;max-width:100%;padding:4px 7px;margin:3px 0;border-radius:6px;font-size:12px;font-weight:600;line-height:1.4;color:var(--review-ink);background:var(--review-bg)}
+.medication-dose,.shared-section strong+span.order-review{white-space:pre-line}
+.shared-section[data-share-kind="meds"] span{white-space:pre-line!important}
+.medication-prescriber:empty{display:none}
+
+.shared-detail:before{content:" · "}
+.order-review+.shared-detail:before{content:none}

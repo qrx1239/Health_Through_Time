@@ -94,3 +94,14 @@ test('mapping uses structured frequency in the medication list and order detail'
   assert.match(med.sub,/10 mg.*twice a day/);
   assert.match(med.segs[0][5].l.find(([name])=>name==='Directions')[1],/twice a day/);
 });
+test('active prescription comparisons exclude ended and inpatient orders, retain undated orders and match RxNorm aliases',()=>{
+  const rx=(id,text,extra={})=>({...input.MedicationRequest[0],id,medicationCodeableConcept:{text,coding:[{system:'http://www.nlm.nih.gov/research/umls/rxnorm',code:'123456'}]},...extra});
+  const meds=orders=>convert({MedicationRequest:orders}).patientData.conds.flatMap(c=>c.meds).filter(m=>!m.ref);
+  const first=rx('first','Example');
+  const excluded=[rx('old','Example',{dosageInstruction:[{timing:{repeat:{boundsPeriod:{end:'2020-01-01'}}}}]}),rx('hospital','Example',{category:[{coding:[{system:'http://terminology.hl7.org/CodeSystem/medicationrequest-category',code:'inpatient'}]}]})];
+  assert(!meds([first,...excluded])[0].reviewReason);
+  const [multiple]=meds([first,rx('other','Example',{authoredOn:null,dosageInstruction:[]})]);
+  assert.match(multiple.orderList,/Date not recorded — Directions not supplied/);
+  assert.equal(multiple.currentDirections,'');
+  assert(meds([first,rx('alias','Alternate name')]).every(m=>m.reviewReason.includes('Possible duplicate')));
+});

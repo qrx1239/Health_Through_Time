@@ -389,6 +389,7 @@ test('recorded dose choices fill only dose and unit and leave frequency editable
   w.document.querySelector('#sidecard .medication-card-button').click();await settle();
   button(w,'Taking it differently? Tell us').click();await settle();
   const form=w.document.querySelector('#sidecard [role="dialog"]'),select=form.querySelector('[aria-label="Choose a recorded quantity"]');
+  assert.equal(form.querySelector('.dose-amount').value,'');
   assert(select);assert.deepEqual([...select.options].slice(1).map(x=>x.value),['5 mg','10 mg']);
   select.value='5 mg';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
   assert.equal(form.querySelector('.dose-amount').value,'5');assert.equal(form.querySelector('.dose-unit').value,'mg');
@@ -530,4 +531,44 @@ test('allergy history, verification, reaction severity and QR selection stay con
   for(const text of [preview.textContent,qr])assert.doesNotMatch(text,/Egg|Kiwi/);
   assert.deepEqual(errors,[]);
   dom.window.close();
+});
+test('order review distinguishes different strengths, competing directions and potential duplicates in the app, share preview and QR document',async()=>{
+  const order=(id,text,directions,date,status='active')=>({...input.MedicationRequest[0],id,status,authoredOn:date,medicationCodeableConcept:{text},dosageInstruction:[{text:directions}]});
+  const cases=[
+    [order('m1','Metformin 500 MG Oral Tablet','Take 1 tablet daily','2026-02-08'),order('m2','Metformin 1000 MG Oral Tablet','Take 1 tablet daily','2026-04-19')],
+    [order('a1','Example A 10 MG Tablet','Take 1 tablet daily','2026-01-21'),order('a2','Example A 10 MG Tablet','Take 2 tablets daily','2026-05-02')],
+    [order('b1','Example B 20 MG Tablet','Take 1 tablet daily','2026-04-08'),order('b2','Example B 20 MG Tablet','Take 1 tablet daily','2026-04-14')],
+    [order('c1','Example C 5 MG Tablet','Take 1 tablet daily','2026-04-08'),order('c2','Example C 5 MG Tablet','Old directions','2025-03-01','stopped')]
+  ];
+  for(const [i,orders] of cases.entries()){
+    const {w,dom,errors}=await open({data:{...input,MedicationRequest:orders.concat(orders[0])}});
+    const d=w.document;
+    w.HTT_RECORD.shareIdentity={synthetic:true,name:'Fictional patient'};
+    const sidebar=d.querySelector('#sidecard').textContent;
+    let qr;
+    w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
+      qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title==='Medications').text.div;
+      return 'https://example.org/test';
+    };
+    button(w,'Share my health information').click();await settle();
+    const preview=d.querySelector('[data-share-kind="meds"]');
+    button(w,'Create health link').click();await settle();
+    for(const text of [sidebar,preview.textContent,qr]){
+      if(i===0){assert.match(text,/Multiple strengths/);assert.match(text,/02\/08\/2026/);assert.match(text,/04\/19\/2026/);}
+      if(i===1){assert.match(text,/Different directions/);assert.match(text,/01\/21\/2026 — Take 1 tablet daily/);assert.match(text,/05\/02\/2026 — Take 2 tablets daily/);}
+      if(i===2){assert.match(text,/Possible duplicate/);assert.match(text,/2 active orders/);}
+      if(i===3)assert.doesNotMatch(text,/Multiple strengths|Different directions|Possible duplicate|Old directions/);
+    }
+    assert.deepEqual(errors,[]);dom.window.close();
+  }
+});
+test('competing schedules do not preselect an amount or frequency',async()=>{
+  const orders=['1 tablet once a day','2 tablets twice a day'].map((text,i)=>({...input.MedicationRequest[0],id:'schedule-'+i,dosageInstruction:[{text}]}));
+  const {dom,w,errors}=await open({data:{...input,MedicationRequest:orders}});
+  w.document.querySelector('#sidecard .medication-card-button').click();await settle();
+  button(w,'✓ Yes, taking').click();await settle();
+  const form=w.document.querySelector('#sidecard [role="dialog"]');
+  assert.equal(form.querySelector('.dose-amount').value,'');
+  assert.equal(form.querySelector('.dose-frequency').value,'');
+  assert.deepEqual(errors,[]);dom.window.close();
 });

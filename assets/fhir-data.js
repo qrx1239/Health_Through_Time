@@ -75,6 +75,52 @@
     if (ref) return refId(ref) === patientId;
     return false;
   }
+  // A match prompts review only. Preserve source orders and never infer replacement.
+  function flagOrders(medications, conceptOf) {
+    const groups = new Map();
+    const norm = text => text.toLowerCase().trim().replace(/\s+/g,' ');
+    for (const med of medications.values()) {
+      const active = med.sourceOrders.filter(o => o.resource.status==='active' && o.context.currentEligible);
+      if (!active.length) continue;
+      const name = norm(med.name);
+      const product = name.replace(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|meq|mmol|iu|units?|%)(?=\s|$)/g,' ')
+        .replace(/\s+(?:oral )?(?:tablets?|capsules?|tabs?|caps?)$/,'').replace(/\s+/g,' ').trim();
+      const keys = new Set();
+      if (/[a-z]/.test(product) && !/^(medication|unknown|medication name not supplied|not recorded)$/.test(product)) keys.add('name:'+product);
+      for (const o of active) for (const c of conceptOf(o.resource)?.coding || []) {
+        if (/^https?:\/\/www\.nlm\.nih\.gov\/research\/umls\/rxnorm\/?$/i.test(c.system) && /^\d+$/.test(c.code)) keys.add('rx:'+c.code);
+      }
+      for (const key of keys) {
+        if (!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push(med);
+      }
+      if (active.length<2) continue;
+      const rows = active.map(({resource:r,instructions}) => {
+        const [year,month,day]=(r.authoredOn || '').split('T')[0].split('-');
+        const date=[month,day,year].filter(Boolean).join('/');
+        return {date:date || 'Date not recorded',instructions,sort:r.authoredOn || ''};
+      }).sort((a,b)=>b.sort.localeCompare(a.sort));
+      const missing = rows.some(r=>r.instructions==='Directions not supplied');
+      const differs = new Set(rows.map(r=>norm(r.instructions))).size>1;
+      med.reviewReason = !keys.size ? 'Multiple orders · Check medication names' :
+        missing ? 'Multiple orders · Directions incomplete' :
+        differs ? 'Different directions · Review with your care team' : 'Possible duplicate · Review with your care team';
+      med.orderList = rows.map(r=>r.date+' — '+r.instructions).join('\n');
+      med.currentDirections = '';
+      med.sub = active.length+' active orders · '+med.reviewReason;
+      med.recordText = med.sub+'\n'+med.orderList;
+    }
+    for (const group of groups.values()) {
+      if (group.length<2) continue;
+      for (const med of group) {
+        const strengths = group.map(m=>norm(m.name).match(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|meq|mmol|iu|units?|%)(?=\s|$)/g)?.join('/').replace(/\s/g,''));
+        const reason = strengths.every(Boolean) && new Set(strengths).size>1 ?
+          'Multiple strengths' : 'Possible duplicate';
+        if (!med.reviewReason) med.reviewReason=reason+' · Review with your care team';
+      }
+    }
+  }
+
   function mapRecord(patient, input, serverUrl, now = new Date()) {
     const counts = {}, dates = [], warnings = [];
     const lists = {};
@@ -182,6 +228,7 @@
     const reasonOf = r => label(r.statusReason, '') || label(r.statusReasonCodeableConcept, '');
     for (const r of lists.MedicationRequest || []) {
       if (r.status === 'entered-in-error' || r.doNotPerform || !['order', 'original-order', 'reflex-order', 'filler-order', 'instance-order'].includes(r.intent || 'order')) continue;
+      if (r.id && orderIndex.has(r.id)) continue;
       const contained = (r.contained || []).find(x => '#' + x.id === r.medicationReference?.reference);
       const referenced = medicationResources.find(x => x.id === refId(r.medicationReference?.reference));
       const name = label(r.medicationCodeableConcept || contained?.code || referenced?.code, r.medicationReference?.display || 'Medication name not supplied');
@@ -205,7 +252,7 @@
       med.active ||= active;
       med.historyOnly &&= !context.routine;
       med.routineActive ||= active && context.currentEligible;
-      med.sourceOrders.push({resource:r,context});
+      med.sourceOrders.push({resource:r,context,instructions});
       if(r.id) orderIndex.set(r.id,{med,resource:r,concept:medicationConcept(r)});
       if (active && context.currentEligible) {
         med.sub = instructions + ' · active order';
@@ -372,6 +419,7 @@
       }
       delete med.conditionKeys;delete med.conditionReasons;delete med.hasStatedReason;delete med.suggestionConcepts;
     }
+    flagOrders(medications, medicationConcept);
     const labs = [], labMap = new Map(), dated = {tests: [], vax: [], procs: []};
     const displayRow = (r, name, at, result = '', report = '') => ({id: r.resourceType + '/' + r.id, name, date: at || '', result, report, kind: r.resourceType, concept:r.code, sourceStatus:r.status});
     for (const r of lists.Observation || []) {
