@@ -1118,6 +1118,17 @@ class Component extends DCLogic {
       const dots = NOTES.map((x) => { const mm = MI(x.at[0], x.at[1]); return inR(mm) ? Object.assign(dotBase(x.id, pos(mm), 18, 'var(--text)', x.d.t + ' · ' + ML(mm) + '\n' + x.d.l[0][1] + ' · ' + x.med), { radius: '6px', txt: 'N' }) : null; }).filter(Boolean);
       return R({ label: T('Clinical notes', 'Care team notes'), color: 'var(--text)', dots, hasSub: true, sub: NOTES.length + ' total' });
     };
+    const resultDay=x=>{
+      if (!x[4]) return ML(MI(x[0],x[1]));
+      const [y,m,d]=x[4].split('T')[0].split('-');
+      return [m,d,y].filter(Boolean).join('/');
+    };
+    const labContext=(l,x)=>{
+      const state=x[5] && x[5]!=='final'?x[5][0].toUpperCase()+x[5].slice(1):'';
+      const numeric=Number.isFinite(l.lo)&&Number.isFinite(l.hi)&&l.ref==='≥ '+l.lo+'; ≤ '+l.hi?l.lo+'–'+l.hi:l.ref;
+      const range=l.rangeIssue?'Range not applied':l.ref && l.ref!=='Not supplied'?'Lab range: '+numeric:'Range not supplied';
+      return [state==='Preliminary'?'':state,range,l.source,l.method,l.specimen].filter(Boolean).join(' · ');
+    };
     const labRow = (k, ctx, rel) => {
       const l = LABS.find((x) => x.key === k); if (!l) return null;
       const fullLabName = l.sourceName || l.name;
@@ -1139,7 +1150,8 @@ class Component extends DCLogic {
         const assessment=window.HTT_CLINICAL_REFERENCE.classify(l,v,recordedFlag,Number.isInteger(PT.birthYear)?y-PT.birthYear-1:NaN);
         const resultFlag=assessment.flag;
         const resultColor={high:'var(--alert-red)',low:'var(--lab-low)',normal:'var(--lab-normal)',unknown:'#FFFFFF'}[resultFlag];
-        const rows = [['Your result', withUnit(v)], ['Test date', ML(mm)]];
+        const rows = [['Your result', withUnit(v)], ['Test date',resultDay(vis[i])],['Result details',labContext(l,vis[i])]];
+        if(l.comparisonNote)rows.push(['Comparison',l.comparisonNote]);
         if (education) rows.push(['What this test measures', education.text]);
         const comparison = {low:'below', high:'above', normal:'within'}[resultFlag];
         if (assessment.reference) {
@@ -1153,7 +1165,8 @@ class Component extends DCLogic {
           if (comparison) rows.push(['How it compares', assessment.basis === 'Recorded laboratory interpretation'
             ? 'Your lab marked this result as ' + ({low:'low', high:'high', normal:'normal'}[resultFlag]) + '.'
             : 'Your result is ' + comparison + ' the range listed by your lab.']);
-          if (l.ref && l.ref !== 'Not supplied') rows.push(['Range from your lab', String(l.ref).replace(/\{1\.73_m2\}/g, '1.73 m²')]);
+          if (l.rangeIssue) rows.push(['Reference range',l.rangeIssue]);
+          else if (l.ref && l.ref !== 'Not supplied') rows.push(['Range from your lab', String(l.ref).replace(/\{1\.73_m2\}/g, '1.73 m²')]);
           else if (!comparison) rows.push(['How it compares', 'There is no range listed for comparison.']);
         }
         if (lipidGuidance.length) rows.push(['About this test', lipidGuidance[0][1]]);
@@ -1165,9 +1178,9 @@ class Component extends DCLogic {
 
       const summaryId = 'lab-summary:' + ctx + ':' + k;
       const lastDate = l.vals[l.vals.length - 1];
-      putDet(summaryId, {t:l.name,c:'var(--records)',l:[['Latest result',last+(l.unit?' '+l.unit:'')],['Latest recorded',ML(MI(lastDate[0],lastDate[1]))],['Reference range',l.ref || 'Not supplied'],...lipidGuidance].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
-      return R(Object.assign({ isLab: true, h: 40, bg: '#FFFFFF', label: shortLabName, fullLabel: l.name === fullLabName ? fullLabName : l.name + ' — ' + fullLabName, labNamePick:pick(summaryId), labNameAria:'View test details for '+(l.sourceName || l.name), hasEducation:!!education, educationText:education?.text||'', educationId:'education-'+ctx+'-'+k, educationSource:education?.source||'', color: 'var(--text)',
-        dots, pts: dots.map((d) => d.left + ',' + d.cy).join(' '), refLines: [], encLines: ACUTE.filter((e) => inR(e.m)).map((e) => ({ left: pos(e.m), color: ENC[e.type][1] })), badge: badgeFor('lab:' + k, ctx), pop: popFor('lab:' + k, ctx), domId: 'row-' + ctx + '-lab-' + k }, rel || {}));
+      putDet(summaryId, {t:l.name,c:'var(--records)',l:[['Latest result',last+(l.unit?' '+l.unit:'')],['Latest recorded',resultDay(lastDate)],['Result details',labContext(l,lastDate)],...(l.comparisonNote?[['Comparison',l.comparisonNote]]:[]),['Reference range',l.ref || 'Not supplied'],...lipidGuidance].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
+      return R(Object.assign({ isLab: true, h: 40, bg: '#FFFFFF', label: shortLabName+(l.seriesLabel?' · '+l.seriesLabel:''), fullLabel: l.name === fullLabName ? fullLabName : l.name + ' — ' + fullLabName, labNamePick:pick(summaryId), labNameAria:'View test details for '+(l.sourceName || l.name), hasEducation:!!education, educationText:education?.text||'', educationId:'education-'+ctx+'-'+k, educationSource:education?.source||'', color: 'var(--text)',
+        dots, pts: l.noTrend?'':dots.map((d) => d.left + ',' + d.cy).join(' '), refLines: [], encLines: ACUTE.filter((e) => inR(e.m)).map((e) => ({ left: pos(e.m), color: ENC[e.type][1] })), badge: badgeFor('lab:' + k, ctx), pop: popFor('lab:' + k, ctx), domId: 'row-' + ctx + '-lab-' + k }, rel || {}));
     };
     const TAG = { off: ['Off-label', 'background:var(--selected-bg);color:var(--link)'], hand: ['Added by hand', 'background:var(--page-bg);color:var(--text-2)'], linked: ['Linked here', 'background:var(--selected-bg);color:var(--link)'], pat: ['Patient-reported', 'background:var(--selected-bg);color:var(--link)'] };
     // Display only: retain original medication identity and source orders.
@@ -2191,7 +2204,11 @@ class Component extends DCLogic {
     const CONDS = ALL.filter((c) => !c.unassigned && c.key !== 'ua');
     const CHRONIC_CONDS=CONDS.filter(c=>window.HTT_RECORD ? c.chronicDiagnosis===true : !c.custom && window.HTT_CONDITIONS.chronicDiagnosis([{resourceType:'Condition',code:{coding:[{system:'http://hl7.org/fhir/sid/icd-10-cm',code:c.code}]}}]));
     const firstOf = (c) => { const ms = (c.dx || []).map((d) => MI(d[0][0], d[0][1])).sort((a, b) => a - b); return ms.length ? ms[0] : null; };
-    const labFlag = (L, v) => (L.hi != null && v > L.hi ? 'High' : L.lo != null && v < L.lo ? 'Low' : '');
+    const labFlag = (L, point) => {
+      const v=point[2];
+      if(point[3])return ({high:'High',low:'Low',normal:''})[point[3]];
+      return (L.hi != null && v > L.hi ? 'High' : L.lo != null && v < L.lo ? 'Low' : '');
+    };
     const lastVal = (L) => L.vals[L.vals.length - 1];
     const openSD = (kind, id) => () => this.setState({ sDet: { kind, id }, rTab: 'meds' },()=>{
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -2278,6 +2295,7 @@ class Component extends DCLogic {
         for(const L of featured){
           const values=L.vals.filter(v=>Number.isFinite(v[2])).slice().sort((a,b)=>MI(a[0],a[1])-MI(b[0],b[1]));
           if(!values.length)continue;
+          if(L.noTrend){trends.push(L.name+': '+(L.comparisonNote || 'Not enough information to compare results.'));continue;}
           const first=values[0],last=values[values.length-1],date=v=>ML(MI(v[0],v[1])),rule=ruleFor(L);
           const sameMonth=MI(first[0],first[1])===MI(last[0],last[1]);
           const worst=rule?.direction===1?values.reduce((a,b)=>b[2]<a[2]?b:a):rule?.direction===-1?values.reduce((a,b)=>b[2]>a[2]?b:a):null;
@@ -2317,7 +2335,7 @@ class Component extends DCLogic {
         if (PE0) ev.push({ m: NOWM, t: T('Patient reported ', 'You reported ') + n + ' ' + (PE0.status === 'stopped' ? T('stopped', 'stopped') : (pfd(PE0.dose) || '').replace(' · How often: not listed', '')), k: 'pt' }); });
       ACUTE.filter((e) => e.rel && e.rel[c.key] && e.rel[c.key][0] === 'doc').forEach((e) => ev.push({ m: e.m, t: ENC[e.type][0] + ': ' + e.name, k: 'enc' }));
       const labKeys = (c.docLabs || []).concat((PT.rel[c.key] || []).filter((k) => (c.docLabs || []).indexOf(k) < 0));
-      const labLines = labKeys.map((k) => LABS.find((L) => L.key === k)).filter(Boolean).map((L) => { const v = lastVal(L), v0 = L.vals[0], fl = labFlag(L, v[2]);
+      const labLines = labKeys.map((k) => LABS.find((L) => L.key === k)).filter(Boolean).map((L) => { const v = lastVal(L), v0 = L.vals[0], fl = labFlag(L, v);
         ev.push({ m: MI(v[0], v[1]), t: T('Latest ', 'Latest ') + L.name + ' ' + v[2] + ' ' + L.unit + (fl ? ' (' + fl + ')' : ''), k: 'lab' });
         return { L, v, v0, fl }; });
       const revs = reviews.filter((r) => (r.conds || []).indexOf(c.key) >= 0);
@@ -2336,7 +2354,7 @@ class Component extends DCLogic {
       if (past.length) pp.push('Past medications: ' + past.join(', ') + '.');
       if (recent.length) { pp.push('{H}In the last 12 months'); recent.slice().reverse().forEach((e) => pp.push('{B}' + ML(e.m) + ': ' + e.t)); }
       if (labLines.length) pp.push('{H}Lab results');
-      labLines.forEach((x) => pp.push('{B}Your latest ' + x.L.name + ' was ' + x.v[2] + ' ' + x.L.unit + ' in ' + ML(MI(x.v[0], x.v[1])) + (x.L.ref && x.L.ref !== 'Not supplied' ? ' (your lab’s range: ' + x.L.ref + ')' : '') + (x.v0 !== x.v ? ', compared with ' + x.v0[2] + ' in ' + ML(MI(x.v0[0], x.v0[1])) : '') + '.'));
+      labLines.forEach((x) => pp.push('{B}Your latest ' + x.L.name + ' was ' + x.v[2] + ' ' + x.L.unit + ' in ' + ML(MI(x.v[0], x.v[1])) + (x.L.ref && x.L.ref !== 'Not supplied' ? ' (your lab’s range: ' + x.L.ref + ')' : '') + (x.v0 !== x.v && !x.L.noTrend ? ', compared with ' + x.v0[2] + ' in ' + ML(MI(x.v0[0], x.v0[1])) : '') + '.'));
       const encs = ev.filter((e) => e.k === 'enc'); if (encs.length) pp.push('Your records link ' + encs.length + (encs.length === 1 ? ' hospital or ER visit' : ' hospital or ER visits') + ' to this condition.');
       const needP = revs.filter((r) => ptS(r) === 'need').length; if (needP) pp.push(needP === 1 ? 'There is 1 question waiting for your answer about this condition.' : 'There are ' + needP + ' questions waiting for your answer about this condition.');
       // clinician
@@ -2405,7 +2423,7 @@ class Component extends DCLogic {
     }
     const DATA = {
       conds: CHRONIC_CONDS.map((c) => { const so = statusOf(c), f = firstOf(c); return item({ name: c.name, sub: f != null ? T('From record: ', 'From your records: ') + ML(f) : T('No date in record', 'No date listed'), tag: so.icon + ' ' + so.label, tagStyle: so.style, edge: 'var(--text)', open: openSD('cond', c.key) }); }),
-      tests: (LABS.length ? [head('Lab results')] : []).concat(LABS.map((L) => { const v = lastVal(L), fl = labFlag(L, v[2]); return item({ name: L.name, sub: v[2] + ' ' + L.unit + ' · ' + ML(MI(v[0], v[1])) + (L.ref && L.ref !== 'Not supplied' ? ' · Your lab’s range: ' + L.ref : ''), tag: fl, tagStyle: labStatusStyle(fl), edge: 'var(--records)', open: openSD('lab', L.key) }); }))
+      tests: (LABS.length ? [head('Lab results')] : []).concat(LABS.map((L) => { const v = lastVal(L), fl = labFlag(L, v); return item({ name: L.name, sub: v[2] + ' ' + L.unit + ' · ' + ML(MI(v[0], v[1])) + (L.ref && L.ref !== 'Not supplied' ? ' · Your lab’s range: ' + L.ref : ''), tag: fl, tagStyle: labStatusStyle(fl), edge: 'var(--records)', open: openSD('lab', L.key) }); }))
         .concat(IMGORDER.length ? [head(T('Imaging', 'Scans'))] : []).concat(IMGORDER.slice().sort((a, b) => IMGS[b].m - IMGS[a].m).map((id) => { const I = IMGS[id]; return item({ name: I.name, sub: ML(I.m) + (I.res ? ' · ' + (P && I.plain ? I.plain : I.res) : ''), edge: 'var(--text-muted)', open: openSD('img', id) }); })),
       visits: uOf('visits').map((u) => item({ name: u.vals.kind + ': ' + u.vals.name, sub: (u.vals.date ? fullD(u.vals.date) : 'Date not given') + (u.vals.place ? ' · ' + u.vals.place : ''), tag: uTag(u), tagStyle: uTagStyle(u), edge: 'var(--link)', open: openSD('uadd', u.id) })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => item({ name: visitReason(e.name), sub: ENC[e.type][0] + ' · ' + (visitDates(e.visitStart,e.visitEnd) || ML(e.m)), edge: ENC[e.type][1], open: () => this.setState({ picked: e.id, hover: e.id, rTab: 'details', sDet: null }) }))),
       allergies: allergyRows, procs: [], vax: [],
@@ -2426,14 +2444,14 @@ class Component extends DCLogic {
     if (DATED) uOf(topic).forEach((u) => datedEntries.push({ m: uM(u), id: u.id, kind: uTag(u), kindColor: u.src === 'pt' ? 'var(--link)' : 'var(--text)', name: u.vals.name,
       result: topic === 'tests' ? [u.vals.value, u.vals.unit].filter(Boolean).join(' ') : topic === 'vax' ? (u.vals.dose || '') : '', ref: u.vals.date ? fullD(u.vals.date) : '', flag: '', report: topic === 'procs' ? (u.vals.detail || '') : '', open: openSD('uadd', u.id) }));
     if (topic === 'tests') {
-      LABS.forEach((L) => L.vals.forEach((x, i) => { const fl = labFlag(L, x[2]); datedEntries.push({ m: MI(x[0], x[1]), id: L.key + ':' + i, kind: T('Lab', 'Lab result'), kindColor: 'var(--records)', name: L.name, result: x[2] + ' ' + L.unit, ref: L.ref && L.ref !== 'Not supplied' ? 'Your lab’s range: ' + L.ref : 'Your lab didn’t list a range for this test.', flag: fl, report: '', open: openSD('lab', L.key) }); }));
+      LABS.forEach((L) => L.vals.forEach((x, i) => { const fl = labFlag(L, x); datedEntries.push({ m: MI(x[0], x[1]), id: L.key + ':' + i, kind: T('Lab', 'Lab result'), kindColor: 'var(--records)', name: L.name, result: [x[2],L.unit,'·',resultDay(x)].filter(x=>x!==''&&x!=null).join(' '), ref: labContext(L,x), comparisonNote:L.comparisonNote, sortDate:Date.parse(x[4]), flag: fl, report: '', open: openSD('lab', L.key) }); }));
       IMGORDER.forEach((id) => { const I = IMGS[id]; datedEntries.push({ m: I.at ? I.m : null, id, kind: T('Imaging', 'Scan'), kindColor: 'var(--text-2)', name: I.name, result: '', ref: '', flag: '', report: (P && I.plain ? I.plain : I.res) || '', open: openSD('img', id) }); });
     }
     const RO = st.rptOpen || {};
     const dGroups = []; const gIdx = {};
-    datedEntries.sort((a, b) => (b.m == null ? -1e9 : b.m) - (a.m == null ? -1e9 : a.m) || a.name.localeCompare(b.name)).forEach((e) => {
+    datedEntries.sort((a, b) => (b.m == null ? -1e9 : b.m) - (a.m == null ? -1e9 : a.m) || (b.sortDate || 0)-(a.sortDate || 0) || a.name.localeCompare(b.name)).forEach((e) => {
       const key = e.m == null ? 'na' : String(e.m), long = e.report.length > 110, exp = !!RO[e.id];
-      const ent = { kind: e.kind, kindColor: e.kindColor, name: e.name, open: e.open, hasFlag: !!e.flag, flag: e.flag, hasResult: !!e.result, result: e.result, hasRef: !!e.ref, ref: e.ref,
+      const ent = { comparisonNote:e.comparisonNote,kind: e.kind, kindColor: e.kindColor, name: e.name, open: e.open, hasFlag: !!e.flag, flag: e.flag, hasResult: !!e.result, result: e.result, hasRef: !!e.ref, ref: e.ref,
         hasReport: !!e.report, isLong: long, report: long && !exp ? e.report.slice(0, 110).replace(/\s+\S*$/, '') + '…' : e.report, expStr: String(exp), expLabel: exp ? 'Show less' : 'Show full report',
         toggle: () => this.setState({ rptOpen: Object.assign({}, this.state.rptOpen, { [e.id]: !exp }) }) };
       if (!gIdx[key]) { gIdx[key] = { date: e.m == null ? 'Date not available' : ML(e.m), entries: [] }; dGroups.push(gIdx[key]); }
@@ -2465,7 +2483,7 @@ class Component extends DCLogic {
       sd = { visit:u.topic === 'visits', title: (u.vals.kind && u.topic === 'visits' ? u.vals.kind + ': ' : '') + u.vals.name, color: 'var(--text)', tag: uTag(u), tagStyle: uTagStyle(u), lines: cfg.fields.filter((f0) => f0.k !== 'name' && (u.topic !== 'visits' || u.vals[f0.k])).map((f0) => [f0.label.replace(/ \(optional\)$/, ''), f0.type === 'date' ? (fullD(u.vals[f0.k]) || 'Not given') : (u.vals[f0.k] || 'Not given')]).concat(u.topic === 'visits' ? [] : [[T('Entered by', 'Added by'), u.by], [T('Date entered', 'Date added'), u.when], ['Source', T('Entered in this app, not from the record', 'Added in this app, not from your records')]]), goLabel: '', go: null }; } }
     if (SD && SD.kind === 'allergy') { const a = ALG.find((x) => x.id === SD.id); if (a) sd = { title: a.name, color: 'var(--text-2)', tag: a.kind || 'Allergy', tagStyle: 'background:var(--med-stopped);color:var(--text-2);border:1px solid var(--med-stopped-border)', lines: [['Type', a.kind || 'Type not recorded'], ['Clinical status',a.status || 'Not recorded'], ['Verification',allergySource(a) || 'Not recorded'], [T('Reaction', 'Reaction'), a.reaction || 'Not recorded'], [T('Entered by', 'Added by'), a.by], [T('Date entered', 'Date added'), a.when], [T('Source', 'Source'), a.src === 'fhir' ? 'FHIR AllergyIntolerance' : a.src === 'pt' ? 'Patient reported' : 'Clinician entered']], goLabel: '', go: null }; }
     if (SD && SD.kind === 'lab') { const L = LABS.find((x) => x.key === SD.id); if (L) { const v = lastVal(L);
-      sd = { title: L.name + ' (' + L.unit + ')', color: 'var(--records)', tag: labFlag(L, v[2]), tagStyle: labStatusStyle(labFlag(L, v[2])), lines: [[T('Latest', 'Latest'), v[2] + ' ' + L.unit + ' · ' + ML(MI(v[0], v[1]))], [T('Reference', 'Normal range'), L.ref || '—']].concat(L.sourceName && L.sourceName!==L.name ? [['Original test name',L.sourceName],['Test code',L.code || 'Not supplied']] : []).concat(L.vals.slice().reverse().slice(0, 12).map((x) => [ML(MI(x[0], x[1])), x[2] + ' ' + L.unit + (labFlag(L, x[2]) ? ' · ' + labFlag(L, x[2]) : '')])),
+      sd = { title: L.name + (L.unit?' ('+L.unit+')':''), color: 'var(--records)', tag: labFlag(L,v), tagStyle: labStatusStyle(labFlag(L,v)), lines: [[T('Latest', 'Latest'), v[2] + ' ' + L.unit + ' · ' + resultDay(v)], ['Result details',labContext(L,v)],...(L.comparisonNote?[['Comparison',L.comparisonNote]]:[])].concat(L.sourceName && L.sourceName!==L.name ? [['Original test name',L.sourceName],['Test code',L.code || 'Not supplied']] : []).concat(L.vals.slice().reverse().slice(0, 12).map((x) => [resultDay(x), x[2] + ' ' + L.unit + (labFlag(L, x) ? ' · ' + labFlag(L, x) : '')])),
         goLabel: '', go: null }; } }
     if (SD && SD.kind === 'img') { const I = IMGS[SD.id]; if (I) sd = { title: I.name, color: 'var(--text-2)', tag: '', tagStyle: '', lines: [['Date', ML(I.m)], [T('Result', 'What it showed'), (P && I.plain ? I.plain : I.res) || '—'], [T('Linked condition', 'Listed under'), condName(I.cond)]], goLabel: '', go: null }; }
     const inDet = st.rTab === 'details', inSD = !inDet && !!sd, inRev = !inDet && !inSD && !!st.revOpen, inList = !inDet && !inSD && !inRev;
@@ -2474,7 +2492,10 @@ class Component extends DCLogic {
     const shareDiagnoses = CHRONIC_CONDS.filter(c => window.HTT_RECORD ? c.shareDiagnosis === true : !c.custom && c.status.v === 'confirmed');
     const SHARE_CATS = [['meds', 'Medications', shareItems.map((m) => ({ name: m.name, sub: m.dose, right: m.statusText, reviewReason:MEDS[m.name].reviewReason, extra: [orderSummary(MEDS[m.name]), m.peHas ? m.peNote : ''].filter(Boolean).join(' · '), color: m.statusColor }))],
       ['conds', 'Chronic diagnoses', shareDiagnoses.map(c => ({name:c.name,sub:(c.sourceRecords || []).length && c.sourceRecords.every(r=>['resolved','inactive','remission'].includes(r.clinical)) ? 'Past diagnosis' : '',right:'Confirmed in record',color:'var(--text-2)'}))], ['allergies', 'Allergies', shareableAllergies.map(a => ({ name:a.name, sub:allergyDescription(a), right:reviewForSharing(a), color:'var(--text-2)' }))],
-      ['tests', 'Lab results', uOf('tests').map((u) => ({ name: u.vals.name, sub: [[u.vals.value, u.vals.unit].filter(Boolean).join(' '), fullD(u.vals.date)].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' })).concat(LABS.map((L) => { const v = lastVal(L); return { name: L.name, sub: v[2] + ' ' + L.unit + ' · ' + ML(MI(v[0], v[1])), right: labFlag(L, v[2]), color: labStatusInk(labFlag(L, v[2])) }; }))],
+      ['tests', 'Lab results', uOf('tests').map((u) => ({ name: u.vals.name, sub: [[u.vals.value, u.vals.unit].filter(Boolean).join(' '), fullD(u.vals.date)].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' })).concat(LABS.flatMap(L=>(L.noTrend?L.vals.slice().reverse():[lastVal(L)]).map(v=>({
+        name:L.name, sub:[v[2],L.unit,'·',resultDay(v)].filter(x=>x!==''&&x!=null).join(' '), reviewReason:L.comparisonNote,
+        extra:labContext(L,v),right:labFlag(L,v),color:labStatusInk(labFlag(L,v))
+      }))))],
       ['procs', 'Procedures and devices', uOf('procs').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
       ['visits', 'Hospitalizations and urgent care visits', uOf('visits').map((u) => ({ name: u.vals.kind + ': ' + u.vals.name, sub: fullD(u.vals.date), right: uTag(u), color: 'var(--link)' })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => ({ name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m), right: '', color: 'var(--text-2)' })))]];
     SHARE_CATS.sort((a, b) => TOPIC_INFO.indexOf(a[0]) - TOPIC_INFO.indexOf(b[0]));
@@ -2541,8 +2562,8 @@ class Component extends DCLogic {
     const discussionGroups = [
       ['Saved concerns',Object.values(visitDraft.notes || {})],
       ...SHARE_CATS.filter(([kind])=>kind!=='tests').map(([,label,rows])=>[label,rows]),
-      ['Lab readings',LABS.flatMap(lab=>lab.vals.map(([year,month,value])=>({
-        name:lab.name, sub:[value,lab.unit,'·',ML(MI(year,month))].join(' ')
+      ['Lab readings',LABS.flatMap(lab=>lab.vals.map(point=>({
+        name:lab.name, sub:[point[2],lab.unit,'·',resultDay(point)].join(' '),reviewReason:lab.comparisonNote,extra:labContext(lab,point)
       })))],
       ['Office visits',(PT.otherVisits || []).map(e=>({name:visitReason(e.name),sub:visitDates(e.date,e.visitEnd)}))]
     ];
@@ -2553,7 +2574,7 @@ class Component extends DCLogic {
         const key=JSON.stringify([label,row.name,row.sub || '']);
         const checked=!!visitDraft.selected?.[key];
         if (checked) visitRows.push({...row,hasSub:!!row.sub});
-        return {name:[row.name,row.sub].filter(Boolean).join(' · '),checked,
+        return {name:[row.name,row.sub,label==='Lab readings'?row.reviewReason:''].filter(Boolean).join(' · '),checked,
           toggle:e=>editVisit({selected:{...visitDraft.selected,[key]:e.target.checked}})};
       })
     }));

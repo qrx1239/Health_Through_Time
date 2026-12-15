@@ -657,3 +657,51 @@ test('preview, generated QR and shared document distinguish retrieval and creati
   assert.deepEqual(errors,[]);
   dom.window.close();
 });
+test('lab sidebar, preview and shared document preserve comparison boundaries and corrections',async()=>{
+  const result=(id,date,value,unit,low,high,extra={})=>({
+    ...input.Observation[0],id,code:{text:'Glucose',coding:[{system:'https://example.org/test-codes',code:'glucose',display:'Glucose'}]},
+    category:[{coding:[{code:'laboratory'}]}],effectiveDateTime:date,valueQuantity:{value,unit},
+    performer:[{display:'North Lab'}],method:{text:'Method A'},
+    referenceRange:[{low:{value:low,unit},high:{value:high,unit}}],...extra
+  });
+  const earlier=result('old','2026-02-07',92,'mg/dL',70,99);
+  const newer=(extra={})=>result('new','2026-05-12',96,'mg/dL',70,99,extra);
+  const cases=[
+    [result('new','2026-05-12',5.3,'mmol/L',3.9,5.5),'Different units'],
+    [result('new','2026-05-12',96,'mg/dL',65,105),'Different reference ranges'],
+    [newer({method:{text:'Method B'}}),'Different methods'],
+    [newer({performer:[{display:'West Lab'}]}),'Different sources'],
+    [newer({status:'preliminary'}),'Result may still change'],
+    [newer({valueQuantity:{value:96},referenceRange:[]}), 'The unit is missing'],
+    [newer({status:'corrected'}),'Corrected']
+  ];
+  for (const [next,warning] of cases){
+    const {w,dom,errors}=await open({data:{...input,Observation:[next,earlier]}});
+    const d=w.document;
+    w.HTT_RECORD.shareIdentity={synthetic:true,name:'Sample patient'};
+    const labs=w.HTT_RECORD.patientData.labs;
+    assert.equal(labs.length,warning==='Corrected'?1:2,warning);
+    const select=d.querySelector('#sidecard select');
+    select.value='tests';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+    const sidebar=d.querySelector('#sidecard');
+    const text=sidebar.textContent;
+    let qr;
+    w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
+      qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title==='Lab results').text.div;
+      return 'https://example.org/test';
+    };
+    button(w,'Share my health information').click();await settle();
+    [...d.querySelectorAll('[role="checkbox"]')].find(b=>b.textContent.includes('Lab results')).click();await settle();
+    const preview=d.querySelector('[data-share-kind="tests"]');
+    button(w,'Create health link').click();await settle();
+    for(const view of [text,preview.textContent,qr]){
+      assert(view.includes(warning),view.slice(0,450));
+      assert.doesNotMatch(view,/No trend shown/i);
+      if (warning==='Result may still change' || warning==='The unit is missing') assert.match(view,/with past results/);
+      assert(view.includes('05/12/2026'));
+      if(warning!=='Corrected')assert(view.includes('02/07/2026'));
+      if(warning==='Different units')assert(view.includes('5.3 mmol/L')&&view.includes('92 mg/dL'));
+    }
+    assert.deepEqual(errors,[]);dom.window.close();
+  }
+});

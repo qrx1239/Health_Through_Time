@@ -105,3 +105,17 @@ test('active prescription comparisons exclude ended and inpatient orders, retain
   assert.equal(multiple.currentDirections,'');
   assert(meds([first,rx('alias','Alternate name')]).every(m=>m.reviewReason.includes('Possible duplicate')));
 });
+test('invalid and ambiguous ranges never create derived high or low flags',()=>{
+  for(const referenceRange of [[{high:{value:8,unit:'mmol/L'}}],[{low:{value:120},high:{value:90}}],[{high:{value:105}},{high:{value:130}}]]){
+    const [lab]=convert({Observation:[{...input.Observation[0],referenceRange}]}).patientData.labs;
+    assert.equal(lab.lo,undefined);assert.equal(lab.hi,undefined);
+    assert(lab.suppressFallback && lab.noTrend && lab.rangeIssue);
+  }
+});
+test('incomplete lab context suppresses trends and same-month results use full dates',()=>{
+  const obs=input.Observation[0];
+  const [lab]=convert({Observation:['2026-04-30','2026-04-01'].map((effectiveDateTime,i)=>({...obs,id:'day'+i,effectiveDateTime}))}).patientData.labs;
+  assert.equal(lab.vals.at(-1)[4],'2026-04-30');
+  assert(lab.noTrend);
+  assert.match(lab.comparisonNote,/Some test details are missing/);
+});

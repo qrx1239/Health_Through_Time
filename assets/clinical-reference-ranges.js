@@ -28,6 +28,7 @@ function classify(l,value,recordedFlag,age){
  if(!valid)return {flag:'unknown',basis:'No usable numeric result'};
  if(['high','low','normal'].includes(recordedFlag))return {flag:recordedFlag,basis:'Recorded laboratory interpretation'};
  if(low||high)return {flag:from(l),basis:'Recorded numeric reference limit(s)'};
+ if(l.suppressFallback)return {flag:'unknown',basis:'No applicable laboratory range'};
  const fallback=lookup(l,age);
  if(!fallback)return {flag:'unknown',basis:'No applicable reference range'};
  return {flag:from(fallback),basis:'General adult reference (not supplied by laboratory)',reference:[Number.isFinite(fallback.lo)?'≥ '+fallback.lo:'',Number.isFinite(fallback.hi)?'≤ '+fallback.hi:''].filter(Boolean).join('; '),source:fallback.source,url:fallback.url};

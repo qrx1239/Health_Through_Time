@@ -436,24 +436,80 @@
           dated.tests.push(Object.assign(displayRow(r, testPicker.shortName(name,c.code || r.code), when, value), {sourceName:name}));
           continue;
         }
-        const range = c.referenceRange?.[0] || r.referenceRange?.[0] || {};
-        const unit = q.unit || q.code || '';
-        const lo = Number.isFinite(range.low?.value) && (!range.low.unit || range.low.unit === unit) ? range.low.value : undefined;
-        const hi = Number.isFinite(range.high?.value) && (!range.high.unit || range.high.unit === unit) ? range.high.value : undefined;
-        const signature = JSON.stringify([(c.code || r.code)?.coding || name, unit, lo, hi, range.text]);
+        // Never borrow the panel reference range for an individual component.
+        const ranges=c.referenceRange || [], range=ranges[0] || {};
+        const unit=q.unit || q.code || '';
+        const method=label(r.method,'');
+        const source=(r.performer || []).map(p=>p.display || '').filter(Boolean).join(', ');
+        const sourceKey=JSON.stringify((r.performer || []).map(p=>JSON.stringify([p.reference,p.identifier,p.display])).sort());
+        const specimen=r.specimen?.display || label((r.contained || []).find(x=>x.resourceType==='Specimen' && '#'+x.id===r.specimen?.reference)?.type,'');
+        const test=c.code || (c===r?r.code:null);
+        const testKey=(test?.coding||[]).filter(x=>x.code).map(x=>[x.system || '',x.code]).sort();
+        const identity=JSON.stringify(testKey.length?testKey:name);
+        const unitKey=JSON.stringify([unit,q.system,q.code]);
+        const rangeKey=JSON.stringify(ranges);
+        const methodKey=JSON.stringify(r.method || null);
+        const incompatible=bound=>bound && ((!unit && !q.code) ||
+          (bound.system && q.system && bound.system!==q.system) ||
+          (bound.code && q.code ? bound.code!==q.code : (bound.unit || bound.code) && (bound.unit || bound.code)!==unit));
+        const badUnits=incompatible(range.low)||incompatible(range.high);
+        const rangeIssue=ranges.length>1?'Multiple reference ranges':badUnits?'Range units do not match':
+          range.low?.value>range.high?.value?'Check reference range':
+          range.low?.comparator || range.high?.comparator ? 'Range includes a comparator' :
+          range.age || range.appliesTo?.length || range.type ? 'Range has special criteria' : '';
+        const lo=!rangeIssue && Number.isFinite(range.low?.value)?range.low.value:undefined;
+        const hi=!rangeIssue && Number.isFinite(range.high?.value)?range.high.value:undefined;
+        const usable=['final','amended','corrected'].includes(r.status);
+        const category=testPicker.category(r);
+        const isolation=(!unit || !usable || !testKey.length || rangeIssue || (!specimen && r.specimen))?labs.length:null;
+        const signature=JSON.stringify([identity,test?.coding || name,unitKey,rangeKey,sourceKey,methodKey,specimen,category,isolation]);
         let lab = labMap.get(signature);
         if (!lab) {
-          lab = {key: 'result-' + labs.length, name, code: code(c.code || r.code), concept:c.code || r.code, category: testPicker.category(r), unit, lo, hi,
-            ref: range.text || [lo != null ? '≥ ' + lo : '', hi != null ? '≤ ' + hi : ''].filter(Boolean).join('; ') || 'Not supplied', vals: []};
+          lab = {key: 'result-' + labs.length, name, code: code(c.code || r.code), concept:c.code || r.code, category,unit,lo,hi,method,source,specimen,rangeIssue,
+            dimensions:{identity,unitKey,rangeKey,methodKey,sourceKey,specimen},
+            isolated:isolation!==null, suppressFallback:!!rangeIssue || !usable || !unit || !!ranges.length,
+            missingContext:['laboratory','other'].includes(category) && (!method || !source || !ranges.length),
+            ref: rangeIssue || range.text || [lo != null ? '≥ ' + lo : '', hi != null ? '≤ ' + hi : ''].filter(Boolean).join('; ') || 'Not supplied', vals: []};
           labMap.set(signature, lab); labs.push(lab);
         }
         const interpretationCodes=(c.interpretation || (c===r?r.interpretation:[]) || []).flatMap(x=>x.coding||[]).filter(x=>x.system==='http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation'||x.system==='http://hl7.org/fhir/v3/ObservationInterpretation').map(x=>x.code);
         const flags=[...new Set(interpretationCodes.map(x=>['H','HH','HU','>'].includes(x)?'high':['L','LL','LU','<'].includes(x)?'low':x==='N'?'normal':null).filter(Boolean))];
-        lab.vals.push([at[0], at[1], q.value, flags.length===1?flags[0]:null]);
+        lab.vals.push([at[0], at[1], q.value, flags.length===1?flags[0]:null,when,r.status || 'unknown']);
       }
     }
     testPicker.shortenSeries(labs);
-    for (const l of labs) l.vals.sort((a, b) => month(a) - month(b));
+    const families=new Map();
+    for (const l of labs) {
+      l.vals.sort((a,b)=>month(a)-month(b) || Date.parse(a[4])-Date.parse(b[4]));
+      const key=l.dimensions.identity;
+      if (!families.has(key)) families.set(key,[]);
+      families.get(key).push(l);
+    }
+    for (const group of families.values()) {
+      const reasons=Object.entries({unitKey:'units',rangeKey:'reference ranges',methodKey:'methods',sourceKey:'sources',specimen:'specimens'})
+        .filter(([key])=>new Set(group.map(l=>l.dimensions[key])).size>1).map(([,name])=>name);
+      for (const l of group) {
+        const state=l.vals[0][5];
+        const pending=!['final','amended','corrected'].includes(state);
+        l.noTrend=l.isolated || l.missingContext;
+        const why=[!l.unit?'Unit missing':'', l.rangeIssue, pending?(state==='preliminary'?'Result may still change':'Result not final'):'',
+          !pending && l.unit && !l.rangeIssue && reasons.length?'Different '+(reasons.includes('units')?'units':reasons.join(' and ')):'',
+          !reasons.length && group.length>1 && l.isolated && !pending && l.unit && !l.rangeIssue?'Comparison uncertain':'',
+          l.vals.length>1 && l.missingContext?'Comparison details incomplete':''].filter(Boolean);
+        l.comparisonNote='';
+        if (why.length) {
+          if (!l.noTrend && group.some(other=>!other.unit)) l.comparisonNote='Another result is missing its unit, so we show this one separately.';
+          else if (!l.noTrend) l.comparisonNote=why.join(' · ')+' · Shown separately';
+          else if (pending) l.comparisonNote=why.join(' · ')+'. It’s too early to compare this result with past results.';
+          else if (!l.unit) l.comparisonNote='The unit is missing, so we can’t compare this number with past results.';
+          else if (l.rangeIssue) l.comparisonNote=l.rangeIssue+'. We can’t reliably compare this result with past results.';
+          else l.comparisonNote='Some test details are missing, so we can’t tell how your results have changed over time.';
+        }
+        if(group.length>1)l.seriesLabel=[l.unit,reasons.includes('sources')?l.source:'',reasons.includes('methods')?l.method:'',reasons.includes('specimens')?l.specimen:'',
+          reasons.includes('reference ranges')?l.ref:'',pending?state:''].filter(Boolean).join(' · ');
+        delete l.dimensions;
+      }
+    }
     for (const r of lists.DiagnosticReport || []) {
       if (['entered-in-error','cancelled'].includes(r.status)) continue;
       const when = r.effectiveDateTime || r.effectivePeriod?.start || r.issued;
