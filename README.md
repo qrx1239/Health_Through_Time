@@ -33,25 +33,39 @@ Patients can select a condition to see medication changes alongside test results
 
 ## Requirement 2 — FHIR data retrieval and use
 
-After SMART sign-in, the timeline reads the selected patient’s record from the FHIR R4 server. In the paths below, `{id}` is the patient ID from the authorized session. The client requests 100 results per page, follows subsequent pages and checks that each clinical record belongs to that patient.
+All requests use `GET`. `{id}` is the patient ID from the authorized SMART session. Each search requests 100 results per page (`_count=100`). The app follows the next-page links and checks that every clinical record belongs to that patient.
 
-| FHIR resource | Used for | Request (all GET) |
-| --- | --- | --- |
-| `Patient` | Patient identity and timeline header | `GET Patient/{id}` |
-| `Condition` | Diagnoses and condition milestones | `GET Condition?patient={id}&_count=100` |
-| `MedicationRequest` | Prescription orders, directions and dates | `GET MedicationRequest?patient={id}&_count=100&_include=MedicationRequest:medication` |
-| `MedicationDispense` | Recorded dispensing events | `GET MedicationDispense?patient={id}&_count=100&_include=MedicationDispense:medication` |
-| `MedicationAdministration` | Recorded medication administrations | `GET MedicationAdministration?patient={id}&_count=100&_include=MedicationAdministration:medication` |
-| `AllergyIntolerance` | Allergies and reported reactions | `GET AllergyIntolerance?patient={id}&_count=100` |
-| `Observation` | Lab trends, blood pressure and other measurements | `GET Observation?patient={id}&_count=100` |
-| `Encounter` | Hospital stays, urgent care and office visits | `GET Encounter?patient={id}&_count=100` |
-| `Immunization` | Vaccination history | `GET Immunization?patient={id}&_count=100` |
-| `Procedure` | Tests and procedures recorded as performed | `GET Procedure?patient={id}&_count=100` |
-| `DiagnosticReport` | Report findings and conclusions | `GET DiagnosticReport?patient={id}&_count=100` |
+| FHIR resource | Used for |
+| --- | --- |
+| `Patient` | Identifies the patient shown in the timeline header. |
+| `Condition` | Shows diagnoses and changes over time. |
+| `MedicationRequest` | Shows prescription orders, directions and dates. |
+| `MedicationDispense` | Shows when a pharmacy dispensed a medicine. |
+| `MedicationAdministration` | Shows when a medicine was given. |
+| `AllergyIntolerance` | Lists allergies and reported reactions. |
+| `Observation` | Tracks lab results, blood pressure and other measurements. |
+| `Encounter` | Shows hospital stays, urgent care visits and office visits. |
+| `Immunization` | Lists recorded vaccinations. |
+| `Procedure` | Shows tests and procedures that were performed. |
+| `DiagnosticReport` | Shows findings and conclusions from reports. |
 
-The three medication searches use `_include` to retrieve referenced `Medication` resources alongside orders, dispensing records or administrations. These supply medication details when the clinical record refers to the medicine by ID.
+**Requests**
 
-If a medication search with `_include` fails, the app retries without it. **Record availability** identifies resource types that could not be retrieved. [Data-loading code](assets/start.js) · [FHIR mapping](assets/fhir-data.js)
+```http
+GET Patient/{id}
+GET Condition?patient={id}&_count=100
+GET MedicationRequest?patient={id}&_count=100&_include=MedicationRequest:medication
+GET MedicationDispense?patient={id}&_count=100&_include=MedicationDispense:medication
+GET MedicationAdministration?patient={id}&_count=100&_include=MedicationAdministration:medication
+GET AllergyIntolerance?patient={id}&_count=100
+GET Observation?patient={id}&_count=100
+GET Encounter?patient={id}&_count=100
+GET Immunization?patient={id}&_count=100
+GET Procedure?patient={id}&_count=100
+GET DiagnosticReport?patient={id}&_count=100
+```
+
+The three medication searches use `_include=...:medication` to retrieve linked `Medication` records in the same call, avoiding extra requests.
 
 ## Requirement 3 — SMART workflow and settings
 
