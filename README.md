@@ -4,9 +4,7 @@
 
 It's built for anyone whose health story is spread across different visits and doctors, whether they're managing a long-term condition, recovering from a hospital stay, keeping track of a new diagnosis or helping a family member.
 
-Patients can select a condition to see medication changes side by side with test results and visits. They can open the original records, read their care team's note explaining why a change was made, record how they actually take a medicine at home and save questions for their next appointment.
-
-With **For my next visit**, patients can jot down anything they want to mention to their provider, like feeling dizzy after a medication change, and choose the records they want to discuss. Having those details in one place helps patients remember what they wanted to ask and show their provider when they first noticed a change.
+Patients can select a condition to see medication changes side by side with test results and visits. They can open the original records, read their care team's notes to understand why a change was made and record how they actually take a medicine at home. As they review their timeline, they can use **For my next visit** to save questions or concerns alongside the records they want to discuss. For example, a patient who felt dizzy after a dose change can bring up the prescription and tell their provider when the dizziness started.
 
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
 
