@@ -6,6 +6,13 @@ class Component extends DCLogic {
     this.D = this.buildData();
     this.storageKey = window.HTT_RECORD ? 'htt-views:' + window.HTT_RECORD.storageId : 'medstory-views-v1';
     const rev = {}, labsBy = {}, open = {}, sel = {}, saved = {}, mk = (v) => { const o = {}; Object.keys(this.D).forEach((k) => { o[k] = v(); }); return o; };
+    const visitDrafts = {}, visitErrors = {};
+    for (const pid of Object.keys(this.D)) {
+      try {
+        const draft = JSON.parse(window.localStorage.getItem(this.storageKey + ':visit:' + pid) || 'null');
+        if (draft && typeof draft === 'object' && !Array.isArray(draft)) visitDrafts[pid] = draft;
+      } catch (_) { visitErrors[pid] = 'This browser could not open the saved visit draft.'; }
+    }
     let local = {};
     try { local = JSON.parse(window.localStorage.getItem(this.storageKey) || '{}') || {}; } catch (e) { local = {}; }
     Object.keys(this.D).forEach((k) => {
@@ -19,7 +26,7 @@ class Component extends DCLogic {
     const conf = {}; Object.keys(this.D).forEach((k) => { conf[k] = Object.assign({}, this.D[k].conf || {}); });
     let conditionPrefs = {};
     try { const parsed = JSON.parse(window.localStorage.getItem(this.storageKey + ':conditions') || '{}'); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) conditionPrefs = parsed; } catch (_) {}
-    this.state = { testPicker: {}, manualTests: {}, conditionMode: 'main', conditionChooser: false, conditionQuery: '', conditionPrefs, dxAns: {}, dxOpen: '', medQ: '', medAll: false, custDates: false, openPt: {}, chipOpen: {}, connSt: {}, connAdd: false, howTo: false, caFlags: {}, caNotes: {}, caUI: { mode: '', key: '', reason: '', comment: '', text: '' }, caErr: '', shareExp: '7 days', allergies: {}, uAdds: {}, addForm: { open: false, vals: {}, kind: '' }, addErr: '', sTopic: 'meds', sDet: null, shareSel: { meds: true, conds: true, allergies: false, tests: false, procs: false, vax: false, visits: false }, mTab: 'timeline', rq: {}, rqEdit: null, rTab: 'meds', showPast: false, shareOpen: false, onsetEd: { dol: {}, bc: {}, mm: {}, pc: {} }, onsetOpen: null, onsetVal: '', pedit: { dol: {}, bc: {}, mm: {}, pc: {} }, editPop: null, pe: { amount: '', unit: '', frequency: '', directions: '', status: 'active', start: '', stop: '' }, peErr: '', conf, confPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', shlDone: {}, pid: 'dol', view: 'pat', mode: 'cond', rFrom: NOW - 59, rTo: NOW, focus: null, changed: false, notes: true, open, labsBy, rev,
+    this.state = { visitDrafts, visitErrors, testPicker: {}, manualTests: {}, conditionMode: 'main', conditionChooser: false, conditionQuery: '', conditionPrefs, dxAns: {}, dxOpen: '', medQ: '', medAll: false, custDates: false, openPt: {}, chipOpen: {}, connSt: {}, connAdd: false, howTo: false, caFlags: {}, caNotes: {}, caUI: { mode: '', key: '', reason: '', comment: '', text: '' }, caErr: '', shareExp: '7 days', allergies: {}, uAdds: {}, addForm: { open: false, vals: {}, kind: '' }, addErr: '', sTopic: 'meds', sDet: null, shareSel: { meds: true, conds: true, allergies: false, tests: false, procs: false, vax: false, visits: false }, mTab: 'timeline', rq: {}, rqEdit: null, rTab: 'meds', showPast: false, shareOpen: false, onsetEd: { dol: {}, bc: {}, mm: {}, pc: {} }, onsetOpen: null, onsetVal: '', pedit: { dol: {}, bc: {}, mm: {}, pc: {} }, editPop: null, pe: { amount: '', unit: '', frequency: '', directions: '', status: 'active', start: '', stop: '' }, peErr: '', conf, confPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', shlDone: {}, pid: 'dol', view: 'pat', mode: 'cond', rFrom: NOW - 59, rTo: NOW, focus: null, changed: false, notes: true, open, labsBy, rev,
       picked: null, hover: null, added: mk(() => []), conds: mk(() => []), reports: mk(() => []), hidden: mk(() => ({})), extra: mk(() => ({})),
       imgOn: mk(() => ({})), moreLabs: mk(() => ({})), histOpen: null, histQ: '', flash: null, revPop: null, rdErr: '', bAdded: mk(() => []), cust: null, addPick: '', sel, saved, savedOn: null, saveName: '', bSearch: '', bPanel: true,
       formFor: null, fErr: '', f: this.blank(), revOpen: false, revFilter: 'open', revExp: null, rd: { response: '', outcome: 'Confirmed, no change needed' },
@@ -1895,15 +1902,30 @@ class Component extends DCLogic {
     const respOpts = RESP.map((r) => ({ label: r, pressed: String(st.resp.choice === r), mark: st.resp.choice === r ? '●' : '○', style: st.resp.choice === r ? 'background:var(--selected-bg);color:var(--link);border-color:var(--link)' : 'background:#fff;color:var(--text)', pick: () => this.setState({ resp: Object.assign({}, this.state.resp, { choice: r }), respSent: null }) }));
     const condsWithRef = (ref) => { if (ref.indexOf('med:') === 0) { const M = MEDS[ref.slice(4)]; return M ? M.links.map((l) => l.key) : []; } if (ref.indexOf('dx:') === 0) return [ref.slice(3)]; if (ref.indexOf('ev:') === 0) { const e = ACUTE.find((x) => 'ev:' + x.id === ref); return e ? Object.keys(e.rel || {}) : []; } return []; };
     const visitDraft = st.visitDrafts?.[pid] || {};
+    const persistVisit = draft => {
+      let error = '';
+      const key = this.storageKey + ':visit:' + pid;
+      try {
+        if (draft) window.localStorage.setItem(key, JSON.stringify(draft));
+        else window.localStorage.removeItem(key);
+      } catch (_) {
+        error = draft ? 'Could not save on this device. Keep this page open to keep your changes.' :
+          'Could not clear the saved copy. Try again in this browser.';
+      }
+      return {visitDrafts:setPid('visitDrafts',draft || (error ? visitDraft : {})),visitErrors:setPid('visitErrors',error)};
+    };
     const editVisit = patch => {
       if (this.state.healthLinkBusy) return;
-      const draft = this.state.visitDrafts?.[pid] || {};
-      this.setState({visitDrafts:setPid('visitDrafts',{...draft,...patch}),healthLink:'',healthLinkMessage:''});
+      this.setState({...persistVisit({...this.state.visitDrafts[pid],...patch}),healthLink:'',healthLinkMessage:''});
     };
     const saveVisitConcern = (key,name,text) => {
-      const draft = this.state.visitDrafts?.[pid] || {};
-      const notes = {...draft.notes,[key]:{name,sub:text}};
-      return setPid('visitDrafts',{...draft,notes});
+      const draft = this.state.visitDrafts[pid] || {};
+      const notes = {...draft.notes,[JSON.stringify([key,text])]:{name,sub:text}};
+      return persistVisit({...draft,notes});
+    };
+    const clearVisit = () => {
+      if (this.state.healthLinkBusy || !window.confirm('Clear your visit questions, saved concerns and discussion selections from this browser?')) return;
+      this.setState({...persistVisit(null),respSent:null,healthLink:'',healthLinkMessage:''});
     };
     const sendResp = () => {
       const R0 = this.state.resp; if (!R0.choice && !R0.comment.trim()) return;
@@ -1913,7 +1935,7 @@ class Component extends DCLogic {
       if (cur && cur.status !== 'done') list = reviews.map((r) => (r === cur ? Object.assign({}, r, { pChoice: R0.choice, pComment: R0.comment.trim(), history: r.history.concat([h]) }) : r));
       else if (cur) list = reviews.map((r) => (r === cur ? Object.assign({}, r, { status: 'open', pChoice: R0.choice, pComment: R0.comment.trim(), history: r.history.concat([{ who: 'System', when, act: 'reopen', text: 'Patient added new information. Earlier reviews kept.' }, h]) }) : r));
       else list = reviews.concat([{ id: 'rv' + Date.now(), ref: dRef, title: 'Patient response: ' + d.t, ptitle: 'Your note about ' + d.t, conds: condsWithRef(dRef), source: 'Patient response on this entry', status: 'open', pChoice: R0.choice, pComment: R0.comment.trim(), history: [h] }]);
-      this.setState({ visitDrafts:saveVisitConcern(st.picked || dRef,d.t,h.text), rev: setPid('rev', list), respSent: dRef, resp: { choice: '', comment: '' } });
+      this.setState({ ...saveVisitConcern(st.picked || dRef,d.t,h.text), rev: setPid('rev', list), respSent: dRef, resp: { choice: '', comment: '' } });
     };
 
     // review panel
@@ -1945,7 +1967,7 @@ class Component extends DCLogic {
     const ptAnswer = (r, text) => { const when = stamp(), h = { who: pname, when, act: 'comment', text: 'Answered “' + ((PQ[r.id] || {}).q || r.ptitle) + '”: ' + text };
       const list = this.state.rev[pid].map((x) => (x.id === r.id ? Object.assign({}, x, { pChoice: '', pComment: text, ptAns: text, ptWhen: when, status: x.status === 'done' ? 'open' : x.status,
         history: x.history.concat(x.status === 'done' ? [{ who: 'System', when, act: 'reopen', text: 'Patient added new information. Earlier reviews kept.' }, h] : [h]) }) : x));
-      this.setState({ visitDrafts:saveVisitConcern(r.ref || r.id,r.ptitle || r.title,text), rev: setPid('rev', list), rqEdit: null, rq: Object.assign({}, this.state.rq, { [r.id]: '' }) }); };
+      this.setState({ ...saveVisitConcern(r.ref || r.id,r.ptitle || r.title,text), rev: setPid('rev', list), rqEdit: null, rq: Object.assign({}, this.state.rq, { [r.id]: '' }) }); };
     const revItems = reviews.filter((r) => fv === 'all' || (P ? ptS(r) === fv : r.status === fv)).map((r) => {
       const lr = latestReview(r), exp = st.revExp === r.id;
       const upd = (patch, h) => this.setState({ rev: setPid('rev', this.state.rev[pid].map((x) => (x.id === r.id ? Object.assign({}, x, patch, { history: x.history.concat([h]) }) : x))) });
@@ -2427,7 +2449,7 @@ class Component extends DCLogic {
       ['Office visits',(PT.otherVisits || []).map(e=>({name:visitReason(e.name),sub:visitDates(e.date,e.visitEnd)}))]
     ];
     const visitRows = [];
-    if (visitDraft.question?.trim()) visitRows.push({name:'My question',sub:visitDraft.question.trim(),hasSub:true});
+    if (visitDraft.question?.trim()) visitRows.push({name:'My questions',sub:visitDraft.question.trim(),hasSub:true});
     const visitGroups = discussionGroups.filter(([,rows])=>rows.length).map(([label,rows])=>({
       label, items:rows.map(row=>{
         const key=JSON.stringify([label,row.name,row.sub || '']);
@@ -2527,7 +2549,7 @@ class Component extends DCLogic {
             this.setState({ uAdds: Object.assign({}, this.state.uAdds, { [pid]: list }), addForm: { open: false, vals: {}, kind: '' }, addErr: '' }); } }; })(),
       suggLists: Object.keys(SUGG).map((id) => ({ id, opts: SUGG[id] })),
       sideBack: () => { if (this.state.rTab === 'details') this.setState({ rTab: 'meds' }); else if (this.state.sDet) this.setState({ sDet: null }); else this.setState({ revOpen: false }); },
-      visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
+      clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved on this browser. Your care team hasn’t received this. Find it under For my next visit.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
       healthLinkAllowed: !!(window.HTT_RECORD?.shareIdentity?.synthetic),
       healthLinkNotAllowed: !window.HTT_RECORD?.shareIdentity?.synthetic, healthLinkNoSelection: !shareSecs.length,
       healthLinkDisabled: !window.HTT_RECORD?.shareIdentity?.synthetic || !shareSecs.length || !!st.healthLinkBusy,
