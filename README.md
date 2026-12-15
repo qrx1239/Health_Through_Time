@@ -114,12 +114,21 @@ patient/DiagnosticReport.read
 
 ## Requirement 4 — Accurate and understandable information
 
-| What the timeline shows | How to interpret it |
+Patients can read a condition’s timeline from left to right to see when events happened. Each section has a legend for its symbols. Select a marker to open its details, or choose **Read my story** for a written account of the condition’s history.
+
+| Timeline item | What patients can learn |
 | --- | --- |
-| A&nbsp;prescription<br>beside&nbsp;a&nbsp;lab&nbsp;result | The dates show the sequence. Open the care team’s note for a documented explanation of why treatment changed. |
-| A&nbsp;medicine<br>under&nbsp;a&nbsp;condition | The app identifies documented links and labels suggested associations for review. Patients can compare a prescription with how they actually take it. |
-| A&nbsp;change&nbsp;in<br>heart&nbsp;failure&nbsp;symptoms | A milestone can show **Improved**, **Worse** or **No change**, followed by an activity-based explanation and the recorded NYHA classes. The original care team note appears in its own section. |
-| A&nbsp;test&nbsp;result | Results retain their units and reference context. Selecting a point opens details. A matching test mentioned in a condition note can link back to its trend. |
+| Visit icon | Select the icon to see the type of visit, when it happened and the recorded reason, when available. Nearby medication changes give patients a starting point for questions about the visit. |
+| Milestone flag | Select a flag to see what changed and when it was recorded. For a change in heart failure symptom class, **Improved**, **Worse** or **No change** appears alongside an explanation of how symptoms affect activity. Patients can also read the care team’s original note. |
+| Medication bar | The legend distinguishes recorded supply or reported use from **Discontinued / no longer taking**. An order marks when a medicine was prescribed. Patients can review the directions and record how they actually take it. |
+| Medication symbols | A diamond means **Directions changed**. An exclamation mark means **Needs your review**. The legend also identifies order and administration markers when they appear. |
+| Lab or vital sign | An upward triangle means above range, a downward triangle means below range, and a filled circle means within range. An open circle means **Range varies**. Select a point for its date, value, units and available range information. The connecting line shows the sequence of readings. |
+| Test or procedure | The legend distinguishes **Test with a report**, **Test done, no report found** and **Procedure**. Select the item to see the recorded details and any available findings. |
+| Patient contribution | The **Patient-reported information** legend identifies details patients added themselves. Patients can compare their account with the clinical record. |
+
+**Why an item appears.** Patients can inspect a medicine’s connection to a condition. The app identifies reasons documented in the record and labels suggested associations for review. Dates show which event came first. When the care team documented why treatment changed, patients can open the note to read that explanation.
+
+**When information is missing.** The timeline opens to five years of history. Patients can choose **All time** to look for older events and check **Record availability** to see which requests succeeded or failed. A missing report or an empty row alone cannot establish that a test or visit never happened.
 
 ## Requirement 5 — Responsible handling of information
 
