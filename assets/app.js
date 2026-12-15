@@ -912,20 +912,43 @@ class Component extends DCLogic {
           if (kind === 'onset') return [['What happened', 'Your chart lists this as the time the condition began.']];
           if (kind === 'ended') return [['What happened', 'Your chart lists this as the time the condition ended.']];
           const parts = detail.split(' → ');
-          return parts.length === 2 ? [['Before', parts[0]], ['At this visit', parts[1]]] : [[names[kind] || 'Update', detail || 'Your care team updated your chart.']];
+          const describe = value => ({
+            'NYHA class II': 'Class II (symptoms with everyday activity)',
+            'NYHA class III': 'Class III (symptoms with lighter activity)',
+            active: 'ongoing',
+            exacerbation: 'flare-up'
+          })[value] || value;
+          const label = /^NYHA class /i.test(detail) ? 'How symptoms limit activity' : names[kind] || 'Condition update';
+          return [[label, parts.length === 2
+            ? 'Changed from ' + describe(parts[0]) + ' to ' + describe(parts[1]) + '.'
+            : describe(detail) || 'Your care team updated your chart.']];
         }
+        const showDate = value => String(value || '').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$2-$3-$1');
         const visible = history.filter(e=>inR(MI(e.at[0],e.at[1])));
         // Combine same-month milestones in one marker so all remain accessible without overlap.
         const grouped = new Map();
         for(const e of visible) {const mm=MI(e.at[0],e.at[1]); if(!grouped.has(mm))grouped.set(mm,[]); grouped.get(mm).push(e);}
         const dots = [...grouped].map(([mm,events])=>{
-          const id=s.key+'-history-'+mm, left=pos(mm), title=events.map(e=>names[e.kind]).join(' / ');
+          const id=s.key+'-history-'+mm, left=pos(mm);
           const lines=events.flatMap(e=>e.entries.flatMap(x=>[[names[e.kind],(x.detail ? x.detail+' · ' : '')+x.date+' · '+x.source+' · '+x.field],...(x.evidence?.length?[['Supporting record references',x.evidence.join(', ')]]:[])]));
           const concise = events.filter(e=>e.kind==='stage'||e.kind==='firstRecorded').flatMap(e=>e.entries.map(x=>String(x.detail||'').split(' → ').pop().trim())).filter(Boolean);
           const diagnoses=events.flatMap(e=>e.entries.map(x=>x.diagnosis)).filter(Boolean);
           const milestoneLabels=[...new Set(concise.length?concise:diagnoses.length?diagnoses:[s.name])];
           const tip=milestoneLabels.slice(0,2).join(' / ')+'\n'+ML(mm);
-          putDet(id,{t:title+' · '+ML(mm),c:'var(--link)',l:[['Condition',s.name], ...events.flatMap(e=>e.entries.flatMap(x=>[['Date in your chart',x.date], ...patientUpdate(e.kind,x)]))], sourceLines:lines, n:''},'dx:'+s.key);
+          const byDate = new Map();
+          for (const event of events) {
+            for (const entry of event.entries) {
+              const date = entry.date || '';
+              if (!byDate.has(date)) byDate.set(date, []);
+              byDate.get(date).push(...patientUpdate(event.kind, entry));
+            }
+          }
+          const updates = [];
+          for (const date of [...byDate.keys()].sort()) {
+            updates.push(['Update recorded on', showDate(date) || 'Date unavailable']);
+            for (const [label, detail] of byDate.get(date)) updates.push([label, showDate(detail)]);
+          }
+          putDet(id,{t:s.name,c:'var(--link)',l:updates, sourceLines:lines.map(([label,detail])=>[label,showDate(detail)]), n:''},'dx:'+s.key);
           const stages = [...new Set(concise.map(detail =>
             detail.match(/(?:\bstage\s+|\bCKD\s+|^)([1-5][ab]?)\b/i)?.[1]).filter(Boolean))];
           const recordedStage = stages.length === 1 ? stages[0].toUpperCase() : '';
