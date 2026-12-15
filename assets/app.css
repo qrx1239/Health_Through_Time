@@ -684,19 +684,6 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .milestone-dot-label[data-label-size="heart"] { display:flex; }
 .milestone-dot-label[data-label-size="heart"] > span { display:block; }
 
-/* Keep each condition update's date together in the narrow detail panel. */
-.condition-update-date {
-  display: flex !important;
-  justify-content: flex-start !important;
-  align-items: baseline;
-  gap: .4em !important;
-  padding: 2px 0 !important;
-}
-.condition-update-date > span {
-  margin: 0 !important;
-  white-space: nowrap;
-}
-
 .condition-update-section {display:grid;gap:4px;padding:8px 0;border-bottom:1px solid #E6E2DA;color:#14211F;font-weight:400;min-width:0;overflow-wrap:anywhere}
 .condition-update-label {font-size:.875rem;color:#5F6B68;font-weight:400}
 .condition-update-value {white-space:pre-wrap;font-weight:400;line-height:1.5}
@@ -707,3 +694,7 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .condition-status.worse {color:#B42318;background:#FDECEA}
 .condition-status.same {color:#5F6B68;background:#F3F1EC}
 [id*="-lab-"][tabindex="-1"]:focus {outline:3px solid #23664A;outline-offset:-3px}
+
+.patient-info-field {display:grid;min-width:0;gap:4px;margin:0;padding:7px 0;border-bottom:1px solid #e6e2da;font-size:14px}
+.patient-info-label {display:block;box-sizing:border-box;width:100%;min-width:0;padding:3px 8px;border-radius:4px;background:#f6f1e7;color:#14211f;font-size:14px;font-weight:600;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.patient-info-value {display:block;min-width:0;color:#14211f;font-weight:600;line-height:1.45;text-align:left;overflow-wrap:anywhere}
