@@ -1894,6 +1894,17 @@ class Component extends DCLogic {
     const RESP = ['“I don’t remember being told this.”', '“I think this may be incorrect.”', ...(dRef.startsWith('med:') ? ['“I’m taking this differently.”', '“I stopped taking this.”'] : []), '“I have a question.”'];
     const respOpts = RESP.map((r) => ({ label: r, pressed: String(st.resp.choice === r), mark: st.resp.choice === r ? '●' : '○', style: st.resp.choice === r ? 'background:var(--selected-bg);color:var(--link);border-color:var(--link)' : 'background:#fff;color:var(--text)', pick: () => this.setState({ resp: Object.assign({}, this.state.resp, { choice: r }), respSent: null }) }));
     const condsWithRef = (ref) => { if (ref.indexOf('med:') === 0) { const M = MEDS[ref.slice(4)]; return M ? M.links.map((l) => l.key) : []; } if (ref.indexOf('dx:') === 0) return [ref.slice(3)]; if (ref.indexOf('ev:') === 0) { const e = ACUTE.find((x) => 'ev:' + x.id === ref); return e ? Object.keys(e.rel || {}) : []; } return []; };
+    const visitDraft = st.visitDrafts?.[pid] || {};
+    const editVisit = patch => {
+      if (this.state.healthLinkBusy) return;
+      const draft = this.state.visitDrafts?.[pid] || {};
+      this.setState({visitDrafts:setPid('visitDrafts',{...draft,...patch}),healthLink:'',healthLinkMessage:''});
+    };
+    const saveVisitConcern = (key,name,text) => {
+      const draft = this.state.visitDrafts?.[pid] || {};
+      const notes = {...draft.notes,[key]:{name,sub:text}};
+      return setPid('visitDrafts',{...draft,notes});
+    };
     const sendResp = () => {
       const R0 = this.state.resp; if (!R0.choice && !R0.comment.trim()) return;
       const when = stamp(), h = { who: 'Patient', when, act: 'comment', text: ((R0.choice ? R0.choice + ' ' : '') + R0.comment.trim()).trim() };
@@ -1902,7 +1913,7 @@ class Component extends DCLogic {
       if (cur && cur.status !== 'done') list = reviews.map((r) => (r === cur ? Object.assign({}, r, { pChoice: R0.choice, pComment: R0.comment.trim(), history: r.history.concat([h]) }) : r));
       else if (cur) list = reviews.map((r) => (r === cur ? Object.assign({}, r, { status: 'open', pChoice: R0.choice, pComment: R0.comment.trim(), history: r.history.concat([{ who: 'System', when, act: 'reopen', text: 'Patient added new information. Earlier reviews kept.' }, h]) }) : r));
       else list = reviews.concat([{ id: 'rv' + Date.now(), ref: dRef, title: 'Patient response: ' + d.t, ptitle: 'Your note about ' + d.t, conds: condsWithRef(dRef), source: 'Patient response on this entry', status: 'open', pChoice: R0.choice, pComment: R0.comment.trim(), history: [h] }]);
-      this.setState({ rev: setPid('rev', list), respSent: dRef, resp: { choice: '', comment: '' } });
+      this.setState({ visitDrafts:saveVisitConcern(st.picked || dRef,d.t,h.text), rev: setPid('rev', list), respSent: dRef, resp: { choice: '', comment: '' } });
     };
 
     // review panel
@@ -1910,11 +1921,11 @@ class Component extends DCLogic {
     const ptS = (r) => (r.status === 'done' ? 'done' : (ptAnsTxt(r) ? 'wait' : 'need'));
     const pcounts = { all: reviews.length, need: reviews.filter((r) => ptS(r) === 'need').length, wait: reviews.filter((r) => ptS(r) === 'wait').length, done: reviews.filter((r) => ptS(r) === 'done').length };
     const fv = st.sTopic === 'done' && !st.revOpen ? 'done' : P ? ({ open: 'need', inrev: 'wait' }[st.revFilter] || st.revFilter) : ({ need: 'open', wait: 'inrev' }[st.revFilter] || st.revFilter);
-    const PBADGE = { need: ['⚑ Needs your answer', 'background:var(--review-bg);color:var(--review-ink);border:1.5px solid var(--review-text)', 'var(--review-text)'], wait: ['◔ Waiting for care team', 'background:var(--selected-bg);color:var(--link);border:1.5px solid var(--link)', 'var(--link)'], done: ['✓ Reviewed', 'background:var(--confirmed-bg);color:var(--confirmed-text);border:1.5px solid var(--confirmed-text)', 'var(--confirmed-text)'] };
+    const PBADGE = { need: ['⚑ Needs your answer', 'background:var(--review-bg);color:var(--review-ink);border:1.5px solid var(--review-text)', 'var(--review-text)'], wait: ['◔ Saved for my visit', 'background:var(--selected-bg);color:var(--link);border:1.5px solid var(--link)', 'var(--link)'], done: ['✓ Reviewed', 'background:var(--confirmed-bg);color:var(--confirmed-text);border:1.5px solid var(--confirmed-text)', 'var(--confirmed-text)'] };
     const counts = { all: reviews.length, open: reviews.filter((r) => r.status === 'open').length, inrev: reviews.filter((r) => r.status === 'inrev').length, done: reviews.filter((r) => r.status === 'done').length };
     const FCOL = { all: ['var(--page-bg)', 'var(--text-2)', 'var(--text-2)'], open: ['var(--review-bg)', 'var(--review-ink)', 'var(--review-ink)'], inrev: ['var(--selected-bg)', 'var(--link)', 'var(--link)'], done: ['var(--confirmed-bg)', 'var(--confirmed-text)', 'var(--confirmed-text)'] }; FCOL.need = FCOL.open; FCOL.wait = FCOL.inrev;
     const CNT = P ? pcounts : counts;
-    const revFilters = (P ? [['all', 'All'], ['need', 'Needs your answer'], ['wait', 'Waiting for care team'], ['done', 'Reviewed']] : [['all', 'All'], ['open', 'Needs review'], ['inrev', 'In review'], ['done', 'Reviewed']]).map(([v, label]) => ({ label: label + ' (' + CNT[v] + ')', pressed: String(fv === v), style: 'background:' + FCOL[v][0] + ';color:' + FCOL[v][1] + ';' + (fv === v ? 'border:2px solid ' + FCOL[v][2] + ';font-weight:700;box-shadow:0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, ' + FCOL[v][2] + ' 20%, transparent)' : 'border:2px solid ' + FCOL[v][0] + ';font-weight:500'), pick: () => this.setState({ revFilter: v }) }));
+    const revFilters = (P ? [['all', 'All'], ['need', 'Needs your answer'], ['wait', 'Saved for my visit'], ['done', 'Reviewed']] : [['all', 'All'], ['open', 'Needs review'], ['inrev', 'In review'], ['done', 'Reviewed']]).map(([v, label]) => ({ label: label + ' (' + CNT[v] + ')', pressed: String(fv === v), style: 'background:' + FCOL[v][0] + ';color:' + FCOL[v][1] + ';' + (fv === v ? 'border:2px solid ' + FCOL[v][2] + ';font-weight:700;box-shadow:0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, ' + FCOL[v][2] + ' 20%, transparent)' : 'border:2px solid ' + FCOL[v][0] + ';font-weight:500'), pick: () => this.setState({ revFilter: v }) }));
 
     const PQ = {
       'rv-gaba': { q: 'What do you take gabapentin for?', info: 'No reason is listed on your prescriptions.', opts: ['I’m not sure'], field: 'e.g. Nerve pain in my feet' },
@@ -1934,7 +1945,7 @@ class Component extends DCLogic {
     const ptAnswer = (r, text) => { const when = stamp(), h = { who: pname, when, act: 'comment', text: 'Answered “' + ((PQ[r.id] || {}).q || r.ptitle) + '”: ' + text };
       const list = this.state.rev[pid].map((x) => (x.id === r.id ? Object.assign({}, x, { pChoice: '', pComment: text, ptAns: text, ptWhen: when, status: x.status === 'done' ? 'open' : x.status,
         history: x.history.concat(x.status === 'done' ? [{ who: 'System', when, act: 'reopen', text: 'Patient added new information. Earlier reviews kept.' }, h] : [h]) }) : x));
-      this.setState({ rev: setPid('rev', list), rqEdit: null, rq: Object.assign({}, this.state.rq, { [r.id]: '' }) }); };
+      this.setState({ visitDrafts:saveVisitConcern(r.ref || r.id,r.ptitle || r.title,text), rev: setPid('rev', list), rqEdit: null, rq: Object.assign({}, this.state.rq, { [r.id]: '' }) }); };
     const revItems = reviews.filter((r) => fv === 'all' || (P ? ptS(r) === fv : r.status === fv)).map((r) => {
       const lr = latestReview(r), exp = st.revExp === r.id;
       const upd = (patch, h) => this.setState({ rev: setPid('rev', this.state.rev[pid].map((x) => (x.id === r.id ? Object.assign({}, x, patch, { history: x.history.concat([h]) }) : x))) });
@@ -2407,6 +2418,26 @@ class Component extends DCLogic {
       toggle: () => { if (rows.length && !this.state.healthLinkBusy) this.setState({ healthLink:'',healthLinkMessage:'',shareSel: Object.assign({}, this.state.shareSel, { [k]: !this.state.shareSel[k] }) }); } }));
     const shareSecs = SHARE_CATS.filter(([k, , rows]) => SS[k] && rows.length).map(([k, label, rows]) => ({kind:k, label, rows: rows.map((r) => Object.assign({ hasSub: !!r.sub }, r)) }));
 
+    const discussionGroups = [
+      ['Saved concerns',Object.values(visitDraft.notes || {})],
+      ...SHARE_CATS.filter(([kind])=>kind!=='tests').map(([,label,rows])=>[label,rows]),
+      ['Lab readings',LABS.flatMap(lab=>lab.vals.map(([year,month,value])=>({
+        name:lab.name, sub:[value,lab.unit,'·',ML(MI(year,month))].join(' ')
+      })))],
+      ['Office visits',(PT.otherVisits || []).map(e=>({name:visitReason(e.name),sub:visitDates(e.date,e.visitEnd)}))]
+    ];
+    const visitRows = [];
+    if (visitDraft.question?.trim()) visitRows.push({name:'My question',sub:visitDraft.question.trim(),hasSub:true});
+    const visitGroups = discussionGroups.filter(([,rows])=>rows.length).map(([label,rows])=>({
+      label, items:rows.map(row=>{
+        const key=JSON.stringify([label,row.name,row.sub || '']);
+        const checked=!!visitDraft.selected?.[key];
+        if (checked) visitRows.push({...row,hasSub:!!row.sub});
+        return {name:[row.name,row.sub].filter(Boolean).join(' · '),checked,
+          toggle:e=>editVisit({selected:{...visitDraft.selected,[key]:e.target.checked}})};
+      })
+    }));
+    if (visitRows.length) shareSecs.unshift({kind:'visitPrep',label:'For my next visit',rows:visitRows});
     const srcOrg = (v) => { if (window.HTT_RECORD) return typeof v === 'string' ? v.replace(/Facility claim/g, 'Encounter record').replace(/Pharmacy claims/g, 'Medication orders') + ' · SMART FHIR sandbox' : v; if (typeof v !== 'string') return v; const hosp = CONN0.find((c) => c.id === 'h1').name;
       if (/claim/i.test(v)) return v + ' · ' + PLAN; if (/Encounter diagnosis|Problem-list|Administration|Lab result|Imaging report|Echo report/i.test(v)) return v + ' · ' + hosp; return v; };
     // clinician flag + note (app layer only; the original record never changes)
@@ -2496,7 +2527,7 @@ class Component extends DCLogic {
             this.setState({ uAdds: Object.assign({}, this.state.uAdds, { [pid]: list }), addForm: { open: false, vals: {}, kind: '' }, addErr: '' }); } }; })(),
       suggLists: Object.keys(SUGG).map((id) => ({ id, opts: SUGG[id] })),
       sideBack: () => { if (this.state.rTab === 'details') this.setState({ rTab: 'meds' }); else if (this.state.sDet) this.setState({ sDet: null }); else this.setState({ revOpen: false }); },
-      shareCats, shareSecs, shareNone: shareSecs.length === 0,
+      visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
       healthLinkAllowed: !!(window.HTT_RECORD?.shareIdentity?.synthetic),
       healthLinkNotAllowed: !window.HTT_RECORD?.shareIdentity?.synthetic, healthLinkNoSelection: !shareSecs.length,
       healthLinkDisabled: !window.HTT_RECORD?.shareIdentity?.synthetic || !shareSecs.length || !!st.healthLinkBusy,
