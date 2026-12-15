@@ -698,3 +698,7 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .patient-info-field {display:grid;min-width:0;gap:4px;margin:0;padding:7px 0;border-bottom:1px solid #e6e2da;font-size:14px}
 .patient-info-label {display:block;box-sizing:border-box;width:100%;min-width:0;padding:3px 8px;border-radius:4px;background:#f6f1e7;color:#14211f;font-size:14px;font-weight:600;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .patient-info-value {display:block;min-width:0;color:#14211f;font-weight:600;line-height:1.45;text-align:left;overflow-wrap:anywhere}
+
+/* Short condition names use the space allocated to each timeline flag. */
+.milestone-dot-label[data-label-size="short"] { display:flex; }
+.milestone-dot-label[data-label-size="short"] > span { display:block; }
