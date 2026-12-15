@@ -37,6 +37,7 @@
     .error { color: #8a2424; }
   </style>
   <link rel="stylesheet" href="./assets/privacy.css?v=1">
+  <link rel="stylesheet" href="./assets/link-controls.css?v=1">
 </head>
 <body>
   <main>
@@ -110,6 +111,8 @@
         <h2 id="share-heading">SMART Health Link</h2>
         <p>Create a shareable link and QR code for your patient identity and the observations that match the Recent results section. The app uploads the encrypted summary to the public SMART Health Link demo server when you select Create health link.</p>
         <p id="summary-date" style="padding:.6rem .8rem;border-left:3px solid #0f6e68;background:#e6f2ef;color:#234440;font-size:.9rem"></p>
+        <htt-link-manager aria-live="polite"></htt-link-manager>
+        <label>Link expires after <select id="duration"><option>24 hours</option><option>7 days</option><option>30 days</option></select></label>
         <button id="share" type="button">Create health link</button>
         <p id="share-status" role="status"></p>
         <div id="share-output" hidden>
@@ -123,8 +126,8 @@
       <a href="./" id="sign-out">Sign out</a>
     </p>
   </main>
-  <script src="./assets/privacy.js?v=1"></script>
-  <script src="./assets/health-link.js?v=summary-date"></script>
+  <script src="./assets/privacy.js?v=expiry1"></script>
+  <script src="./assets/health-link.js?v=expiry1"></script>
   <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
     const loinc = "http://loinc.org";
@@ -281,7 +284,7 @@
         const pressure = bloodPressure(observations);
         showResult("blood-pressure", pressure.text, pressure.dates);
         node("results").hidden = false;
-        if(window.HTT_PRIVACY.canShare(client,patient))setUpSharing({ patient, results: observations });
+        if(window.HTT_PRIVACY.canShare(client,patient))setUpSharing({ patient, results: observations, authorized:true });
       } catch {
         node("results-status").hidden = true;
         node("results-error").textContent = "We couldn’t load your recent results. Try refreshing the page.";
@@ -423,6 +426,15 @@
       const info=HTT_HEALTH_LINK.freshness(generatedAt,retrievedAt);
       node('summary-date').textContent=info.generated+' · '+info.records+'. '+info.warning;
     }
+    window.addEventListener('htt-links-changed',()=>{
+      const output=node('share-output');
+      const link=HTT_HEALTH_LINK.list().find(l=>l.id===output?.dataset.id);
+      if(link && link.status!=='Active'){
+        output.hidden=true;node('share-link').value='';node('qr').replaceChildren();
+        node('share-status').textContent=link.status;node('summary-date').textContent='Link '+link.number+' · '+link.status;
+        delete output.dataset.id;
+      }
+    });
     function setUpSharing(data) {
       data.retrievedAt=new Date().toISOString();
       showSummaryDate(null,data.retrievedAt);
@@ -446,44 +458,15 @@
     // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
     async function createHealthLink(data) {
       var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the summary…";
-      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = ipsBundle(data);
-      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      var key = base64url(keyBytes);
-      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
-        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
-        .encrypt(keyBytes);
-
-      status.textContent = "Hosting the encrypted file…";
-      var created = await fetch("https://api.vaxx.link/api/shl", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
-      var shl = await created.json();
-      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
-        method: "POST",
-        headers: {
-          "content-type": "application/fhir+json",
-          authorization: "Bearer " + shl.managementToken
-        },
-        body: token
-      });
-      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
-
-      var payload = {
-        url: "https://api.vaxx.link/api/shl/" + shl.id,
-        key: key,
-        label: "Patient and Observation Summary"
-      };
-      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
-      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
-
+      const bundle=ipsBundle(data);
+      const link=await HTT_HEALTH_LINK.createOriginal(data,bundle,node('duration').value,msg=>{status.textContent=msg;});
+      if(HTT_PRIVACY.ended)return;
+      const viewer=link.url;
+      node('share-output').dataset.id=link.id;
       var box = document.getElementById("share-link");
       document.getElementById("share-output").hidden = false;
       showSummaryDate(bundle.timestamp,data.retrievedAt);
+      node('summary-date').textContent+=' Link '+link.number+' expires '+HTT_HEALTH_LINK.displayTime(link.exp*1000)+'.';
       box.value = viewer;
       try {
         drawQr(viewer);

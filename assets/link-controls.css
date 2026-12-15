@@ -1,0 +1,8 @@
+.htt-expiry,htt-link-manager details>div{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px}
+.htt-expiry button,htt-link-manager button{font:inherit;font-weight:700;cursor:pointer;border-radius:9px;padding:6px 10px;border:1px solid}
+htt-link-manager:not([hidden]){display:block;padding:9px 12px;background:#f5f8f7;border:1px solid #dae6e2;border-radius:12px;color:#163d39;font-size:14px}
+htt-link-manager summary{font-weight:700;cursor:pointer;color:#08665c}
+htt-link-manager details>div{justify-content:space-between;margin:6px 0}
+htt-link-manager button{color:#963f2b;border-color:#dfbdb3;background:#fff9f7}
+htt-link-manager p{margin:6px 0 0;line-height:1.4;font-size:13px}
+htt-link-manager details[open]{max-height:165px;overflow:auto}

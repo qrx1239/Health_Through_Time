@@ -35,6 +35,7 @@
     ended=true;active=false;clearTimeout(timer);
     document.documentElement.classList.remove('htt-covered','htt-modal-fallback');
     document.body.replaceChildren();
+    root.HTT_HEALTH_LINK?.clear?.();
     root.HTT_RECORD=null;
     clear();
     const main=document.createElement('main');
@@ -105,6 +106,7 @@
     }
     try{deadline=Number(sessionStorage.getItem(deadlineKey));}catch(_){}
     if(deadline && Date.now()>=deadline){finish('idle');return false;}
+    root.HTT_HEALTH_LINK?.begin?.(patientKey);
     migrate(patientKey);
     if(deadline)check();else renew();
     for(const name of ['pointerdown','keydown','wheel','touchstart','input'])document.addEventListener(name,activity,{capture:true,passive:true});

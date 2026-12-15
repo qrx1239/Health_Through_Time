@@ -6,7 +6,7 @@ const {JSDOM} = require('jsdom');
 const {patient, input} = require('./fixtures.js');
 const root = path.join(__dirname, '..');
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
-async function open({virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
+async function open({simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
   const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
   const w=dom.window, errors=[], requests=[];
   for(const [key,value] of Object.entries(storedChoices)) w.sessionStorage.setItem(key,value);
@@ -21,7 +21,12 @@ async function open({virtualConsole,serverUrl='https://example.org/fhir', fixtur
     }};
   }}};
   for (const script of w.document.querySelectorAll('script[src^="./assets/"]')) {
-    w.eval(fs.readFileSync(path.join(root, script.getAttribute('src').split('?')[0]), 'utf8'));
+    let source=fs.readFileSync(path.join(root, script.getAttribute('src').split('?')[0]), 'utf8');
+    if(simulateHosting && script.src.includes('health-link.js')){
+      w.TextEncoder=TextEncoder;
+      source=source.replace("import('https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm')","window.mockJose");
+    }
+    w.eval(source);
   }
   if (fixtureOnly) w.HTT_MOUNT(JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8')));
   await settle();
@@ -858,6 +863,67 @@ test('failed refresh on a second source is disclosed only when that source is sh
    assert.doesNotMatch(banner(),/Riverbend|Couldn’t refresh/);
    d.querySelector('[aria-label="Optional second source"] button').click();await settle();
    assert.match(banner(),/Riverbend Clinic .*Couldn’t refresh/);
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('expiry matches the host, QR and summary, with confirmed per-link revocation and clock expiry',async()=>{
+ const patientRecord={...patient,identifier:[{system:'https://health-through-time.example/synthetic',value:'test'}]};
+ const {w,dom,errors}=await open({simulateHosting:true,patientRecord,serverUrl:'https://r4.smarthealthit.org'});
+ try{
+   let now=Date.now(),count=0,reject=true,document,expiry;
+   w.Date.now=()=>now;
+   let expiryCheck;
+   const schedule=w.setTimeout.bind(w);
+   w.setTimeout=(fn,ms,...args)=>{if(ms>3600000)expiryCheck=fn;return schedule(fn,ms,...args);};
+   w.mockJose={CompactEncrypt:class {
+     constructor(bytes){document=JSON.parse(new TextDecoder().decode(bytes));}
+     setProtectedHeader(){return this;}
+     async encrypt(){return 'opaque-file';}
+   }};
+   w.confirm=()=>true;
+   const calls=[];
+   w.fetch=async(url,opts)=>{
+     calls.push([url,opts]);
+     if(opts.method==='DELETE')return {ok:!reject,json:async()=>true};
+     if(url.endsWith('/file'))return {ok:true};
+     expiry=JSON.parse(opts.body).exp;
+     const id='demo'+(++count);
+     return {ok:true,json:async()=>({id,managementToken:'secret-'+id})};
+   };
+   const d=w.document;
+   const click=async name=>{const b=button(w,name);assert(b,name);b.click();await settle();};
+   const share=()=>click('Share my health information');
+   const create=()=>click('Create health link');
+   const manage=()=>d.querySelector('htt-link-manager');
+   await share();await click('7 days');await create();
+   assert.equal(expiry,Math.floor(now/1000)+604800);
+   const url=d.querySelector('.htt-share-ready a').href;
+   const payload=JSON.parse(Buffer.from(url.split('shlink:/')[1],'base64url').toString());
+   assert.equal(payload.exp,expiry);
+   assert(!JSON.stringify(payload).includes('secret'));
+   assert(!JSON.stringify(w.sessionStorage).includes(payload.key));
+   assert(document.entry[0].resource.section[0].text.div.includes(w.HTT_HEALTH_LINK.displayTime(expiry*1000)));
+   assert.match(manage().textContent,/1 active/);
+   await share();await share();await click('24 hours');await create();
+   assert.match(manage().textContent,/2 active/);
+   await click('Stop sharing link 2');
+   assert.match(manage().textContent,/Couldn’t confirm/);
+   assert(d.getElementById('htt-health-qr'));
+   reject=false;
+   await click('Stop sharing link 2');
+   assert.equal(calls.at(-1)[1].headers.authorization,'Bearer secret-demo2');
+   assert.match(manage().textContent,/Link 2 · Sharing stopped/);
+   assert.match(manage().textContent,/Link 1 · Active/);
+   assert(!d.getElementById('htt-health-qr'));
+   assert(!JSON.stringify(w.sessionStorage).includes('secret-demo2'));
+   await click('30 days');await create();
+   assert.equal(expiry,Math.floor(now/1000)+2592000);
+   now=expiry*1000;
+   expiryCheck();await settle();
+   assert.match(manage().textContent,/Link 3 · Expired/);
+   assert(!d.getElementById('htt-health-qr'));
+   assert(!JSON.stringify(w.sessionStorage).includes('secret-demo'));
    assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });
