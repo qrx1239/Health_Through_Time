@@ -275,6 +275,33 @@ test('hospital medicines stay out of default tables, current list and share whil
   assert.match(w.document.getElementById('sidecard').textContent,/source status: active/);
   assert.deepEqual(errors,[]);dom.window.close();
 });
+test('preview and QR document match sidebar order details without sharing past orders',async()=>{
+  const rx=input.MedicationRequest[0];
+  const orders=[
+    {...rx,id:'rx1',status:'active',authoredOn:'2026-04-09T23:45:00-07:00'},
+    {...rx,id:'rx2',status:'active',authoredOn:undefined,medicationCodeableConcept:{text:'Undated medicine'}},
+    {...rx,id:'rx3',status:'completed',authoredOn:'2024-05-10',medicationCodeableConcept:{text:'Past medicine'}}
+  ];
+  const {dom,w,errors}=await open({data:{...input,MedicationRequest:orders}});
+  const sidebar=[...w.document.querySelectorAll('#sidecard .medication-order-summary')].map(el=>el.textContent);
+  assert.deepEqual(sidebar,['Order: Active · Written 04/09/2026','Order: Active · Date not recorded']);
+  w.HTT_RECORD.shareIdentity={synthetic:true,name:'Test patient'};
+  let documentText;
+  // Build the real document locally without uploading a health link.
+  w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
+    const bundle=w.HTT_HEALTH_LINK.bundle(identity,sections);
+    documentText=bundle.entry[0].resource.section.find(s=>s.title==='Medications').text.div;
+    return 'https://example.org/test-link';
+  };
+  button(w,'Share my health information').click();await settle();
+  const preview=w.document.querySelector('[data-share-kind="meds"]').textContent;
+  button(w,'Create health link').click();await settle();
+  for(const text of [preview,documentText]){
+    for(const detail of sidebar) assert(text.includes(detail));
+    assert.doesNotMatch(text,/Past medicine/);
+  }
+  assert.deepEqual(errors,[]);dom.window.close();
+});
 test('sidebar displays the active order date separately from review and past orders',async()=>{
   const rx=input.MedicationRequest[0];
   const orders=[
