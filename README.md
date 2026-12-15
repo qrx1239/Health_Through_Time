@@ -166,9 +166,9 @@ To revise a snapshot, select **Change selected information**, review the updated
 
 ## Sequence diagram
 
-Follow the arrows from sign-in to the patient’s timeline. **For my next visit** saves questions and selected records in the same browser so the patient can return before the appointment. **Share my health information** opens a separate preview where the patient chooses what to include before creating a demo health link.
+Read from top to bottom. Patients authorize access, open their timeline and can save a visit draft in their browser. Sharing begins when they open **Share my health information**. They can change their selections in **Summary preview** before choosing **Create health link**. The last steps show the encrypted upload, QR code creation and recipient handoff.
 
-![Sequence diagram showing sign-in, record retrieval, a locally saved visit draft, and patient-selected sharing by health link](health-through-time-sequence.svg)
+![Sequence diagram from SMART sign-in through patient record retrieval, visit preparation, summary preview, QR code creation and recipient scan](health-through-time-sequence.svg)
 
 ## Repository guide
 
