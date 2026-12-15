@@ -132,14 +132,23 @@ Patients can read a condition’s timeline from left to right to see when events
 
 ## Requirement 5 — Responsible handling of information
 
-The classroom demonstration uses synthetic records and requests read access. Patient-entered information stays distinct from the clinician’s original entry.
+Health Through Time is a classroom demonstration for synthetic records. It requests read access to the SMART sandbox. Reviewing a medicine, saving a question or preparing a summary leaves the original clinical record unchanged.
 
-| Patient action | Where the information goes |
+| What patients save | Where it goes and how long it lasts |
 | --- | --- |
-| Review&nbsp;how&nbsp;a<br>medicine&nbsp;is&nbsp;taken | Medication review edits stay in the current session. |
-| Select<br>**Save&nbsp;for&nbsp;my&nbsp;visit** | The concern goes into the patient’s visit draft. Saving a concern does not send a message to the care team. |
-| Reopen<br>**For&nbsp;my&nbsp;next&nbsp;visit** | Questions, saved concerns and discussion selections are stored per patient in the same browser on the same device. **Clear visit draft** removes that draft after confirmation. |
-| Create&nbsp;a&nbsp;demo<br>health&nbsp;link | A supported sandbox record must be explicitly marked synthetic. Anyone with the resulting link can read the shared snapshot. |
+| Medication review | Details patients enter about how they take a medicine stay in the open app session. Refreshing or closing the page clears those session edits. |
+| Timeline preferences | Named timeline views and condition display preferences are saved for the patient in the browser’s local storage. Patients can reopen them in the same browser on the same device. |
+| Visit draft | **Save for my visit** adds a concern to the draft. **For my next visit** saves questions, concerns and record selections in the same browser’s local storage. They remain after the app closes. Saving a draft does not notify the care team. |
+
+Patients can use **Clear visit draft** to remove the draft after confirmation. Clearing the site’s browser data also removes locally saved drafts and preferences. On a shared device, someone with access to the same browser profile and patient view could see the draft.
+
+### What gets shared
+
+1. **Preview the contents.** Under **Share my health information**, patients can review the selected categories and records. Questions entered in the visit draft appear under **For my next visit** in the preview, along with any concerns or discussion records selected for inclusion. The summary includes the synthetic patient’s name and, when available, date of birth.
+2. **Create the link.** For an eligible synthetic record, the browser builds a FHIR document from the preview, encrypts it locally and uploads the encrypted snapshot to the public demo service at `api.vaxx.link`. The SMART access token stays out of the shared document and upload.
+3. **Give the recipient access.** The viewer link and QR code carry the information needed to decrypt the snapshot. Anyone who receives either can read or forward it. Editing or clearing the local draft leaves an existing snapshot unchanged. The demo does not verify link expiration or revocation.
+
+[Browser storage and preview](assets/app.js) · [Health link creation](assets/health-link.js)
 
 ## Requirement 6 — Kill the Clipboard
 
