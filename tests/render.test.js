@@ -20,17 +20,19 @@ async function open({fixtureOnly=false, query="", data=input, fail=[], missingPa
       requests.push({url,opts});const type=url.split('?')[0];if(fail.includes(type)) throw Error('Access denied');return data[type]||[];
     }};
   }}};
-  for (const f of ['preact.js','template-runtime.js','condition-display.js','test-picker.js','medication-links.js','medication-display.js','condition-tests.js','fhir-data.js','dose-entry.js','app.js','start.js']) w.eval(fs.readFileSync(path.join(root,'assets',f),'utf8'));
+  for (const script of w.document.querySelectorAll('script[src^="./assets/"]')) {
+    w.eval(fs.readFileSync(path.join(root, script.getAttribute('src').split('?')[0]), 'utf8'));
+  }
   if (fixtureOnly) w.HTT_MOUNT(JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8')));
   await settle();
   return {dom,w,errors,requests};
 }
 test('signed-out landing keeps the supplied title, statement, logo and sign-in link', async()=>{
   const {dom,w,errors}=await open({signedIn:false});
-  assert.equal(w.document.querySelector('h1').textContent,'Health Through Time');
-  assert.match(w.document.querySelector('.welcome-statement').textContent,/^Health history, told as a story$/);
-  assert.equal(w.document.querySelector('.welcome-brand img').getAttribute('src'),'./assets/logo.png');
-  assert.equal(w.document.querySelector('.welcome-links a').getAttribute('href'),'./launch.html');
+  assert.equal(w.document.querySelector('.welcome-brand-name').textContent,'Health Through Time');
+  assert.match(w.document.querySelector('.welcome-tagline').textContent,/^Health history, told as a story$/);
+  assert.equal(w.document.querySelector('#welcome header img').getAttribute('src'),'./assets/logo.png');
+  assert.equal(w.document.querySelector('.welcome-signin').getAttribute('href'),'./launch.html');
   assert.equal(w.document.getElementById('app').hidden,true);assert.deepEqual(errors,[]);dom.window.close();
 });
 for (const query of ['?demo=1', '?case=eleanor']) {
@@ -42,15 +44,18 @@ for (const query of ['?demo=1', '?case=eleanor']) {
     assert.equal(requests.length,0);assert.deepEqual(errors,[]);dom.window.close();
   });
 }
-test('connected timeline uses the sandbox patient and never the sample identity',async()=>{
-  const {dom,w,errors,requests}=await open();
-  assert.equal(w.document.getElementById('app').hidden,false);
-  const text=w.document.getElementById('app').textContent;
-  assert.match(text,/Class Demo/);assert.match(text,/Example medicine A/);
-  assert.doesNotMatch(text,/Dolores M\.|Anita Patel|Sun City Medical Center/);
-  assert(requests.every(r=>r.url.includes('patient=class-demo')&&r.opts.pageLimit===0));
-  assert.deepEqual(errors,[]);dom.window.close();
-});
+for (const query of ['', '?demo=1', '?case=eleanor']) {
+  test('connected timeline uses the sandbox patient and never the sample identity at ' + (query || '/'),async()=>{
+    const {dom,w,errors,requests}=await open({query});
+    assert.equal(w.document.getElementById('app').hidden,false);
+    const text=w.document.getElementById('app').textContent;
+    assert.match(text,/Class Demo/);assert.match(text,/Example medicine A/);
+    assert.doesNotMatch(text,/Dolores M\.|Anita Patel|Sun City Medical Center/);
+    assert(requests.length > 0);
+    assert(requests.every(r=>r.url.includes('patient=class-demo')&&r.opts.pageLimit===0));
+    assert.deepEqual(errors,[]);dom.window.close();
+  });
+}
 test('empty or partly unavailable records render without falling back to demo data',async()=>{
   for (const options of [{data:{}},{fail:['MedicationRequest','Observation','DiagnosticReport']}]) {
     const {dom,w,errors}=await open(options);
