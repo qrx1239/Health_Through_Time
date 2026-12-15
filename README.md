@@ -69,16 +69,48 @@ The three medication searches use `_include=...:medication` to retrieve linked `
 
 ## Requirement 3 — SMART workflow and settings
 
-| Component | Implementation |
-| --- | --- |
-| Launch and library | `launch.html` uses `fhirclient` 3.0.1 and sandbox launch type `3` for patient standalone access. |
-| FHIR server (`iss`) | The launch page constructs `https://launch.smarthealthit.org/v/r4/sim/{encoded-options}/fhir` with the selected patient in the launch options. |
-| Client ID | `my_web_app` identifies the public browser client. |
-| Requested scopes | `launch/patient` requests patient context. `openid fhirUser` requests identity information. Each clinical resource listed above has a corresponding `patient/{resource}.read` scope. |
-| Redirect | `FHIR.oauth2.authorize()` starts authorization with `index.html` as the redirect URI. |
-| Authorized session | On return, `FHIR.oauth2.ready()` completes the code exchange. The app verifies the patient ID before loading records with the authorized client. |
+Health Through Time uses a **patient standalone launch**. Patients start from the app and select a synthetic record. SMART authorization gives the browser permission to read that record and supplies the patient ID used to build the timeline.
 
-[Launch configuration](launch.html) · [Session initialization](assets/start.js)
+| Launch setting | How Health Through Time uses it |
+| --- | --- |
+| Launch type | `3` selects patient standalone mode in the SMART Health IT R4 sandbox. The launch options include the chosen patient ID and skip the sandbox’s second patient picker. |
+| FHIR server (`iss`) | The launch page builds the server address from the encoded sandbox options. The SMART client uses that address to discover where to request authorization and exchange the code for a token. |
+| Client ID | `my_web_app` identifies this public browser app to the sandbox. The app runs without a client secret. |
+| Redirect URI | `index.html` is the return page after authorization. On GitHub Pages it resolves to `https://qrx1239.github.io/Health_Through_Time/index.html`. |
+| Client library | `fhirclient` version 3.0.1, loaded from jsDelivr, handles the authorization flow and sends the access token with authorized FHIR requests. |
+
+The configured FHIR server address follows this pattern:
+
+```text
+https://launch.smarthealthit.org/v/r4/sim/{encoded-launch-options}/fhir
+```
+
+### Requested permissions
+
+A *scope* describes what the app asks the sandbox to allow. `launch/patient` requests the selected patient’s ID. `openid` and `fhirUser` request the signed-in user’s identity. The following scopes request read access to the resources used in Requirement 2.
+
+```text
+patient/Patient.read
+patient/AllergyIntolerance.read
+patient/Condition.read
+patient/MedicationRequest.read
+patient/MedicationDispense.read
+patient/MedicationAdministration.read
+patient/Immunization.read
+patient/Observation.read
+patient/Encounter.read
+patient/Procedure.read
+patient/DiagnosticReport.read
+```
+
+### From sign-in to timeline
+
+1. **Select a patient.** The launch page places the selected synthetic patient ID in the sandbox launch options and calls `FHIR.oauth2.authorize()` with the server address, client ID, requested scopes and redirect URI.
+2. **Return to the app.** After authorization, the sandbox redirects the browser to `index.html` with a short-lived authorization code and a `state` value that ties the response to the launch. The startup script calls `FHIR.oauth2.ready()` to complete the code exchange and obtain an authorized client.
+3. **Verify the record.** The app requires a patient ID in the authorized session. It calls `client.patient.read()` and checks that the returned ID matches. A missing or mismatched ID stops the timeline from loading.
+4. **Load the timeline.** The app uses `client.request()` for the patient-scoped searches in Requirement 2. If a resource search fails, **Record availability** identifies the missing resource type and the timeline uses the records that loaded.
+
+[Launch configuration](launch.html) · [Session initialization](assets/start.js) · [Sequence diagram](#sequence-diagram)
 
 ## Requirement 4 — Accurate and understandable information
 
