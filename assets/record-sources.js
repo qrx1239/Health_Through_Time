@@ -55,7 +55,7 @@
   }
   async function example(primary) {
     if(!teachingCase(primary))throw Error('The sample clinic is only available for the teaching case.');
-    const response=await fetch('./assets/cases/riverbend.json?v=1');
+    const response=await fetch('./assets/cases/riverbend.json?v=1',{cache:'no-store'});
     if(!response.ok)throw Error('The sample clinic could not be loaded.');
     const bundle=await response.json();
     if(bundle?.resourceType!=='Bundle'||bundle.type!=='collection')throw Error('Invalid sample record.');
@@ -70,7 +70,7 @@
     return makeRecord(patient,records,'Riverbend Clinic (sample)','urn:htt:riverbend',types.filter(t=>!records[t]));
   }
   function stamp(record){
-    return record.sourceName+' · Retrieved '+new Date(record.retrievedAt).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'});
+    return record.sourceName+' · Retrieved '+root.HTT_HEALTH_LINK.displayTime(record.retrievedAt);
   }
   function markOverlap(sections) {
     const medications=sections.filter(s=>s.kind==='meds');

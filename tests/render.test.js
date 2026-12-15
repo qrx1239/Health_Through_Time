@@ -6,8 +6,8 @@ const {JSDOM} = require('jsdom');
 const {patient, input} = require('./fixtures.js');
 const root = path.join(__dirname, '..');
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
-async function open({serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
-  const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true});
+async function open({virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
+  const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
   const w=dom.window, errors=[], requests=[];
   for(const [key,value] of Object.entries(storedChoices)) w.sessionStorage.setItem(key,value);
   w.addEventListener('error',e => errors.push(e.error || e.message));
@@ -771,5 +771,93 @@ test('authorized second sandbox checks identity before reading and isolates part
    assert.deepEqual(Array.from(record.unavailable),['Observation']);
    assert.match(record.storageId,/riverbend-884/);
    assert.equal(record.sourceName,'Second sandbox');
+ }finally{dom.window.close();}
+});
+
+test('refresh replaces a complete record, keeps the previous QR static and warns on failed updates',async()=>{
+ const fail=[],data=JSON.parse(JSON.stringify(input));
+ const patientRecord={...patient,identifier:[{system:'https://health-through-time.example/synthetic',value:'test'}]};
+ const {w,dom,errors,requests}=await open({data,patientRecord,fail,serverUrl:'https://r4.smarthealthit.org'});
+ try{
+   const d=w.document;
+   const click=async label=>{const b=button(w,label);assert(b,label);b.click();await settle();};
+   const share=()=>click('Share my health information');
+   const header=()=>d.querySelector('.htt-record-retrieved').textContent;
+   const preview=()=>d.querySelector('.htt-share-preview').textContent;
+   const create=()=>click('Create health link');
+   const documents=[];
+   w.HTT_HEALTH_LINK.create=async(id,secs,cb,now,time)=>{
+     documents.push(JSON.stringify(w.HTT_HEALTH_LINK.bundle(id,secs,now,time)));
+     return 'https://example.org/synthetic';
+   };
+   await share();await create();await share();
+   const old=w.HTT_RECORD, previous=requests.length;
+   data.MedicationRequest.push({...data.MedicationRequest[0],id:'new',medicationCodeableConcept:{text:'New example order'}});
+   await click('Refresh');
+   assert.match(header(),/Records refreshed/);
+   assert.notEqual(w.HTT_RECORD,old);
+   assert.equal(requests.length,previous+10);
+   assert.match(d.querySelector('#sidecard').textContent,/New example order/);
+   assert.doesNotMatch(documents[0],/New example order/);
+   const updated=w.HTT_RECORD.retrievedAt;
+   await share();
+   assert.match(preview(),/New example order/);
+   fail.push('Observation');
+   data.MedicationRequest=[];
+   await click('Refresh records');
+   assert.equal(w.HTT_RECORD.retrievedAt,updated);
+   assert.match(preview(),/Couldn’t refresh/);
+   assert.match(preview(),/New example order/);
+   await create();
+   assert.match(documents[1],/Couldn’t refresh/);
+   assert.match(documents[1],/New example order/);
+   await share();fail.pop();
+   await click('Try again');
+   assert.doesNotMatch(header(),/Couldn’t refresh/);
+   assert.doesNotMatch(d.querySelector('#sidecard').textContent,/New example order/);
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('refresh ignores repeated clicks, a different patient and a late result after sign-out',async()=>{
+ const {w,dom,errors}=await open({virtualConsole:new (require('jsdom').VirtualConsole)()});
+ try{
+   const record=w.HTT_RECORD;
+   let finish,calls=0;
+   record.reload=()=>{calls++;return new Promise(resolve=>{finish=resolve;});};
+   const b=button(w,'Refresh');b.click();b.click();await settle();
+   assert.equal(calls,1);
+   finish({...record,storageId:'other patient'});await settle();
+   assert.equal(w.HTT_RECORD,record);
+   assert.match(record.refreshWarning,/earlier records/);
+   button(w,'Try again').click();await settle();
+   w.HTT_SIGN_OUT();finish({...record});await settle();
+   assert.equal(w.HTT_RECORD,null);
+   assert(!w.document.querySelector('#sidecard'));
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('failed refresh on a second source is disclosed only when that source is shared',async()=>{
+ const patientRecord=require('../assets/cases/eleanor.json').entry[0].resource;
+ const {w,dom,errors}=await open({patientRecord,serverUrl:'https://r4.smarthealthit.org'});
+ try{
+   const d=w.document;
+   const sources=async()=>{const sel=d.querySelector('#sidecard select');sel.value='sources';sel.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();};
+   const click=async name=>{button(w,name).click();await settle();};
+   const first=w.HTT_RECORD.retrievedAt;
+   w.fetch=async()=>({ok:true,json:async()=>require('../assets/cases/riverbend.json')});
+   await sources();await click('Add Riverbend Clinic (sample)');await click('View Riverbend Clinic (sample)');
+   w.fetch=async()=>({ok:false});
+   await click('Refresh');
+   assert.match(d.querySelector('.htt-record-retrieved').textContent,/Couldn’t refresh/);
+   await sources();await click('View SMART FHIR sandbox');
+   assert.equal(w.HTT_RECORD.retrievedAt,first);
+   await click('Share my health information');
+   const banner=()=>d.querySelector('.htt-share-preview .summary-freshness').textContent;
+   assert.doesNotMatch(banner(),/Riverbend|Couldn’t refresh/);
+   d.querySelector('[aria-label="Optional second source"] button').click();await settle();
+   assert.match(banner(),/Riverbend Clinic .*Couldn’t refresh/);
+   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });

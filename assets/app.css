@@ -734,3 +734,9 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 
 .source-choice {display:block;max-width:100%;padding:8px 12px;margin:5px 0;border:1px solid #96c9c4;border-radius:10px;color:#075a54;background:#e4f3f0;font:inherit;font-weight:700;font-size:14px;cursor:pointer;white-space:normal;text-align:left}
 .source-choice:hover {background:#cce9e4}
+.refresh-now{margin-left:6px;padding:3px 7px;min-height:28px;font:inherit;font-size:13px;font-weight:700;line-height:1.4;color:#07645e;background:#e5f4f1;border:1px solid #b1d9d3;border-radius:8px;cursor:pointer}
+.refresh-now:disabled{cursor:default;opacity:.65}
+.refresh-now:hover:not(:disabled){background:#d4ede9}
+.summary-freshness .refresh-now{margin:4px 0 0;align-self:start;justify-self:start}
+.refresh-status:not(:empty){display:block;color:#07645e;font-size:13px;line-height:1.4;margin-top:4px}
+.refresh-status.refresh-error:not(:empty){background:#fff3dd;color:#76460c;padding:5px 9px;border-radius:7px}

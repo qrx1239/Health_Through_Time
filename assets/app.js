@@ -558,6 +558,57 @@ class Component extends DCLogic {
     return { dol, bc, mm, pc };
   }
 
+  async refreshRecords() {
+    const previous=this.record;
+    if(!previous?.reload || this.state.refreshing || this.state.healthLinkBusy || this.state.sourceBusy || this.state.healthLink)return;
+    this.setState({refreshing:true,refreshMessage:''});
+    let timer;
+    try {
+      const next=await Promise.race([previous.reload(),new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('Refresh timed out')),30000);
+      })]);
+      if(window.HTT_PRIVACY.ended || this.record!==previous)return;
+      // Replace a snapshot atomically. Never date a mixture of old and new sections as fresh.
+      if(next.storageId!==previous.storageId || next.shareIdentity.birthDate!==previous.shareIdentity.birthDate ||
+        next.shareIdentity.synthetic!==previous.shareIdentity.synthetic || !!next.loadExample!==!!previous.loadExample ||
+        next.noSections || next.unavailable.some(t=>!previous.unavailable.includes(t)))throw Error('Incomplete update');
+      const state=this.state, fresh=new Component({record:next});
+      const meds=record=>new Map(record.patientData.conds.flatMap(c=>c.meds.filter(m=>!m.ref).map(m=>[m.name,JSON.stringify(m)])));
+      const before=meds(previous),after=meds(next);
+      const unchanged=name=>before.get(name)===after.get(name);
+      const keep=obj=>Object.fromEntries(Object.entries(obj).filter(([name])=>unchanged(name)));
+      const conf=keep(state.conf.dol),pedit=keep(state.pedit.dol);
+      const localAllergies=state.allergies.dol.filter(a=>!previous.allergies.some(old=>old.id===a.id));
+      const allergies=next.allergies.concat(localAllergies);
+      const reviews=Object.entries(state.allergyReviews?.dol||{});
+      const keptReviews=reviews.filter(([id])=>allergies.some(a=>a.id===id &&
+        state.allergies.dol.some(old=>old.id===id && JSON.stringify(old)===JSON.stringify(a))));
+      const changed=Object.keys(conf).length!==Object.keys(state.conf.dol).length ||
+        Object.keys(pedit).length!==Object.keys(state.pedit.dol).length || keptReviews.length!==reviews.length;
+      if(changed && !window.confirm('Some reviewed medications or allergies changed. Refreshing will clear your answers and dose edits for those changed entries. Keep a copy of anything you need first. Continue?')){
+        previous.refreshWarning='Refresh canceled. Showing earlier records. Newer changes may be missing.';
+        this.setState({refreshing:false});
+        return;
+      }
+      const open={...fresh.state.open.dol};
+      for(const key of Object.keys(open))if(key in state.open.dol)open[key]=state.open.dol[key];
+      const patch={
+        refreshing:false,refreshMessage:changed?'Records updated. Review changed medications or allergies again.':'Records refreshed.',
+        allergies:{...state.allergies,dol:allergies},allergyReviews:{...state.allergyReviews,dol:Object.fromEntries(keptReviews)},
+        conf:{...state.conf,dol:conf},pedit:{...state.pedit,dol:pedit},labsBy:fresh.state.labsBy,open:{...state.open,dol:open},
+        picked:null,sDet:null,hover:null,healthLink:'',healthLinkMessage:'',generatedAt:null,
+        ...(state.rTo===previous.maxMonth?{rTo:next.maxMonth,rFrom:state.rFrom+next.maxMonth-previous.maxMonth}:{})
+      };
+      this.record=next;
+      this.D=fresh.D;
+      if(!this.owner)window.HTT_RECORD=next;
+      this.setState(patch);
+    }catch(_){
+      if(window.HTT_PRIVACY.ended || this.record!==previous)return;
+      previous.refreshWarning='Couldn’t refresh. Showing earlier records. Newer changes may be missing.';
+      this.setState({refreshing:false,refreshMessage:''});
+    }finally{clearTimeout(timer);}
+  }
   renderVals(sourceOnly=false) {
     if(this.showOther && !sourceOnly)return this.peer.renderVals();
     const recordSource=this.record;
@@ -565,7 +616,7 @@ class Component extends DCLogic {
     const sourceInfo=peer?'Each timeline shows one source. Switch to see the other record. Both are fictional.':'';
     const resetSource={sDet:null,shareOpen:false,otherSel:{},healthLink:'',healthLinkMessage:'',visitDraftOpen:false,revOpen:false};
     const connectExample=async()=>{
-      if(this.state.sourceBusy || peer || !recordSource?.loadExample)return;
+      if(this.state.refreshing || this.state.sourceBusy || peer || !recordSource?.loadExample)return;
       this.setState({sourceBusy:true,sourceError:''});
       try{
         const sample=await recordSource.loadExample();
@@ -2609,9 +2660,12 @@ class Component extends DCLogic {
       })
     }));
     if (visitRows.length) shareSecs.unshift({kind:'visitPrep',label:'For my next visit',rows:visitRows});
+    if(shareSecs.length)shareSecs[0].refreshWarning=recordSource?.refreshWarning;
     if(peer){
       for(const section of shareSecs)section.sourceStamp=window.HTT_SOURCES.stamp(recordSource);
-      for(const section of sections(secondary))shareSecs.push({...section,sourceStamp:window.HTT_SOURCES.stamp(peer.record)});
+      const otherSections=sections(secondary);
+      if(otherSections.length)otherSections[0].refreshWarning=peer.record.refreshWarning;
+      for(const section of otherSections)shareSecs.push({...section,sourceStamp:window.HTT_SOURCES.stamp(peer.record)});
       window.HTT_SOURCES.markOverlap(shareSecs);
     }
     const sharedDate=peer && shareSecs.some(sec=>sec.sourceStamp===window.HTT_SOURCES.stamp(peer.record))
@@ -2655,23 +2709,30 @@ class Component extends DCLogic {
     const connOf = (c) => CST[c.id] || (c.expired ? 'expired' : 'ok');
 
     return Object.assign(caOut, {
+      canRefresh:!!recordSource?.reload,refresh:()=>this.refreshRecords(),
+      refreshLabel:st.refreshing?'Checking…':recordSource?.refreshWarning?'Try again':'Refresh',
+      refreshSourceLabel:st.refreshing?'Checking…':peer?'Refresh '+recordSource.sourceName:'Refresh records',
+      refreshDisabled:!!(st.refreshing||st.sourceBusy||st.healthLinkBusy||st.healthLink),
+      refreshStatus:st.refreshing?'Checking for updates…':recordSource?.refreshWarning||st.refreshMessage||'',
+      refreshProgress:st.refreshing?'Checking for updates…':st.refreshMessage||'',
+      refreshStyle:recordSource?.refreshWarning?'refresh-status refresh-error':'refresh-status',
       linked:!!peer,canConnect:!!recordSource?.loadExample&&!peer,connectExample,
       connectLabel:st.sourceBusy?'Checking sample record…':'Add Riverbend Clinic (sample)',sourceError:st.sourceError,
       viewing:'Viewing '+recordSource?.sourceName+' · Change source',
       activeName:recordSource?.sourceName,otherName:peer?.record.sourceName,otherCats,
       switchLabel:'View '+peer?.record.sourceName,
       switchSource:()=>{
-        if(!peer||st.healthLinkBusy)return;
+        if(!peer||st.healthLinkBusy||this.state.refreshing)return;
         host.showOther=this===host;
         peer.setState({...resetSource,sTopic:'meds'});
       },
       removeSample:()=>{
-        if(st.healthLinkBusy)return;
+        if(st.healthLinkBusy||this.state.refreshing)return;
         host.showOther=false;
         host.peer=null;
         host.setState({...resetSource,sTopic:'sources'});
       },
-      isDemo: !recordSource, hasFHIRRecord: !!recordSource, retrievedLabel: recordSource?.retrievedAt ? 'Records retrieved: '+new Date(recordSource.retrievedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}) : '', recordAvailability: recordSource?.availabilityMessages || [], recordBrief: recordSource?.isClassroomFile ? 'Fictional classroom case · Eleanor’s heart failure and diabetes history.' : recordSource ? (recordSource.unavailable?.length ? 'Some records unavailable · ' : '')+'Sandbox records · Review with your care team. Sharing is a prototype.' : 'Fictional sample records for demonstration.', recordNotice: recordSource ? (recordSource.unavailable?.length ? 'Some record sections are unavailable; see Record availability. ' : '') + 'Sandbox records · Medication bars estimate supply from recorded fills; markers without days’ supply show recorded dates only. Neither confirms use. Reviews and edits stay in this session; they are not sent to the EHR or care team. Sharing is a prototype.' : 'Sample preview · Fictional patients. Reviews, edits, connections, and sharing are demonstration features.',
+      isDemo: !recordSource, hasFHIRRecord: !!recordSource, retrievedLabel: recordSource?.retrievedAt ? 'Records retrieved: '+window.HTT_HEALTH_LINK.displayTime(recordSource.retrievedAt) : '', recordAvailability: recordSource?.availabilityMessages || [], recordBrief: recordSource?.isClassroomFile ? 'Fictional classroom case · Eleanor’s heart failure and diabetes history.' : recordSource ? (recordSource.unavailable?.length ? 'Some records unavailable · ' : '')+'Sandbox records · Review with your care team. Sharing is a prototype.' : 'Fictional sample records for demonstration.', recordNotice: recordSource ? (recordSource.unavailable?.length ? 'Some record sections are unavailable; see Record availability. ' : '') + 'Sandbox records · Medication bars estimate supply from recorded fills; markers without days’ supply show recorded dates only. Neither confirms use. Reviews and edits stay in this session; they are not sent to the EHR or care team. Sharing is a prototype.' : 'Sample preview · Fictional patients. Reviews, edits, connections, and sharing are demonstration features.',
       recordFooter: recordSource ? 'Read-only FHIR sandbox connection. Only retrieved records are shown. Missing data is not proof that an event did not happen.' : 'Fictional sample records for a classroom demonstration.',
       sTopic: topic, topicOpts: TOPICS.map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsInfo: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) >= 0).map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsTools: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) < 0).map(([v, label]) => ({ v, label, sel: v === topic })), optInfoLabel: T('Health information', 'Your health information'), topicLabel: backTo,
       onTopic: (e) => {
@@ -2728,12 +2789,12 @@ class Component extends DCLogic {
       clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
       healthLinkAllowed: !!(recordSource?.shareIdentity?.synthetic),
       healthLinkNotAllowed: !recordSource?.shareIdentity?.synthetic, healthLinkNoSelection: !shareSecs.length,
-      healthLinkDisabled: !recordSource?.shareIdentity?.synthetic || !shareSecs.length || !!st.healthLinkBusy,
-      shareDate:window.HTT_HEALTH_LINK?.freshness?.(st.healthLink?st.generatedAt:null,sharedDate),
+      healthLinkDisabled: !recordSource?.shareIdentity?.synthetic || !shareSecs.length || !!st.refreshing || !!st.healthLinkBusy,
+      shareDate:window.HTT_HEALTH_LINK?.freshness?.(st.healthLink?st.generatedAt:null,sharedDate,shareSecs),
       healthLinkBusy: !!st.healthLinkBusy, healthLinkMessage:st.healthLinkMessage||'', healthLinkUrl:st.healthLink||'', hasHealthLink:!!st.healthLink, healthLinkChoosing:!st.healthLink, healthLinkShowManual:!!st.healthLinkManual, healthLinkTitle:st.healthLink?'Your health link is ready':'Share your health information', healthLinkStep:st.healthLink?'Step 2 of 2 · Share information':'Step 1 of 2 · Choose information', healthLinkProgress:st.healthLink?'100%':'50%', changeHealthLinkSelection:()=>this.setState({healthLink:'',healthLinkMessage:'',healthLinkManual:false}),
       createHealthLink: async () => {
         const identity=recordSource?.shareIdentity;
-        if(!identity?.synthetic || !shareSecs.length || this.state.healthLinkBusy)return;
+        if(!identity?.synthetic || !shareSecs.length || this.state.refreshing || this.state.healthLinkBusy)return;
         this.setState({healthLinkBusy:true,healthLink:'',healthLinkManual:false,healthLinkMessage:'Preparing selected information…'});
         try{
           const generatedAt=new Date().toISOString();

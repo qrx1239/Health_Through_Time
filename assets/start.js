@@ -6,7 +6,7 @@
   const status = text => { node('session-status').hidden = false; node('session-status').textContent = text; };
   node('record-signout').addEventListener('click', window.HTT_SIGN_OUT);
   async function mount() {
-    const response = await fetch('./assets/app-template.json?v=linked-records');
+    const response = await fetch('./assets/app-template.json?v=refresh1');
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
     if(window.HTT_PRIVACY.ended)return;
@@ -43,22 +43,10 @@
       }
     }
   }
-  async function start() {
-    if(window.HTT_PRIVACY.signedOutPage())return;
-    try {
-      if (!window.FHIR?.oauth2) throw new Error('The sign-in service could not load. Refresh the page and try again.');
-      let client;
-      try { client = await FHIR.oauth2.ready(); }
-      catch (error) {
-        if (['code','error','state'].some(key => params.has(key))) throw new Error('Sign-in could not be completed. Please select Sign in to try again.');
-        status('');
-        return;
-      }
-      if (!client.patient?.id) throw new Error('No patient was selected. Start a new sign-in.');
-      if(!window.HTT_PRIVACY.begin(client))return;
-      status('Loading your sandbox records…');
+  async function readSnapshot(client,expectedId,server) {
       const patient = await client.patient.read();
       if (!patient?.id || patient.id !== client.patient.id) throw new Error('The patient record did not match the selected patient. Please sign in again.');
+      if(patient.id!==expectedId || client.state?.serverUrl!==server)throw Error('Record context changed');
       const records = {}, messages = [], medicationIncludes = new Map();
       const results = await Promise.allSettled(types.map(async type => {
         const query = new URLSearchParams({patient: client.patient.id, _count: '100'});
@@ -75,25 +63,52 @@
         if (r.status === 'fulfilled') messages.push(types[i] + ': ' + r.value + ' records returned.');
         else { records[types[i]] = []; messages.push(types[i] + ': unavailable or access not granted.'); }
       });
-      if(window.HTT_PRIVACY.ended)return;
+      if(window.HTT_PRIVACY.ended || client.patient.id!==expectedId || server!==client.state?.serverUrl)throw Error("Session changed");
       records.Medication=[...medicationIncludes.values()];
-      window.HTT_RECORD = HTT_FHIR.mapRecord(patient, records, client.state?.serverUrl || 'sandbox');
-      featureEleanorConditions(HTT_RECORD, patient, records);
-      HTT_RECORD.shareIdentity = {name: HTT_RECORD.patientData.label, birthDate: patient.birthDate || '', synthetic: window.HTT_PRIVACY.canShare(client,patient)};
-      HTT_RECORD.sourceName='SMART FHIR sandbox';
-      if(HTT_RECORD.shareIdentity.synthetic && window.HTT_SOURCES?.teachingCase(patient)){
-        HTT_RECORD.loadExample=()=>window.HTT_SOURCES.example(patient);
+      const snapshot = HTT_FHIR.mapRecord(patient, records, client.state?.serverUrl || 'sandbox');
+      featureEleanorConditions(snapshot, patient, records);
+      snapshot.shareIdentity = {name: snapshot.patientData.label, birthDate: patient.birthDate || '', synthetic: window.HTT_PRIVACY.canShare(client,patient)};
+      snapshot.sourceName='SMART FHIR sandbox';
+      if(snapshot.shareIdentity.synthetic && window.HTT_SOURCES?.teachingCase(patient)){
+        snapshot.loadExample=async()=>{
+          const sample=await window.HTT_SOURCES.example(patient);
+          sample.reload=snapshot.loadExample;
+          return sample;
+        };
       }
-      HTT_RECORD.unavailable = types.filter((type, i) => results[i].status === 'rejected');
-      if (HTT_RECORD.unavailable.length) node('load-details').open = true;
-      messages.push(...HTT_RECORD.warnings);
-      HTT_RECORD.retrievedAt = new Date().toISOString();
-      HTT_RECORD.availabilityMessages = messages.slice();
+      snapshot.unavailable = types.filter((type, i) => results[i].status === 'rejected');
+      snapshot.noSections=snapshot.unavailable.length===types.length;
+      messages.push(...snapshot.warnings);
+      snapshot.retrievedAt = new Date().toISOString();
+      snapshot.availabilityMessages = messages.slice();
+      snapshot.reload=()=>readSnapshot(client,expectedId,server);
+      return snapshot;
+  }
+  async function start() {
+    if(window.HTT_PRIVACY.signedOutPage())return;
+    try {
+      if (!window.FHIR?.oauth2) throw new Error('The sign-in service could not load. Refresh the page and try again.');
+      let client;
+      try { client = await FHIR.oauth2.ready(); }
+      catch (error) {
+        if (['code','error','state'].some(key => params.has(key))) throw new Error('Sign-in could not be completed. Please select Sign in to try again.');
+        status('');
+        return;
+      }
+      if (!client.patient?.id) throw new Error('No patient was selected. Start a new sign-in.');
+      if(!window.HTT_PRIVACY.begin(client))return;
+      status('Loading your sandbox records…');
+      const snapshot=await readSnapshot(client,client.patient.id,client.state?.serverUrl);
+      if(window.HTT_PRIVACY.ended)return;
+      window.HTT_RECORD=snapshot;
+      if(snapshot.unavailable.length)node('load-details').open=true;
+      const messages=snapshot.availabilityMessages;
       for (const text of messages) { const li = document.createElement('li'); li.textContent = text; node('load-status').append(li); }
       // Remove the OAuth callback parameters after the client has stored its session.
       if (params.has('code') || params.has('state')) history.replaceState(null, '', location.pathname);
       await mount();
     } catch (error) {
+      if(window.HTT_PRIVACY.ended)return;
       status('');
       node('session-error').textContent = error.message || 'The timeline could not be loaded.';
       node('session-error').hidden = false;
