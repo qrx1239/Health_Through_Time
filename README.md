@@ -35,35 +35,19 @@ Health Through Time is a patient-facing SMART on FHIR app for people managing ch
 
 After SMART sign-in, the timeline reads the selected patient’s record from the FHIR R4 server. In the paths below, `{id}` is the patient ID from the authorized session. The client requests 100 results per page, follows subsequent pages and checks that each clinical record belongs to that patient.
 
-| FHIR resource | Used for |
-| --- | --- |
-| `Patient` | Patient identity and timeline header |
-| `Condition` | Diagnoses and condition milestones |
-| `MedicationRequest` | Prescription orders, directions and dates |
-| `MedicationDispense` | Recorded dispensing events |
-| `MedicationAdministration` | Recorded medication administrations |
-| `AllergyIntolerance` | Allergies and reported reactions |
-| `Observation` | Lab trends, blood pressure and other measurements |
-| `Encounter` | Hospital stays, urgent care and office visits |
-| `Immunization` | Vaccination history |
-| `Procedure` | Tests and procedures recorded as performed |
-| `DiagnosticReport` | Report findings and conclusions |
-
-### FHIR requests
-
-```http
-GET Patient/{id}
-GET Condition?patient={id}&_count=100
-GET MedicationRequest?patient={id}&_count=100&_include=MedicationRequest:medication
-GET MedicationDispense?patient={id}&_count=100&_include=MedicationDispense:medication
-GET MedicationAdministration?patient={id}&_count=100&_include=MedicationAdministration:medication
-GET AllergyIntolerance?patient={id}&_count=100
-GET Observation?patient={id}&_count=100
-GET Encounter?patient={id}&_count=100
-GET Immunization?patient={id}&_count=100
-GET Procedure?patient={id}&_count=100
-GET DiagnosticReport?patient={id}&_count=100
-```
+| FHIR resource | Used for | Request (all GET) |
+| --- | --- | --- |
+| `Patient` | Patient identity and timeline header | `GET Patient/{id}` |
+| `Condition` | Diagnoses and condition milestones | `GET Condition?patient={id}&_count=100` |
+| `MedicationRequest` | Prescription orders, directions and dates | `GET MedicationRequest?patient={id}&_count=100&_include=MedicationRequest:medication` |
+| `MedicationDispense` | Recorded dispensing events | `GET MedicationDispense?patient={id}&_count=100&_include=MedicationDispense:medication` |
+| `MedicationAdministration` | Recorded medication administrations | `GET MedicationAdministration?patient={id}&_count=100&_include=MedicationAdministration:medication` |
+| `AllergyIntolerance` | Allergies and reported reactions | `GET AllergyIntolerance?patient={id}&_count=100` |
+| `Observation` | Lab trends, blood pressure and other measurements | `GET Observation?patient={id}&_count=100` |
+| `Encounter` | Hospital stays, urgent care and office visits | `GET Encounter?patient={id}&_count=100` |
+| `Immunization` | Vaccination history | `GET Immunization?patient={id}&_count=100` |
+| `Procedure` | Tests and procedures recorded as performed | `GET Procedure?patient={id}&_count=100` |
+| `DiagnosticReport` | Report findings and conclusions | `GET DiagnosticReport?patient={id}&_count=100` |
 
 The three medication searches use `_include` to retrieve referenced `Medication` resources alongside orders, dispensing records or administrations. These supply medication details when the clinical record refers to the medicine by ID.
 
