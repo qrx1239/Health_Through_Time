@@ -710,7 +710,7 @@ class Component extends DCLogic {
     for (let year = Math.floor(rFrom / 12); year <= Math.floor(rTo / 12); year++) {
       const start = pos(Math.max(rFrom, year * 12));
       const end = pos(Math.min(rTo + 1, (year + 1) * 12));
-      const color = year % 2 ? '#F5F5F5' : '#FFFFFF';
+      const color = year % 2 ? '#FAFAFA' : '#FFFFFF';
       yearStops.push(color + ' ' + start + '%', color + ' ' + end + '%');
     }
     const yearBackground = 'linear-gradient(to right, ' + yearStops.join(', ') + ')';
