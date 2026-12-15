@@ -1488,12 +1488,14 @@ class Component extends DCLogic {
         }
         const size = 20;
         // Reserve each label a share of the space between its nearest neighbors.
-        const gap = dots.reduce((closest, other) =>
-          other === d ? closest : Math.min(closest, Math.abs(d.left - other.left)), 100);
-        const labelLeft = Math.max(0, d.left - gap / 2);
-        const labelRight = Math.min(100, d.left + gap / 2);
+        let labelLeft = 0, labelRight = 100;
+        for (const other of dots) {
+          const midpoint = (d.left + other.left) / 2;
+          if (other.left < d.left) labelLeft = Math.max(labelLeft, midpoint);
+          if (other.left > d.left) labelRight = Math.min(labelRight, midpoint);
+        }
         const compactHeartLabel = /^CHF(?: class [1-4])?$/.test(d.milestoneName);
-        const milestoneLabel = compactHeartLabel || labelRight - labelLeft >= 6 ? d.milestoneName : '';
+        const milestoneLabel = d.milestoneName;
         return {...d,size,top:31-size/2,ml:-size/2,tipTop:27-size/2,eventMarker:'milestone',rot:'0deg',
           milestoneLabel, labelSize: compactHeartLabel ? 'heart' : milestoneLabel?.length <= 8 ? 'short' : milestoneLabel?.length <= 15 ? 'medium' : 'long', labelLeft,labelWidth:labelRight-labelLeft, labelAnchor:labelRight > labelLeft ? 100 * (d.left-labelLeft)/(labelRight-labelLeft) : 50};
       })
