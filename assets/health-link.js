@@ -1,6 +1,7 @@
 /* Synthetic-only SMART Health Link document. No access token or raw patient identifiers leave the app. */
 (function(root){
 'use strict';
+const medicationNote='Medication information is based on available health records and patient-reported updates. An active prescription does not necessarily indicate current use. Please review any discrepancies with your healthcare provider.';
 const API='https://api.vaxx.link/api/shl';
 const base64url=value=>{const bytes=typeof value==='string'?new TextEncoder().encode(value):value;let binary='';for(const b of bytes)binary+=String.fromCharCode(b);return btoa(binary).replace(/=+$/g,'').replace(/\+/g,'-').replace(/\//g,'_');};
 const escapeXml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -10,7 +11,7 @@ function bundle(identity,sections){
  const now=new Date().toISOString();
  const patient=entry({resourceType:'Patient',name:[{text:identity.name}],...(identity.birthDate?{birthDate:identity.birthDate}:{})});
  const author=entry({resourceType:'Organization',name:'Health Through Time (synthetic demonstration)'});
- const composition=entry({resourceType:'Composition',status:'final',type:{coding:[{system:'http://loinc.org',code:'60591-5',display:'Patient summary Document'}]},subject:{reference:patient.fullUrl},date:now,author:[{reference:author.fullUrl}],title:'Selected health information — synthetic demonstration',section:sections.map(sec=>({title:sec.label,code:codes[sec.kind]?{coding:[{system:'http://loinc.org',code:codes[sec.kind],display:sec.label}]}:{text:sec.label},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml"><p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p><ul>'+sec.rows.map(r=>'<li><b>'+escapeXml(r.name)+'</b>'+[r.sub,r.right,r.extra].filter(Boolean).map(v=>' — '+escapeXml(v)).join('')+'</li>').join('')+'</ul></div>'}}))});
+ const composition=entry({resourceType:'Composition',status:'final',type:{coding:[{system:'http://loinc.org',code:'60591-5',display:'Patient summary Document'}]},subject:{reference:patient.fullUrl},date:now,author:[{reference:author.fullUrl}],title:'Selected health information — synthetic demonstration',section:sections.map(sec=>({title:sec.label,code:codes[sec.kind]?{coding:[{system:'http://loinc.org',code:codes[sec.kind],display:sec.label}]}:{text:sec.label},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml"><p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>'+(sec.kind==='meds'?'<p>'+escapeXml(medicationNote)+'</p>':'')+'<ul>'+sec.rows.map(r=>'<li><b>'+escapeXml(r.name)+'</b>'+[r.sub,r.right,r.extra].filter(Boolean).map(v=>' — '+escapeXml(v)).join('')+'</li>').join('')+'</ul></div>'}}))});
  return {resourceType:'Bundle',identifier:{system:'urn:ietf:rfc:3986',value:'urn:uuid:'+crypto.randomUUID()},type:'document',timestamp:now,entry:[composition,patient,author]};
 }
 async function create(identity,sections,onProgress=()=>{}){
@@ -30,5 +31,5 @@ async function create(identity,sections,onProgress=()=>{}){
  if(!uploaded.ok)throw Error('Encrypted summary could not be uploaded.');
  return 'https://viewer.tcpdev.org/shlink.html#shlink:/'+base64url(JSON.stringify({url:manifest,key:base64url(key),label:'Health Through Time demo summary'}));
 }
-root.HTT_HEALTH_LINK={create,bundle};
+root.HTT_HEALTH_LINK={create,bundle,medicationNote};
 })(window);

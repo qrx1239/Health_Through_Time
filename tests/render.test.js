@@ -295,7 +295,18 @@ test('preview and QR document match sidebar order details without sharing past o
   };
   button(w,'Share my health information').click();await settle();
   const preview=w.document.querySelector('[data-share-kind="meds"]').textContent;
+  const note=w.HTT_HEALTH_LINK.medicationNote;
+  for(const selector of ['#sidecard','[data-share-kind="meds"]']){
+    const notes=w.document.querySelectorAll(selector+' details.medication-note');
+    assert.equal(notes.length,1);
+    assert.equal(notes[0].open,false);
+    notes[0].querySelector('summary').click();
+    assert(notes[0].open);
+    assert.equal(notes[0].querySelector('p').textContent,note);
+  }
+  assert.equal(w.document.querySelectorAll('.shared-section .medication-note').length,1);
   button(w,'Create health link').click();await settle();
+  assert.equal(documentText.split(note).length,2);
   for(const text of [preview,documentText]){
     for(const detail of sidebar) assert(text.includes(detail));
     assert.doesNotMatch(text,/Past medicine/);
