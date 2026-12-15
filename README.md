@@ -22,11 +22,11 @@ Patients can select a condition to see medication changes alongside test results
 
 | Patient question | What patients can do |
 | --- | --- |
-| **“What has happened since my diagnosis?”** | Open a condition’s timeline to explore medi­cation orders, test results and key events such as an emergency visit. Use **Read my story** for a written account, then open a connected record to inspect the details behind it. |
+| **“What has changed over time?”** | Open a condition’s timeline to explore medi­cation orders, test results and key events such as an emergency visit. Use **Read my story** for a written account, then open a connected record to inspect the details behind it. |
 | **“Which results do I want to follow?”** | Use **Choose what to show** to find a lab, vital sign, procedure or study. For example, bring blood pressure readings into the hypertension timeline and examine them alongside prescription dates. Results with different units or reference ranges stay separate so the comparison is meaningful. |
 | **“Can I focus on what matters for this visit?”** | Choose the conditions to display, adjust the time window and hide rows that distract from the question. Save a named view in the current browser to return to that selection for the same patient. |
 | **“Does my medi­cation list reflect what I take?”** | Review each medicine, mark whether you take it or are unsure, and enter the amount and frequency. Add a missing medicine by searching for its name and strength, or enter it manually. Medication review edits stay in the session. Patients can compare them with the original prescription. Separately, **Save for my visit** keeps a concern in the browser for a future visit. |
-| **“Why is this medicine on this condition’s timeline?”** | Inspect the connection. The app distinguishes a reason documented in the source record from a **Possible match · review** suggestion. Patients can remove a suggested placement from their view while keeping the prescription in their medi­cation list. |
+| **“Why is this medicine shown here?”** | Inspect the connection. The app shows whether the record gives a reason or the app found a **Possible match · review** suggestion. Patients can remove a suggested placement from their view while keeping the prescription in their medi­cation list. |
 | **“What details do I remember that the chart misses?”** | Use **Add to your health history** to capture a detail or note in your own words. Review allergies or intolerances and revisit the review history to see what was recorded during the session. |
 | **“What does the next clinician need to know?”** | Use **Share my health information** to select and preview a summary. After SMART sign-in with an eligible synthetic record, create a SMART Health Link and let the recipient scan its QR code. This is the **Kill the Clipboard** workflow described below. |
 
@@ -42,9 +42,9 @@ All clinical record requests listed below use `GET`. `{id}` is the patient ID fr
 | Medication​Dispense | Shows when a pharmacy dispensed a medicine. |
 | Medication​Admin​istration | Shows when a medicine was given. |
 | Allergy​Intolerance | Lists allergies and reported reactions. |
-| Obser​vation | Tracks lab results, blood pressure and other measurements. |
+| Obser​vation | Tracks lab results, blood pressure and other readings. |
 | `Encounter` | Shows hospital stays, urgent care visits and office visits. |
-| Immuni​zation | Lists recorded vaccinations. |
+| Immuni​zation | Lists recorded vaccines. |
 | `Procedure` | Shows tests and procedures that were performed. |
 | Diagnostic​Report | Shows findings and conclusions from reports. |
 
