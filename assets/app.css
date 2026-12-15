@@ -683,3 +683,16 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 /* Short heart failure labels fit beside closer milestones. */
 .milestone-dot-label[data-label-size="heart"] { display:flex; }
 .milestone-dot-label[data-label-size="heart"] > span { display:block; }
+
+/* Keep each condition update's date together in the narrow detail panel. */
+.condition-update-date {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: baseline;
+  gap: .4em !important;
+  padding: 2px 0 !important;
+}
+.condition-update-date > span {
+  margin: 0 !important;
+  white-space: nowrap;
+}
