@@ -10,31 +10,31 @@ Patients can select a condition to see medication changes side by side with test
 
 ## Launch instructions
 
-| Launch details |
-| :--- |
-| **First page**<br>[Open the timeline app](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**. |
-| **Patient selection**<br>The [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html) lets you choose a synthetic patient for the SMART Health IT R4 sandbox. |
-| **Launch mode**<br>Patient standalone. The launch page supplies the settings and passes the selected patient to the sandbox. |
+This classroom demo uses fictional patient records in the SMART Health IT sandbox. Use synthetic information only, including anything you type into the app.
 
-1. On the launch page, select **Browse patients**, choose a synthetic record and complete sandbox authorization.
-2. Open a condition and select a flag, medication bar or lab point to read its details. The timeline opens to the last five years. Select **All time** for earlier records.
-3. Select **For my next visit** on the timeline to add a question and choose records to discuss. Sharing is optional.
+1. [Open Health Through Time](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**.
+2. On the [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html), select **Browse patients**, choose a synthetic patient and approve access to the record.
+3. Choose a condition. Select a visit, medication bar or test result to see the details behind it. The timeline opens to the last five years. Choose **All time** to see earlier records.
+4. Open **For my next visit** to jot down a question and select a record to go with it. You can return to the draft in the same browser without sharing it.
 
 ## Requirement 1 — Purpose and patient workflow
 
+Patients can start with a question about their health, explore the records that help answer it and make a note of anything they still want to ask their provider.
+
 | What patients can do |
 | :--- |
-| **“What has changed<br>over time?”**<br>Open a condition’s timeline to explore medication orders, test results and key events such as an emergency visit. Use **Read my story** for a written account, then open a connected record to inspect the details behind it. |
-| **“Which results do I<br>want to follow?”**<br>Use **Choose what to show** to find a lab, vital sign, procedure or study. For example, bring blood pressure readings into the hypertension timeline and examine them alongside prescription dates. Results with different units or reference ranges stay separate so the comparison is meaningful. |
-| **“Can I focus on what<br>matters for this visit?”**<br>Choose the conditions to display, adjust the time window and hide rows that distract from the question. Save a named view in the current browser to return to that selection for the same patient. |
-| **“Does my medication list<br>reflect what I take?”**<br>Review each medicine, mark whether you take it or are unsure, and enter the amount and frequency. Add a missing medicine by searching for its name and strength, or enter it manually. Medication review edits stay in the session. Patients can compare them with the original prescription. Separately, **Save for my visit** keeps a concern in the browser for a future visit. |
-| **“Why is this medicine<br>shown here?”**<br>Inspect the connection. The app shows whether the record gives a reason or the app found a **Possible match · review** suggestion. Patients can remove a suggested placement from their view while keeping the prescription in their medication list. |
-| **“What do I remember<br>that the chart misses?”**<br>Use **Add to your health history** to capture a detail or note in your own words. Review allergies or intolerances and revisit the review history to see what was recorded during the session. |
-| **“What does the next<br>clinician need to know?”**<br>Use **Share my health information** to select and preview a summary. After SMART sign-in with an eligible synthetic record, create a SMART Health Link and let the recipient scan its QR code. This is the **Kill the Clipboard** workflow described below. |
+| **“What changed since my diagnosis?”**<br>Follow a condition’s timeline to see visits, medication changes and test results in order. Choose **Read my story** for a written account, then open a linked record for more detail. |
+| **“How have my results changed?”**<br>Use **Choose what to show** to add lab results, vital signs, procedures or studies. A patient tracking high blood pressure can compare readings before and after a prescription change. The app keeps results with different units or reference ranges separate. |
+| **“Why did my treatment change?”**<br>Open a milestone or medication entry to look for the care team’s explanation. When the reason is documented, patients can read the original note. A **Possible match · review** label means the app suggested a connection between a medicine and a condition. Patients can remove that suggestion and keep the prescription in their medication list. |
+| **“Does my medication list match what I take at home?”**<br>Patients can indicate whether they take a medicine or are unsure. They can record their usual dose and schedule and compare both with the prescription directions. If a medicine is missing, they can search by name and strength or enter it manually. |
+| **“What’s missing from my record?”**<br>Patients can describe a symptom or care they received elsewhere in their own words. They can also review allergies and intolerances and look back at earlier reviews during the session. |
+| **“Can I come back to this view?”**<br>Choose conditions, narrow the date range and hide rows to focus on a particular concern. Use **Save my timeline** to name the view and reopen it later for the same patient in the same browser. |
+| **“What do I want to bring up at my appointment?”**<br>Use **Save for my visit** to keep a concern as it comes up. In **For my next visit**, patients can add questions, select relevant records and review everything together before the appointment. |
+| **“What would help my provider understand my history?”**<br>Open **Share my health information** to choose which details to include and preview the summary. With an eligible synthetic record, patients can share it by QR code or link. |
 
 ## Requirement 2 — FHIR data retrieval and use
 
-All clinical record requests listed below use `GET`. `{id}` is the patient ID from the authorized SMART session. Each search requests 100 results per page (`_count=100`). The app follows the next-page links and checks that every clinical record belongs to that patient.
+The timeline brings together several kinds of records from the same patient’s chart. FHIR is the standard the app uses to retrieve them. Each type of record, called a *resource*, answers a different question about the patient’s history.
 
 | FHIR resources and uses |
 | :--- |
@@ -50,7 +50,9 @@ All clinical record requests listed below use `GET`. `{id}` is the patient ID fr
 | `Procedure`<br>Shows tests and procedures that were performed. |
 | `DiagnosticReport`<br>Shows findings and conclusions from reports. |
 
-**Requests**
+### How the app retrieves records
+
+All requests below use `GET`. `{id}` is the patient ID from the authorized SMART session. Each search requests 100 results per page (`_count=100`). The app follows the next-page links and checks that the clinical records belong to the selected patient.
 
 ```http
 GET Patient/{id}
@@ -70,7 +72,7 @@ The three medication searches use `_include=...:medication` to retrieve linked `
 
 ## Requirement 3 — SMART workflow and settings
 
-Health Through Time uses a **patient standalone launch**. Patients start from the app and select a synthetic record. SMART authorization gives the browser permission to read that record and supplies the patient ID used to build the timeline.
+Patients start in Health Through Time and choose a synthetic patient in the sandbox. This is called a **patient standalone launch**. SMART authorization gives the app permission to read the selected record. The app checks the patient ID before displaying the timeline so that visits, medicines and results belong to the same person.
 
 | SMART launch settings |
 | :--- |
@@ -80,7 +82,7 @@ Health Through Time uses a **patient standalone launch**. Patients start from th
 | **Redirect URI**<br>`index.html` is the return page after authorization. On GitHub Pages it resolves to [the hosted return page](https://qrx1239.github.io/Health_Through_Time/index.html). |
 | **Client library**<br>`fhirclient` version 3.0.1, loaded from jsDelivr, handles the authorization flow and sends the access token with authorized FHIR requests. |
 
-The configured FHIR server address follows this pattern:
+**FHIR server address pattern**
 
 ```text
 https://launch.smarthealthit.org/v/r4/sim/{encoded-launch-options}/fhir
@@ -115,7 +117,7 @@ patient/DiagnosticReport.read
 
 ## Requirement 4 — Accurate and understandable information
 
-Patients can read a condition’s timeline from left to right to see when events happened. The legends beneath timeline rows explain the symbols used in each section. Select a marker to open its details, or choose **Read my story** for a written account of the condition’s history.
+Read a condition’s timeline from left to right. To see what was happening around the time of a medication change, find the medication bar and look above or below it for visits and test results near the same date. Select a symbol for details or check the legend beneath the row.
 
 | Reading the timeline |
 | :--- |
@@ -127,13 +129,17 @@ Patients can read a condition’s timeline from left to right to see when events
 | **Test or procedure**<br>The legend distinguishes **Test with a report**, **Test done, no report found** and **Procedure**. Select the item to see the recorded details and any available findings. |
 | **Patient contribution**<br>The **Patient-reported information** legend identifies details patients added themselves. Patients can compare their account with the clinical record. |
 
-**Why an item appears.** Patients can inspect a medicine’s connection to a condition. The app identifies reasons documented in the record and labels suggested associations for review. Dates show which event came first. When the care team documented why treatment changed, patients can open the note to read that explanation.
+### What the record can explain
 
-**When information is missing.** The timeline opens to five years of history. Patients can choose **All time** to look for older events and check **Record availability** to see which requests succeeded or failed. A missing report or an empty row alone cannot establish that a test or visit never happened.
+Dates show the order of events. A test result near a medication change can give a patient a useful question to ask, but timing alone cannot explain why the care team changed the prescription. Look for a documented reason in the original note. Treat a **Possible match · review** label as a suggestion to check with the care team.
+
+### When something seems to be missing
+
+Choose **All time** to include older events and check which rows are visible. Then open **Record availability** to see which requests succeeded or failed. An empty row or a missing report doesn’t necessarily mean a visit or test never happened.
 
 ## Requirement 5 — Responsible handling of information
 
-Health Through Time is a classroom demonstration for synthetic records. It requests read access to the SMART sandbox. Reviewing a medicine, saving a question or preparing a summary leaves the original clinical record unchanged.
+The app has read-only access to the sandbox record. Patients can compare their own account with the chart, customize the timeline and prepare for a visit without changing the original record. What they can return to depends on where the app saves each item.
 
 | Saved items |
 | :--- |
@@ -141,33 +147,35 @@ Health Through Time is a classroom demonstration for synthetic records. It reque
 | **Timeline preferences**<br>Named timeline views and condition display preferences are saved for the patient in the browser’s local storage. Patients can reopen them in the same browser on the same device. |
 | **Visit draft**<br>**Save for my visit** adds a concern to the draft. **For my next visit** saves questions, concerns and record selections in the same browser’s local storage. They remain after the app closes. Saving a draft does not notify the care team. |
 
-Signing out clears the tab’s session storage and returns to the app’s welcome page. Visit drafts and saved preferences stay in local storage. Patients can use **Clear visit draft** to remove the draft after confirmation. Clearing the site’s browser data also removes locally saved drafts and preferences. On a shared device, someone with access to the same browser profile and patient view could see the draft.
+**On a shared device**, anyone using the same browser profile with access to that patient’s view could see the visit draft. Signing out clears the tab’s session storage and returns to the welcome page. Drafts and preferences remain in the browser. Select **Clear visit draft** and confirm to remove the draft. Clearing the site’s browser data removes both drafts and preferences.
 
-### What gets shared
+### What happens when patients share a summary
 
-1. **Preview the contents.** Under **Share my health information**, patients can review the selected categories and records. Questions entered in the visit draft appear under **For my next visit** in the preview, along with any concerns or discussion records selected for inclusion. The summary includes the synthetic patient’s name and, when available, date of birth.
-2. **Create the link.** For an eligible synthetic record, the browser builds a FHIR document from the preview, encrypts it locally and uploads the encrypted snapshot to the public demo service at `api.vaxx.link`. The SMART access token stays out of the shared document and upload.
-3. **Give the recipient access.** The viewer link and QR code carry the information needed to decrypt the snapshot. Anyone who receives either can read or forward it. Editing or clearing the local draft leaves an existing snapshot unchanged. The demo does not verify link expiration or revocation.
+- **Before sharing**, patients can check **Summary preview** for their questions, selected concerns and records. The summary includes the synthetic patient’s name and, when available, date of birth.
+- **When patients select Create health link**, the browser builds a FHIR document from the preview, encrypts it locally and uploads the encrypted snapshot to the public demo service at `api.vaxx.link`. The SMART access token stays out of the document and upload.
+- **Anyone with the QR code or link** can read or forward the snapshot. The link contains the information needed to decrypt it. Clearing a draft or creating another link does not revoke an earlier link. The demo does not verify expiration or revocation.
 
 [Browser storage and preview](assets/app.js) · [Health link creation](assets/health-link.js)
 
 ## Requirement 6 — Kill the Clipboard
 
-Patients can bring a selected summary to intake so they can review medications, conditions and questions with their care team without reconstructing their history from memory. To try the full QR workflow, use SMART sign-in and choose a sandbox record with an identifier whose system is `https://health-through-time.example/synthetic`. Link creation requires both the synthetic marker and a supported SMART Health IT server.
+Patients can use a SMART Health Link to bring a summary to check-in. They can review their medicines, conditions and questions with a provider without having to reconstruct their history from memory.
 
-1. **Open the sharing dialog.** On the patient timeline, select **Share my health information**.
-2. **Choose what to include.** Under **Include in summary**, medications and chronic diagnoses start selected when available. Patients can turn categories on or off for this handoff. Under **For my next visit**, they can also enter a question and choose individual records or saved concerns to discuss.
-3. **Check the preview.** Read **Summary preview** to see the effect of each choice. For example, patients can check that a question and the lab reading they want to discuss appear together. If the preview includes an unwanted category or record, change the selection and check again. The shared document also includes the synthetic patient’s name and available date of birth.
-4. **Create the QR code.** Select **Create health link**. The browser turns the preview into a FHIR summary, encrypts it locally and uploads the encrypted snapshot to the demo service. When the link is ready, the app displays a QR code for that snapshot.
-5. **Review it with the recipient.** The recipient can scan the code with a phone camera. Patients can also select **Open shared summary** to check the recipient’s view or **Copy link** to share the same snapshot. Anyone who receives the code or link can read it.
+**To try QR sharing**, sign in through SMART and choose a sandbox patient with an identifier whose system is `https://health-through-time.example/synthetic`. Creating a link requires both that marker and a supported SMART Health IT server.
 
-To revise a snapshot, select **Change selected information**, review the updated preview and create a new link. The earlier link still points to its original snapshot.
+1. **Choose the information to share.** Open **Share my health information** on the timeline. Under **Include in summary**, medications and chronic diagnoses start selected when available. Adjust the categories for this visit.
+2. **Bring in the visit draft.** Under **For my next visit**, add or review questions and select saved concerns or individual records to include.
+3. **Check the summary.** In **Summary preview**, make sure each question appears with the information that will help the provider answer it. Adjust the selections as needed.
+4. **Create a QR code.** Select **Create health link**. The app displays a QR code once the encrypted summary is ready.
+5. **Review the summary together.** The recipient can scan the code with a phone camera. Patients can select **Open shared summary** to see the recipient’s view or **Copy link** to share the same snapshot.
+
+To make a correction, select **Change selected information**, review the updated preview and create a new link. The earlier link still opens the original version.
 
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 
 ## Sequence diagram
 
-Read from top to bottom. Patients authorize access, open their timeline and can save a visit draft in their browser. Sharing begins when they open **Share my health information**. They can change their selections under **Include in summary** or **For my next visit**, check the result in **Summary preview**, then choose **Create health link**. The last steps show the encrypted upload, QR code creation and recipient handoff.
+Follow the diagram from top to bottom to see how SMART sign-in leads to a patient’s timeline. Patients can stop after saving a visit draft in their browser. The remaining steps show optional sharing, from previewing the summary to creating a link and scanning the QR code.
 
 ![Sequence diagram from SMART sign-in through patient record retrieval, visit preparation, summary preview, QR code creation and recipient scan](health-through-time-sequence.svg)
 
