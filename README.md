@@ -1,8 +1,8 @@
 # Health Through Time
 
-Health Through Time is a patient-facing SMART on FHIR app for people managing chronic conditions. It brings visits, medication orders, test results and condition milestones onto one timeline. A patient can follow what changed, open the underlying record, and bring a focused question to the next appointment.
+Health Through Time is a patient-facing SMART on FHIR app for people managing chronic conditions. It brings visits, medication orders, test results and condition milestones onto one timeline. Patients can follow what changed, open the underlying records and save questions for their next appointment.
 
-**Eleanor’s heart failure timeline** illustrates the purpose. A hospital stay, a change in potassium, a medication hold and a pharmacist follow-up each tell part of her story. Viewing them together helps Eleanor find the documented reason for a change and check it against what she takes at home.
+Patients can select a condition to see medication changes alongside test results and visits. They can read the care team’s original note for a documented reason for a change and record how they take the medicine at home.
 
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) · [Explore sample data](https://qrx1239.github.io/Health_Through_Time/?demo=1) · [View the sequence diagram](#sequence-diagram)
 
@@ -88,7 +88,7 @@ The classroom demonstration uses synthetic records and requests read access. Pat
 
 ## Requirement 6 — Kill the Clipboard
 
-At intake, a patient may be asked to reconstruct years of medication changes from memory. Eleanor can prepare for a pharmacist visit by saving her question about a held medicine and selecting the potassium reading and follow-up visit she wants to discuss.
+Patients can prepare for intake by reviewing their medication history, saving questions and choosing the records they want to discuss. They can preview the resulting summary before deciding whether to share it with their care team.
 
 1. **Prepare.** Open **For my next visit** from the timeline. Enter questions, choose records and return to the draft before the appointment.
 2. **Preview.** Open **Share my health information**. Review the visit questions, selected records and additional categories in **Summary preview**.
