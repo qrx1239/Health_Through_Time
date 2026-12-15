@@ -29,6 +29,11 @@
     textarea { display: block; width: 100%; min-height: 6rem; }
     #qr { width: fit-content; max-width: 100%; padding: .75rem; background: white; }
     #qr img, #qr canvas { max-width: 100%; height: auto; }
+    #medications { list-style: none; padding: 0; margin: 0; }
+    #medications li { padding: .75rem 0; border-top: 1px solid #dce5e9; }
+    #medications strong { display: block; }
+    #medications span { display: inline-block; margin: .3rem .6rem .1rem 0; padding: .12rem .5rem; border-radius: .4rem; background: #eaf1f5; }
+    #medications small { display: inline-block; color: #425965; font-size: .93rem; }
     .error { color: #8a2424; }
   </style>
 </head>
@@ -82,7 +87,8 @@
       </section>
 
       <section class="card" aria-labelledby="medications-heading">
-        <h2 id="medications-heading">Medications</h2>
+        <h2 id="medications-heading">Medication orders</h2>
+        <p>This list can include past orders. An active order alone doesn’t confirm you’re taking the medication. The order date is when the prescription was written.</p>
         <p id="medications-status" role="status">Loading medications…</p>
         <ul id="medications" hidden></ul>
       </section>
@@ -312,13 +318,26 @@
       return concept?.text || coding?.display || coding?.code || missing;
     }
 
-    // Read the medication name, vaccine, or clinical code and show the label and any observation value.
+    function appendMedicationOrder(row, order) {
+      const ref = order.medicationReference;
+      const contained = ref?.reference?.startsWith("#")
+        ? order.contained?.find(item => item.id === ref.reference.slice(1))
+        : null;
+      const name = summaryLabel(order.medicationCodeableConcept || contained?.code);
+      const title = document.createElement("strong");
+      title.textContent = name === missing ? ref?.display || "Medication name not recorded" : name;
+
+      const status = document.createElement("span");
+      const code = order.status?.trim().replace(/-/g, " ");
+      status.textContent = "Order status: " + (code ? code[0].toUpperCase() + code.slice(1) : missing);
+
+      // Keep the written calendar date and preserve year-only or month-only precision.
+      const date = document.createElement("small");
+      date.textContent = "Order date: " + (order.authoredOn?.split("T")[0] || missing);
+      row.append(title, status, date);
+    }
+
     function summaryItem(resource) {
-      if (resource.resourceType === "MedicationRequest") {
-        return resource.medicationCodeableConcept
-          ? summaryLabel(resource.medicationCodeableConcept)
-          : resource.medicationReference?.display || "Medication";
-      }
       if (resource.resourceType === "Immunization") return summaryLabel(resource.vaccineCode);
       const label = summaryLabel(resource.code);
       if (resource.resourceType === "Observation") {
@@ -350,11 +369,16 @@
         const list = node(id);
         for (const item of items) {
           const row = document.createElement("li");
-          row.textContent = summaryItem(item);
+          if (resourceType === "MedicationRequest") appendMedicationOrder(row, item);
+          else row.textContent = summaryItem(item);
           list.append(row);
         }
         list.hidden = false;
-        status.hidden = true;
+        if (resourceType === "MedicationRequest") {
+          status.textContent = "Only the first page of orders is shown.";
+        } else {
+          status.hidden = true;
+        }
       } catch {
         status.textContent = "We couldn’t load this section. Try refreshing the page.";
         status.classList.add("error");
