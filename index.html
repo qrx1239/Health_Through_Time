@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="./assets/app.css?v=summary-date">
   <link rel="stylesheet" href="./assets/welcome.css?v=compact-welcome">
   <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <link rel="stylesheet" href="./assets/privacy.css?v=1">
+  <script defer src="./assets/privacy.js?v=1"></script>
   <script defer src="./assets/preact.js"></script>
   <script defer src="./assets/template-runtime.js?v=calendar-scroll-and-checkbox"></script>
   <script defer src="./assets/condition-display.js?v=oncology-conditions-20261210"></script>
@@ -23,8 +25,8 @@
   <script defer src="./assets/health-link.js?v=summary-date"></script>
   <script defer src="./assets/clinical-reference-ranges.js?v=lab-review"></script>
   <script defer src="./assets/patient-test-education.js?v=education-ejection-fraction-studies"></script>
-  <script defer src="./assets/app.js?v=lab-review"></script>
-  <script defer src="./assets/start.js?v=lab-review"></script>
+  <script defer src="./assets/app.js?v=privacy"></script>
+  <script defer src="./assets/start.js?v=privacy"></script>
 </head>
 <body>
   <main id="welcome">
@@ -45,7 +47,7 @@
             <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5M3 12h11m-5-5 5 5-5 5"/></svg>
             Sign in to see your timeline
           </a>
-          <p class="welcome-note">You'll sign in securely through your health system. In this demo, you'll choose a synthetic test patient from the SMART sandbox.</p>
+          <p class="welcome-note">You'll sign in securely through your health system. This demo uses a fictional patient. After 15 minutes without activity, you’ll be signed out and this tab’s drafts and saved views will be cleared.</p>
           <p id="session-status" role="status">Checking sign-in…</p>
           <p id="session-error" role="alert" hidden></p>
           <noscript><p>Enable JavaScript to sign in.</p></noscript>

@@ -9,12 +9,12 @@ class Component extends DCLogic {
     const visitDrafts = {}, visitErrors = {};
     for (const pid of Object.keys(this.D)) {
       try {
-        const draft = JSON.parse(window.localStorage.getItem(this.storageKey + ':visit:' + pid) || 'null');
+        const draft = JSON.parse(window.sessionStorage.getItem(this.storageKey + ':visit:' + pid) || 'null');
         if (draft && typeof draft === 'object' && !Array.isArray(draft)) visitDrafts[pid] = draft;
       } catch (_) { visitErrors[pid] = 'This browser could not open the saved visit draft.'; }
     }
     let local = {};
-    try { local = JSON.parse(window.localStorage.getItem(this.storageKey) || '{}') || {}; } catch (e) { local = {}; }
+    try { local = JSON.parse(window.sessionStorage.getItem(this.storageKey) || '{}') || {}; } catch (e) { local = {}; }
     Object.keys(this.D).forEach((k) => {
       rev[k] = this.D[k].reviews.map((r) => Object.assign({}, r, { history: r.history.slice() }));
       labsBy[k] = Object.assign({}, this.D[k].labsBy); open[k] = {}; this.D[k].conds.forEach((c) => { open[k][c.key] = true; }); sel[k] = [];
@@ -25,7 +25,7 @@ class Component extends DCLogic {
     const NOW = window.HTT_RECORD ? window.HTT_RECORD.maxMonth : 2026 * 12 + 11;
     const conf = {}; Object.keys(this.D).forEach((k) => { conf[k] = Object.assign({}, this.D[k].conf || {}); });
     let conditionPrefs = {};
-    try { const parsed = JSON.parse(window.localStorage.getItem(this.storageKey + ':conditions') || '{}'); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) conditionPrefs = parsed; } catch (_) {}
+    try { const parsed = JSON.parse(window.sessionStorage.getItem(this.storageKey + ':conditions') || '{}'); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) conditionPrefs = parsed; } catch (_) {}
     this.state = { visitDrafts, visitErrors, testPicker: {}, manualTests: {}, conditionMode: 'main', conditionChooser: false, conditionQuery: '', conditionPrefs, dxAns: {}, dxOpen: '', medQ: '', medAll: false, custDates: false, openPt: {}, chipOpen: {}, connSt: {}, connAdd: false, howTo: false, caFlags: {}, caNotes: {}, caUI: { mode: '', key: '', reason: '', comment: '', text: '' }, caErr: '', shareExp: '7 days', allergies: {}, uAdds: {}, addForm: { open: false, vals: {}, kind: '' }, addErr: '', sTopic: 'meds', sDet: null, shareSel: { meds: true, conds: true, allergies: false, tests: false, procs: false, vax: false, visits: false }, mTab: 'timeline', rq: {}, rqEdit: null, rTab: 'meds', showPast: false, shareOpen: false, onsetEd: { dol: {}, bc: {}, mm: {}, pc: {} }, onsetOpen: null, onsetVal: '', pedit: { dol: {}, bc: {}, mm: {}, pc: {} }, editPop: null, pe: { amount: '', unit: '', frequency: '', directions: '', status: 'active', start: '', stop: '' }, peErr: '', conf, confPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', shlDone: {}, pid: 'dol', view: 'pat', mode: 'cond', rFrom: NOW - 59, rTo: NOW, focus: null, changed: false, notes: true, open, labsBy, rev,
       picked: null, hover: null, added: mk(() => []), conds: mk(() => []), reports: mk(() => []), hidden: mk(() => ({})), extra: mk(() => ({})),
       imgOn: mk(() => ({})), moreLabs: mk(() => ({})), histOpen: null, histQ: '', flash: null, revPop: null, rdErr: '', bAdded: mk(() => []), cust: null, addPick: '', sel, saved, savedOn: null, saveName: '', bSearch: '', bPanel: true,
@@ -805,7 +805,7 @@ class Component extends DCLogic {
     const ALL = PT.conds.slice().sort((a, b) => conditionRank(a) - conditionRank(b) || (isUA(a) - isUA(b)) || a.name.localeCompare(b.name)).concat(CUST);
     const conditionPrefs = (st.conditionPrefs || {})[pid] || {};
     const chosenCondition = (c) => c.unassigned || (Object.prototype.hasOwnProperty.call(conditionPrefs, c.key) ? conditionPrefs[c.key] === true : c.displayPolicy ? c.displayPolicy.main : true);
-    const persistConditionPrefs = (prefs) => { try { window.localStorage.setItem(this.storageKey + ':conditions', JSON.stringify(prefs)); } catch (_) {} };
+    const persistConditionPrefs = (prefs) => { try { window.sessionStorage.setItem(this.storageKey + ':conditions', JSON.stringify(prefs)); } catch (_) {} };
     const chooseCondition = (key, checked) => {
       const prefs = Object.assign({}, this.state.conditionPrefs, { [pid]: Object.assign({}, (this.state.conditionPrefs || {})[pid], { [key]: checked }) });
       persistConditionPrefs(prefs); this.setState({ conditionPrefs: prefs, conditionMode: 'main' });
@@ -1792,7 +1792,7 @@ class Component extends DCLogic {
       more.push('enc:hosp', 'enc:er', 'enc:uc');
       const cur = this.state.sel[pid]; this.setState({ sel: setPid('sel', cur.concat(more.filter((k) => cur.indexOf(k) < 0 && more.indexOf(k) >= 0)).filter((k, i, a) => a.indexOf(k) === i)) });
     };
-    const persist = (savedPid) => { try { const out = {}; Object.keys(savedPid).forEach((k) => { out[k] = savedPid[k].filter((v) => !v.builtin); }); window.localStorage.setItem(this.storageKey, JSON.stringify(out)); } catch (e) { /* storage unavailable */ } };
+    const persist = (savedPid) => { try { const out = {}; Object.keys(savedPid).forEach((k) => { out[k] = savedPid[k].filter((v) => !v.builtin); }); window.sessionStorage.setItem(this.storageKey, JSON.stringify(out)); } catch (e) { /* storage unavailable */ } };
     const savedList = st.saved[pid];
     const savedBtns = savedList.map((v) => ({ label: v.name, pressed: String(st.savedOn === v.id), bg: st.savedOn === v.id ? 'var(--text)' : '#fff', fg: st.savedOn === v.id ? '#fff' : 'var(--text)',
       load: () => this.setState({ sel: setPid('sel', v.sel.slice()), bAdded: setPid('bAdded', (v.added || []).slice()), rFrom: v.from, rTo: v.to, savedOn: v.id, focus: null, mode: 'build', bPanel: false }),
@@ -1924,8 +1924,8 @@ class Component extends DCLogic {
       let error = '';
       const key = this.storageKey + ':visit:' + pid;
       try {
-        if (draft) window.localStorage.setItem(key, JSON.stringify(draft));
-        else window.localStorage.removeItem(key);
+        if (draft) window.sessionStorage.setItem(key, JSON.stringify(draft));
+        else window.sessionStorage.removeItem(key);
       } catch (_) {
         error = draft ? 'Could not save on this device. Keep this page open to keep your changes.' :
           'Could not clear the saved copy. Try again in this browser.';
@@ -1942,7 +1942,7 @@ class Component extends DCLogic {
       return persistVisit({...draft,notes});
     };
     const clearVisit = () => {
-      if (this.state.healthLinkBusy || !window.confirm('Clear your visit questions, saved concerns and discussion selections from this browser?')) return;
+      if (this.state.healthLinkBusy || !window.confirm('Clear your visit questions, saved concerns and discussion selections from this tab?')) return;
       this.setState({...persistVisit(null),respSent:null,healthLink:'',healthLinkMessage:''});
     };
     const sendResp = () => {
@@ -2668,7 +2668,7 @@ class Component extends DCLogic {
             this.setState({ uAdds: Object.assign({}, this.state.uAdds, { [pid]: list }), addForm: { open: false, vals: {}, kind: '' }, addErr: '' }); } }; })(),
       suggLists: Object.keys(SUGG).map((id) => ({ id, opts: SUGG[id] })),
       sideBack: () => { if (this.state.rTab === 'details') this.setState({ rTab: 'meds' }); else if (this.state.sDet) this.setState({ sDet: null }); else this.setState({ revOpen: false }); },
-      clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved on this browser. Your care team hasn’t received this. Find it under For my next visit.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
+      clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
       healthLinkAllowed: !!(window.HTT_RECORD?.shareIdentity?.synthetic),
       healthLinkNotAllowed: !window.HTT_RECORD?.shareIdentity?.synthetic, healthLinkNoSelection: !shareSecs.length,
       healthLinkDisabled: !window.HTT_RECORD?.shareIdentity?.synthetic || !shareSecs.length || !!st.healthLinkBusy,

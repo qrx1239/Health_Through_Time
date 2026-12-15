@@ -36,6 +36,7 @@
     #medications small { display: inline-block; color: #425965; font-size: .93rem; }
     .error { color: #8a2424; }
   </style>
+  <link rel="stylesheet" href="./assets/privacy.css?v=1">
 </head>
 <body>
   <main>
@@ -122,6 +123,7 @@
       <a href="./" id="sign-out">Sign out</a>
     </p>
   </main>
+  <script src="./assets/privacy.js?v=1"></script>
   <script src="./assets/health-link.js?v=summary-date"></script>
   <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
@@ -138,8 +140,7 @@
     // Clear the current SMART session so the student returns to the sign-in links.
     node("sign-out").addEventListener("click", event => {
       event.preventDefault();
-      sessionStorage.clear();
-      location.href = "./";
+      window.HTT_SIGN_OUT();
     });
 
     // Read the Patient's name list. Show an official name when available, even if given is missing.
@@ -280,7 +281,7 @@
         const pressure = bloodPressure(observations);
         showResult("blood-pressure", pressure.text, pressure.dates);
         node("results").hidden = false;
-        setUpSharing({ patient, results: observations });
+        if(window.HTT_PRIVACY.canShare(client,patient))setUpSharing({ patient, results: observations });
       } catch {
         node("results-status").hidden = true;
         node("results-error").textContent = "We couldn’t load your recent results. Try refreshing the page.";
@@ -290,6 +291,7 @@
     // Finish SMART sign-in, then read the Patient before requesting results. Show the
     // sign-in links when there is no session and a text error if the Patient read fails.
     async function start() {
+      if(window.HTT_PRIVACY.signedOutPage())return;
       let client;
       try {
         client = await FHIR.oauth2.ready();
@@ -302,11 +304,13 @@
         return;
       }
 
+      if(!client.patient?.id || !window.HTT_PRIVACY.begin(client))return;
       node("sign-out-options").hidden = false;
       node("session-status").textContent = "Loading patient identity…";
       let patient;
       try {
         patient = await client.patient.read();
+        if(patient.id!==client.patient.id)throw Error("Patient mismatch");
         showIdentity(patient);
       } catch {
         node("session-status").hidden = true;

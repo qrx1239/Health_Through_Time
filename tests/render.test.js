@@ -9,7 +9,7 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 30));
 async function open({fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
   const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window, errors=[], requests=[];
-  for(const [key,value] of Object.entries(storedChoices)) w.localStorage.setItem(key,value);
+  for(const [key,value] of Object.entries(storedChoices)) w.sessionStorage.setItem(key,value);
   w.addEventListener('error',e => errors.push(e.error || e.message));
   w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
   w.HTMLElement.prototype.scrollIntoView=function(){};
@@ -139,11 +139,11 @@ test('condition chooser supports manual additions, removals and resetting the de
   assert(cardNames(w).some(n=>n.includes('Type 2 diabetes')));assert(!cardNames(w).some(n=>n.includes('employment')));
   assert.deepEqual(errors,[]);dom.window.close();
 });
-test('display preferences persist for the same patient and do not apply to another patient',async()=>{
+test('session preferences survive a reload for the same patient and do not apply to another patient',async()=>{
   let state=await open({data:displayFixture});
   selectConditions(state.w,'custom');await settle();
   const box=state.w.document.querySelector('input[aria-label="Full-time employment"]');box.checked=true;box.dispatchEvent(new state.w.Event('change',{bubbles:true}));await settle();
-  const storedChoices={};for(let i=0;i<state.w.localStorage.length;i++){const key=state.w.localStorage.key(i);storedChoices[key]=state.w.localStorage.getItem(key);}
+  const storedChoices={};for(let i=0;i<state.w.sessionStorage.length;i++){const key=state.w.sessionStorage.key(i);storedChoices[key]=state.w.sessionStorage.getItem(key);}
   state.dom.window.close();
   state=await open({data:displayFixture,storedChoices});assert(cardNames(state.w).some(n=>n.includes('employment')));state.dom.window.close();
   const other={...patient,id:'another-patient'};

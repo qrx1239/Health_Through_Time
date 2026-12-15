@@ -4,16 +4,12 @@
   const params = new URLSearchParams(location.search);
   const types = ['Condition', 'MedicationRequest', 'MedicationDispense', 'MedicationAdministration', 'AllergyIntolerance', 'Observation', 'Encounter', 'Immunization', 'Procedure', 'DiagnosticReport'];
   const status = text => { node('session-status').hidden = false; node('session-status').textContent = text; };
-  window.HTT_SIGN_OUT = function () {
-    // This clears the local sandbox app session. It does not log out the remote EHR.
-    sessionStorage.clear();
-    location.href = './';
-  };
   node('record-signout').addEventListener('click', window.HTT_SIGN_OUT);
   async function mount() {
-    const response = await fetch('./assets/app-template.json?v=lab-review');
+    const response = await fetch('./assets/app-template.json?v=privacy');
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
+    if(window.HTT_PRIVACY.ended)return;
     window.HTT_MOUNT(tree);
     node('app').hidden = false;
     node('welcome').hidden = true;
@@ -48,6 +44,7 @@
     }
   }
   async function start() {
+    if(window.HTT_PRIVACY.signedOutPage())return;
     try {
       if (!window.FHIR?.oauth2) throw new Error('The sign-in service could not load. Refresh the page and try again.');
       let client;
@@ -58,6 +55,7 @@
         return;
       }
       if (!client.patient?.id) throw new Error('No patient was selected. Start a new sign-in.');
+      if(!window.HTT_PRIVACY.begin(client))return;
       status('Loading your sandbox records…');
       const patient = await client.patient.read();
       if (!patient?.id || patient.id !== client.patient.id) throw new Error('The patient record did not match the selected patient. Please sign in again.');
@@ -77,10 +75,11 @@
         if (r.status === 'fulfilled') messages.push(types[i] + ': ' + r.value + ' records returned.');
         else { records[types[i]] = []; messages.push(types[i] + ': unavailable or access not granted.'); }
       });
+      if(window.HTT_PRIVACY.ended)return;
       records.Medication=[...medicationIncludes.values()];
       window.HTT_RECORD = HTT_FHIR.mapRecord(patient, records, client.state?.serverUrl || 'sandbox');
       featureEleanorConditions(HTT_RECORD, patient, records);
-      HTT_RECORD.shareIdentity = {name: HTT_RECORD.patientData.label, birthDate: patient.birthDate || '', synthetic: !!HTT_RECORD.patientData.syntheticDemo && /^https:\/\/(?:r4\.smarthealthit\.org(?:\/|$)|launch\.smarthealthit\.org\/v\/r4\/sim\/[^/?#]+\/fhir\/?$)/i.test(client.state?.serverUrl || '')};
+      HTT_RECORD.shareIdentity = {name: HTT_RECORD.patientData.label, birthDate: patient.birthDate || '', synthetic: window.HTT_PRIVACY.canShare(client,patient)};
       HTT_RECORD.unavailable = types.filter((type, i) => results[i].status === 'rejected');
       if (HTT_RECORD.unavailable.length) node('load-details').open = true;
       messages.push(...HTT_RECORD.warnings);
