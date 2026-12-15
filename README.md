@@ -93,9 +93,9 @@ The [original classroom summary](summary.html) demonstrates a smaller workflow u
 
 ## Sequence diagram
 
-Follow the arrows from patient selection through SMART authorization, record retrieval and optional sharing.
+Follow the arrows from sign-in to the patient’s timeline. **For my next visit** saves questions and selected records in the same browser so the patient can return before the appointment. **Share my health information** opens a separate preview where the patient chooses what to include before creating a demo health link.
 
-![Sequence diagram of patient sign-in, record retrieval and health link sharing](health-through-time-sequence.svg)
+![Sequence diagram showing sign-in, record retrieval, a locally saved visit draft, and patient-selected sharing by health link](health-through-time-sequence.svg)
 
 ## Repository guide
 
