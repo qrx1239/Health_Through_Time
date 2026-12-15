@@ -108,6 +108,7 @@
       <section class="card" id="share-section" aria-labelledby="share-heading" hidden>
         <h2 id="share-heading">SMART Health Link</h2>
         <p>Create a shareable link and QR code for your patient identity and the observations that match the Recent results section. The app uploads the encrypted summary to the public SMART Health Link demo server when you select Create health link.</p>
+        <p id="summary-date" style="padding:.6rem .8rem;border-left:3px solid #0f6e68;background:#e6f2ef;color:#234440;font-size:.9rem"></p>
         <button id="share" type="button">Create health link</button>
         <p id="share-status" role="status"></p>
         <div id="share-output" hidden>
@@ -121,6 +122,7 @@
       <a href="./" id="sign-out">Sign out</a>
     </p>
   </main>
+  <script src="./assets/health-link.js?v=summary-date"></script>
   <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
     const loinc = "http://loinc.org";
@@ -413,11 +415,18 @@
     }
 
     // Let the student create a fresh link for the loaded Patient and matching Observations.
+    function showSummaryDate(generatedAt,retrievedAt) {
+      const info=HTT_HEALTH_LINK.freshness(generatedAt,retrievedAt);
+      node('summary-date').textContent=info.generated+' · '+info.records+'. '+info.warning;
+    }
     function setUpSharing(data) {
+      data.retrievedAt=new Date().toISOString();
+      showSummaryDate(null,data.retrievedAt);
       node("share-section").hidden = false;
       node("share").addEventListener("click", async () => {
         node("share").disabled = true;
         node("share-output").hidden = true;
+        showSummaryDate(null,data.retrievedAt);
         try {
           await createHealthLink(data);
         } catch {
@@ -470,6 +479,7 @@
 
       var box = document.getElementById("share-link");
       document.getElementById("share-output").hidden = false;
+      showSummaryDate(bundle.timestamp,data.retrievedAt);
       box.value = viewer;
       try {
         drawQr(viewer);
@@ -503,15 +513,17 @@
       });
       entries = entries.concat(results);
 
+      const generatedAt=new Date().toISOString();
       var composition = {
         resourceType: "Composition",
         status: "final",
         type: loincConcept("60591-5", "Patient summary Document"),
         subject: { reference: patientEntry.fullUrl },
-        date: new Date().toISOString(),
+        date: generatedAt,
         title: "Patient and Observation Summary",
         author: [{ display: "SMART Patient App" }],
         section: [
+          HTT_HEALTH_LINK.freshnessSection(generatedAt,data.retrievedAt),
           section("Results", "30954-2", results)
         ]
       };
@@ -520,7 +532,7 @@
       return {
         resourceType: "Bundle",
         type: "document",
-        timestamp: new Date().toISOString(),
+        timestamp: generatedAt,
         entry: entries
       };
     }

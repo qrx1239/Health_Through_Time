@@ -625,3 +625,35 @@ test('sidebar, opt-in sharing and QR document distinguish absent, unavailable, p
     assert.deepEqual(errors,[]);dom.window.close();
   }
 });
+test('preview, generated QR and shared document distinguish retrieval and creation dates',async()=>{
+  const {w,dom,errors}=await open();
+  const d=w.document;
+  w.HTT_RECORD.shareIdentity={synthetic:true,name:'Sample Patient'};
+  w.HTT_RECORD.retrievedAt=new w.Date(2026,11,12,10).toISOString();
+  const clock=new w.Date(2026,11,15,11,30).getTime();
+  w.Date=class extends w.Date { constructor(...args){super(...(args.length?args:[clock]));} static now(){return clock;} };
+  let bundle;
+  w.HTT_HEALTH_LINK.create=async(identity,sections,progress,generatedAt,retrievedAt)=>{
+    bundle=w.HTT_HEALTH_LINK.bundle(identity,sections,generatedAt,retrievedAt);
+    return 'https://example.org/test';
+  };
+  button(w,'Share my health information').click();await settle();
+  const preview=d.querySelector('.htt-share-preview .summary-freshness');
+  assert.match(preview.textContent,/Preview · 12\/15\/2026/);
+  assert.match(preview.textContent,/Records retrieved 12\/12\/2026/);
+  assert.doesNotMatch(preview.textContent,/Generated/);
+  button(w,'Create health link').click();await settle();
+  const ready=d.querySelector('.htt-share-ready .summary-freshness');
+  const composition=bundle.entry[0].resource;
+  const narrative=composition.section[0].text.div;
+  assert.equal(bundle.timestamp,new w.Date(clock).toISOString());
+  assert.equal(composition.date,bundle.timestamp);
+  for (const text of [ready.textContent,narrative]) {
+    assert.match(text,/Generated 12\/15\/2026/);
+    assert.match(text,/Records retrieved 12\/12\/2026/);
+    assert.match(text,/does not update automatically/);
+  }
+  assert.equal(composition.section.filter(s=>s.title==='About this summary').length,1);
+  assert.deepEqual(errors,[]);
+  dom.window.close();
+});

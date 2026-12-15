@@ -727,3 +727,7 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .availability-note{display:flex;flex-direction:column;gap:2px;padding:9px 11px;margin:4px 0;border-radius:8px;font-size:13px;line-height:1.45;background:#f0f3f5;color:#354954;border-left:3px solid #718795;overflow-wrap:anywhere}
 .availability-note.warning{background:#fff5e2;color:#704813;border-color:#b77922}
 .availability-note.recorded{background:var(--meds-tint);color:var(--med-bar-text);border-color:var(--link)}
+
+.summary-freshness{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;border-left:3px solid var(--link);background:#e6f2ef;color:#144b46;font-size:13px;line-height:1.4;border-radius:6px;padding:8px 10px;text-align:left;overflow-wrap:anywhere}
+.summary-freshness .retrieved-date{font-size:12px;color:#345953}
+.summary-freshness .freshness-warning{flex-basis:100%;color:#2d4742}
