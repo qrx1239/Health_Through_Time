@@ -70,10 +70,10 @@ If a medication search with `_include` fails, the app retries without it. **Reco
 
 | What the timeline shows | How to interpret it |
 | --- | --- |
-| A prescription beside a lab result | The dates show the sequence. Open the care team’s note for a documented explanation of why treatment changed. |
-| A medicine under a condition | The app identifies documented links and labels suggested associations for review. Patients can compare a prescription with how they actually take it. |
-| A change in heart failure symptoms | A milestone can show **Improved**, **Worse** or **No change**, followed by an activity-based explanation and the recorded NYHA classes. The original care team note appears in its own section. |
-| A test result | Results retain their units and reference context. Selecting a point opens details. A matching test mentioned in a condition note can link back to its trend. |
+| A&nbsp;prescription<br>beside&nbsp;a&nbsp;lab&nbsp;result | The dates show the sequence. Open the care team’s note for a documented explanation of why treatment changed. |
+| A&nbsp;medicine<br>under&nbsp;a&nbsp;condition | The app identifies documented links and labels suggested associations for review. Patients can compare a prescription with how they actually take it. |
+| A&nbsp;change&nbsp;in<br>heart&nbsp;failure&nbsp;symptoms | A milestone can show **Improved**, **Worse** or **No change**, followed by an activity-based explanation and the recorded NYHA classes. The original care team note appears in its own section. |
+| A&nbsp;test&nbsp;result | Results retain their units and reference context. Selecting a point opens details. A matching test mentioned in a condition note can link back to its trend. |
 
 ## Requirement 5 — Responsible handling of information
 
@@ -81,10 +81,10 @@ The classroom demonstration uses synthetic records and requests read access. Pat
 
 | Patient action | Where the information goes |
 | --- | --- |
-| Review how a medicine is taken | Medication review edits stay in the current session. |
-| Select **Save for my visit** | The concern goes into the patient’s visit draft. Saving a concern does not send a message to the care team. |
-| Reopen **For my next visit** | Questions, saved concerns and discussion selections are stored per patient in the same browser on the same device. **Clear visit draft** removes that draft after confirmation. |
-| Create a demo health link | A supported sandbox record must be explicitly marked synthetic. Anyone with the resulting link can read the shared snapshot. |
+| Review&nbsp;how&nbsp;a<br>medicine&nbsp;is&nbsp;taken | Medication review edits stay in the current session. |
+| Select<br>**Save&nbsp;for&nbsp;my&nbsp;visit** | The concern goes into the patient’s visit draft. Saving a concern does not send a message to the care team. |
+| Reopen<br>**For&nbsp;my&nbsp;next&nbsp;visit** | Questions, saved concerns and discussion selections are stored per patient in the same browser on the same device. **Clear visit draft** removes that draft after confirmation. |
+| Create&nbsp;a&nbsp;demo<br>health&nbsp;link | A supported sandbox record must be explicitly marked synthetic. Anyone with the resulting link can read the shared snapshot. |
 
 ## Requirement 6 — Kill the Clipboard
 
