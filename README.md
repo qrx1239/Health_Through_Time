@@ -1,8 +1,12 @@
 # Health Through Time
 
-Health Through Time is a patient-facing SMART on FHIR app for people managing chronic conditions. It brings visits, medication orders, test results and condition milestones onto one timeline. Patients can follow what changed, open the underlying records and save questions for their next appointment.
+**Health Through Time** is a patient-facing SMART on FHIR app that helps people understand their health history. It brings visits, medications, test results and condition changes together on one timeline, so patients can see what changed, when it changed and how it all connects.
 
-Patients can select a condition to see medication changes alongside test results and visits. They can read the care team’s original note for a documented reason for a change and record how they take the medicine at home.
+It's built for anyone whose health story is spread across different visits and doctors, whether they're managing a long-term condition, recovering from a hospital stay, keeping track of a new diagnosis or helping a family member.
+
+Patients can select a condition to see medication changes side by side with test results and visits. They can open the original records, read their care team's note explaining why a change was made, record how they actually take a medicine at home and save questions for their next appointment.
+
+With **For my next visit**, patients can jot down anything they want to mention to their provider, like feeling dizzy after a medication change, and choose the records they want to discuss. Having those details in one place helps patients remember what they wanted to ask and show their provider when they first noticed a change.
 
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
 
