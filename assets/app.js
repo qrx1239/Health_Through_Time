@@ -2099,12 +2099,26 @@ class Component extends DCLogic {
       return {displayName:(at>0 ? name.slice(0,at) : name).trim() || source,
         productText:[at>0 ? name.slice(at).trim() : '',duration ? duration[0].trim() : ''].filter(Boolean).join(' · ')};
     };
+    const orderSummary = med => {
+      // Match the order used for current directions, even when a later order was stopped.
+      const orders = med.sourceOrders || [];
+      const current = orders.filter(x => x.resource.status === 'active' && x.context.currentEligible);
+      const candidates = current.length ? current : orders;
+      if (!candidates.length) return '';
+      const order = candidates.map(x => x.resource).sort((a,b) =>
+        String(a.authoredOn || '').localeCompare(String(b.authoredOn || ''))).pop();
+      const status = (order.status || 'unknown').replace(/-/g, ' ');
+      const [year, month, day] = (order.authoredOn || '').split('T')[0].split('-');
+      const date = [month, day, year].filter(Boolean).join('/');
+      return 'Order: ' + status[0].toUpperCase() + status.slice(1) + ' · ' +
+        (date ? 'Written ' + date : 'Date not recorded');
+    };
     const mkItem = (n) => {
       const open = st.confPop === 'list|' + n, stx = statusOf2(n);
       const cp = open ? confPopFor(n, 'list') : null, editing = st.editPop === 'list|' + n, ep = editing ? editPopFor(n, 'list') : null;
       const cpop = confPopFor(n, 'list'), epop = editPopFor(n, 'list');
       const pi = peInfo(n), heading = medicationHeading(n);
-      return { displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: stx.style, edge: stx.edge, bg: open || editing ? 'var(--page-bg)' : '#fff', cpop, epop,
+      return { orderSummary:orderSummary(MEDS[n]), displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: stx.style, edge: stx.edge, bg: open || editing ? 'var(--page-bg)' : '#fff', cpop, epop,
         open: open || editing, openStr: String(open || editing),
         toggle: () => this.setState(open || editing ? { confPop: null, editPop: null }
           : P && isPatientEnteredMed(n) ? {confPop:null,editPop:'list|' + n,peErr:'',pe:peInit(n)}

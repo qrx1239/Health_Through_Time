@@ -275,6 +275,20 @@ test('hospital medicines stay out of default tables, current list and share whil
   assert.match(w.document.getElementById('sidecard').textContent,/source status: active/);
   assert.deepEqual(errors,[]);dom.window.close();
 });
+test('sidebar displays the active order date separately from review and past orders',async()=>{
+  const rx=input.MedicationRequest[0];
+  const orders=[
+    {...rx,id:'active',status:'active',authoredOn:'2026-04-09T23:45:00-07:00'},
+    {...rx,id:'old',status:'stopped',authoredOn:'2026-05-11'},
+    {...rx,id:'past',status:'completed',authoredOn:undefined,medicationCodeableConcept:{text:'Past medicine'}}
+  ];
+  const {dom,w,errors}=await open({data:{...input,MedicationRequest:orders}});
+  const summaries=()=>[...w.document.querySelectorAll('#sidecard .medication-order-summary')].map(el=>el.textContent);
+  assert.deepEqual(summaries(),['Order: Active · Written 04/09/2026']);
+  [...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Show treatment and medication history')).click();await settle();
+  assert(summaries().includes('Order: Completed · Date not recorded'));
+  assert.deepEqual(errors,[]);dom.window.close();
+});
 test('condition medication rows, sidebar cards and share preview sort by name rather than release-duration prefixes',async()=>{
   const names=['24 HR metoprolol succinate 100 MG Extended Release Oral Tablet','Bupropion XL','aspirin 81 MG Oral Tablet','atorvastatin 40 MG Oral Tablet','Carvedilol'];
   const requests=names.map((name,i)=>({...input.MedicationRequest[0],id:'alphabet-'+i,medicationCodeableConcept:{text:name}}));
