@@ -148,6 +148,14 @@
       return name.text || [given, name.family].filter(Boolean).join(" ") || missing;
     }
 
+    // Preserve the recorded calendar day and never invent missing month or day values.
+    function displayDate(value) {
+      const day = value?.split("T")[0];
+      if (!day) return missing;
+      const [year, month, date] = day.split("-");
+      return [month, date, year].filter(Boolean).join("/");
+    }
+
     // Read the full birthDate and show age in whole years. Partial dates still appear in Birth date.
     function formatAge(birthDate) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate || "")) return missing;
@@ -163,7 +171,7 @@
     function showIdentity(patient) {
       node("name").textContent = formatName(patient);
       node("gender").textContent = patient.gender || missing;
-      node("birth-date").textContent = patient.birthDate || missing;
+      node("birth-date").textContent = displayDate(patient.birthDate);
       node("age").textContent = formatAge(patient.birthDate);
       node("session-status").hidden = true;
       node("record").hidden = false;
@@ -247,7 +255,7 @@
       for (const day of days) {
         const time = document.createElement("time");
         time.dateTime = day;
-        time.textContent = day;
+        time.textContent = displayDate(day);
         row.append(time);
       }
     }
@@ -333,7 +341,7 @@
 
       // Keep the written calendar date and preserve year-only or month-only precision.
       const date = document.createElement("small");
-      date.textContent = "Order date: " + (order.authoredOn?.split("T")[0] || missing);
+      date.textContent = "Order date: " + displayDate(order.authoredOn);
       row.append(title, status, date);
     }
 
