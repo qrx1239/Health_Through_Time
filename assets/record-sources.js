@@ -3,7 +3,7 @@
 (function(root) {
   'use strict';
   const system='https://health-through-time.example/synthetic';
-  const types=['Condition','MedicationRequest','MedicationDispense','MedicationAdministration','AllergyIntolerance','Observation','Encounter','Immunization','Procedure','DiagnosticReport'];
+  const types=['Condition','MedicationRequest','MedicationStatement','MedicationDispense','MedicationAdministration','AllergyIntolerance','Observation','Encounter','Immunization','Procedure','DiagnosticReport'];
   function identity(patient) {
     const ids=(patient?.identifier||[]).filter(i=>i.system===system && i.value);
     if(ids.length!==1 || !patient.birthDate || !patient.id)return null;
@@ -55,7 +55,7 @@
   }
   async function example(primary) {
     if(!teachingCase(primary))throw Error('The sample clinic is only available for the teaching case.');
-    const response=await fetch('./assets/cases/riverbend.json?v=1',{cache:'no-store'});
+    const response=await fetch('./assets/cases/riverbend.json?v=2',{cache:'no-store'});
     if(!response.ok)throw Error('The sample clinic could not be loaded.');
     const bundle=await response.json();
     if(bundle?.resourceType!=='Bundle'||bundle.type!=='collection')throw Error('Invalid sample record.');

@@ -87,6 +87,23 @@
           "text": "Sample method"
         }
       }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "riverbend-report-1",
+        "subject": {
+          "reference": "Patient/riverbend-884"
+        },
+        "medicationCodeableConcept": {
+          "text": "Metformin 1000 MG Oral Tablet"
+        },
+        "status": "on-hold",
+        "dateAsserted": "2026-12-11",
+        "informationSource": {
+          "reference": "Patient/riverbend-884"
+        }
+      }
     }
   ]
 }

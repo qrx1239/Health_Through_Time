@@ -724,6 +724,7 @@ test('secondary clinic stays separate, requires selection and carries provenance
  button(w,'Add Riverbend Clinic (sample)').click();await settle();
  button(w,'View Riverbend Clinic (sample)').click();await settle();
  assert.match(side().textContent,/1000 MG/);assert.doesNotMatch(side().textContent,/500 MG/);
+ assert.match(side().textContent,/Your prescription from Riverbend Clinic \(sample\) is still listed as active/);
  await sources();button(w,'View SMART FHIR sandbox').click();await settle();
  assert.match(side().textContent,/500 MG/);assert.doesNotMatch(side().textContent,/1000 MG/);
  assert.match(side().textContent,/Listed by both sources/);
@@ -801,7 +802,7 @@ test('refresh replaces a complete record, keeps the previous QR static and warns
    await click('Refresh');
    assert.match(header(),/Records refreshed/);
    assert.notEqual(w.HTT_RECORD,old);
-   assert.equal(requests.length,previous+10);
+   assert.equal(requests.length,previous+11);
    assert.match(d.querySelector('#sidecard').textContent,/New example order/);
    assert.doesNotMatch(documents[0],/New example order/);
    const updated=w.HTT_RECORD.retrievedAt;
@@ -1027,5 +1028,79 @@ test('a second clinic has independent item choices and cannot disclose an unchec
    assert.match(doc,/500 MG/);assert.match(doc,/Riverbend selected/);
    assert.doesNotMatch(doc,/1000 MG|Listed by both sources/);
    assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('reported use is independently selectable and order comparisons never disclose a hidden order',async()=>{
+ const rx={...input.MedicationRequest[0],medicationCodeableConcept:{text:'Metformin 500 mg'},authoredOn:'2026-12-01',dosageInstruction:[{text:'Take 1 tablet daily'}]};
+ const report={resourceType:'MedicationStatement',id:'pause',subject:rx.subject,medicationCodeableConcept:rx.medicationCodeableConcept,status:'on-hold',informationSource:rx.subject,dateAsserted:'2026-12-11'};
+ const supplement={...report,id:'supplement',medicationCodeableConcept:{text:'Vitamin D'},status:'active',dateAsserted:'2026-12-09',effectivePeriod:{start:'2026-11-01'},informationSource:{reference:'Practitioner/test'}};
+ const {w,dom,errors,requests}=await open({data:{MedicationStatement:[report,supplement],MedicationRequest:[rx]}});
+ try{
+  const d=w.document;
+  assert(requests.some(r=>r.url.startsWith('MedicationStatement?')&&decodeURIComponent(r.url).includes('_include=MedicationStatement:medication')));
+  const panel=d.querySelector('#sidecard .use-reports');
+  assert.match(panel.textContent,/Reported medication use \(2\)/);
+  assert.match(panel.textContent,/Paused · Source: patient/);
+  assert.match(panel.textContent,/Your prescription is still listed as active, but you reported that you paused this medicine\. Please confirm with your healthcare team whether you should be taking it\./);
+  assert.match(panel.textContent,/Reported as taking · Source: clinician/);
+  assert.match(d.querySelector('#sidecard').textContent,/Active medication orders \(1\)/);
+  const click=async el=>{assert(el);el.click();await settle();};
+  const action=label=>click(button(w,label));
+  w.HTT_RECORD.shareIdentity={synthetic:true,name:'Teaching Patient'};
+  let doc;
+  w.HTT_HEALTH_LINK.create=async(id,sections)=>{doc=JSON.stringify(w.HTT_HEALTH_LINK.bundle(id,sections));return 'https://example.org/demo';};
+  await action('Share my health information');
+  const preview=()=>d.querySelector('.htt-share-preview').textContent;
+  assert.doesNotMatch(preview(),/Paused|Vitamin D/);
+  const choose=()=>d.querySelector('[data-pick="medUse"] input');
+  await click(choose());
+  assert.match(preview(),/Paused · Source: patient/);
+  assert.match(preview(),/Your prescription is still listed as active, but you reported that you paused this medicine\. Please confirm with your healthcare team whether you should be taking it\./);
+  await action('Create health link');
+  assert.match(doc,/Your prescription is still listed as active, but you reported that you paused this medicine\. Please confirm with your healthcare team whether you should be taking it\./);
+  assert.match(doc,/Reported 12\/11\/2026/);
+  assert.doesNotMatch(doc,/Vitamin D|Practitioner\/test/);
+  await action('Share my health information');await action('Share my health information');
+  await action('Clear selections');await click(choose());
+  assert.doesNotMatch(preview(),/still listed as active|active order|12\/01\/2026/i);
+  await action('Create health link');
+  assert.match(doc,/Paused · Source: patient/);
+  assert.doesNotMatch(doc,/still listed as active|active order|12\/01\/2026|Vitamin D|Take 1 tablet/i);
+  assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('denied medication reports are distinct from an empty result and do not prevent loading orders',async()=>{
+ const {w,dom,errors}=await open({fail:['MedicationStatement']});
+ try{
+   const d=w.document;
+   assert.match(d.querySelector('#sidecard').textContent,/couldn’t load reports of medication use/);
+   assert.match(d.querySelector('#sidecard').textContent,/Example medicine A/);
+   button(w,'Share my health information').click();await settle();
+   const c=d.querySelector('[data-pick="medUse"] button');
+   assert.equal(c.getAttribute('aria-checked'),'false');
+   c.click();await settle();
+   assert.match(d.querySelector('.htt-share-preview').textContent,/Reports unavailable/);
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('original summary can share a report without selected labs, raw identifiers or chart notes',async()=>{
+ const dom=new JSDOM(fs.readFileSync(path.join(root,'summary.html'),'utf8'),{url:'https://example.org/summary.html',runScripts:'outside-only'});
+ try{
+   const w=dom.window,d=w.document;
+   for(const name of ['fhir-data.js','health-link.js'])w.eval(fs.readFileSync(path.join(root,'assets',name),'utf8'));
+   let doc;
+   w.HTT_HEALTH_LINK.createOriginal=async(data,bundle)=>{doc=JSON.stringify(bundle);return {url:'test',number:1,id:'a',exp:12};};
+   w.eval(d.querySelector('script:not([src])').textContent.replace('    start();','    window.setup=setUpSharing;window.loadUse=loadUseReports;'));
+   const client={patient:{id:patient.id},request:async()=>[{resourceType:'MedicationStatement',id:'private-id',subject:{reference:'Patient/'+patient.id},status:'intended',dateAsserted:'2026-12-10',medicationCodeableConcept:{text:'Medicine X'},note:[{text:'private note'}]}]};
+   const reports=await w.loadUse(client,patient);
+   w.setup({patient,results:input.Observation,reports});
+   const choices=d.querySelectorAll('#pick-results input');
+   choices[choices.length-1].click();
+   d.querySelector('#share').click();await settle();
+   assert.match(doc,/Medicine X/);assert.match(doc,/Planned/);assert.match(doc,/12\/10\/2026/);
+   assert.doesNotMatch(doc,/Example glucose|private-id|private note/);
  }finally{dom.window.close();}
 });

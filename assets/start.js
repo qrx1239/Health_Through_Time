@@ -2,11 +2,11 @@
   'use strict';
   const node = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const types = ['Condition', 'MedicationRequest', 'MedicationDispense', 'MedicationAdministration', 'AllergyIntolerance', 'Observation', 'Encounter', 'Immunization', 'Procedure', 'DiagnosticReport'];
+  const types = ['Condition', 'MedicationRequest', 'MedicationStatement', 'MedicationDispense', 'MedicationAdministration', 'AllergyIntolerance', 'Observation', 'Encounter', 'Immunization', 'Procedure', 'DiagnosticReport'];
   const status = text => { node('session-status').hidden = false; node('session-status').textContent = text; };
   node('record-signout').addEventListener('click', window.HTT_SIGN_OUT);
   async function mount() {
-    const response = await fetch('./assets/app-template.json?v=items1');
+    const response = await fetch('./assets/app-template.json?v=reports1');
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
     if(window.HTT_PRIVACY.ended)return;
@@ -50,13 +50,13 @@
       const records = {}, messages = [], medicationIncludes = new Map();
       const results = await Promise.allSettled(types.map(async type => {
         const query = new URLSearchParams({patient: client.patient.id, _count: '100'});
-        if (type === 'MedicationRequest' || type === 'MedicationDispense' || type === 'MedicationAdministration') query.set('_include', type+':medication');
+        if (type === 'MedicationRequest' || type === 'MedicationStatement' || type === 'MedicationDispense' || type === 'MedicationAdministration') query.set('_include', type+':medication');
         let result;
         try { result=await client.request(type+'?'+query,{flat:true,pageLimit:0}); }
         catch(error){if(!query.has('_include'))throw error;query.delete('_include');result=await client.request(type+'?'+query,{flat:true,pageLimit:0});}
         if (!Array.isArray(result)) throw new Error('Unexpected search response');
         records[type] = result.filter(r => r.resourceType === type && HTT_FHIR.belongs(r, patient.id));
-        if (type === 'MedicationRequest' || type === 'MedicationDispense' || type === 'MedicationAdministration') for(const m of result.filter(r=>r.resourceType==='Medication'&&r.id)) medicationIncludes.set(m.id,m);
+        if (type === 'MedicationRequest' || type === 'MedicationStatement' || type === 'MedicationDispense' || type === 'MedicationAdministration') for(const m of result.filter(r=>r.resourceType==='Medication'&&r.id)) medicationIncludes.set(m.id,m);
         return records[type].length;
       }));
       results.forEach((r, i) => {

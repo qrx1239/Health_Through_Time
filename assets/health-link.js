@@ -24,10 +24,17 @@ function freshnessSection(generatedAt,retrievedAt,sections) {
  const info=freshness(generatedAt,retrievedAt,sections);
  return {title:'About this summary',text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml"><p><b>'+escapeXml(info.generated)+'</b><br/>'+escapeXml(info.records)+'</p><p>'+escapeXml(info.warning)+'</p></div>'}};
 }
+function useSection(rows,sourceStamp){
+ const title='Reported medication use';
+ const lines=rows.map(r=>'<li><b>'+escapeXml(r.name)+'</b> — '+[r.sub,r.extra,r.reviewReason].filter(Boolean).map(escapeXml).join(' — ')+'</li>');
+ const source=sourceStamp?'<p><b>'+escapeXml(sourceStamp)+'</b></p>':'';
+ return {title,code:{text:title},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+source+
+   '<p>These reports describe medication use at the time. They may differ from current use.</p><ul>'+lines.join('')+'</ul></div>'}};
+}
 function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  const patient=entry({resourceType:'Patient',name:[{text:identity.name}],...(identity.birthDate?{birthDate:identity.birthDate}:{})});
  const author=entry({resourceType:'Organization',name:'Health Through Time (synthetic demonstration)'});
- const composition=entry({resourceType:'Composition',status:'final',type:{coding:[{system:'http://loinc.org',code:'60591-5',display:'Patient summary Document'}]},subject:{reference:patient.fullUrl},date:now,author:[{reference:author.fullUrl}],title:'Selected health information — synthetic demonstration',section:sections.map(sec=>({title:sec.label,code:codes[sec.kind]?{coding:[{system:'http://loinc.org',code:codes[sec.kind],display:sec.label}]}:{text:sec.label},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+(sec.sourceStamp?'<p><b>'+escapeXml(sec.sourceStamp)+'</b></p>':'')+'<p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>'+(sec.note?'<p><b>'+escapeXml(sec.note.title)+'</b><br/>'+escapeXml(sec.note.detail)+'</p>':'')+(sec.kind==='meds'&&sec.rows.length?'<p>'+escapeXml(medicationNote)+'</p>':'')+(sec.rows.length?'<ul>'+sec.rows.map(r=>'<li><b>'+escapeXml(r.name)+'</b>'+[r.reviewReason,r.sub,r.right,r.extra].filter(Boolean).map(v=>' — '+escapeXml(v).replace(/\n/g,'<br/>')).join('')+'</li>').join('')+'</ul>':'')+'</div>'}}))});
+ const composition=entry({resourceType:'Composition',status:'final',type:{coding:[{system:'http://loinc.org',code:'60591-5',display:'Patient summary Document'}]},subject:{reference:patient.fullUrl},date:now,author:[{reference:author.fullUrl}],title:'Selected health information — synthetic demonstration',section:sections.map(sec=>sec.kind==='medUse'&&sec.rows.length?useSection(sec.rows,sec.sourceStamp):({title:sec.label,code:codes[sec.kind]?{coding:[{system:'http://loinc.org',code:codes[sec.kind],display:sec.label}]}:{text:sec.label},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+(sec.sourceStamp?'<p><b>'+escapeXml(sec.sourceStamp)+'</b></p>':'')+'<p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>'+(sec.note?'<p><b>'+escapeXml(sec.note.title)+'</b><br/>'+escapeXml(sec.note.detail)+'</p>':'')+(sec.kind==='meds'&&sec.rows.length?'<p>'+escapeXml(medicationNote)+'</p>':'')+(sec.rows.length?'<ul>'+sec.rows.map(r=>'<li><b>'+escapeXml(r.name)+'</b>'+[r.reviewReason,r.sub,r.right,r.extra].filter(Boolean).map(v=>' — '+escapeXml(v).replace(/\n/g,'<br/>')).join('')+'</li>').join('')+'</ul>':'')+'</div>'}}))});
  composition.resource.section.unshift(freshnessSection(now,retrievedAt,sections));
  return {resourceType:'Bundle',identifier:{system:'urn:ietf:rfc:3986',value:'urn:uuid:'+crypto.randomUUID()},type:'document',timestamp:now,entry:[composition,patient,author]};
 }
@@ -128,7 +135,7 @@ function createOriginal(data,documentBundle,duration,onProgress){
 }
 root.addEventListener('focus',check);
 document.addEventListener('visibilitychange',check);
-root.HTT_HEALTH_LINK={displayTime,create,createOriginal,bundle,medicationNote,freshness,freshnessSection,begin,clear,list,stop};
+root.HTT_HEALTH_LINK={displayTime,useSection,create,createOriginal,bundle,medicationNote,freshness,freshnessSection,begin,clear,list,stop};
 if(root.customElements)customElements.define('htt-link-manager',class extends HTMLElement{
  connectedCallback(){
    this.update=()=>this.draw();

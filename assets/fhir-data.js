@@ -121,6 +121,44 @@
     }
   }
 
+  // R4 MedicationStatement records describe reported use, independent of orders,
+  // dispensing, administration and the patient's answers in this app.
+  function medicationStatements(patient,resources,medications=[]) {
+    const statuses={active:'Reported as taking',completed:'Finished',intended:'Planned',
+      stopped:'Stopped', 'on-hold':'Paused',unknown:'Use unknown','not-taken':'Not taken'};
+    const day=value=>{
+      const m=/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?(?:T.*)?$/.exec(value||'');
+      return m?[m[2],m[3],m[1]].filter(Boolean).join('/'):'Date not recorded';
+    };
+    const source=s=>{
+      const ref=s?.reference||'';
+      const type=ref.match(/(?:^|\/)(Patient|RelatedPerson|PractitionerRole|Practitioner|Organization)\/[^/]+$/)?.[1] || s?.type?.split('/').pop();
+      if(type==='Patient' && ref && refId(ref)===patient.id)return 'Source: patient';
+      return ({RelatedPerson:'Source: family member or caregiver',Practitioner:'Source: clinician',PractitionerRole:'Source: care team',Organization:'Source: organization'})[type] || (s?.display?'Other source':'Source not recorded');
+    };
+    const seen=new Set(),out=[];
+    for(const r of resources||[]){
+      const ref=r?.subject?.reference||'';
+      if(r?.resourceType!=='MedicationStatement'||!/(?:^|\/)Patient\/[^/]+$/.test(ref)||refId(ref)!==patient.id||
+        r.status==='entered-in-error'||(r.id&&seen.has(r.id)))continue;
+      if(r.id)seen.add(r.id);
+      const key=r.medicationReference?.reference||'';
+      const med=key.startsWith('#')?(r.contained||[]).find(m=>m.resourceType==='Medication'&&'#'+m.id===key):
+        /(?:^|\/)Medication\/[^/]+$/.test(key)?medications.find(m=>m.resourceType==='Medication'&&m.id===refId(key)):null;
+      const concept=r.medicationCodeableConcept||med?.code;
+      const name=label(concept,r.medicationReference?.display||'Medication name not supplied');
+      const status=Object.hasOwn(statuses,r.status)?r.status:'unknown';
+      const period=r.effectivePeriod||{};
+      const timing=r.effectiveDateTime?'Use date '+day(r.effectiveDateTime):
+        [period.start?'Start '+day(period.start):'',period.end?'End '+day(period.end):''].filter(Boolean).join(' · ');
+      const dosage=(r.dosage||[]).map(dosageText).filter(Boolean).join(' / ');
+      const reported=r.dateAsserted?'Reported '+day(r.dateAsserted):'Report date not recorded';
+      const sub=statuses[status]+' · '+source(r.informationSource);
+      const extra=[reported,timing,dosage?'Recorded directions: '+dosage:''].filter(Boolean).join(' · ');
+      out.push({name,sub,extra,status,fromPatient:source(r.informationSource)==='Source: patient',asserted:r.dateAsserted||'',codes:(concept?.coding||[]).filter(c=>c.system&&c.code).map(c=>c.system+'|'+c.code)});
+    }
+    return out.sort((a,b)=>b.asserted.localeCompare(a.asserted));
+  }
   function mapRecord(patient, input, serverUrl, now = new Date()) {
     const counts = {}, dates = [], warnings = [];
     const lists = {};
@@ -595,9 +633,9 @@
       chips: ['', '', dates.length ? 'Records back to ' + Math.floor(minMonth / 12) : 'No dated records returned'],
       conds: conditions, labs, labsBy, rel, acute, dated, otherVisits, reviews: [], reports: [], views: [], conf: {}, presc,
       q2: {meds: Array.from(medications.keys()).slice(0, 3), labs: labs.slice(0, 3).map(x => x.key), from: minMonth}};
-    return {patientData, allergies, minMonth, maxMonth, counts, warnings, storageId: encodeURIComponent(serverUrl + '|' + patient.id)};
+    return {patientData, medicationStatements:medicationStatements(patient,lists.MedicationStatement,medicationResources), allergies, minMonth, maxMonth, counts, warnings, storageId: encodeURIComponent(serverUrl + '|' + patient.id)};
   }
-  const api = {mapRecord, belongs, date, patientName, dosageText};
+  const api = {mapRecord, medicationStatements, belongs, date, patientName, dosageText};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HTT_FHIR = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -93,6 +93,9 @@
         <p>This list can include past orders. An active order alone doesn’t confirm you’re taking the medication. The order date is when the prescription was written.</p>
         <p id="medications-status" role="status">Loading medications…</p>
         <ul id="medications" hidden></ul>
+        <h3>Reported medication use</h3>
+        <p id="report-status" role="status">Checking for reports…</p>
+        <ul id="use-reports"></ul>
       </section>
 
       <section class="card" aria-labelledby="immunizations-heading">
@@ -109,9 +112,9 @@
 
       <section class="card" id="share-section" aria-labelledby="share-heading" hidden>
         <h2 id="share-heading">SMART Health Link</h2>
-        <p>Choose individual results for this QR summary. Name and birth date are included when available. The app uploads the encrypted summary to the public SMART Health Link demo server when you select Create health link.</p>
+        <p>Choose individual results and medication reports for this QR summary. Name and birth date are included when available. The app uploads the encrypted summary to the public SMART Health Link demo server when you select Create health link.</p>
         <p id="summary-date" style="padding:.6rem .8rem;border-left:3px solid #0f6e68;background:#e6f2ef;color:#234440;font-size:.9rem"></p>
-        <fieldset id="pick-results"><legend>Choose results</legend></fieldset>
+        <fieldset id="pick-results"><legend>Choose results and medication reports</legend></fieldset>
         <p id="picked-results" role="status"></p>
         <htt-link-manager aria-live="polite"></htt-link-manager>
         <label>Link expires after <select id="duration"><option>24 hours</option><option>7 days</option><option>30 days</option></select></label>
@@ -129,7 +132,8 @@
     </p>
   </main>
   <script src="./assets/privacy.js?v=expiry1"></script>
-  <script src="./assets/health-link.js?v=items1"></script>
+  <script src="./assets/fhir-data.js?v=reports1"></script>
+  <script src="./assets/health-link.js?v=reports1"></script>
   <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
     const loinc = "http://loinc.org";
@@ -286,7 +290,7 @@
         const pressure = bloodPressure(observations);
         showResult("blood-pressure", pressure.text, pressure.dates);
         node("results").hidden = false;
-        if(window.HTT_PRIVACY.canShare(client,patient))setUpSharing({ patient, results: observations, authorized:true });
+        return observations;
       } catch {
         node("results-status").hidden = true;
         node("results-error").textContent = "We couldn’t load your recent results. Try refreshing the page.";
@@ -322,14 +326,35 @@
         node("session-error").textContent = "We couldn’t load your patient identity. Try refreshing the page.";
         return;
       }
-      await Promise.all([
-        loadResults(client, patient),
+      const [results,reports]=await Promise.all([
+        loadResults(client, patient),loadUseReports(client,patient),
         loadSummarySection(client, "problems", "Condition"),
         loadSummarySection(client, "allergies", "AllergyIntolerance"),
         loadSummarySection(client, "medications", "MedicationRequest"),
         loadSummarySection(client, "immunizations", "Immunization"),
         loadSummarySection(client, "other-observations", "Observation")
       ]);
+      if(!window.HTT_PRIVACY.ended && window.HTT_PRIVACY.canShare(client,patient))
+        setUpSharing({patient,results:results||[],reports,authorized:true});
+    }
+
+    async function loadUseReports(client,patient){
+      const status=node('report-status');
+      try{
+        const q=new URLSearchParams({patient:patient.id,_include:'MedicationStatement:medication'});
+        const read=()=>client.request('MedicationStatement?'+q,{flat:true,pageLimit:0});
+        let rows;
+        try{rows=await read();}catch(_){q.delete('_include');rows=await read();}
+        if(!Array.isArray(rows)||client.patient.id!==patient.id)throw Error('Reports unavailable');
+        const reports=HTT_FHIR.medicationStatements(patient,rows,rows.filter(r=>r.resourceType==='Medication'));
+        status.textContent=reports.length?'Reports may differ from current use.':'No reports were returned. Current use is unknown.';
+        for(const r of reports){
+          const li=document.createElement('li');
+          li.textContent=[r.name,r.sub,r.extra].join(' · ');
+          node('use-reports').append(li);
+        }
+        return reports;
+      }catch(_){status.textContent='We couldn’t load reports of medication use.';return [];}
     }
 
     // Read a FHIR code's text or display label for the student's summary list.
@@ -450,10 +475,16 @@
         label.append(box,' '+text);choices.append(label);
         return {box,result,text};
       });
+      for(const report of data.reports||[]){
+        const label=document.createElement('label'),box=document.createElement('input');
+        const text=['Reported medication use',report.name,report.sub,report.extra].join(' · ');
+        box.type='checkbox';label.style.display='block';label.append(box,' '+text);choices.append(label);
+        items.push({box,report,text});
+      }
       const selected=()=>items.filter(i=>i.box.checked);
       const update=()=>{
         const chosen=selected();
-        node('picked-results').textContent=chosen.length?'Selected results — '+chosen.map(i=>i.text).join(' / '):'Select a result to create a link.';
+        node('picked-results').textContent=chosen.length?'Selected items — '+chosen.map(i=>i.text).join(' / '):'Select an item to create a link.';
         node('share').disabled=!chosen.length;
         node('share-output').hidden=true;node('share-link').value='';node('qr').replaceChildren();
         delete node('share-output').dataset.id;
@@ -463,14 +494,15 @@
       choices.addEventListener('change',update);
       update();
       node("share").addEventListener("click", async () => {
-        const results=selected().map(i=>i.result);
-        if(!results.length)return;
+        const results=selected().map(i=>i.result).filter(Boolean);
+        const reports=selected().map(i=>i.report).filter(Boolean);
+        if(!results.length&&!reports.length)return;
         choices.disabled=true;node('duration').disabled=true;
         node("share").disabled=true;
         node("share-output").hidden=true;
         showSummaryDate(null,data.retrievedAt);
         try {
-          await createHealthLink({...data,results});
+          await createHealthLink({...data,results,reports});
         } catch {
           node("share-status").textContent = "We couldn’t create a health link. Please try again.";
         } finally {
@@ -538,11 +570,12 @@
         type: loincConcept("60591-5", "Patient summary Document"),
         subject: { reference: patientEntry.fullUrl },
         date: generatedAt,
-        title: "Patient and Observation Summary",
+        title: "Selected health information",
         author: [{ display: "SMART Patient App" }],
         section: [
           HTT_HEALTH_LINK.freshnessSection(generatedAt,data.retrievedAt),
-          section("Results", "30954-2", results)
+          ...(results.length?[section("Results", "30954-2", results)]:[]),
+          ...(data.reports?.length?[HTT_HEALTH_LINK.useSection(data.reports)]:[])
         ]
       };
       entries.unshift(entry(composition));

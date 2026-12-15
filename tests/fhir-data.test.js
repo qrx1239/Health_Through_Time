@@ -119,3 +119,28 @@ test('incomplete lab context suppresses trends and same-month results use full d
   assert(lab.noTrend);
   assert.match(lab.comparisonNote,/Some test details are missing/);
 });
+
+test('MedicationStatement distinguishes reported use from orders, preserves dates and ignores other patients and errors',()=>{
+ const base={resourceType:'MedicationStatement',subject,informationSource:subject,status:'active'};
+ const reports=[
+   {...base,id:'A',dateAsserted:'2026-03-12T23:59:00-08:00',effectivePeriod:{start:'2026-02-01',end:'2026-03-09'},medicationReference:{reference:'Medication/x'},dosage:[{text:'One tablet daily'}]},
+   {...base,id:'A'},
+   {...base,id:'B',status:'not-taken',informationSource:{reference:'Practitioner/abc'},medicationReference:{reference:'#m'},contained:[{resourceType:'Medication',id:'m',code:{text:'Medicine B'}}]},
+   {...base,id:'C',status:'completed',informationSource:null,effectiveDateTime:'2025-04',medicationCodeableConcept:{text:'Medicine C'}},
+   {...base,id:'D',status:'entered-in-error'},
+   {...base,id:'E',subject:{reference:'Patient/other'}},
+   {...base,id:'F',subject:{reference:'Group/'+patient.id}}
+ ];
+ const result=convert({MedicationStatement:reports,Medication:[{resourceType:'Medication',id:'x',code:{text:'Medicine A'}}]});
+ const rows=result.medicationStatements;
+ assert.equal(rows.length,3);
+ assert.equal(rows[0].name,'Medicine A');
+ assert.equal(rows[0].sub,'Reported as taking · Source: patient');
+ assert.match(rows[0].extra,/Reported 03\/12\/2026 · Start 02\/01\/2026 · End 03\/09\/2026 · Recorded directions: One tablet daily/);
+ assert.equal(rows[1].name,'Medicine B');
+ assert.equal(rows[1].sub,'Not taken · Source: clinician');
+ assert.equal(rows[1].extra,'Report date not recorded');
+ assert.match(rows[2].sub,/Finished · Source not recorded/);
+ assert.match(rows[2].extra,/Use date 04\/2025/);
+ assert(!result.patientData.conds.some(c=>c.meds.length));
+});

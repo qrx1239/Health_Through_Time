@@ -2268,6 +2268,28 @@ class Component extends DCLogic {
       return members.length?[{isRouteHead:true,label:label+' ('+members.length+')'},...members.map(make)]:[];
     });
     const MQ = (st.medQ || '').trim().toLowerCase(), curHit = MQ ? curNames.filter(n=>n.toLowerCase().includes(MQ)) : curNames;
+    const useReports=recordSource?.medicationStatements||[];
+    const useUnavailable=!!recordSource?.unavailable?.includes('MedicationStatement');
+    const reportCaution=report=>{
+      const message={'on-hold':'you paused this medicine',stopped:'you stopped taking this medicine',
+        completed:'you finished taking this medicine','not-taken':'you did not take this medicine'}[report.status];
+      const source=peer && recordSource?.sourceName?' from '+recordSource.sourceName:'';
+      const who=report.fromPatient?'you reported that ':'the medication report says ';
+      return 'Your prescription'+source+' is still listed as active, but '+who+message+'. Please confirm with your healthcare team whether you should be taking it.';
+    };
+    const orderIndex=new Map();
+    for(const n of curNames){
+      const active=(MEDS[n].sourceOrders||[]).filter(o=>o.resource.status==='active'&&o.context.currentEligible);
+      if(active.length)orderIndex.set(n,new Set(active.flatMap(o=>(o.resource.medicationCodeableConcept?.coding||[])
+        .filter(c=>c.system&&c.code).map(c=>c.system+'|'+c.code))));
+    }
+    const reportMismatch=(report,orderNames)=>['stopped','not-taken','completed','on-hold'].includes(report.status)&&
+      orderNames.some(n=>orderIndex.has(n)&&(
+        (report.name!=='Medication name not supplied'&&n.trim().toLowerCase()===report.name.trim().toLowerCase())||
+        report.codes.some(code=>orderIndex.get(n).has(code))));
+    const visibleReports=useReports.filter(r=>!MQ||r.name.toLowerCase().includes(MQ)).map(r=>({
+      ...r,reviewReason:reportMismatch(r,curNames)?reportCaution(r):''
+    }));
     const pastHit=MQ?pastNames.filter(n=>n.toLowerCase().includes(MQ)):pastNames;
     const activeItem=n=>{const x=mkItem(n);return Object.assign({},x,{statusText:P?x.statusText.replace('Needs your review','Needs review').replace('Confirmed by you','Confirmed'):x.statusText,pres:MEDS[n].orderList?'':presNow(n),chev:'›'});};
     const medItems=[{isHead:true,isMed:false,isToggle:false,label:!curNames.length && recordSource?'Medication records':(recordSource?(curNames.some(n=>MEDS[n].orderList || MEDS[n].manBy==='Patient')?'Current medication records (':'Active medication orders ('):(P?'Current medications (':'Current medications ('))+curNames.length+')'}]
@@ -2581,7 +2603,9 @@ class Component extends DCLogic {
       }))))],
       ['procs', 'Procedures and devices', uOf('procs').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
       ['visits', 'Hospitalizations and urgent care visits', uOf('visits').map((u) => ({ name: u.vals.kind + ': ' + u.vals.name, sub: fullD(u.vals.date), right: uTag(u), color: 'var(--link)' })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => ({ name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m), right: '', color: 'var(--text-2)' })))]];
-    SHARE_CATS.sort((a, b) => TOPIC_INFO.indexOf(a[0]) - TOPIC_INFO.indexOf(b[0]));
+    if(useReports.length||useUnavailable)SHARE_CATS.push(['medUse','Reported medication use',useReports.map(({name,sub,extra})=>({name,sub,extra}))]);
+    const sharingOrder=['meds','medUse',...TOPIC_INFO.slice(1)];
+    SHARE_CATS.sort((a,b)=>sharingOrder.indexOf(a[0])-sharingOrder.indexOf(b[0]));
     // Keep query failures, empty searches and filtered results distinct. Do not turn
     // a missing resource into a clinical assertion or an item in visit preparation.
     const sources = {
@@ -2593,6 +2617,7 @@ class Component extends DCLogic {
       MedicationAdministration:'administered doses',Observation:'observations',DiagnosticReport:'test reports'};
     const description = {meds:'medication',allergies:'allergy',conds:'condition',tests:'test',procs:'procedure',vax:'vaccination',visits:'visit'};
     const statusFor = (key,shown,sharing) => {
+      if(key==='medUse'&&useUnavailable)return {title:'Reports unavailable',detail:'We couldn’t load reports of medication use. We don’t know whether any were recorded.',tone:'warning'};
       const record=recordSource, types=sources[key];
       if(!types || !record) return null;
       const missing=types.filter(t=>record.unavailable?.includes(t));
@@ -2620,6 +2645,7 @@ class Component extends DCLogic {
       if(key==='allergies' && ALG.some(a=>a.past))return note('History only','Only past allergies or intolerances are listed. History is excluded from sharing.');
       if(key==='meds' && pastNames.length && !curNames.length)return note('History only','No current orders are shown. Past entries are excluded from sharing.');
       if(found)return note(sharing?'No matching entries to share':'No matching entries','Records were returned, but none match this section.');
+      if(key==='meds'&&useReports.length)return note('No medication orders returned','Reported use is listed separately.');
       return note('No records returned',key==='allergies'?'The search returned no allergy entries. Allergy status is unknown.':
         'The search returned no '+description[key]+' entries. This does not rule out a history.');
     };
@@ -2631,6 +2657,10 @@ class Component extends DCLogic {
       return {k,label,rows,note,selection,enabled:!!(rows.length||note)};
     });
     const shareExpOpts = ['24 hours', '7 days', '30 days'].map((x) => ({ label: x, on: String(st.shareExp === x), pick: () => {if(!this.state.healthLinkBusy)this.setState({ shareExp: x });}, style: st.shareExp === x ? 'background:var(--link);color:#fff;border-color:var(--link);font-weight:700' : 'background:#fff;color:var(--link);border-color:var(--border)' }));
+    // Evaluate differences against orders selected from the same source.
+    // Keep the comparison function out of the document and the saved choices.
+    const reportCategory=sharing.find(c=>c.k==='medUse');
+    if(reportCategory)reportCategory.compare=(i,names)=>reportMismatch(useReports[i],names)?reportCaution(useReports[i]):'';
     if(sourceOnly)return sharing;
     const secondary=peer ? peer.renderVals(true) : [];
     if(peer)window.HTT_SOURCES.markOverlap([
@@ -2664,7 +2694,7 @@ class Component extends DCLogic {
     const allCategories=draftOnly.length ?
       [{k:'visitPrep',label:'For my next visit',rows:draftOnly,selection:'visitPrep',enabled:true},...sharing] : sharing;
     const shareSecs=[];
-    const categoryButtons=(categories,field)=>categories.map(({k,label,rows,note,selection,enabled})=>{
+    const categoryButtons=(categories,field)=>categories.map(({k,label,rows,note,selection,enabled,compare})=>{
       const choice=st[field]?.[selection];
       // Explicit item choices use a snapshot allowlist. Reordering cannot
       // expose a different row, and changed rows require a new selection.
@@ -2676,7 +2706,13 @@ class Component extends DCLogic {
         return occurrence+'|'+key;
       });
       const allowed=new Set(choice===true?keys:Array.isArray(choice)?choice:[]);
-      const chosen=rows.filter((r,i)=>allowed.has(keys[i]));
+      const selectedOrders=compare?shareSecs.filter(sec=>sec.kind==='meds' && (field==='otherSel'?!!sec.sourceStamp:!sec.sourceStamp))
+        .flatMap(sec=>sec.rows.map(row=>row.name)):[];
+      const chosen=rows.flatMap((r,i)=>{
+        if(!allowed.has(keys[i]))return [];
+        const reason=compare?.(i,selectedOrders);
+        return [reason?{...r,reviewReason:reason}:r];
+      });
       const selected=enabled && (rows.length?chosen.length>0:choice===true);
       const partial=selected && chosen.length<rows.length;
       const update=value=>{
@@ -2840,6 +2876,9 @@ class Component extends DCLogic {
       expirationText:st.expires?'Link '+st.linkNumber+' · Expires '+window.HTT_HEALTH_LINK.displayTime(st.expires*1000):'',
       expirationChoice:'This link will expire in '+st.shareExp+'. You can stop sharing earlier in this tab before signing out.',
       sharingLocked:!!(st.healthLinkBusy||st.refreshing),
+      visibleReports,showReports:visibleReports.length>0,useUnavailable,
+      reportHeading:'Reported medication use ('+visibleReports.length+')',
+      reportAlert:visibleReports.some(r=>r.reviewReason)?'A report differs from your prescription':'',
       clearSharing:()=>{if(!this.state.healthLinkBusy&&!this.state.refreshing)this.setState({shareSel:{},otherSel:{},healthLink:'',healthLinkMessage:''});},
       selectedCount:shareSecs.reduce((n,c)=>n+Math.max(1,c.rows.length),0)+' selected',
       identitySummary:[recordSource?.shareIdentity?.name,recordSource?.shareIdentity?.birthDate?.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$2/$3/$1')].filter(Boolean).join(' · '),

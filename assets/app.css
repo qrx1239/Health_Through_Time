@@ -751,3 +751,9 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .share-pick small{display:block;color:#48605b;font-size:12px;white-space:pre-line}
 .share-identity{display:grid;font-size:13px;color:#375652;gap:2px}
 .share-question p{font-size:13px}
+.use-reports,.use-unavailable{background:#edf7f5;border:1px solid #c8e3df;border-radius:11px;padding:10px 12px;font-size:14px;line-height:1.45;color:#183e39;overflow-wrap:anywhere}
+.use-reports summary{cursor:pointer;font-weight:750;color:#065f59}
+.use-reports summary small{display:block;color:#845415;margin:2px 0 0 15px;font-size:13px}
+.use-reports p,.use-report small{color:#455f59;font-size:13px;margin:4px 0}
+.use-report{display:flex;flex-direction:column;border-top:1px solid #cfdfdd;margin-top:8px;padding-top:8px}
+.use-unavailable{background:#fff6e6;color:#76501a;border-color:#e9dac1}
