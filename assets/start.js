@@ -6,7 +6,7 @@
   const status = text => { node('session-status').hidden = false; node('session-status').textContent = text; };
   node('record-signout').addEventListener('click', window.HTT_SIGN_OUT);
   async function mount() {
-    const response = await fetch('./assets/app-template.json?v=reports1');
+    const response = await fetch('./assets/app-template.json?v=match1');
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
     if(window.HTT_PRIVACY.ended)return;
@@ -70,8 +70,24 @@
       snapshot.shareIdentity = {name: snapshot.patientData.label, birthDate: patient.birthDate || '', synthetic: window.HTT_PRIVACY.canShare(client,patient)};
       snapshot.sourceName='SMART FHIR sandbox';
       if(snapshot.shareIdentity.synthetic && window.HTT_SOURCES?.teachingCase(patient)){
+        const sources=window.HTT_SOURCES;
+        sources.remember(snapshot,patient);
+        snapshot.verifyPatient=async()=>{
+          const current=await client.patient.read();
+          if(window.HTT_PRIVACY.ended)throw Error('Session ended');
+          try{
+            if(client.state?.serverUrl!==server||!window.HTT_PRIVACY.canShare(client,current))throw sources.mismatch();
+            sources.checkCurrent(snapshot,current);
+          }catch(error){
+            window.HTT_SIGN_OUT();
+            throw error;
+          }
+          return current;
+        };
         snapshot.loadExample=async()=>{
-          const sample=await window.HTT_SOURCES.example(patient);
+          const current=await snapshot.verifyPatient();
+          if(window.HTT_PRIVACY.ended)throw Error('Session ended');
+          const sample=await sources.example(current);
           sample.reload=snapshot.loadExample;
           return sample;
         };
@@ -81,7 +97,10 @@
       messages.push(...snapshot.warnings);
       snapshot.retrievedAt = new Date().toISOString();
       snapshot.availabilityMessages = messages.slice();
-      snapshot.reload=()=>readSnapshot(client,expectedId,server);
+      snapshot.reload=async()=>{
+        if(snapshot.verifyPatient)await snapshot.verifyPatient();
+        return readSnapshot(client,expectedId,server);
+      };
       return snapshot;
   }
   async function start() {

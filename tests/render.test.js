@@ -721,7 +721,7 @@ test('secondary clinic stays separate, requires selection and carries provenance
  w.fetch=async()=>({ok:true,json:async()=>clinic});
  const sources=async()=>{const select=side().querySelector('select');select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();};
  await sources();
- button(w,'Add Riverbend Clinic (sample)').click();await settle();
+ button(w,'Add Riverbend Clinic (sample)').click();await settle();button(w,'Connect Riverbend Clinic').click();await settle();
  button(w,'View Riverbend Clinic (sample)').click();await settle();
  assert.match(side().textContent,/1000 MG/);assert.doesNotMatch(side().textContent,/500 MG/);
  assert.match(side().textContent,/Your prescription from Riverbend Clinic \(sample\) is still listed as active/);
@@ -752,7 +752,7 @@ test('secondary clinic stays separate, requires selection and carries provenance
  for(let i=0;i<2;i++){button(w,"Share my health information").click();await settle();}
  assert.equal(preview().length,1);
  button(w,'Share my health information').click();await settle();
- await sources();button(w,'Remove sample clinic').click();await settle();
+ await sources();button(w,'Remove Riverbend Clinic').click();await settle();
  assert(button(w,'Add Riverbend Clinic (sample)'));
  assert(!button(w,'View Riverbend Clinic (sample)'));
  assert.deepEqual(errors,[]);
@@ -853,7 +853,7 @@ test('failed refresh on a second source is disclosed only when that source is sh
    const click=async name=>{button(w,name).click();await settle();};
    const first=w.HTT_RECORD.retrievedAt;
    w.fetch=async()=>({ok:true,json:async()=>require('../assets/cases/riverbend.json')});
-   await sources();await click('Add Riverbend Clinic (sample)');await click('View Riverbend Clinic (sample)');
+   await sources();await click('Add Riverbend Clinic (sample)');await click('Connect Riverbend Clinic');await click('View Riverbend Clinic (sample)');
    w.fetch=async()=>({ok:false});
    await click('Refresh');
    assert.match(d.querySelector('.htt-record-retrieved').textContent,/Couldn’t refresh/);
@@ -1015,7 +1015,7 @@ test('a second clinic has independent item choices and cannot disclose an unchec
    sample.entry.push({resource:{...second,id:'another',medicationCodeableConcept:{text:'Riverbend selected medicine'}}});
    w.fetch=async()=>({ok:true,json:async()=>sample});
    const select=d.querySelector('#sidecard select');select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
-   await click(button(w,'Add Riverbend Clinic (sample)'));
+   await click(button(w,'Add Riverbend Clinic (sample)'));await click(button(w,'Connect Riverbend Clinic'));
    await click(button(w,'Share my health information'));
    const group=d.querySelector('[aria-label="Optional second source"] [data-pick="meds"]');
    await click([...group.querySelectorAll('label')].find(l=>l.textContent.includes('Riverbend selected')).querySelector('input'));
@@ -1102,5 +1102,109 @@ test('original summary can share a report without selected labs, raw identifiers
    d.querySelector('#share').click();await settle();
    assert.match(doc,/Medicine X/);assert.match(doc,/Planned/);assert.match(doc,/12\/10\/2026/);
    assert.doesNotMatch(doc,/Example glucose|private-id|private note/);
+ }finally{dom.window.close();}
+});
+
+async function identityScenario(){
+ const patientRecord=structuredClone(require('../assets/cases/eleanor.json').entry[0].resource);
+ const sample=structuredClone(require('../assets/cases/riverbend.json'));
+ const data={MedicationRequest:[{...input.MedicationRequest[0],subject:{reference:'Patient/'+patientRecord.id},
+   authoredOn:'2026-12-01',medicationCodeableConcept:{text:'Metformin 500 mg'}}]};
+ const ctx=await open({patientRecord,data,serverUrl:'https://r4.smarthealthit.org'});
+ const {w}=ctx,d=w.document;
+ w.fetch=async()=>({ok:true,json:async()=>structuredClone(sample)});
+ const sel=d.querySelector('#sidecard select');
+ sel.value='sources';sel.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+ const click=async name=>{const b=button(w,name);assert(b,name);b.click();await settle();};
+ const documents=[];
+ w.HTT_HEALTH_LINK.create=async(id,sections,progress,now,date)=>{
+   documents.push(w.HTT_HEALTH_LINK.bundle(id,sections,now,date));
+   return 'https://example.org/test';
+ };
+ return {...ctx,d,click,documents,patientRecord,sample,other:sample.entry[0].resource};
+}
+
+test('only complete matching sample identities can be paired, independent of local chart numbers',async()=>{
+ const {w,dom,patientRecord,other}=await identityScenario();
+ try{
+   const check=p=>w.HTT_SOURCES.matches(patientRecord,p);
+   assert(check(other));
+   assert(check({...other,name:[{use:'official',given:[' ELEANOR '],family:'smith'}]}));
+   for(const patch of [
+    {birthDate:'1958-04'},{birthDate:'1958-04-13'},{active:false},{name:[]},
+    {name:[{...other.name[0],given:['Ellie']}]},{name:[...other.name,...other.name]},
+    {identifier:[]},{identifier:[...other.identifier,...other.identifier]},
+    {identifier:[{...other.identifier[0],system:'https://other.example'}]},
+    {id:patientRecord.id,identifier:[{...other.identifier[0],value:'different'}]}
+   ])assert(!check({...other,...patch}));
+ }finally{dom.window.close();}
+});
+
+test('no second chart is displayed before confirmation or after cancellation, missing details or a mismatch',async()=>{
+ const {w,d,dom,click,other,errors}=await identityScenario();
+ try{
+   const add='Add Riverbend Clinic (sample)';
+   await click(add);
+   assert.match(d.querySelector('.record-match').textContent,/Eleanor Smith · 04\/12\/1958/);
+   assert.match(d.querySelector('.existing-source').textContent,/Already connectedSMART FHIR sandbox/);
+   const brand=d.querySelector('.candidate-source .app-wordmark');
+   assert.equal(brand.parentElement.textContent,'Would you like to connect it to Health Through Time?');
+   assert.equal(brand.querySelector('img').getAttribute('src'),'./assets/logo.png');
+   assert.equal(brand.querySelector('img').alt,'');
+   assert.match(d.querySelector('.candidate-name').textContent,/Riverbend Clinic/);
+   assert(!button(w,'View Riverbend Clinic (sample)'));
+   await click('Not now');
+   await click(add);
+   other.name[0].family='PrivateMismatch';
+   await click('Connect Riverbend Clinic');
+   assert.match(d.querySelector('#sidecard').textContent,/don’t match/);
+   assert.doesNotMatch(d.body.textContent,/PrivateMismatch|1000 MG/);
+   other.birthDate='';
+   await click(add);
+   assert.match(d.querySelector('#sidecard').textContent,/couldn’t check all/);
+   assert(!button(w,'Connect Riverbend Clinic'));
+   await click('Share my health information');
+   assert(!d.querySelector('[aria-label="Optional second source"]'));
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('only selected paired records include a match note and changed identity blocks QR publication',async()=>{
+ const {w,d,dom,click,documents,other,errors}=await identityScenario();
+ try{
+   await click('Add Riverbend Clinic (sample)');await click('Connect Riverbend Clinic');
+   const share=()=>click('Share my health information');
+   const choose=async()=>{d.querySelector('[aria-label="Optional second source"] button').click();await settle();};
+   const preview=()=>d.querySelector('.htt-share-preview').textContent;
+   const create=()=>click('Create health link');
+   await share();assert.doesNotMatch(preview(),/both records|Riverbend/);
+   await create();
+   assert.doesNotMatch(JSON.stringify(documents[0]),/both records|Riverbend/);
+   await share();await share();await choose();
+   assert(preview().includes(w.HTT_HEALTH_LINK.matchNotice));
+   await create();
+   assert.equal(documents.length,2);
+   assert(JSON.stringify(documents[1]).includes(w.HTT_HEALTH_LINK.matchNotice));
+   assert.doesNotMatch(JSON.stringify(documents[1]),/riverbend-884|complex-care|health-through-time.example/);
+   await share();await share();await choose();
+   other.identifier[0].value='changed';
+   await create();
+   assert.equal(documents.length,2);
+   assert(!button(w,'View Riverbend Clinic (sample)'));
+   assert.match(d.querySelector('#sidecard').textContent,/No new link was created/);
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('refresh disconnects the second chart if its patient details change',async()=>{
+ const {w,d,dom,click,other}=await identityScenario();
+ try{
+   await click('Add Riverbend Clinic (sample)');await click('Connect Riverbend Clinic');
+   await click('View Riverbend Clinic (sample)');
+   other.birthDate='1970-01-01';
+   await click('Refresh');
+   assert(!button(w,'View Riverbend Clinic (sample)'));
+   assert.doesNotMatch(d.querySelector('#sidecard').textContent,/1000 MG/);
+   assert.match(d.querySelector('#sidecard').textContent,/disconnected/);
  }finally{dom.window.close();}
 });

@@ -568,6 +568,14 @@ class Component extends DCLogic {
     return { dol, bc, mm, pc };
   }
 
+  unlinkForIdentity(message){
+    const host=this.owner||this;
+    host.peer=null;
+    host.showOther=false;
+    host.pendingSample=null;
+    host.setState({sTopic:'sources',sDet:null,shareOpen:false,healthLink:'',healthLinkBusy:false,
+      otherSel:{},sourceBusy:false,refreshing:false,sourceError:message+' Riverbend Clinic is disconnected. No new link was created.'});
+  }
   async refreshRecords() {
     const previous=this.record;
     if(!previous?.reload || this.state.refreshing || this.state.healthLinkBusy || this.state.sourceBusy || this.state.healthLink)return;
@@ -578,6 +586,9 @@ class Component extends DCLogic {
         timer=setTimeout(()=>reject(Error('Refresh timed out')),30000);
       })]);
       if(window.HTT_PRIVACY.ended || this.record!==previous)return;
+      if((this.peer || previous.verifyPatient) && !window.HTT_SOURCES.unchanged(previous,next))
+        throw window.HTT_SOURCES.mismatch();
+      this.pendingSample=null;
       // Replace a snapshot atomically. Never date a mixture of old and new sections as fresh.
       if(next.storageId!==previous.storageId || next.shareIdentity.birthDate!==previous.shareIdentity.birthDate ||
         next.shareIdentity.synthetic!==previous.shareIdentity.synthetic || !!next.loadExample!==!!previous.loadExample ||
@@ -613,8 +624,12 @@ class Component extends DCLogic {
       this.D=fresh.D;
       if(!this.owner)window.HTT_RECORD=next;
       this.setState(patch);
-    }catch(_){
+    }catch(error){
       if(window.HTT_PRIVACY.ended || this.record!==previous)return;
+      if(error.identityMismatch){
+        if(this.owner)return this.unlinkForIdentity(error.message);
+        return window.HTT_SIGN_OUT();
+      }
       previous.refreshWarning='Couldn’t refresh. Showing earlier records. Newer changes may be missing.';
       this.setState({refreshing:false,refreshMessage:''});
     }finally{clearTimeout(timer);}
@@ -623,21 +638,31 @@ class Component extends DCLogic {
     if(this.showOther && !sourceOnly)return this.peer.renderVals();
     const recordSource=this.record;
     const host=this.owner || this, peer=this.peer;
-    const sourceInfo=peer?'Each timeline shows one source. Switch to see the other record. Both are fictional.':'';
+    const sourceInfo=host.pendingSample?'You can choose which records to connect to Health Through Time.':peer?'Each timeline shows one source. Switch to see the other record. Both are fictional.':'';
     const resetSource={sDet:null,shareOpen:false,otherSel:{},healthLink:'',healthLinkMessage:'',visitDraftOpen:false,revOpen:false};
-    const connectExample=async()=>{
+    const connectExample=async(confirming=false)=>{
+      if(confirming&&!host.pendingSample)return;
       if(this.state.refreshing || this.state.sourceBusy || peer || !recordSource?.loadExample)return;
       this.setState({sourceBusy:true,sourceError:''});
       try{
         const sample=await recordSource.loadExample();
         if(window.HTT_PRIVACY.ended)return;
+        if(!window.HTT_SOURCES.paired(recordSource,sample))throw window.HTT_SOURCES.mismatch();
+        if(!confirming){
+          host.pendingSample=sample;
+          host.setState({sourceBusy:false});
+          return;
+        }
+        if(!window.HTT_SOURCES.unchanged(host.pendingSample,sample))throw window.HTT_SOURCES.mismatch();
+        host.pendingSample=null;
         host.peer=new Component({record:sample});
         host.peer.owner=host;
         host.peer.peer=host;
         host.peer.__host=host.__host;
         host.setState({sourceBusy:false,otherSel:{}});
       }catch(e){
-        if(!window.HTT_PRIVACY.ended)this.setState({sourceBusy:false,sourceError:'Unable to verify and load the sample clinic. Your original record is unchanged.'});
+        host.pendingSample=null;
+        if(!window.HTT_PRIVACY.ended)this.setState({sourceBusy:false,sourceError:(e.identityMismatch?e.message:'We couldn’t check the clinic’s records. Please try again.')+' Riverbend Clinic was not connected.'});
       }
     };
     const st = this.state, pid = st.pid, PT = this.D[pid];
@@ -2752,8 +2777,12 @@ class Component extends DCLogic {
       const otherSections=shareSecs.slice(firstOther);
       if(otherSections.length)otherSections[0].refreshWarning=peer.record.refreshWarning;
 
+      for(const sec of shareSecs)sec.sourceClass=sec.sourceStamp===window.HTT_SOURCES.stamp(host.peer.record)?'clinic-source':'original-source';
       window.HTT_SOURCES.markOverlap(shareSecs);
     }
+    const sharingBoth=!!peer && firstOther>0 && shareSecs.length>firstOther;
+    const usesSample=!!peer && (this.owner?firstOther>0:shareSecs.length>firstOther);
+    if(sharingBoth)shareSecs[0].matchedSources=true;
     const sharedDate=peer && shareSecs.some(sec=>sec.sourceStamp===window.HTT_SOURCES.stamp(peer.record))
       ? (shareSecs.some(sec=>sec.sourceStamp===window.HTT_SOURCES.stamp(recordSource)) ? 'by-source' : peer.record.retrievedAt)
       : recordSource?.retrievedAt;
@@ -2802,9 +2831,15 @@ class Component extends DCLogic {
       refreshStatus:st.refreshing?'Checking for updates…':recordSource?.refreshWarning||st.refreshMessage||'',
       refreshProgress:st.refreshing?'Checking for updates…':st.refreshMessage||'',
       refreshStyle:recordSource?.refreshWarning?'refresh-status refresh-error':'refresh-status',
-      linked:!!peer,canConnect:!!recordSource?.loadExample&&!peer,connectExample,
+      linked:!!peer,canConnect:!!recordSource?.loadExample&&!peer&&!host.pendingSample,
+      connectExample:()=>connectExample(false),confirmSource:()=>connectExample(true),
+      cancelSource:()=>{if(!this.state.sourceBusy){host.pendingSample=null;this.setState({sourceError:'Riverbend Clinic was not connected.'});}},
+      checkingSource:!!st.sourceBusy,reviewSource:!!host.pendingSample,
+      sharingBoth,matchNotice:window.HTT_HEALTH_LINK?.matchNotice,
       connectLabel:st.sourceBusy?'Checking sample record…':'Add Riverbend Clinic (sample)',sourceError:st.sourceError,
       viewing:'Viewing '+recordSource?.sourceName+' · Change source',
+      activeSourceClass:this.owner?'clinic-source':'original-source',
+      otherSourceClass:this.owner?'original-source':'clinic-source',
       activeName:recordSource?.sourceName,otherName:peer?.record.sourceName,otherCats,
       switchLabel:'View '+peer?.record.sourceName,
       switchSource:()=>{
@@ -2892,6 +2927,27 @@ class Component extends DCLogic {
         if(!identity?.synthetic || !shareSecs.length || this.state.refreshing || this.state.healthLinkBusy)return;
         this.setState({healthLinkBusy:true,healthLink:'',healthLinkManual:false,healthLinkMessage:'Preparing selected information…'});
         try{
+          if(usesSample){
+            this.setState({healthLinkMessage:'Checking that the records still match…'});
+            try{
+              const current=await host.record.loadExample();
+              if(window.HTT_PRIVACY.ended)return;
+              if(!host.peer||!window.HTT_SOURCES.unchanged(host.peer.record,current)||
+                !window.HTT_SOURCES.paired(host.record,current))throw window.HTT_SOURCES.mismatch();
+            }catch(e){
+              if(window.HTT_PRIVACY.ended)return;
+              if(e.identityMismatch)return this.unlinkForIdentity(e.message);
+              return this.setState({healthLinkBusy:false,healthLinkMessage:'We couldn’t recheck the patient details. No link was created. Try again or leave out the second clinic.'});
+            }
+          }
+          if(!usesSample && host.record?.verifyPatient){
+            try{await host.record.verifyPatient();}
+            catch(_){
+              if(!window.HTT_PRIVACY.ended)this.setState({healthLinkBusy:false,healthLinkMessage:'We couldn’t recheck the patient details. No link was created. Try again.'});
+              return;
+            }
+          }
+          if(window.HTT_PRIVACY.ended)return;
           const generatedAt=new Date().toISOString();
           const result=await window.HTT_HEALTH_LINK.create(identity,shareSecs,msg=>this.setState({healthLinkMessage:msg}),generatedAt,sharedDate,st.shareExp);
           if(window.HTT_PRIVACY.ended)return;
@@ -3100,8 +3156,8 @@ class Component extends DCLogic {
       }),
       openSources: () => this.setState({ sTopic: 'sources', sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }),
       connAddOpen: !!st.connAdd, toggleConnAdd: () => this.setState({ connAdd: !this.state.connAdd }),
-      connList: CONN0.map((c) => { const stt = connOf(c), setC = (v) => () => this.setState({ connSt: Object.assign({}, this.state.connSt, { [pid]: Object.assign({}, CST, { [c.id]: v }) }) });
-        return { name: c.name, type: c.type, gives: c.gives, upd: stt === 'ok' ? (P ? 'Last updated: ' : 'Last sync: ') + (CST[c.id] === 'ok' ? 'Just now' : c.upd) : stt === 'expired' ? (P ? 'Last updated: ' : 'Last successful sync: ') + c.upd : 'Not connected',
+      connList: host.pendingSample?[]:CONN0.map((c) => { const stt = connOf(c), setC = (v) => () => this.setState({ connSt: Object.assign({}, this.state.connSt, { [pid]: Object.assign({}, CST, { [c.id]: v }) }) });
+        return { sourceClass:peer&&c.name===host.peer.record.sourceName?'clinic-source':'',name: c.name, type: c.type, gives: c.gives, upd: stt === 'ok' ? (P ? 'Last updated: ' : 'Last sync: ') + (CST[c.id] === 'ok' ? 'Just now' : c.upd) : stt === 'expired' ? (P ? 'Last updated: ' : 'Last successful sync: ') + c.upd : 'Not connected',
           isOk: stt === 'ok', isExp: stt === 'expired', isOff: stt === 'off', reconnect: recordSource ? () => { location.href = './launch.html'; } : setC('ok'), disconnect: recordSource ? window.HTT_SIGN_OUT : setC('off') }; })
     });
   }

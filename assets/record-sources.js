@@ -4,20 +4,60 @@
   'use strict';
   const system='https://health-through-time.example/synthetic';
   const types=['Condition','MedicationRequest','MedicationStatement','MedicationDispense','MedicationAdministration','AllergyIntolerance','Observation','Encounter','Immunization','Procedure','DiagnosticReport'];
+  // A conservative classroom match, limited to the shared synthetic namespace.
+  // Never compare local chart IDs across institutions.
+  const fingerprints=new WeakMap();
+  const normalize=value=>typeof value==='string'?value.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase():'';
   function identity(patient) {
-    const ids=(patient?.identifier||[]).filter(i=>i.system===system && i.value);
-    if(ids.length!==1 || !patient.birthDate || !patient.id)return null;
-    return {id:ids[0].value,birthDate:patient.birthDate};
+    if(patient?.resourceType!=='Patient'||patient.active===false||patient.deceasedBoolean===true||
+      patient.deceasedDateTime||!patient.id||!Array.isArray(patient.identifier)||!Array.isArray(patient.name))return null;
+    const ids=patient.identifier.filter(i=>i?.system===system);
+    const official=patient.name.filter(n=>n?.use==='official');
+    const name=official[0],dob=patient.birthDate;
+    if(ids.length!==1||typeof ids[0].value!=='string'||!ids[0].value.trim()||ids[0].use==='old'||
+       official.length!==1||!normalize(name.family)||!Array.isArray(name.given)||!name.given.length||
+       name.given.some(n=>!normalize(n))||!/^\d{4}-\d{2}-\d{2}$/.test(dob)||
+       !Number.isFinite(Date.parse(dob))||new Date(dob).toISOString().slice(0,10)!==dob||Date.parse(dob)>Date.now())return null;
+    const full=[...name.given,name.family].map(normalize).join(' ');
+    if(name.text && normalize(name.text)!==full)return null;
+    if(name.suffix!=null&&!Array.isArray(name.suffix))return null;
+    return {id:ids[0].value,birthDate:dob,name:JSON.stringify([name.given.map(normalize),normalize(name.family),(name.suffix||[]).map(normalize)])};
   }
   function matches(a,b) {
     const x=identity(a),y=identity(b);
-    return !!x && !!y && x.id===y.id && x.birthDate===y.birthDate;
+    return !!x && !!y && x.id===y.id && x.birthDate===y.birthDate && x.name===y.name;
+  }
+  function mismatch(message='We couldn’t match these records. Check your details with the clinic.'){
+    return Object.assign(new Error(message),{identityMismatch:true});
+  }
+  function requireMatch(a,b){
+    if(!identity(a)||!identity(b))throw mismatch('We couldn’t check all the patient details. Ask the clinic to check your name, birth date and patient information.');
+    if(!matches(a,b))throw mismatch('The patient details don’t match. Check with the clinic before trying again.');
+  }
+  function remember(record,patient){
+    const x=identity(patient);
+    if(x)fingerprints.set(record,{key:JSON.stringify(x),local:patient.id,display:record.shareIdentity.name,dob:x.birthDate});
+  }
+  function paired(a,b){
+    const x=fingerprints.get(a),y=fingerprints.get(b);
+    return !!x&&!!y&&x.key===y.key&&[a,b].every(r=>{
+      const f=fingerprints.get(r);
+      return r.shareIdentity?.synthetic && r.shareIdentity.name===f.display && r.shareIdentity.birthDate===f.dob;
+    });
+  }
+  function unchanged(a,b){
+    return paired(a,b)&&a.storageId===b.storageId&&fingerprints.get(a).local===fingerprints.get(b).local;
+  }
+  function checkCurrent(record,patient){
+    const x=fingerprints.get(record);
+    if(!x||x.local!==patient?.id||x.key!==JSON.stringify(identity(patient)))throw mismatch();
   }
   // A second SMART client must already have its own authorization.
   // A patient ID alone is local to its server and cannot link two charts.
   async function read(primary,client,name) {
+    const server=client.state.serverUrl;
     const patient=await client.patient.read();
-    if(!matches(primary,patient) || !root.HTT_PRIVACY.canShare(client,patient))
+    if(server!==client.state.serverUrl || !matches(primary,patient) || !root.HTT_PRIVACY.canShare(client,patient))
       throw Error('The second record could not be matched to this sample patient.');
     const records={},unavailable=[],included=new Map();
     await Promise.all(types.map(async type=>{
@@ -31,10 +71,14 @@
           params.delete('_include');rows=await request();
         }
         if(!Array.isArray(rows))throw Error('Unexpected response');
-        records[type]=rows.filter(r=>r.resourceType===type && root.HTT_FHIR.belongs(r,patient.id));
+        records[type]=rows.filter(r=>{
+          const ref=(r.subject||r.patient)?.reference;
+          return r.resourceType===type && (ref==='Patient/'+patient.id || ref===server.replace(/\/$/,'')+'/Patient/'+patient.id);
+        });
         for(const r of rows)if(r.resourceType==='Medication'&&r.id)included.set(r.id,r);
       }catch(_){unavailable.push(type);records[type]=[];}
     }));
+    if(server!==client.state.serverUrl||!root.HTT_PRIVACY.canShare(client,patient)||root.HTT_PRIVACY.ended)throw mismatch();
     if(unavailable.length===types.length)throw Error('The second system did not return any accessible sections.');
     records.Medication=Array.from(included.values());
     return makeRecord(patient,records,name,client.state.serverUrl,unavailable);
@@ -46,6 +90,7 @@
     record.unavailable=unavailable;
     record.availabilityMessages=types.map(type=>unavailable.includes(type)?type+': unavailable.':type+': '+(records[type]?.length||0)+' records returned.');
     record.shareIdentity={name:record.patientData.label,birthDate:patient.birthDate,synthetic:true};
+    remember(record,patient);
     return record;
   }
   function teachingCase(patient) {
@@ -60,11 +105,13 @@
     const bundle=await response.json();
     if(bundle?.resourceType!=='Bundle'||bundle.type!=='collection')throw Error('Invalid sample record.');
     const resources=bundle.entry.map(e=>e.resource),patients=resources.filter(r=>r.resourceType==='Patient');
-    if(patients.length!==1||!matches(primary,patients[0]))throw Error('The sample patients do not match.');
+    if(patients.length!==1)throw mismatch();
+    requireMatch(primary,patients[0]);
     const patient=patients[0], records={};
+    if(patient.id!=='riverbend-884')throw mismatch();
     for(const r of resources){
       if(r.resourceType==='Patient')continue;
-      if(!types.includes(r.resourceType)||(r.subject||r.patient)?.reference!=='Patient/'+patient.id)throw Error('Unexpected patient reference.');
+      if(!types.includes(r.resourceType)||(r.subject||r.patient)?.reference!=='Patient/'+patient.id)throw mismatch();
       (records[r.resourceType] ||= []).push(r);
     }
     return makeRecord(patient,records,'Riverbend Clinic (sample)','urn:htt:riverbend',types.filter(t=>!records[t]));
@@ -83,5 +130,5 @@
         row.reviewReason=[row.reviewReason,'Listed by both sources. Review the orders together.'].filter(Boolean).join(' ');
     }
   }
-  root.HTT_SOURCES={read,example,teachingCase,matches,stamp,markOverlap};
+  root.HTT_SOURCES={remember,paired,unchanged,checkCurrent,mismatch,read,example,teachingCase,matches,stamp,markOverlap};
 })(window);

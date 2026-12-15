@@ -757,3 +757,26 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .use-reports p,.use-report small{color:#455f59;font-size:13px;margin:4px 0}
 .use-report{display:flex;flex-direction:column;border-top:1px solid #cfdfdd;margin-top:8px;padding-top:8px}
 .use-unavailable{background:#fff6e6;color:#76501a;border-color:#e9dac1}
+.record-match{display:grid;gap:5px;border:1px solid #c0ddd6;border-radius:10px;padding:10px 12px;background:#edf7f5;color:#174a44;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.record-match p{margin:2px 0}
+.record-match .source-choice{margin:0;text-align:center}
+.record-match button:first-of-type{background:#08675e;color:white}
+.record-match.source-comparison{background:none;border:0;padding:0;gap:12px;color:#233648}
+.existing-source,.candidate-source{display:grid;gap:6px;padding:12px 14px;border-radius:12px}
+.existing-source{background:#f4f5f6;border:1px solid #d8dee2;color:#455362}
+.existing-source span,.candidate-label{font-size:12px;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.existing-source strong{font-size:15px}
+.candidate-source{background:#eff5ff;border:1px solid #a6c5f8;border-left:5px solid #2459bb;color:#183458;gap:9px}
+.candidate-label{color:#254e99}
+.candidate-source .candidate-name{font-size:20px;line-height:1.23;color:#153f89}
+.candidate-source b{font-size:15px}
+.candidate-source strong{font-size:15px}
+.candidate-source p + strong{font-size:18px;font-weight:750;line-height:1.3;letter-spacing:-.015em;color:#102e58;border-top:1px solid #bfd1ed;padding-top:12px;margin:3px 0 5px;text-wrap:balance}
+.candidate-source p{color:#324c70;margin:0;font-size:14px}
+.record-match .candidate-source button.source-choice{font-size:14px;background:white;border:1px solid #b3c4dc;color:#234065;border-radius:9px;padding:10px;min-height:40px}
+.record-match .candidate-source button:first-of-type{background:#214fa7;color:white;border-color:#214fa7}
+.record-match .candidate-source button:hover{box-shadow:0 0 0 2px #99b8ef}
+.source-stamp{display:block;font-size:13px;color:#3e4e5e;background:#f1f3f6;border-left:4px solid #758699;padding:7px 9px;border-radius:6px;line-height:1.4}
+.clinic-source{color:#163f88!important;background:#edf4ff!important;border-left:4px solid #2459bb!important}
+.candidate-source .app-wordmark{display:inline-block;white-space:nowrap;color:#0F6E68;font-weight:800;letter-spacing:-.02em}.candidate-source .app-wordmark img{margin-right:6px;vertical-align:-5px;border-radius:6px}
+@media(max-width:340px){.candidate-source .app-wordmark{font-size:16px;white-space:normal}}
