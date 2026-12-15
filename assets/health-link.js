@@ -7,7 +7,7 @@ const base64url=value=>{const bytes=typeof value==='string'?new TextEncoder().en
 const escapeXml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const entry=resource=>({fullUrl:'urn:uuid:'+crypto.randomUUID(),resource});
 const codes={meds:'10160-0',conds:'11450-4',allergies:'48765-2',tests:'30954-2',procs:'47519-4',vax:'11369-6',visits:'46240-8'};
-const warning='This summary does not update automatically. Check for changes with the patient or care team.';
+const warning='This is a selection. Other health information may be missing. This summary does not update automatically. Check for changes with the patient or care team.';
 function displayTime(value){
  const date=new Date(value);
  return date.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'})+' at '+

@@ -109,8 +109,10 @@
 
       <section class="card" id="share-section" aria-labelledby="share-heading" hidden>
         <h2 id="share-heading">SMART Health Link</h2>
-        <p>Create a shareable link and QR code for your patient identity and the observations that match the Recent results section. The app uploads the encrypted summary to the public SMART Health Link demo server when you select Create health link.</p>
+        <p>Choose individual results for this QR summary. Name and birth date are included when available. The app uploads the encrypted summary to the public SMART Health Link demo server when you select Create health link.</p>
         <p id="summary-date" style="padding:.6rem .8rem;border-left:3px solid #0f6e68;background:#e6f2ef;color:#234440;font-size:.9rem"></p>
+        <fieldset id="pick-results"><legend>Choose results</legend></fieldset>
+        <p id="picked-results" role="status"></p>
         <htt-link-manager aria-live="polite"></htt-link-manager>
         <label>Link expires after <select id="duration"><option>24 hours</option><option>7 days</option><option>30 days</option></select></label>
         <button id="share" type="button">Create health link</button>
@@ -127,7 +129,7 @@
     </p>
   </main>
   <script src="./assets/privacy.js?v=expiry1"></script>
-  <script src="./assets/health-link.js?v=expiry1"></script>
+  <script src="./assets/health-link.js?v=items1"></script>
   <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
     const loinc = "http://loinc.org";
@@ -439,16 +441,41 @@
       data.retrievedAt=new Date().toISOString();
       showSummaryDate(null,data.retrievedAt);
       node("share-section").hidden = false;
+      const choices=node('pick-results');
+      const items=data.results.filter(r=>!['entered-in-error','cancelled'].includes(r.status)).map(result=>{
+        const label=document.createElement('label'),box=document.createElement('input');
+        box.type='checkbox';label.style.display='block';
+        const parts=(result.component||[]).map(c=>summaryLabel(c.code)+' '+quantityText(c.valueQuantity));
+        const text=[summaryItem(result),...parts,displayDate(resultDate(result)),result.status].filter(Boolean).join(' · ');
+        label.append(box,' '+text);choices.append(label);
+        return {box,result,text};
+      });
+      const selected=()=>items.filter(i=>i.box.checked);
+      const update=()=>{
+        const chosen=selected();
+        node('picked-results').textContent=chosen.length?'Selected results — '+chosen.map(i=>i.text).join(' / '):'Select a result to create a link.';
+        node('share').disabled=!chosen.length;
+        node('share-output').hidden=true;node('share-link').value='';node('qr').replaceChildren();
+        delete node('share-output').dataset.id;
+        node('share-status').textContent='';
+        showSummaryDate(null,data.retrievedAt);
+      };
+      choices.addEventListener('change',update);
+      update();
       node("share").addEventListener("click", async () => {
-        node("share").disabled = true;
-        node("share-output").hidden = true;
+        const results=selected().map(i=>i.result);
+        if(!results.length)return;
+        choices.disabled=true;node('duration').disabled=true;
+        node("share").disabled=true;
+        node("share-output").hidden=true;
         showSummaryDate(null,data.retrievedAt);
         try {
-          await createHealthLink(data);
+          await createHealthLink({...data,results});
         } catch {
           node("share-status").textContent = "We couldn’t create a health link. Please try again.";
         } finally {
-          node("share").disabled = false;
+          choices.disabled=false;node('duration').disabled=false;
+          node("share").disabled=!selected().length;
         }
       });
     }
@@ -491,11 +518,15 @@
 
     function ipsBundle(data) {
       var patient = data.patient;
-      var patientEntry = entry(patient);
+      var patientEntry = entry({resourceType:'Patient',name:[{text:formatName(patient)}],birthDate:patient.birthDate});
       var entries = [patientEntry];
       var results = data.results.map(resource => {
-        var copy = { ...resource };
-        if (copy.subject) copy.subject = { ...copy.subject, reference: patientEntry.fullUrl };
+        // Copy selected result fields, not the raw chart or its linked resources.
+        const resultFields=r=>({code:r.code,valueQuantity:r.valueQuantity,valueString:r.valueString,
+          valueCodeableConcept:r.valueCodeableConcept,dataAbsentReason:r.dataAbsentReason,interpretation:r.interpretation,referenceRange:r.referenceRange});
+        const copy={resourceType:'Observation',status:resource.status,...resultFields(resource),
+          effectiveDateTime:resource.effectiveDateTime,issued:resource.issued,component:resource.component?.map(resultFields),
+          subject:{reference:patientEntry.fullUrl}};
         return entry(copy);
       });
       entries = entries.concat(results);

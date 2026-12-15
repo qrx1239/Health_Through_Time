@@ -927,3 +927,105 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });
+
+test('individual selections filter the shared document and survive reordered or changed source data',async()=>{
+ const data=JSON.parse(JSON.stringify(input));
+ const rx=(id,name)=>({...data.MedicationRequest[0],id,medicationCodeableConcept:{text:name}});
+ data.MedicationRequest.push(rx('private','Private medicine B'));
+ const patientRecord={...patient,identifier:[{system:'https://health-through-time.example/synthetic',value:'test'}]};
+ const {w,dom,errors}=await open({patientRecord,data,serverUrl:'https://r4.smarthealthit.org'});
+ try{
+   const d=w.document;
+   const click=async b=>{assert(b);b.click();await settle();};
+   const find=name=>button(w,name);
+   const pick=(cat,text)=>[...d.querySelectorAll('[data-pick="'+cat+'"] label')].find(l=>l.textContent.includes(text))?.querySelector('input');
+   const preview=()=>d.querySelector('.htt-share-preview').textContent;
+   let doc;
+   w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
+     doc=JSON.stringify(w.HTT_HEALTH_LINK.bundle(identity,sections));
+     return 'https://example.org/test';
+   };
+   await click(find('Share my health information'));
+   await click(d.querySelector('[data-pick="meds"] summary'));
+   await click(pick('meds','Private medicine B'));
+   assert.equal(d.querySelector('[data-pick="meds"] button').getAttribute('aria-checked'),'mixed');
+   assert.doesNotMatch(preview(),/Private medicine B/);
+   assert.match(preview(),/Example medicine A/);
+   await click(find('Clear selections'));
+   assert(find('Create health link').disabled);
+   await click(pick('meds','Example medicine A'));
+   await click(pick('tests','Example glucose'));
+   data.MedicationRequest.reverse();
+   data.MedicationRequest.push(rx('new','New medicine C'));
+   await click(find('Refresh records'));
+   assert.match(preview(),/Example medicine A/);
+   assert.doesNotMatch(preview(),/Private medicine B|New medicine C|diabetes/i);
+   await click(find('Create health link'));
+   assert.match(doc,/Example medicine A/);assert.match(doc,/Example glucose/);
+   assert.match(doc,/Other health information may be missing/);
+   assert.doesNotMatch(doc,/Private medicine B|New medicine C|diabetes|Example allergy/i);
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('visit questions are opt-in and draft selections cannot add a hidden chart row back',async()=>{
+ const key='htt-views:'+encodeURIComponent('https://example.org/fhir|'+patient.id)+':visit:dol';
+ const draft={question:'Private question',selected:{[JSON.stringify(['Chronic diagnoses','Type 2 diabetes',''])]:true}};
+ const {w,dom,errors}=await open({storedChoices:{[key]:JSON.stringify(draft)}});
+ try{
+   const d=w.document;
+   button(w,'Share my health information').click();await settle();
+   button(w,'Clear selections').click();await settle();
+   assert.doesNotMatch(d.querySelector('.htt-share-preview').textContent,/Private question|diabetes/i);
+   const group=d.querySelector('[data-pick="visitPrep"]');
+   assert.doesNotMatch(group.textContent,/diabetes/i);
+   group.querySelector('input').click();await settle();
+   assert.match(d.querySelector('.htt-share-preview').textContent,/Private question/);
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('original FHIR summary shares only chosen results and basic patient identity',async()=>{
+ const dom=new JSDOM(fs.readFileSync(path.join(root,'summary.html'),'utf8'),{url:'https://example.org/summary.html',runScripts:'outside-only'});
+ try{
+   const w=dom.window,d=w.document;
+   w.HTT_HEALTH_LINK={freshness:()=>({}),freshnessSection:()=>({}),displayTime:()=>''};
+   let doc;
+   w.HTT_HEALTH_LINK.createOriginal=async(data,bundle)=>{doc=JSON.stringify(bundle);return {url:'test',number:1,id:'a',exp:12};};
+   w.eval(d.querySelector('script:not([src])').textContent.replace('    start();','    window.setup=setUpSharing;'));
+   w.setup({patient:{...patient,address:[{text:'Private address'}]},results:input.Observation});
+   assert(d.querySelector('#share').disabled);
+   d.querySelector('#pick-results input').click();
+   d.querySelector('#share').click();await settle();
+   assert.match(doc,/2023-01-05/);
+   assert.doesNotMatch(doc,/2024-01-05|Private address|Example qualitative/);
+ }finally{dom.window.close();}
+});
+
+test('a second clinic has independent item choices and cannot disclose an unchecked order',async()=>{
+ const patientRecord=require('../assets/cases/eleanor.json').entry[0].resource;
+ const rx={...input.MedicationRequest[0],subject:{reference:'Patient/'+patientRecord.id},medicationCodeableConcept:{text:'Metformin 500 MG Oral Tablet'}};
+ const {w,dom,errors}=await open({patientRecord,data:{MedicationRequest:[rx]},serverUrl:'https://r4.smarthealthit.org'});
+ try{
+   const d=w.document;
+   const click=async node=>{node.click();await settle();};
+   const sample=JSON.parse(JSON.stringify(require('../assets/cases/riverbend.json')));
+   const second=sample.entry.find(e=>e.resource.resourceType==='MedicationRequest').resource;
+   sample.entry.push({resource:{...second,id:'another',medicationCodeableConcept:{text:'Riverbend selected medicine'}}});
+   w.fetch=async()=>({ok:true,json:async()=>sample});
+   const select=d.querySelector('#sidecard select');select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+   await click(button(w,'Add Riverbend Clinic (sample)'));
+   await click(button(w,'Share my health information'));
+   const group=d.querySelector('[aria-label="Optional second source"] [data-pick="meds"]');
+   await click([...group.querySelectorAll('label')].find(l=>l.textContent.includes('Riverbend selected')).querySelector('input'));
+   const peek=d.querySelector('.htt-share-preview').textContent;
+   assert.match(peek,/500 MG/);assert.match(peek,/Riverbend selected/);
+   assert.doesNotMatch(peek,/1000 MG|Listed by both sources/);
+   let doc;
+   w.HTT_HEALTH_LINK.create=async(identity,sections)=>{doc=JSON.stringify(w.HTT_HEALTH_LINK.bundle(identity,sections));return 'https://example.org/test';};
+   await click(button(w,'Create health link'));
+   assert.match(doc,/500 MG/);assert.match(doc,/Riverbend selected/);
+   assert.doesNotMatch(doc,/1000 MG|Listed by both sources/);
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});

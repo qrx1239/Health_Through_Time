@@ -2582,7 +2582,6 @@ class Component extends DCLogic {
       ['procs', 'Procedures and devices', uOf('procs').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
       ['visits', 'Hospitalizations and urgent care visits', uOf('visits').map((u) => ({ name: u.vals.kind + ': ' + u.vals.name, sub: fullD(u.vals.date), right: uTag(u), color: 'var(--link)' })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => ({ name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m), right: '', color: 'var(--text-2)' })))]];
     SHARE_CATS.sort((a, b) => TOPIC_INFO.indexOf(a[0]) - TOPIC_INFO.indexOf(b[0]));
-    const SS = st.shareSel || {};
     // Keep query failures, empty searches and filtered results distinct. Do not turn
     // a missing resource into a clinical assertion or an item in visit preparation.
     const sources = {
@@ -2629,27 +2628,15 @@ class Component extends DCLogic {
     const sharing = SHARE_CATS.map(([k,label,rows])=>{
       const note=statusFor(k,rows.length,true);
       const selection=rows.length?k:'status-'+k;
-      return {k,label,rows,note,selection,enabled:!!(rows.length||note),selected:!!SS[selection]};
+      return {k,label,rows,note,selection,enabled:!!(rows.length||note)};
     });
     const shareExpOpts = ['24 hours', '7 days', '30 days'].map((x) => ({ label: x, on: String(st.shareExp === x), pick: () => {if(!this.state.healthLinkBusy)this.setState({ shareExp: x });}, style: st.shareExp === x ? 'background:var(--link);color:#fff;border-color:var(--link);font-weight:700' : 'background:#fff;color:var(--link);border-color:var(--border)' }));
     if(sourceOnly)return sharing;
-    const secondary=peer ? peer.renderVals(true).map(c=>({...c,selected:!!st.otherSel?.[c.selection]})) : [];
+    const secondary=peer ? peer.renderVals(true) : [];
     if(peer)window.HTT_SOURCES.markOverlap([
       {kind:'meds',rows:medItems.filter(r=>r.isMed)},
       {kind:'meds',rows:secondary.find(c=>c.k==='meds').rows.map(r=>({...r}))}
     ]);
-    const categoryButtons=(categories,field)=>categories.map(({k,label,rows,note,selection,enabled,selected})=>({
-      label:label+(rows.length?' ('+rows.length+')':note?' · '+note.title:' · no entries'),
-      none:!enabled,has:enabled,on:selected&&enabled,onStr:String(selected&&enabled),
-      mark:!enabled?'–':selected?'✓':'+',style:!enabled?'background:var(--page-bg);cursor:default':selected?'background:var(--link);color:#fff;border-color:var(--link);font-weight:700':'background:#fff;color:var(--link);border-color:var(--border)',
-      toggle:()=>{if(enabled&&!this.state.healthLinkBusy)this.setState({healthLink:'',healthLinkMessage:'',[field]:{...this.state[field],[selection]:!selected}});}
-    }));
-    const sections=categories=>categories.filter(s=>s.enabled&&s.selected).map(({k,label,rows,note})=>({
-      kind:k,label,note,isMedication:k==='meds'&&!!rows.length,rows:rows.map(r=>({hasSub:!!r.sub,...r}))
-    }));
-
-    const shareCats=categoryButtons(sharing,'shareSel'), otherCats=categoryButtons(secondary,'otherSel');
-    const shareSecs=sections(sharing);
     const discussionGroups = [
       ['Saved concerns',Object.values(visitDraft.notes || {})],
       ...SHARE_CATS.filter(([kind])=>kind!=='tests').map(([,label,rows])=>[label,rows]),
@@ -2669,13 +2656,66 @@ class Component extends DCLogic {
           toggle:e=>editVisit({selected:{...visitDraft.selected,[key]:e.target.checked}})};
       })
     }));
-    if (visitRows.length) shareSecs.unshift({kind:'visitPrep',label:'For my next visit',rows:visitRows});
+    // A visit draft is private until selected. A chart row in the draft must
+    // never provide a second path around the corresponding chart checkbox.
+    const rowPair=r=>JSON.stringify([r.name,r.sub||'']);
+    const chartPairs=new Set(sharing.flatMap(c=>c.rows.map(rowPair)));
+    const draftOnly=visitRows.filter(r=>!chartPairs.has(rowPair(r)));
+    const allCategories=draftOnly.length ?
+      [{k:'visitPrep',label:'For my next visit',rows:draftOnly,selection:'visitPrep',enabled:true},...sharing] : sharing;
+    const shareSecs=[];
+    const categoryButtons=(categories,field)=>categories.map(({k,label,rows,note,selection,enabled})=>{
+      const choice=st[field]?.[selection];
+      // Explicit item choices use a snapshot allowlist. Reordering cannot
+      // expose a different row, and changed rows require a new selection.
+      const seen=new Map();
+      const keys=rows.map(r=>{
+        const key=JSON.stringify([r.name,r.sub,r.extra,r.right,r.reviewReason]);
+        const occurrence=seen.get(key)||0;
+        seen.set(key,occurrence+1);
+        return occurrence+'|'+key;
+      });
+      const allowed=new Set(choice===true?keys:Array.isArray(choice)?choice:[]);
+      const chosen=rows.filter((r,i)=>allowed.has(keys[i]));
+      const selected=enabled && (rows.length?chosen.length>0:choice===true);
+      const partial=selected && chosen.length<rows.length;
+      const update=value=>{
+        if(!enabled||this.state.healthLinkBusy||this.state.refreshing)return;
+        this.setState({healthLink:'',healthLinkMessage:'',healthLinkManual:false,
+          [field]:{...this.state[field],[selection]:value}});
+      };
+      if(selected){
+        const section={kind:k,label,note,isMedication:k==='meds'&&!!chosen.length,
+          rows:chosen.map(r=>({hasSub:!!r.sub,...r}))};
+        if(field==='otherSel')section.sourceStamp=window.HTT_SOURCES.stamp(peer.record);
+        shareSecs.push(section);
+      }
+      return {
+        k,label:label+(rows.length?' ('+chosen.length+' of '+rows.length+')':note?' · '+note.title:' · no entries'),
+        none:!enabled,has:enabled,on:selected,onStr:partial?'mixed':String(selected),
+        mark:!enabled?'–':partial?'−':selected?'✓':'+',
+        style:!enabled?'background:var(--page-bg);cursor:default':selected?'background:var(--link);color:#fff;border-color:var(--link);font-weight:700':'background:#fff;color:var(--link);border-color:var(--border)',
+        toggle:()=>update(selected?false:rows.length?keys:true),
+        hasItems:!!rows.length,chooseLabel:'Choose individual items in '+label,
+        items:rows.map((r,i)=>({
+          name:r.name,detail:[r.sub,r.extra].filter(Boolean).join(' · '),
+          checked:allowed.has(keys[i]),toggle:e=>{
+            const next=new Set(allowed);
+            if(e.target.checked)next.add(keys[i]);else next.delete(keys[i]);
+            update(keys.filter(key=>next.has(key)));
+          }
+        }))
+      };
+    });
+    const shareCats=categoryButtons(allCategories,'shareSel');
     if(shareSecs.length)shareSecs[0].refreshWarning=recordSource?.refreshWarning;
+    const firstOther=shareSecs.length;
+    const otherCats=categoryButtons(secondary,'otherSel');
     if(peer){
-      for(const section of shareSecs)section.sourceStamp=window.HTT_SOURCES.stamp(recordSource);
-      const otherSections=sections(secondary);
+      for(const section of shareSecs.slice(0,firstOther))section.sourceStamp=window.HTT_SOURCES.stamp(recordSource);
+      const otherSections=shareSecs.slice(firstOther);
       if(otherSections.length)otherSections[0].refreshWarning=peer.record.refreshWarning;
-      for(const section of otherSections)shareSecs.push({...section,sourceStamp:window.HTT_SOURCES.stamp(peer.record)});
+
       window.HTT_SOURCES.markOverlap(shareSecs);
     }
     const sharedDate=peer && shareSecs.some(sec=>sec.sourceStamp===window.HTT_SOURCES.stamp(peer.record))
@@ -2799,6 +2839,10 @@ class Component extends DCLogic {
       clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
       expirationText:st.expires?'Link '+st.linkNumber+' · Expires '+window.HTT_HEALTH_LINK.displayTime(st.expires*1000):'',
       expirationChoice:'This link will expire in '+st.shareExp+'. You can stop sharing earlier in this tab before signing out.',
+      sharingLocked:!!(st.healthLinkBusy||st.refreshing),
+      clearSharing:()=>{if(!this.state.healthLinkBusy&&!this.state.refreshing)this.setState({shareSel:{},otherSel:{},healthLink:'',healthLinkMessage:''});},
+      selectedCount:shareSecs.reduce((n,c)=>n+Math.max(1,c.rows.length),0)+' selected',
+      identitySummary:[recordSource?.shareIdentity?.name,recordSource?.shareIdentity?.birthDate?.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$2/$3/$1')].filter(Boolean).join(' · '),
       healthLinkAllowed: !!(recordSource?.shareIdentity?.synthetic),
       healthLinkNotAllowed: !recordSource?.shareIdentity?.synthetic, healthLinkNoSelection: !shareSecs.length,
       healthLinkDisabled: !recordSource?.shareIdentity?.synthetic || !shareSecs.length || !!st.refreshing || !!st.healthLinkBusy,
