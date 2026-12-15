@@ -121,7 +121,7 @@
       <a href="./" id="sign-out">Sign out</a>
     </p>
   </main>
-  <script src="./assets/allergy-record.js?v=1"></script>
+  <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
     const loinc = "http://loinc.org";
     const codes = {
@@ -371,21 +371,26 @@
           && (resourceType !== "Observation" || !Object.values(codes).some(code => hasCode(item, code))));
         if (resourceType === "AllergyIntolerance") {
           const entries = items.map(r => HTT_ALLERGY(r, summaryLabel)).filter(Boolean);
-          if (!entries.length) { status.textContent = "No allergy information to display in these results."; return; }
+          if (!entries.length) {
+            status.textContent = items.length ? "No matching allergy entries to display." : "No allergy records returned. Allergy status is unknown.";
+            return;
+          }
+          const mixed = entries.some(a=>!a.past && a.negative) && entries.some(a=>!a.past && !a.negative);
           for (const a of entries.sort((a,b) => Number(a.past)-Number(b.past))) {
             const row = document.createElement("li");
-            row.textContent = [a.past ? "History" : "", a.name, a.kind, a.status, a.certainty,
+            row.textContent = a.negative ? [a.negative,a.status,a.certainty].join(" · ") : [a.past ? "History" : "", a.name, a.kind, a.status, a.certainty,
               a.reaction || "Reaction not recorded"].filter(Boolean).join(" · ");
             node(id).append(row);
           }
           node(id).hidden=false;
-          status.hidden=true;
+          status.hidden=!mixed;
+          if(mixed)status.textContent="Check allergy records. Review the recorded statements alongside the listed entries.";
           return;
         }
         if (!items.length) {
           status.textContent = id === "other-observations"
             ? "No other observations in the returned results."
-            : "None recorded";
+            : "No records returned for this section.";
           return;
         }
         const list = node(id);

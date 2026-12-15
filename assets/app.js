@@ -2174,7 +2174,7 @@ class Component extends DCLogic {
     const MQ = (st.medQ || '').trim().toLowerCase(), curHit = MQ ? curNames.filter(n=>n.toLowerCase().includes(MQ)) : curNames;
     const pastHit=MQ?pastNames.filter(n=>n.toLowerCase().includes(MQ)):pastNames;
     const activeItem=n=>{const x=mkItem(n);return Object.assign({},x,{statusText:P?x.statusText.replace('Needs your review','Needs review').replace('Confirmed by you','Confirmed'):x.statusText,pres:MEDS[n].orderList?'':presNow(n),chev:'›'});};
-    const medItems=[{isHead:true,isMed:false,isToggle:false,label:(window.HTT_RECORD?(curNames.some(n=>MEDS[n].orderList || MEDS[n].manBy==='Patient')?'Current medication records (':'Active medication orders ('):(P?'Current medications (':'Current medications ('))+curNames.length+')'}]
+    const medItems=[{isHead:true,isMed:false,isToggle:false,label:!curNames.length && window.HTT_RECORD?'Medication records':(window.HTT_RECORD?(curNames.some(n=>MEDS[n].orderList || MEDS[n].manBy==='Patient')?'Current medication records (':'Active medication orders ('):(P?'Current medications (':'Current medications ('))+curNames.length+')'}]
       .concat(groupedMedItems(curHit,true,activeItem))
       .concat(pastHit.length?[{isToggle:true,isMed:false,isHead:false}]:[])
       .concat(st.showPast?groupedMedItems(pastHit,false,n=>Object.assign({},mkItem(n),{chev:'›'})):[]);
@@ -2365,7 +2365,9 @@ class Component extends DCLogic {
       'sg-units': ['%', 'mg/dL', 'mmol/L', 'g/dL', 'K/µL', 'U/L', 'ng/mL', 'pg/mL', 'mL/min/1.73m²', 'mIU/L', 'seconds'],
       'sg-procs': ['Colonoscopy', 'Upper Endoscopy (EGD)', 'Cataract Surgery', 'Knee Replacement', 'Hip Replacement', 'Heart Stent', 'Cardiac Catheterization', 'Pacemaker', 'Implantable Defibrillator (ICD)', 'Port Placement', 'Insulin Pump', 'Continuous Glucose Monitor (CGM)', 'CPAP Machine', 'Hernia Repair', 'Gallbladder Removal', 'Appendectomy', 'Hysterectomy', 'C-Section', 'Biopsy', 'Mammogram', 'Bone Density Scan (DEXA)', 'Dialysis Access (Fistula)'],
       'sg-visits': ['Pneumonia', 'Chest Pain', 'Shortness of Breath', 'Fall', 'Broken Bone', 'Flu', 'COVID-19', 'Urinary Tract Infection', 'Kidney Stone', 'Heart Failure Flare', 'High Blood Sugar', 'Low Blood Sugar', 'Dehydration', 'Stroke', 'Heart Attack', 'Allergic Reaction', 'Stomach Pain', 'Cut or Wound', 'Back Pain', 'Asthma Attack'] };
-    const ALG = (st.allergies || {})[pid] || [];
+    const allergyEntries = (st.allergies || {})[pid] || [];
+    const ALG = allergyEntries.filter(a=>!a.negative);
+    const negativeAllergies = allergyEntries.filter(a=>a.negative && !a.past);
     const allergyReviews = (st.allergyReviews || {})[pid] || {};
     const allergyReviewLabel = a => {const v=allergyReviews[a.id];return !v?'Needs review':v.allergen==='yes'&&v.reaction==='yes'?'Confirmed by you':v.allergen==='unsure'||v.reaction==='unsure'?'Not sure — needs review':'Correction reported';};
     const shareableAllergies = ALG.filter(a => !a.past);
@@ -2411,7 +2413,7 @@ class Component extends DCLogic {
     const tItems = DATA[topic] || [];
     if (window.HTT_RECORD && topic === 'visits') (PT.otherVisits || []).forEach(e => tItems.push(item({name: visitReason(e.name), sub: visitDates(e.date,e.visitEnd) || 'Date not listed', edge: 'var(--text-2)', open: openSD('fhir', e.id)})));
 
-    const tNotes = { allergies: window.HTT_RECORD ? (window.HTT_RECORD.unavailable?.includes('AllergyIntolerance') ? 'Allergy records unavailable. Only entries added here can be shown.' : 'Your review does not change the medical record.') : T('Allergies entered in this app. Each shows who added it and when.', 'Allergies you or your care team added. Each shows who added it and when.'), story: T('A short summary for each condition, built from the record.', 'A short summary of each health condition, in plain words. Tap one to read it.'), conds: 'This list shows long-term health conditions in your chart. Choose “Show all recorded conditions” to see the full list.', tests: T('All lab and imaging results, newest first. Click a name for its history or details.', 'Your lab results and scans, newest first. Tap a name for more.'), visits: T('Hospital stays, ER and urgent care visits.', 'Your hospital stays, ER and urgent care visits.') };
+    const tNotes = { allergies: window.HTT_RECORD ? 'Your review does not change the medical record.' : T('Allergies entered in this app. Each shows who added it and when.', 'Allergies you or your care team added. Each shows who added it and when.'), story: T('A short summary for each condition, built from the record.', 'A short summary of each health condition, in plain words. Tap one to read it.'), conds: 'This list shows long-term health conditions in your chart. Choose “Show all recorded conditions” to see the full list.', tests: T('All lab and imaging results, newest first. Click a name for its history or details.', 'Your lab results and scans, newest first. Tap a name for more.'), visits: T('Hospital stays, ER and urgent care visits.', 'Your hospital stays, ER and urgent care visits.') };
 
     // ---- date-grouped records (tests, procedures, vaccinations)
     const DATED = topic === 'tests' || topic === 'procs' || topic === 'vax';
@@ -2477,11 +2479,64 @@ class Component extends DCLogic {
       ['visits', 'Hospitalizations and urgent care visits', uOf('visits').map((u) => ({ name: u.vals.kind + ': ' + u.vals.name, sub: fullD(u.vals.date), right: uTag(u), color: 'var(--link)' })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => ({ name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m), right: '', color: 'var(--text-2)' })))]];
     SHARE_CATS.sort((a, b) => TOPIC_INFO.indexOf(a[0]) - TOPIC_INFO.indexOf(b[0]));
     const SS = st.shareSel || {};
+    // Keep query failures, empty searches and filtered results distinct. Do not turn
+    // a missing resource into a clinical assertion or an item in visit preparation.
+    const sources = {
+      meds:['MedicationRequest','MedicationDispense','MedicationAdministration'],
+      allergies:['AllergyIntolerance'], conds:['Condition'], tests:['Observation','DiagnosticReport'],
+      procs:['Procedure'], vax:['Immunization'], visits:['Encounter']
+    };
+    const sourceNames = {MedicationRequest:'prescription orders',MedicationDispense:'pharmacy fills',
+      MedicationAdministration:'administered doses',Observation:'observations',DiagnosticReport:'test reports'};
+    const description = {meds:'medication',allergies:'allergy',conds:'condition',tests:'test',procs:'procedure',vax:'vaccination',visits:'visit'};
+    const statusFor = (key,shown,sharing) => {
+      const record=window.HTT_RECORD, types=sources[key];
+      if(!types || !record) return null;
+      const missing=types.filter(t=>record.unavailable?.includes(t));
+      const found=types.some(t=>record.counts?.[t]>0);
+      const note=(title,detail,tone='neutral')=>({title,detail,tone});
+      if(missing.length){
+        const part=missing.length<types.length;
+        const why=part ? 'Could not load '+missing.map(t=>sourceNames[t]).join(' or ')+'.' :
+          'The '+description[key]+' records could not be loaded.';
+        return note(part?'Some records unavailable':'Records unavailable',why+(shown?' Only available entries are shown.':''),'warning');
+      }
+      if(key==='allergies' && negativeAllergies.length){
+        const statements=[...new Set(negativeAllergies.map(a=>a.negative))];
+        const details=negativeAllergies.map(a=>a.negative+' · '+a.status+' · '+a.certainty).join('. ')+'.';
+        if(shareableAllergies.length) return note('Check allergy records',
+          details+' Review this information alongside the listed entries.','warning');
+        const confirmed=negativeAllergies.every(a=>a.certainty==='Confirmed in record' && a.status==='Active');
+        if(!confirmed)return note('Allergy statement needs review',details,'warning');
+        return note(statements.join(' · '),'Explicitly documented in the medical record.','recorded');
+      }
+      if(shown) {
+        if(!found)return note('No source records returned','The entries shown were added in the app.');
+        return null;
+      }
+      if(key==='allergies' && ALG.some(a=>a.past))return note('History only','Only past allergies or intolerances are listed. History is excluded from sharing.');
+      if(key==='meds' && pastNames.length && !curNames.length)return note('History only','No current orders are shown. Past entries are excluded from sharing.');
+      if(found)return note(sharing?'No matching entries to share':'No matching entries','Records were returned, but none match this section.');
+      return note('No records returned',key==='allergies'?'The search returned no allergy entries. Allergy status is unknown.':
+        'The search returned no '+description[key]+' entries. This does not rule out a history.');
+    };
+    const visibleCount = topic==='meds'?curNames.length:topic==='allergies'?shareableAllergies.length:DATED?dGroups.length:tItems.length;
+    const panelNote = inList ? statusFor(topic,visibleCount,false) : null;
+    const sharing = SHARE_CATS.map(([k,label,rows])=>{
+      const note=statusFor(k,rows.length,true);
+      const selection=rows.length?k:'status-'+k;
+      return {k,label,rows,note,selection,enabled:!!(rows.length||note),selected:!!SS[selection]};
+    });
     const shareExpOpts = ['24 hours', '7 days', '30 days'].map((x) => ({ label: x, on: String(st.shareExp === x), pick: () => this.setState({ shareExp: x }), style: st.shareExp === x ? 'background:var(--link);color:#fff;border-color:var(--link);font-weight:700' : 'background:#fff;color:var(--link);border-color:var(--border)' }));
-    const shareCats = SHARE_CATS.map(([k, label, rows]) => ({ label: label + (rows.length ? ' (' + rows.length + ')' : k==='allergies' ? ' · nothing to share' : ' · none'), none: !rows.length, has: !!rows.length, on: !!SS[k] && !!rows.length, onStr: String(!!SS[k] && !!rows.length),
-      mark: !rows.length ? '–' : (SS[k] ? '✓' : '+'), style: !rows.length ? 'background:var(--page-bg);color:var(--med-stopped-border);border-color:var(--border);cursor:default' : SS[k] ? 'background:var(--link);color:#fff;border-color:var(--link);font-weight:700' : 'background:#fff;color:var(--link);border-color:var(--border)',
-      toggle: () => { if (rows.length && !this.state.healthLinkBusy) this.setState({ healthLink:'',healthLinkMessage:'',shareSel: Object.assign({}, this.state.shareSel, { [k]: !this.state.shareSel[k] }) }); } }));
-    const shareSecs = SHARE_CATS.filter(([k, , rows]) => SS[k] && rows.length).map(([k, label, rows]) => ({kind:k, label, isMedication:k==='meds', rows: rows.map((r) => Object.assign({ hasSub: !!r.sub }, r)) }));
+    const shareCats = sharing.map(({k,label,rows,note,selection,enabled,selected})=>({
+      label:label+(rows.length?' ('+rows.length+')':note?' · '+note.title:' · no entries'),
+      none:!enabled,has:enabled,on:selected&&enabled,onStr:String(selected&&enabled),
+      mark:!enabled?'–':selected?'✓':'+',style:!enabled?'background:var(--page-bg);cursor:default':selected?'background:var(--link);color:#fff;border-color:var(--link);font-weight:700':'background:#fff;color:var(--link);border-color:var(--border)',
+      toggle:()=>{if(enabled&&!this.state.healthLinkBusy)this.setState({healthLink:'',healthLinkMessage:'',shareSel:{...this.state.shareSel,[selection]:!selected}});}
+    }));
+    const shareSecs=sharing.filter(s=>s.enabled&&s.selected).map(({k,label,rows,note})=>({
+      kind:k,label,note,isMedication:k==='meds'&&!!rows.length,rows:rows.map(r=>({hasSub:!!r.sub,...r}))
+    }));
 
     const discussionGroups = [
       ['Saved concerns',Object.values(visitDraft.notes || {})],
@@ -2555,8 +2610,8 @@ class Component extends DCLogic {
         });
       },
       tBg: 'var(--link)', tLine: 'var(--link)', tColor: 'var(--link)', tBorder: 'var(--border)',
-      vReview: inRev || (inList && topic === 'done'), revBack: inRev, vDetails: inDet, vSDet: inSD, vMeds: inList && topic === 'meds', vChanged: inList && topic === 'changed', vPatientNotes: inList && topic === 'patientNotes', vGeneric: inList && topic !== 'patientNotes' && topic !== 'meds' && topic !== 'changed' && topic !== 'done' && topic !== 'sources' && !DATED, vSources: inList && topic === 'sources', vDated: inList && DATED, dGroups, dEmpty: dGroups.length === 0,
-      tItems, tEmpty: tItems.length === 0, tHasNote: (topic==='allergies' && window.HTT_RECORD?.unavailable?.includes('AllergyIntolerance')) || !!tNotes[topic] && (DATED ? dGroups.length > 0 : tItems.length > 0), tNote: tNotes[topic] || '',
+      vReview: inRev || (inList && topic === 'done'), revBack: inRev, vDetails: inDet, vSDet: inSD, vMeds: inList && topic === 'meds', vChanged: inList && topic === 'changed', vPatientNotes: inList && topic === 'patientNotes', vGeneric: inList && topic !== 'patientNotes' && topic !== 'meds' && topic !== 'changed' && topic !== 'done' && topic !== 'sources' && !DATED, vSources: inList && topic === 'sources', vDated: inList && DATED, dGroups, dEmpty: !panelNote && dGroups.length === 0,
+      panelNote, tItems, tEmpty: !panelNote && tItems.length === 0, tHasNote: !panelNote && !!tNotes[topic] && (DATED ? dGroups.length > 0 : tItems.length > 0), tNote: tNotes[topic] || '',
       ...(() => {
         const allergy=SD?.kind==='allergy' ? ALG.find(x=>x.id===SD.id) : null;
         if(!P||!allergy||allergy.past)return {showAllergyReview:false};

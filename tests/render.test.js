@@ -572,3 +572,56 @@ test('competing schedules do not preselect an amount or frequency',async()=>{
   assert.equal(form.querySelector('.dose-frequency').value,'');
   assert.deepEqual(errors,[]);dom.window.close();
 });
+test('sidebar, opt-in sharing and QR document distinguish absent, unavailable, partial and explicit allergy data',async()=>{
+  const known=(code,verified='confirmed')=>({...input.AllergyIntolerance[0],reaction:[],
+    code:{coding:[{system:'http://snomed.info/sct',code}]},
+    verificationStatus:{coding:[{code:verified}]},clinicalStatus:{coding:[{code:'active'}]}});
+  const cases=[
+    ['allergies','Allergies',{},[],'No records returned'],
+    ['allergies','Allergies',{},['AllergyIntolerance'],'Records unavailable'],
+    ['allergies','Allergies',{AllergyIntolerance:[known('716186003')]},[],'No known allergies'],
+    ['meds','Medications',{MedicationRequest:[input.MedicationRequest[0]]},['MedicationDispense'],'Some records unavailable'],
+    ['allergies','Allergies',{AllergyIntolerance:[known('716186003'),{...input.AllergyIntolerance[0],id:'different',code:{text:'Latex'}}]},[],'Check allergy records'],
+    ['allergies','Allergies',{AllergyIntolerance:[known('409137002')]},[],'No known drug allergies'],
+    ['allergies','Allergies',{AllergyIntolerance:[known('716186003','unconfirmed')]},[],'Allergy statement needs review'],
+    ['allergies','Allergies',{AllergyIntolerance:[known('429625007')]},[],'No known food allergies'],
+    ['allergies','Allergies',{AllergyIntolerance:[known('428607008')]},[],'No known environmental allergies'],
+    ['allergies','Allergies',{AllergyIntolerance:[known('716186003','refuted')]},[],'No matching entries'],
+    ['tests','Lab results',{},['Observation','DiagnosticReport'],'Records unavailable'],
+    ['visits','Hospitalizations',{},[],'No records returned'],
+    ['procs','Procedures',{},[],'No records returned'],
+    ['conds','Chronic diagnoses',{},[],'No records returned'],
+    ['vax','Vaccinations',{},[],'No records returned']
+  ];
+  for(const [key,label,data,fail,title] of cases){
+    const {dom,w,errors}=await open({data,fail});
+    const d=w.document;
+    w.HTT_RECORD.shareIdentity={synthetic:true,name:'Demo patient'};
+    const select=d.querySelector('#sidecard select');
+    select.value=key;select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+    const note=d.querySelector('#sidecard .availability-note');
+    assert.equal(note?.querySelector('strong')?.textContent,title,key);
+    assert(!d.querySelector('#sidecard').textContent.includes('No information available'));
+    let qr;
+    w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
+      qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title.startsWith(label)).text.div;
+      return 'https://example.org/test';
+    };
+    button(w,'Share my health information').click();await settle();
+    const toggle=()=>[...d.querySelectorAll('[role="checkbox"]')].find(b=>b.textContent.includes(label));
+    const section=()=>d.querySelector('[data-share-kind="'+key+'"]');
+    if(key!=='meds')assert(!section());
+    if(!section()){toggle().click();await settle();}
+    const preview=section();
+    if(title!=='No matching entries')assert.equal(preview.querySelector('.availability-note').textContent,note.textContent);
+    else assert.match(preview.textContent,/No matching entries to share/);
+    toggle().click();await settle();assert(!section());toggle().click();await settle();
+    button(w,'Create health link').click();await settle();
+    assert(qr.includes(title));assert(qr.includes(note.querySelector('span').textContent));
+    if(title==='No records returned'||title==='Records unavailable') assert(!qr.includes('No known'));
+    if(title==='Check allergy records')assert(qr.includes('Latex'));
+    if(key==='meds')assert(qr.includes('Example medicine A'));
+    if(title==='No known drug allergies')assert(!qr.includes('No known allergies'));
+    assert.deepEqual(errors,[]);dom.window.close();
+  }
+});
