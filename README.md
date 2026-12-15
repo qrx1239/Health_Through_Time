@@ -152,13 +152,17 @@ Patients can use **Clear visit draft** to remove the draft after confirmation. C
 
 ## Requirement 6 — Kill the Clipboard
 
-Patients can prepare for intake by reviewing their medication history, saving questions and choosing the records they want to discuss. They can preview the resulting summary before deciding whether to share it with their care team.
+Patients can bring a selected summary to intake so they can review medications, conditions and questions with their care team without reconstructing their history from memory. To try the full QR workflow, sign in with an eligible synthetic patient in the supported SMART sandbox.
 
-1. **Prepare.** Open **For my next visit** from the timeline. Enter questions, choose records and return to the draft before the appointment.
-2. **Preview.** Open **Share my health information**. Review the visit questions, selected records and additional categories in **Summary preview**.
-3. **Share.** For an eligible synthetic record, the browser builds a FHIR document, encrypts the selection locally and uploads the encrypted copy to the demo service. The recipient opens the viewer link or scans the QR code. Later edits to the draft require a new link.
+1. **Open the sharing dialog.** On the patient timeline, select **Share my health information**.
+2. **Choose what to include.** Under **Include in summary**, medications and chronic diagnoses start selected when available. Patients can turn categories on or off for this handoff. Under **For my next visit**, they can also enter a question and choose individual records or saved concerns to discuss.
+3. **Check the preview.** Read **Summary preview** to see the effect of each choice. For example, patients can check that a question and the lab reading they want to discuss appear together. If the preview includes an unwanted category or record, change the selection and check again. The shared document also includes the synthetic patient’s name and available date of birth.
+4. **Create the QR code.** Select **Create health link**. The browser turns the preview into a FHIR summary, encrypts it locally and uploads the encrypted snapshot to the demo service. When the link is ready, the app displays a QR code for that snapshot.
+5. **Review it with the recipient.** The recipient can scan the code with a phone camera. Patients can also select **Open shared summary** to check the recipient’s view or **Copy link** to share the same snapshot. Anyone who receives the code or link can read it.
 
-The [original classroom summary](summary.html) demonstrates a smaller workflow using patient identity and matching observations. [Health link implementation](assets/health-link.js)
+To revise a snapshot, select **Change selected information**, review the updated preview and create a new link. The earlier link still points to its original snapshot.
+
+[Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 
 ## Sequence diagram
 
