@@ -121,6 +121,7 @@
       <a href="./" id="sign-out">Sign out</a>
     </p>
   </main>
+  <script src="./assets/allergy-record.js?v=1"></script>
   <script>
     const loinc = "http://loinc.org";
     const codes = {
@@ -368,6 +369,19 @@
         if (!Array.isArray(resources)) throw new Error("Unexpected search response");
         const items = resources.filter(item => item?.resourceType === resourceType
           && (resourceType !== "Observation" || !Object.values(codes).some(code => hasCode(item, code))));
+        if (resourceType === "AllergyIntolerance") {
+          const entries = items.map(r => HTT_ALLERGY(r, summaryLabel)).filter(Boolean);
+          if (!entries.length) { status.textContent = "No allergy information to display in these results."; return; }
+          for (const a of entries.sort((a,b) => Number(a.past)-Number(b.past))) {
+            const row = document.createElement("li");
+            row.textContent = [a.past ? "History" : "", a.name, a.kind, a.status, a.certainty,
+              a.reaction || "Reaction not recorded"].filter(Boolean).join(" · ");
+            node(id).append(row);
+          }
+          node(id).hidden=false;
+          status.hidden=true;
+          return;
+        }
         if (!items.length) {
           status.textContent = id === "other-observations"
             ? "No other observations in the returned results."

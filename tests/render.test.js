@@ -492,3 +492,42 @@ test('procedures and scans share the test dropdown and checkbox controls',async(
   assert([...type.options].some(o=>o.value==='procedures'));
   assert.deepEqual(errors,[]);dom.window.close();
 });
+test('allergy history, verification, reaction severity and QR selection stay consistent',async()=>{
+  function allergy(name,state,verification,kind='allergy',severity='moderate',reaction='Hives'){
+    const coding=code=>({coding:[{code}]});
+    return {...input.AllergyIntolerance[0],id:name,code:{text:name},type:kind,
+      clinicalStatus:state?coding(state):undefined,verificationStatus:verification?coding(verification):undefined,
+      reaction:[{manifestation:[{text:reaction}],severity}]};
+  }
+  const records=[allergy('Penicillin','active','confirmed'),allergy('Lactose','active','unconfirmed','intolerance','mild','Bloating'),
+    allergy('Latex',null,null,'allergy',null,'Rash'),allergy('Egg','resolved','confirmed','allergy','mild','Rash'),
+    allergy('Kiwi','inactive','confirmed'),allergy('RefutedTest','active','refuted'),allergy('ErrorTest','active','entered-in-error')];
+  records[5].verificationStatus.coding.unshift({code:'local'});
+  const {w,dom,errors}=await open({data:{...input,AllergyIntolerance:records}});
+  w.HTT_RECORD.shareIdentity={synthetic:true,name:'Demo patient'};
+  const d=w.document,panel=d.querySelector('#sidecard'),select=panel.querySelector('select');
+  select.value='allergies';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+  assert.doesNotMatch(panel.textContent,/RefutedTest|ErrorTest/);
+  assert.match(panel.textContent,/History · Not shared/);
+  assert.match(panel.textContent,/Resolved/);assert.match(panel.textContent,/Inactive/);
+  const sidebar=panel.innerHTML;
+  let qr;
+  w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
+    qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title==='Allergies').text.div;
+    return 'https://example.org/test';
+  };
+  button(w,'Share my health information').click();await settle();
+  assert.equal(d.querySelector('[data-share-kind="allergies"]'),null);
+  d.querySelectorAll('[role="checkbox"]').forEach(b=>{if(b.textContent.includes('Allergies'))b.click()});await settle();
+  const preview=d.querySelector('[data-share-kind="allergies"]');
+  button(w,'Create health link').click();await settle();
+  for (const text of [panel.textContent,preview.textContent,qr]) {
+    assert.match(text,/Penicillin.*Confirmed in record.*Hives \(moderate\)/);
+    assert.match(text,/Lactose.*Intolerance.*Unconfirmed/);
+    assert.match(text,/Latex.*Status not recorded.*Verification not recorded/);
+    assert.doesNotMatch(text,/RefutedTest|ErrorTest/);
+  }
+  for(const text of [preview.textContent,qr])assert.doesNotMatch(text,/Egg|Kiwi/);
+  assert.deepEqual(errors,[]);
+  dom.window.close();
+});

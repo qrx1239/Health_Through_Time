@@ -457,9 +457,8 @@
       for (const c of explicitConditions((r.diagnosis || []).map(d => d.condition))) rel[c.key] = ['doc', 'Encounter.diagnosis links to this condition.'];
       acute.push({id: 'encounter-' + r.id, type, at, name, vitals:type === 'hosp' ? vitalsByVisit.get(r.id) || [] : [], visitStart:when, visitEnd:r.period?.end, place, code: code(r.type?.[0]), stay: period || 'Not recorded', more: 'Source: Encounter/' + r.id + ' · Status: ' + r.status, rel});
     }
-    const allergies = (lists.AllergyIntolerance || []).filter(r => status(r.verificationStatus) !== 'entered-in-error').map(r => ({id: r.id, name: label(r.code, 'Unnamed allergy'),
-      reaction: (r.reaction || []).flatMap(x => x.manifestation || []).map(x => label(x)).join('; '), kind: r.type === 'intolerance' ? 'Intolerance' : 'Allergy',
-      src: 'fhir', by: r.recorder?.display || 'Sandbox record', when: r.recordedDate || 'Date not supplied'}));
+    const readAllergy = typeof module !== 'undefined' && module.exports ? require('./allergy-record.js') : root.HTT_ALLERGY;
+    const allergies = (lists.AllergyIntolerance || []).map(r => readAllergy(r,label)).filter(Boolean);
     for (const r of lists.Immunization || []) {
       if (r.status !== 'completed') continue;
       const when = r.occurrenceDateTime || r.occurrenceString;
