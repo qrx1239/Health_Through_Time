@@ -696,3 +696,14 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
   margin: 0 !important;
   white-space: nowrap;
 }
+
+.condition-update-section {display:grid;gap:4px;padding:8px 0;border-bottom:1px solid #E6E2DA;color:#14211F;font-weight:400;min-width:0;overflow-wrap:anywhere}
+.condition-update-label {font-size:.875rem;color:#5F6B68;font-weight:400}
+.condition-update-value {white-space:pre-wrap;font-weight:400;line-height:1.5}
+.condition-update-section p {margin:0;font-weight:400}
+.condition-update-section button {justify-self:start;text-align:left}
+.condition-status {justify-self:start;border-radius:1rem;padding:2px 9px;font-weight:700}
+.condition-status.improved {color:#23664A;background:#E4F2EA}
+.condition-status.worse {color:#B42318;background:#FDECEA}
+.condition-status.same {color:#5F6B68;background:#F3F1EC}
+[id*="-lab-"][tabindex="-1"]:focus {outline:3px solid #23664A;outline-offset:-3px}
