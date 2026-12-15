@@ -894,36 +894,77 @@ class Component extends DCLogic {
       if (window.HTT_RECORD && !s.custom && !s.unassigned) {
         const history = s.history || [];
         const names = {onset:'When it started', firstRecorded:'First mention in your chart', stage:'Change in stage', severity:'Change in how serious it is', status:'How your condition is doing', verification:'Update on your diagnosis', assessment:'A note about your condition', ended:'When it ended'};
-        function patientUpdate(kind, entry) {
-          const detail = String(entry.detail || '').trim();
-          if (kind === 'assessment') {
-            const kidney = detail.match(/^Kidney function stabilized within stage ([1-5][ab]?);\s*eGFR ([\d.]+) and creatinine ([\d.]+) mg\/dL\.\s*Urine albumin\/creatinine ratio declined from ([\d.]+) mg\/g in (\w+ \d{4}) to ([\d.]+) mg\/g in (\w+ \d{4}), with persistent albuminuria\.?$/i);
-            if (kidney) {
-              const [,stage,filter,creatinine,before,from,after,to] = kidney;
-              return [
-                ['What your care team wrote', 'Your kidneys were working about the same. Your kidney disease stayed at stage ' + stage + '.'],
-                ['Your blood test', 'Your eGFR was ' + filter + '. This test estimates how well your kidneys filter your blood. Your creatinine level was ' + creatinine + ' mg/dL. Creatinine is a waste product measured in this blood test.'],
-                ['Your urine test', 'There was less protein in your urine. The result fell from ' + before + ' mg/g in ' + from + ' to ' + after + ' mg/g in ' + to + '. Your urine still had extra protein.']
-              ];
-            }
-            return [['Your care team’s note', detail || 'Your care team added a note about this condition.']];
+        const glossary = [
+          {terms: /\b(?:ejection fraction|LVEF|EF)\b/i, name:'Ejection fraction (EF)', meaning:'How much blood your heart pumps out with each beat.', trend:'ef'},
+          {terms: /\b(?:NT[- ]?proBNP|BNP)\b/i, name:'NT-proBNP / BNP', meaning:'A blood test that goes up when the heart is under strain.', trend:'bnp'},
+          {terms: /\bNYHA\b/i, name:'NYHA', meaning:'A scale from I to IV that describes how much heart failure symptoms limit daily activity.'},
+          {terms: /\btitration\b/i, name:'Titration', meaning:"Adjusting a medicine's dose step by step."},
+          {terms: /\bpg\/mL\b/i, name:'pg/mL', meaning:'The unit used to measure some blood tests.'}
+        ];
+        function showTrend(key) {
+          const ref = 'lab:' + key;
+          const build = st.mode === 'build';
+          const patch = {mTab:'timeline'};
+          if (build) {
+            patch.sel = setPid('sel', [...new Set(st.sel[pid].concat(ref))]);
+          } else {
+            patch.labsBy = setPid('labsBy', {...lb, [s.key]:[...new Set((lb[s.key] || []).concat(key))]});
+            patch.hidden = setPid('hidden', {...hiddenAll, [s.key]:(hiddenAll[s.key] || []).filter(item=>item!==ref)});
+            patch[openKey] = setPid(openKey, {...open, [s.key]:true});
           }
-          if (kind === 'firstRecorded') return [['What happened', 'This is the first time this condition appears in the records shown here. It may have started earlier.'], ...(detail ? [['First entry', detail]] : [])];
-          if (kind === 'onset') return [['What happened', 'Your chart lists this as the time the condition began.']];
-          if (kind === 'ended') return [['What happened', 'Your chart lists this as the time the condition ended.']];
-          const parts = detail.split(' → ');
-          const describe = value => ({
-            'NYHA class II': 'Class II (symptoms with everyday activity)',
-            'NYHA class III': 'Class III (symptoms with lighter activity)',
-            active: 'ongoing',
-            exacerbation: 'flare-up'
-          })[value] || value;
-          const label = /^NYHA class /i.test(detail) ? 'How symptoms limit activity' : names[kind] || 'Condition update';
-          return [[label, parts.length === 2
-            ? 'Changed from ' + describe(parts[0]) + ' to ' + describe(parts[1]) + '.'
-            : describe(detail) || 'Your care team updated your chart.']];
+          this.setState(patch, () => {
+            const row = document.getElementById('row-' + (build ? 'build' : s.key) + '-lab-' + key);
+            if (!row) return;
+            row.tabIndex = -1;
+            row.focus({preventScroll:true});
+            row.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+          });
         }
-        const showDate = value => String(value || '').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$2-$3-$1');
+        function patientUpdate(kind, entry) {
+          const detail = entry.detail || '';
+          if (kind === 'assessment') {
+            const source = (s.sourceRecords || []).find(record=>record.id === entry.source);
+            const note = source?.resource?.note?.find(n=>typeof n.text==='string' && n.text.trim()===detail.trim())?.text ?? detail;
+            const terms = glossary.filter(term=>term.terms.test(note));
+            const nt = /\bNT[- ]?proBNP\b/i;
+            const bnpOnly = value => /\bBNP\b/i.test(value.replace(/\bNT[- ]?proBNP\b/gi,''));
+            const links = LABS.filter(lab=>{
+              const name = [lab.name,lab.sourceName].filter(Boolean).join(' ');
+              return lab.vals?.length && terms.some(term=> term.trend==='ef' ? term.terms.test(name) :
+                term.trend==='bnp' && ((nt.test(name) && nt.test(note)) || (bnpOnly(name) && bnpOnly(note))));
+            }).map(lab=>({text:'See your '+lab.name+' over time',go:()=>showTrend.call(this,lab.key)}));
+            return {label:"In your care team's words",value:note,terms,hasTerms:terms.length>0,links};
+          }
+          const [old,next] = detail.split(' → ');
+          const classes = ['I','II','III','IV'];
+          const levels = ['No symptoms with normal activity','Symptoms with everyday activity','Symptoms with lighter activity','Symptoms even at rest'];
+          const level = v => {
+            const match = /^(?:NYHA\s+)?class\s+(IV|III|II|I|[1-4])$/i.exec(v || '');
+            return match ? (Number(match[1]) || classes.indexOf(match[1].toUpperCase())+1) : 0;
+          };
+          const a=level(old), b=level(next);
+          if (a && b && /\bNYHA\b/i.test(detail)) {
+            const status = b<a?'Improved':b>a?'Worse':'No change';
+            const situation = ['','with normal activity','with everyday activity','with lighter activity','even at rest'];
+            const value = a===b || b===1 ? levels[b-1]+'.' : a===1 ? levels[b-1]+'. Previously, normal activity caused no symptoms.' :
+              'Symptoms now show up '+situation[b]+', instead of '+situation[a]+'.';
+            return {label:'How symptoms limit activity',status,tone:b<a?'improved':b>a?'worse':'same',value,comparison:'Class '+classes[a-1]+' → Class '+classes[b-1]};
+          }
+          if (kind==='status' && next) {
+            const flare=v=>['recurrence','relapse','exacerbation'].includes(v.toLowerCase());
+            const value = flare(old) && next==='active' ? "The flare-up has settled. This is still a long-term condition that's being managed." :
+              old==='active' && next==='remission' ? 'Your condition has calmed down (in remission).' :
+              old==='active' && next==='resolved' ? 'This condition is now marked as resolved.' :
+              flare(next) ? 'Your condition has flared up again.' : 'Status changed from '+old+' to '+next+'.';
+            return {label:'How your condition is doing',value};
+          }
+          const messages={onset:'Your chart lists this as the time the condition began.',ended:'Your chart lists this as the time the condition ended.',firstRecorded:'This is the first mention in the available records. It may have started earlier.'};
+          return {label:names[kind] || 'Condition update',value:[messages[kind],detail].filter(Boolean).join(' ')};
+        }
+        const showDate = value => {
+          const day = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(value);
+          return day ? new Date(day[1]+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}) : value;
+        };
         const visible = history.filter(e=>inR(MI(e.at[0],e.at[1])));
         // Combine same-month milestones in one marker so all remain accessible without overlap.
         const grouped = new Map();
@@ -940,15 +981,15 @@ class Component extends DCLogic {
             for (const entry of event.entries) {
               const date = entry.date || '';
               if (!byDate.has(date)) byDate.set(date, []);
-              byDate.get(date).push(...patientUpdate(event.kind, entry));
+              byDate.get(date).push(patientUpdate.call(this,event.kind,entry));
             }
           }
           const updates = [];
           for (const date of [...byDate.keys()].sort()) {
-            updates.push(['Recorded', showDate(date) || 'Date unavailable']);
-            for (const [label, detail] of byDate.get(date)) updates.push([label, showDate(detail)]);
+            updates.push({label:'Recorded',value:showDate(date) || 'Date unavailable'});
+            updates.push(...byDate.get(date));
           }
-          putDet(id,{t:s.name,c:'var(--link)',l:updates, sourceLines:lines.map(([label,detail])=>[label,showDate(detail)]), n:''},'dx:'+s.key);
+          putDet(id,{t:s.name,c:'var(--link)',l:[], conditionUpdates:updates, sourceLines:lines, n:''},'dx:'+s.key);
           const stages = [...new Set(concise.map(detail =>
             detail.match(/(?:\bstage\s+|\bCKD\s+|^)([1-5][ab]?)\b/i)?.[1]).filter(Boolean))];
           const recordedStage = stages.length === 1 ? stages[0].toUpperCase() : '';
@@ -2608,7 +2649,7 @@ class Component extends DCLogic {
       saveMed, savePat, saveCond, cancelForm: () => this.setState({ formFor: null, fErr: '' }),
       canAddCond: !P && !isBuild && formFor !== 'cond', showPatCondNote: P && !isBuild, condOpen: formFor === 'cond' && !P && !isBuild,
       openCond: () => this.setState({ formFor: 'cond', fErr: '', f: Object.assign({}, BLANK) }),
-      hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: d.sourceLines && k === 'Recorded' ? 'condition-update-date' : String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
+      conditionUpdates:d.conditionUpdates || [], hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: d.sourceLines && k === 'Recorded' ? 'condition-update-date' : String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
       hospitalVisitId:d.hospitalVisitId,
       hospitalVitals:(d.hospitalVitals || []).slice().sort((a,b) => (a.when || "9999").localeCompare(b.when || "9999")).map(v => {
         const time = /T(\d{2}):(\d{2})/.exec(v.when);
