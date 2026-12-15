@@ -6,7 +6,7 @@
   const status = text => { node('session-status').hidden = false; node('session-status').textContent = text; };
   node('record-signout').addEventListener('click', window.HTT_SIGN_OUT);
   async function mount() {
-    const response = await fetch('./assets/app-template.json?v=privacy');
+    const response = await fetch('./assets/app-template.json?v=linked-records');
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
     if(window.HTT_PRIVACY.ended)return;
@@ -80,6 +80,10 @@
       window.HTT_RECORD = HTT_FHIR.mapRecord(patient, records, client.state?.serverUrl || 'sandbox');
       featureEleanorConditions(HTT_RECORD, patient, records);
       HTT_RECORD.shareIdentity = {name: HTT_RECORD.patientData.label, birthDate: patient.birthDate || '', synthetic: window.HTT_PRIVACY.canShare(client,patient)};
+      HTT_RECORD.sourceName='SMART FHIR sandbox';
+      if(HTT_RECORD.shareIdentity.synthetic && window.HTT_SOURCES?.teachingCase(patient)){
+        HTT_RECORD.loadExample=()=>window.HTT_SOURCES.example(patient);
+      }
       HTT_RECORD.unavailable = types.filter((type, i) => results[i].status === 'rejected');
       if (HTT_RECORD.unavailable.length) node('load-details').open = true;
       messages.push(...HTT_RECORD.warnings);

@@ -6,7 +6,7 @@ const {JSDOM} = require('jsdom');
 const {patient, input} = require('./fixtures.js');
 const root = path.join(__dirname, '..');
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
-async function open({fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
+async function open({serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
   const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window, errors=[], requests=[];
   for(const [key,value] of Object.entries(storedChoices)) w.sessionStorage.setItem(key,value);
@@ -16,7 +16,7 @@ async function open({fixtureOnly=false, query="", data=input, fail=[], missingPa
   w.fetch=async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8'))});
   w.FHIR={oauth2:{ready:async()=>{
     if (!signedIn || fixtureOnly) throw Error('No session');
-    return {patient:{id:missingPatient?null:patientRecord.id,read:async()=>patientRecord},state:{serverUrl:'https://example.org/fhir'},request:async(url,opts)=>{
+    return {patient:{id:missingPatient?null:patientRecord.id,read:async()=>patientRecord},state:{serverUrl},request:async(url,opts)=>{
       requests.push({url,opts});const type=url.split('?')[0];if(fail.includes(type)) throw Error('Access denied');return data[type]||[];
     }};
   }}};
@@ -704,4 +704,72 @@ test('lab sidebar, preview and shared document preserve comparison boundaries an
     }
     assert.deepEqual(errors,[]);dom.window.close();
   }
+});
+test('secondary clinic stays separate, requires selection and carries provenance into the QR document',async()=>{
+ const patientRecord=require('../assets/cases/eleanor.json').entry[0].resource;
+ const data={MedicationRequest:[{...input.MedicationRequest[0],subject:{reference:'Patient/'+patientRecord.id},medicationCodeableConcept:{text:'Metformin 500 MG Oral Tablet'},authoredOn:'2026-05-10',dosageInstruction:[{text:'Take 1 tablet twice daily'}]}]};
+ const {w,dom,errors}=await open({data,patientRecord,serverUrl:'https://r4.smarthealthit.org'});
+ try{
+ const d=w.document,side=()=>d.querySelector('#sidecard');
+ assert.equal(w.HTT_SOURCES.matches(patientRecord,{...patientRecord,birthDate:'1958-04-11'}),false);
+ const clinic=require('../assets/cases/riverbend.json');
+ w.fetch=async()=>({ok:true,json:async()=>clinic});
+ const sources=async()=>{const select=side().querySelector('select');select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();};
+ await sources();
+ button(w,'Add Riverbend Clinic (sample)').click();await settle();
+ button(w,'View Riverbend Clinic (sample)').click();await settle();
+ assert.match(side().textContent,/1000 MG/);assert.doesNotMatch(side().textContent,/500 MG/);
+ await sources();button(w,'View SMART FHIR sandbox').click();await settle();
+ assert.match(side().textContent,/500 MG/);assert.doesNotMatch(side().textContent,/1000 MG/);
+ assert.match(side().textContent,/Listed by both sources/);
+ let qr;
+ w.HTT_HEALTH_LINK.create=async(identity,sections,progress,now,retrieved)=>{
+   qr=w.HTT_HEALTH_LINK.bundle(identity,sections,now,retrieved).entry[0].resource.section.filter(s=>s.title==='Medications').map(s=>s.text.div);
+   return 'https://example.org/test';
+ };
+ button(w,'Share my health information').click();await settle();
+ const preview=()=>Array.from(d.querySelectorAll('[data-share-kind="meds"]'),s=>s.outerHTML);
+ const single=preview();
+ assert.equal(single.length,1);
+ button(w,'Create health link').click();await settle();
+ assert.doesNotMatch(qr.join(''),/Riverbend|both sources/);
+ for(let i=0;i<2;i++){button(w,"Share my health information").click();await settle();}
+ d.querySelector('[aria-label="Optional second source"] button').click();await settle();
+ const both=preview();
+ assert.equal(both.length,2);
+ button(w,'Create health link').click();await settle();
+ for(const sections of [both,qr]){
+   assert.match(sections[0],/SMART FHIR sandbox · Retrieved \d\d\/\d\d\/\d{4}/);
+   assert.match(sections[1],/Riverbend Clinic/);
+   assert(sections.every(s=>s.includes('Listed by both sources')));
+ }
+ for(let i=0;i<2;i++){button(w,"Share my health information").click();await settle();}
+ assert.equal(preview().length,1);
+ button(w,'Share my health information').click();await settle();
+ await sources();button(w,'Remove sample clinic').click();await settle();
+ assert(button(w,'Add Riverbend Clinic (sample)'));
+ assert(!button(w,'View Riverbend Clinic (sample)'));
+ assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('authorized second sandbox checks identity before reading and isolates partial results',async()=>{
+ const {w,dom}=await open();
+ try{
+   const a=require('../assets/cases/eleanor.json').entry[0].resource;
+   const [b,rx]=require('../assets/cases/riverbend.json').entry.map(e=>e.resource);
+   let requests=0;
+   const client={state:{serverUrl:'https://r4.smarthealthit.org'},patient:{id:b.id,read:async()=>b},request:async url=>{
+     requests++;
+     assert.equal(new URLSearchParams(url.split('?')[1]).get('patient'),b.id);
+     if(url.startsWith('Observation?'))throw Error('Denied');
+     return url.startsWith('MedicationRequest?')?[rx]:[];
+   }};
+   await assert.rejects(w.HTT_SOURCES.read({...a,identifier:[]},client,'Second sandbox'),/could not be matched/);
+   assert.equal(requests,0);
+   const record=await w.HTT_SOURCES.read(a,client,'Second sandbox');
+   assert.deepEqual(Array.from(record.unavailable),['Observation']);
+   assert.match(record.storageId,/riverbend-884/);
+   assert.equal(record.sourceName,'Second sandbox');
+ }finally{dom.window.close();}
 });

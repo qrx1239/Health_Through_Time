@@ -1,0 +1,92 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "riverbend-884",
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "Smith",
+            "given": [
+              "Eleanor"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1958-04-12",
+        "identifier": [
+          {
+            "system": "https://health-through-time.example/synthetic",
+            "value": "complex-care"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "rx-24",
+        "subject": {
+          "reference": "Patient/riverbend-884"
+        },
+        "status": "active",
+        "intent": "order",
+        "authoredOn": "2026-11-03",
+        "medicationCodeableConcept": {
+          "text": "Metformin 1000 MG Oral Tablet"
+        },
+        "dosageInstruction": [
+          {
+            "text": "Take 1 tablet daily"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "result1",
+        "subject": {
+          "reference": "Patient/riverbend-884"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Hemoglobin A1c",
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "Hemoglobin A1c"
+            }
+          ]
+        },
+        "effectiveDateTime": "2026-11-02",
+        "valueQuantity": {
+          "value": 6.9,
+          "unit": "%"
+        },
+        "performer": [
+          {
+            "display": "Riverbend Lab"
+          }
+        ],
+        "method": {
+          "text": "Sample method"
+        }
+      }
+    }
+  ]
+}
