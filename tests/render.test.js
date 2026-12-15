@@ -81,36 +81,29 @@ test('information menus show imported vaccines, procedures, allergies, results a
   }
   assert.deepEqual(errors,[]);dom.window.close();
 });
-test('every patient condition table keeps its legend and add actions when collapsed',async()=>{
+test('patients can collapse a condition and reopen its medication and health record actions',async()=>{
   const {dom,w,errors}=await open();
-  const cards=()=>[...w.document.querySelectorAll('[id^="card-"]')];
-  const namedButton=(card,text)=>[...card.querySelectorAll('button')].find(b=>b.textContent.trim()===text);
-  for (const card of cards()) {
-    const heading=card.querySelector('.sechead');
-    if (heading.getAttribute('aria-expanded')==='true') {heading.click();await settle();}
-    assert.equal(card.querySelector('.sechead').getAttribute('aria-expanded'),'false');
-    assert.match(card.textContent,/Condition milestones/);assert.match(card.textContent,/Test result/);
-    assert(namedButton(card,'+ Add medication to table'));
-    assert(namedButton(card,'+ Add something we’re missing'));
-  }
-  const card=cards()[0];
-  namedButton(card,'+ Add medication to table').click();await settle();
-  const choice=[...card.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')?.includes('Example medicine A'));
-  assert(choice,'Medication history opens below a collapsed table');
-  choice.click();await settle();
-  assert.equal(card.querySelector('.sechead').getAttribute('aria-expanded'),'true');
-  assert.match(card.textContent,/Example medicine A/);
+  const card=w.document.querySelector('.htt-timeline-card');
+  const heading=card.querySelector('.condition-title-toggle');
+  heading.click();await settle();
+  assert.equal(heading.getAttribute('aria-expanded'),'false');
+  assert.equal(card.querySelector('.test-picker-toggle'),null);
+  heading.click();await settle();
+  assert.equal(heading.getAttribute('aria-expanded'),'true');
+  assert(card.querySelector('.test-picker-toggle'));
+  card.querySelector('.add-medication-inline').click();await settle();
+  const add=card.querySelector('[aria-label="Add Undated example medicine to this view"]');
+  assert(add);add.click();await settle();
+  assert(card.querySelector('[aria-label="Remove Undated example medicine from this view"]'));
   assert.deepEqual(errors,[]);dom.window.close();
 });
-test('clinician condition tables retain their footer after Collapse all',async()=>{
+test('Expand all and Collapse all update every condition card',async()=>{
   const {dom,w,errors}=await open({fixtureOnly:true});
-  const collapse=[...w.document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Collapse all');
-  collapse.click();await settle();
-  for(const card of w.document.querySelectorAll('[id^="card-"]')) {
-    assert.equal(card.querySelector('.sechead').getAttribute('aria-expanded'),'false');
-    assert.match(card.textContent,/Lab result/);
-    assert([...card.querySelectorAll('button')].some(b=>b.textContent.trim()==='+ Add medication to table'));
-    assert([...card.querySelectorAll('button')].some(b=>b.textContent.trim().startsWith('+ Add a med to ')));
+  for(const [action,expanded] of [['Expand all','true'],['Collapse all','false']]){
+    button(w,action).click();await settle();
+    const headings=[...w.document.querySelectorAll('.condition-title-toggle')];
+    assert(headings.length>1);
+    assert(headings.every(h=>h.getAttribute('aria-expanded')===expanded));
   }
   assert.deepEqual(errors,[]);dom.window.close();
 });
@@ -119,20 +112,24 @@ const displayFixture={...input,Condition:[...input.Condition,
   {resourceType:'Condition',id:'dental',subject:{reference:'Patient/'+patient.id},code:{text:'Fractured dental filling (finding)',coding:[{system:'http://snomed.info/sct',code:'278588009'}]},recordedDate:'2023-01-01',clinicalStatus:{coding:[{code:'resolved'}]}}
 ]};
 const button=(w,name)=>[...w.document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===name||b.textContent.trim()===name);
-const cardNames=w=>[...w.document.querySelectorAll('[id^="card-"] .sechead')].map(x=>x.textContent);
+function selectConditions(w,value){
+  const select=w.document.querySelector('.htt-condition-dropdown');
+  select.value=value;select.dispatchEvent(new w.Event('change',{bubbles:true}));
+}
+const cardNames=w=>[...w.document.querySelectorAll('[id^="card-"] .condition-title-toggle')].map(x=>x.textContent);
 test('main view hides contextual cards while Show all restores them and leaves medications intact',async()=>{
   const {dom,w,errors}=await open({data:displayFixture});
   assert(cardNames(w).some(n=>n.includes('Type 2 diabetes')));
   assert(!cardNames(w).some(n=>/employment|dental/.test(n)));
   assert.match(w.document.getElementById('sidecard').textContent,/Example medicine A/);
-  button(w,'Show all recorded conditions').click();await settle();
+  selectConditions(w,'all');await settle();
   assert(cardNames(w).some(n=>n.includes('employment')));assert(cardNames(w).some(n=>n.includes('dental')));
-  button(w,'Common diagnoses').click();await settle();
+  selectConditions(w,'main');await settle();
   assert(!cardNames(w).some(n=>/employment|dental/.test(n)));assert.deepEqual(errors,[]);dom.window.close();
 });
 test('condition chooser supports manual additions, removals and resetting the default',async()=>{
   const {dom,w,errors}=await open({data:displayFixture});
-  button(w,'Choose conditions to display').click();await settle();
+  selectConditions(w,'custom');await settle();
   let box=w.document.querySelector('input[aria-label="Full-time employment"]');
   assert.equal(box.checked,false);box.checked=true;box.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
   assert(cardNames(w).some(n=>n.includes('employment')));
@@ -144,7 +141,7 @@ test('condition chooser supports manual additions, removals and resetting the de
 });
 test('display preferences persist for the same patient and do not apply to another patient',async()=>{
   let state=await open({data:displayFixture});
-  button(state.w,'Choose conditions to display').click();await settle();
+  selectConditions(state.w,'custom');await settle();
   const box=state.w.document.querySelector('input[aria-label="Full-time employment"]');box.checked=true;box.dispatchEvent(new state.w.Event('change',{bubbles:true}));await settle();
   const storedChoices={};for(let i=0;i<state.w.localStorage.length;i++){const key=state.w.localStorage.key(i);storedChoices[key]=state.w.localStorage.getItem(key);}
   state.dom.window.close();
@@ -158,7 +155,7 @@ test('Health conditions shows only coded chronic diagnoses while source entries 
   const select=w.document.querySelector('#sidecard select');select.value='conds';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
   const panel=w.document.getElementById('sidecard');
   assert.match(panel.textContent,/Type 2 diabetes/);assert.doesNotMatch(panel.textContent,/Full-time employment|Fractured dental filling/);
-  button(w,'Show all recorded conditions').click();await settle();
+  selectConditions(w,'all');await settle();
   assert(cardNames(w).some(n=>n.includes('employment')));assert(cardNames(w).some(n=>n.includes('dental')));
   assert.doesNotMatch(panel.textContent,/Full-time employment|Fractured dental filling/);
   assert.deepEqual(errors,[]);dom.window.close();
@@ -167,7 +164,7 @@ test('previously saved custom views retain condition selections after entries ar
   const key='htt-views:'+encodeURIComponent('https://example.org/fhir|'+patient.id);
   const storedChoices={[key]:JSON.stringify({dol:[{id:'legacy-view',name:'Saved diabetes view',sel:['cond:condition-diabetes'],from:2020*12,to:2026*12+11}]})};
   const {dom,w,errors}=await open({storedChoices});
-  button(w,'Customize view').click();await settle();
+  button(w,'Build my own timeline').click();await settle();
   const saved=[...w.document.querySelectorAll('button')].find(b=>b.textContent.includes('Saved diabetes view'));
   assert(saved);saved.click();await settle();
   assert.match(w.document.querySelector('.tblmin').textContent,/Type 2 diabetes/);
@@ -188,40 +185,42 @@ test('common diagnosis view removes the sparse acute and BMI cards shown in the 
   const entry=[...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('High blood pressure'));assert(entry);entry.click();await settle();
   assert.match(w.document.getElementById('sidecard').textContent,/Original record wording/);
   assert.match(w.document.getElementById('sidecard').textContent,/Essential hypertension \(disorder\)/);
-  button(w,'Show all recorded conditions').click();await settle();
+  selectConditions(w,'all');await settle();
   assert.match(cardNames(w).join(' '),/Acute ST segment elevation myocardial infarction/);
   assert.match(cardNames(w).join(' '),/Body mass index/);assert.match(cardNames(w).join(' '),/Sepsis/);
   assert.deepEqual(errors,[]);dom.window.close();
 });
-test('test picker shows every available result for scrolling and keeps selected results visible across filters',async()=>{
+test('test picker lists all results and preserves selections when switching categories',async()=>{
   const many=Array.from({length:35},(_,i)=>({...input.Observation[0],id:'test-'+i,code:{text:'Test '+String(i).padStart(2,'0'),coding:[{system:'http://example.org/tests',code:'test-code-'+i}]},category:[{coding:[{system:'http://terminology.hl7.org/CodeSystem/observation-category',code:i%2?'laboratory':'vital-signs'}]}]}));
   const {dom,w,errors}=await open({data:{...input,Observation:many}});
-  const card=w.document.querySelector('[id^="card-"]');[...card.querySelectorAll('button')].find(b=>b.textContent.includes('Choose tests and measurements')).click();await settle();
+  const card=w.document.querySelector('[id^="card-"]');[...card.querySelectorAll('button')].find(b=>b.textContent.includes('Choose what to show')).click();await settle();
   let picker=card.querySelector('.test-picker');assert(picker);assert.equal(picker.querySelectorAll('.test-picker-results input[type="checkbox"]').length,35);
   assert.equal([...picker.querySelectorAll('button')].some(b=>b.textContent.includes('Show 10 more')),false);
-  assert.match(picker.querySelector('.test-picker-summary').textContent,/35 available tests and measurements/);
+  assert.match(picker.querySelector('.test-picker-summary').textContent,/35 available items/);
   const search=picker.querySelector('input[type="search"]');search.value='Test 34';search.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
   assert.equal(picker.querySelectorAll('.test-picker-results input[type="checkbox"]').length,1);
   let box=picker.querySelector('.test-picker-results input[type="checkbox"]');box.checked=true;box.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
   assert.match(card.textContent,/Test 34/);assert.match(picker.querySelector('.test-picker-selected').textContent,/Test 34/);
   search.value='';search.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
   const type=picker.querySelector('select');type.value='laboratory';type.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
-  assert.match(picker.querySelector('.test-picker-selected').textContent,/Test 34/);
+  assert.match(picker.querySelector('.test-picker-selected').textContent,/0 lab results selected/);
   assert.equal(picker.querySelectorAll('.test-picker-results input[type="checkbox"]').length,17);
+  type.value='vital-signs';type.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+  assert.match(picker.querySelector('.test-picker-selected').textContent,/Test 34/);
   box=picker.querySelector('.test-picker-selected input');box.checked=false;box.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
-  assert.equal(picker.querySelector('.test-picker-selected'),null);
-  [...picker.querySelectorAll('button')].find(b=>b.textContent==='Done choosing tests').click();await settle();assert.equal(card.querySelector('.test-picker'),null);
+  assert.equal(picker.querySelector('.test-picker-selected input'),null);
+  [...picker.querySelectorAll('button')].find(b=>b.textContent==='Done').click();await settle();assert.equal(card.querySelector('.test-picker'),null);
   assert.deepEqual(errors,[]);dom.window.close();
 });
 test('existing medicine suggestions are labeled on each table and can be removed without deleting the medicine',async()=>{
   const drug='metformin 500 MG Oral Tablet';
   const medicine={...input.MedicationRequest[0],reasonReference:[],medicationCodeableConcept:{text:drug,coding:[{system:'http://www.nlm.nih.gov/research/umls/rxnorm',code:'test-metformin',display:drug}]}};
   const {dom,w,errors}=await open({data:{...input,MedicationRequest:[medicine]}});
-  const card=w.document.querySelector('[id^="card-"]');assert.match(card.textContent,new RegExp(drug));
-  assert.match(card.querySelector('.medicine-match-badge').textContent,/Possible match/);
+  const card=w.document.querySelector('[id^="card-"]');assert.match(card.textContent,/Metformin/);
+  assert.match(card.querySelector('.bar').getAttribute('aria-label'),/Suggested connection/);
   const remove=[...card.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='Remove '+drug+' from this view');assert(remove);remove.click();await settle();
-  assert.equal(card.querySelector('.medicine-match-badge'),null);assert([...w.document.querySelectorAll('#sidecard .medication-card-button')].some(b=>b.title===drug));
-  [...card.querySelectorAll('button')].find(b=>b.textContent==='Restore possible medicine matches').click();await settle();assert(card.querySelector('.medicine-match-badge'));
+  assert.equal(card.querySelector('.bar'),null);assert([...w.document.querySelectorAll('#sidecard .medication-card-button')].some(b=>b.title===drug));
+  [...card.querySelectorAll('button')].find(b=>b.textContent==='Restore hidden medications').click();await settle();assert.match(card.querySelector('.bar').getAttribute('aria-label'),/Suggested connection/);
   assert.deepEqual(errors,[]);dom.window.close();
 });
 test('connected app opens on the Last 5 years preset while older records stay available',async()=>{
@@ -229,19 +228,19 @@ test('connected app opens on the Last 5 years preset while older records stay av
   const pressedFive=[...w.document.querySelectorAll('button')].find(b=>/Last 5 years|Last 5 yrs/.test(b.textContent)&&b.getAttribute('aria-pressed')==='true');
   assert(pressedFive,'Last 5 years is selected immediately');
   [...w.document.querySelectorAll('button')].find(b=>b.textContent.includes('Custom dates')).click();await settle();
-  const span=w.document.querySelectorAll('input[type="date"]');
+  const dateButtons=()=>[...w.document.querySelectorAll('.htt-date-trigger')].map(el=>el.getAttribute('aria-label'));
   const from=w.HTT_RECORD.maxMonth-59;
   const expected=Math.floor(from/12)+'-'+String(from%12+1).padStart(2,'0')+'-01';
-  assert([...span].some(el=>el.value===expected));
+  assert(dateButtons().includes('From: '+expected.slice(5,7)+'/01/'+expected.slice(0,4)));
   const all=[...w.document.querySelectorAll('button')].find(b=>b.textContent.trim()==='All time');assert(all);all.click();await settle();
-  assert([...w.document.querySelectorAll('input[type="date"]')].some(el=>el.value===Math.floor(w.HTT_RECORD.minMonth/12)+'-01-01'));
+  assert.match(w.document.body.textContent,new RegExp('Jan 1, '+Math.floor(w.HTT_RECORD.minMonth/12)));
   assert.deepEqual(errors,[]);dom.window.close();
 });
 test('shared diagnosis section excludes findings and context even when shown on the timeline',async()=>{
   const c=(id,code,text,clinical='active',verification='confirmed')=>({...input.Condition[0],id,code:{text,coding:[{system:'http://snomed.info/sct',code}]},clinicalStatus:{coding:[{code:clinical}]},verificationStatus:{coding:[{code:verification}]}});
   const data={...input,Condition:[...input.Condition,c('employment','160903007','Full-time employment (finding)'),c('bmi','162864005','Body mass index 30+ - obesity (finding)'),c('procedure','103697008','Patient referral for dental care (procedure)'),c('mi','22298006','Myocardial infarction (disorder)','resolved'),c('past-asthma','195967001','Asthma (disorder)','resolved'),c('possible','59621000','Possible hypertension','active','provisional')]};
   const {dom,w,errors}=await open({data});
-  button(w,'Show all recorded conditions').click();await settle();
+  selectConditions(w,'all');await settle();
   assert.match(cardNames(w).join(' '),/employment/);
   button(w,'Share my health information').click();await settle();
   const dialog=w.document.querySelector('[role="dialog"]'),diagnoses=dialog.querySelector('[data-share-kind="conds"]');assert(diagnoses);
@@ -314,7 +313,7 @@ test('dose editor separates amount, unit and frequency and saves a normalized pa
   assert.equal(form.querySelector('.dose-unit').value,'');assert.equal(form.querySelector('.dose-frequency').value,'once a day');
   assert.equal(form.querySelector('[aria-label="Choose a recorded quantity"]'),null,'Product strength does not become a dose option');
   const edit=async(selector,value)=>{const e=form.querySelector(selector);e.value=value;e.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();};
-  [...form.querySelectorAll('button')].find(b=>b.textContent==='Save and confirm').click();await settle();
+  [...form.querySelectorAll('button')].find(b=>b.textContent==='Save & complete review').click();await settle();
   assert.match(form.querySelector('[role="alert"]').textContent,/unit/);
   await edit('.dose-amount','2.50');await edit('.dose-unit','MG');await edit('.dose-frequency','QD');
   assert.equal(form.querySelector('output').textContent,'2.5 mg once a day');
@@ -322,7 +321,7 @@ test('dose editor separates amount, unit and frequency and saves a normalized pa
     const field=form.querySelector(selector);assert(w.document.getElementById(field.getAttribute('list')),'Each field links to its autocomplete choices');
   }
   assert([...w.document.getElementById(form.querySelector('.dose-unit').getAttribute('list')).options].some(x=>x.value==='mg'));
-  [...form.querySelectorAll('button')].find(b=>b.textContent==='Save and confirm').click();await settle();
+  [...form.querySelectorAll('button')].find(b=>b.textContent==='Save & complete review').click();await settle();
   assert.equal(card().querySelector('.medication-dose').textContent,'2.5 mg once a day');
   card().querySelector('.medication-card-button').click();await settle();
   button(w,'Taking it differently? Tell us').click();await settle();form=card().querySelector('[role="dialog"]');
@@ -355,16 +354,16 @@ test('Yes taking requires missing dose details before confirmation and accepts h
   card().querySelector('.medication-card-button').click();await settle();
   button(w,'✓ Yes, taking').click();await settle();
   const form=card().querySelector('[role="dialog"]');assert(form.querySelector('.dose-entry'));
-  assert.match(form.querySelector('.dose-required-note').textContent,/before confirming/);
+  assert.equal(form.querySelector('.dose-amount').value,'1');
   assert.doesNotMatch(card().querySelector('.medication-status').textContent,/Confirmed/);
   assert.equal(form.querySelector('.dose-unit').value,'');
-  button(w,'Save and confirm').click();await settle();assert.match(form.querySelector('[role="alert"]').textContent,/unit/);
+  button(w,'Save & complete review').click();await settle();assert.match(form.querySelector('[role="alert"]').textContent,/unit/);
   assert.doesNotMatch(card().querySelector('.medication-status').textContent,/Confirmed/);
   for(const [selector,value] of [['.dose-amount','1/2'],['.dose-unit','TAB']]) {
     const field=form.querySelector(selector);field.value=value;field.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
   }
   assert.equal(form.querySelector('output').textContent,'0.5 tablet once a day');
-  button(w,'Save and confirm').click();await settle();
+  button(w,'Save & complete review').click();await settle();
   assert.equal(card().querySelector('[role="dialog"]'),null);assert.match(card().querySelector('.medication-status').textContent,/Confirmed/);
   assert.equal(card().querySelector('.medication-dose').textContent,'0.5 tablet once a day');
   assert.equal(JSON.stringify(data),before);assert.deepEqual(errors,[]);dom.window.close();
@@ -378,9 +377,9 @@ test('missing amounts or frequencies stay pending and Not sure and Not taking re
     const card=()=>w.document.querySelector('#sidecard .medication-card');
     card().querySelector('.medication-card-button').click();await settle();button(w,'✓ Yes, taking').click();await settle();
     let form=card().querySelector('[role="dialog"]');assert(form.querySelector('.dose-entry'));
-    button(w,'Save and confirm').click();await settle();assert(form.querySelector('[role="alert"]'));
+    button(w,'Save & complete review').click();await settle();assert(form.querySelector('[role="alert"]'));
     assert.doesNotMatch(card().querySelector('.medication-status').textContent,/Confirmed/);
-    button(w,'Cancel').click();await settle();card().querySelector('.medication-card-button').click();await settle();
+    button(w,'Cancel medication review').click();await settle();card().querySelector('.medication-card-button').click();await settle();
     button(w,'? Not sure').click();await settle();assert.match(card().querySelector('.medication-status').textContent,/Not sure/);
     card().querySelector('.medication-card-button').click();await settle();button(w,'✕ No, not taking').click();await settle();
     assert.match(card().querySelector('.medication-status').textContent,/not taking/);
@@ -393,7 +392,7 @@ test('a complete recorded dose can be confirmed directly while an incomplete see
   w.document.querySelector('#sidecard .medication-card-button').click();await settle();button(w,'✓ Yes, taking').click();await settle();
   assert.match(w.document.querySelector('#sidecard .medication-status').textContent,/Confirmed/);
   assert.equal(w.document.querySelector('#sidecard .dose-entry'),null);assert.deepEqual(errors,[]);dom.window.close();
-  ({dom,w,errors}=await open({fixtureOnly:true}));button(w,'Patient view').click();await settle();
+  ({dom,w,errors}=await open({fixtureOnly:true}));
   const card=[...w.document.querySelectorAll('#sidecard .medication-card')].find(c=>c.querySelector('.medication-name').textContent==='Entresto');
   assert(card);assert.match(card.querySelector('.medication-status').textContent,/Needs review/);
   assert.doesNotMatch(card.querySelector('.medication-status').textContent,/Confirmed/);
@@ -404,7 +403,7 @@ test('switching to Not taking in the required dose form does not demand a dose',
   const request={...input.MedicationRequest[0],dosageInstruction:[{doseAndRate:[{doseQuantity:{value:1}}]}]};
   const {dom,w,errors}=await open({data:{...input,MedicationRequest:[request]}});
   w.document.querySelector('#sidecard .medication-card-button').click();await settle();button(w,'✓ Yes, taking').click();await settle();
-  button(w,'No, not taking').click();await settle();button(w,'Save').click();await settle();
+  w.document.querySelector('[role="dialog"] input[value="stopped"]').click();await settle();button(w,'Save & complete review').click();await settle();
   const history=[...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Show treatment and medication history'));
   assert(history);history.click();await settle();
   assert.match(w.document.querySelector('#sidecard .medication-status').textContent,/not taking/);
@@ -418,7 +417,7 @@ test('procedures and scans share the test dropdown and checkbox controls',async(
   };
   const {dom,w,errors}=await open({data});
   const card=w.document.querySelector('[id^="card-"]');
-  [...card.querySelectorAll('button')].find(b=>b.textContent.includes('Choose tests and measurements')).click();await settle();
+  [...card.querySelectorAll('button')].find(b=>b.textContent.includes('Choose what to show')).click();await settle();
   const picker=card.querySelector('.test-picker'),type=picker.querySelector('select');
   assert([...type.options].some(o=>o.value==='procedures' && o.textContent==='Procedures & studies (2)'));
   type.value='procedures';type.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
@@ -436,7 +435,7 @@ test('procedures and scans share the test dropdown and checkbox controls',async(
   search.value='';search.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
   const scan=picker.querySelector('.test-picker-results input');scan.checked=true;scan.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
   assert([...card.querySelectorAll('.lab-name-button')].some(b=>b.textContent==='Example scan'));
-  assert.match(picker.textContent,/All procedures and studies are selected above/);
+  assert.match(picker.textContent,/No more available items in this category/);
   assert.equal(picker.querySelector('[role="group"][aria-label="Procedures & studies"]'),null);
   assert([...type.options].some(o=>o.value==='procedures'));
   assert.deepEqual(errors,[]);dom.window.close();

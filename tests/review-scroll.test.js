@@ -5,9 +5,9 @@ const source=fs.readFileSync(require.resolve('../assets/app.js'),'utf8');
 const template=JSON.parse(fs.readFileSync(require.resolve('../assets/app-template.json'),'utf8'));
 function fixture(){
  let confirmation=null,editor=null;const calls=[];
- const doc={querySelectorAll(s){const p=s.includes('"edit"')?editor:confirmation;return p?[p]:[];}};
+ const doc={querySelectorAll(s){if(!s.includes('data-med-review'))return [];const p=s.includes('"edit"')?editor:confirmation;return p?[p]:[];}};
  const Component=new Function('window','document','DCLogic',source+'\nreturn Component;')({},doc,class{});
- const app=Object.create(Component.prototype);
+ const app=Object.create(Component.prototype);app.state={};
  const prompt=(key,{hidden=false,reason=false}={})=>{
   const opt={scrollIntoView:o=>calls.push({key:'reason',options:o})};
   return {getClientRects:()=>hidden?[]:[{}],getAttribute:()=>key,

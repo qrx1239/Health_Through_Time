@@ -7,13 +7,13 @@ test('unlinked existing medicines can be suggested without adding a medicine or 
   const medication=rx('metformin 500 MG Oral Tablet'),before=JSON.stringify(medication),d=mapped([medication]);
   const c=d.conds.find(c=>!c.unassigned),other=d.conds.find(c=>c.unassigned);
   assert.equal(c.meds.length,1);assert.equal(c.meds[0].ref,true);assert.equal(c.meds[0].rel,'sug');
-  assert.match(c.meds[0].relWhy,/does not state this reason/);assert.equal(other.meds[0].name,medication.medicationCodeableConcept.text);
+  assert.match(c.meds[0].relWhy,/does not explicitly state this indication/);assert.equal(other.meds[0].name,medication.medicationCodeableConcept.text);
   assert.equal(other.meds[0].segs[0][1][0],2022);assert.match(other.meds[0].recordText,/use unconfirmed/);
   assert.equal(JSON.stringify(medication),before);
 });
 test('an exact supplied reasonCode is documented while a source label alone is not matched',()=>{
   const codeReason=rx('metformin 500 MG Oral Tablet',{reasonCode:[input.Condition[0].code]});
-  let c=mapped([codeReason]).conds[0];assert.equal(c.meds[0].rel,'doc');assert.match(c.meds[0].relWhy,/reasonCode/);
+  let c=mapped([codeReason]).conds[0];assert.equal(c.meds[0].rel,'doc');assert.match(c.meds[0].relWhy,/recorded reason.*matches the condition/);
   c=mapped([rx('metformin 500 MG Oral Tablet',{reasonCode:[{text:'Type 2 diabetes'}]})]).conds[0];assert.equal(c.meds.length,0);
 });
 test('explicit indications take precedence and ambiguous reason codes are not guessed',()=>{

@@ -26,6 +26,13 @@ async function openApp(){
  const close=()=>{w.preact.render(null,w.document.getElementById('app'));w.close();};
  return {w,app,errors,requests,change,button,close};
 }
+async function chooseStartDate(p,form){
+ const picker=form.querySelector('.htt-date-picker');
+ picker.querySelector('button').click();await settle();
+ await p.change(picker.querySelector('[aria-label="Year"]'),'2026','change');
+ await p.change(picker.querySelector('[aria-label="Month"]'),'11','change');
+ picker.querySelector('[aria-label="December 1, 2026"]').click();await settle();
+}
 async function chooseProduct(p,scope){
  const name=scope.querySelector('[role="combobox"]');name.focus();await p.change(name,'example');
  await waitFor(()=>scope.querySelector('[role="option"]'));
@@ -43,7 +50,7 @@ test('sidebar medication addition keeps catalog identity, fractional use, and or
    await p.change(form.querySelector('[id$="-qty"]'),'1/2');
    await p.change(form.querySelector('[id$="-unit"]'),'Tablet(s)','change');
    await p.change(form.querySelector('[id$="-frequency"]'),'Twice daily','change');
-   await p.change(form.querySelector('input[type="date"]'),'2026-12-01');
+   await chooseStartDate(p,form);
    const status=[...form.querySelectorAll('select')].find(el=>el.querySelector('option[value="active"]'));
    await p.change(status,'active','change');
    p.button(form,'Save medication').click();await settle();
@@ -72,7 +79,7 @@ test('condition missing-medicine and doctor-sample forms use the same product pi
    assert.equal(p.app.state.f.kind,'Samples');
    const unsure=[...form.querySelectorAll('label')].find(l=>l.textContent.includes('not sure of all')).querySelector('input');
    unsure.click();await settle();
-   await p.change(form.querySelector('input[type="date"]'),'2026-12-01');
+   await chooseStartDate(p,form);
    p.app.renderVals().savePat();await settle();
    const added=p.app.state.added.dol.at(-1);
    assert.equal(added.source,'Samples');assert.equal(added.medicationCoding.code,'5678');
@@ -88,7 +95,7 @@ test('manual medication entries require complete instructions or an explicit uns
    const form=p.w.document.querySelector('.htt-sidebar-med-form');
    await p.change(form.querySelector('[role="combobox"]'),'Unlisted product');
    await p.change(form.querySelector('[id$="-strength"]'),'Patient-entered strength');
-   await p.change(form.querySelector('input[type="date"]'),'2026-12-01');
+   await chooseStartDate(p,form);
    const status=[...form.querySelectorAll('select')].find(el=>el.querySelector('option[value="active"]'));
    await p.change(status,'active','change');
    p.button(form,'Save medication').click();await settle();

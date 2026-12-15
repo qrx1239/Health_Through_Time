@@ -27,6 +27,9 @@ test('condition suggestions contain only matching actual patient resources',()=>
 });
 test('condition cards show dated suggested procedures and allow hiding them',()=>{
   const win={HTT_RECORD:convert(),localStorage:{getItem:()=>null,setItem:()=>{}},HTT_TESTS:tests,HTT_DOSE_ENTRY:dose};
+  for(const file of ['clinical-reference-ranges','patient-test-education']){
+    new Function('window',fs.readFileSync(require.resolve('../assets/'+file+'.js'),'utf8'))(win);
+  }
   class DCLogic {constructor(){} setState(p){this.state={...this.state,...p}}}
   const source=fs.readFileSync(require.resolve('../assets/app.js'),'utf8');
   const Component=new Function('window','DCLogic',source+'\nreturn Component;')(win,DCLogic);
@@ -35,9 +38,9 @@ test('condition cards show dated suggested procedures and allow hiding them',()=
   const getCard=()=>app.renderVals().tables.find(t=>t.ckey===key);
   const card=getCard();
   const lab=card.rows.find(r=>r.label==='A1c');
-  assert(lab.isSuggestedTest && lab.hasRel && lab.showGroupingInfo);
+  assert(lab.isSuggestedTest && lab.hasRel);
   assert(!lab.showRelBadge && !lab.showRelDetails);
-  assert(card.hasGroupingSuggestions);
+  assert.match(lab.fullLabel,/Suggested association/);
   assert.equal(lab.labLabelClass,'compact-lab');
   assert.equal(lab.notLab,false);
   assert.equal(typeof lab.labNamePick,'function');
@@ -45,22 +48,17 @@ test('condition cards show dated suggested procedures and allow hiding them',()=
   const labSummary=app.renderVals();
   assert(labSummary.dLines.some(x=>x.k==='Latest result' && x.v==='7 %'));
   assert(labSummary.dLines.some(x=>x.k==='Reference range'));
-  lab.relPick();
-  const details=app.renderVals();
-  assert(details.dLines.some(x=>x.k==='Grouping' && x.v==='Suggested association'));
-  assert(details.dLines.some(x=>x.k==='Why it is shown' && x.groupingReason==='grouping-reason'));
-  assert(!details.dLines.some(x=>x.k==='How sure' || x.v==='Our best guess'));
+  assert(labSummary.dLines.some(x=>x.k==='Condition grouping' && x.v.includes('Suggested association')));
+  assert(labSummary.dLines.some(x=>x.k==='Why it is shown' && x.v.includes('does not explicitly link')));
   const study=card.rows.find(r=>r.label==='Diabetic retinal examination');
-  assert(study.showGroupingInfo);
+  assert.match(study.fullLabel,/Suggested association/);
   assert.equal(study.dots.length,1);
-  assert.equal(study.hasSub,false);
+  assert(study.hasSub && study.sub);
   assert.equal(study.labLabelClass,'compact-study');
   assert.equal(study.compactName,true);
   study.labNamePick();
   const studyDetails=app.renderVals();
-  assert(studyDetails.dLines.some(x=>x.k==='Recorded entries' && x.v==='1'));
-  study.relPick();
-  assert(app.renderVals().dLines.some(x=>x.k==='Grouping' && x.v==='Suggested association'));
+  assert(studyDetails.dLines.some(x=>x.k==='In selected dates' && x.v==='1'));
   assert(card.testPicker.categories.some(g=>g.id==='procedures' && g.name==='Procedures & studies (1)'));
   const choice=card.testPicker.selected.find(g=>g.name==='Diabetic retinal examination');
   assert.equal(choice.checked,true);choice.toggle({target:{checked:false}});
