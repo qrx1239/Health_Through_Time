@@ -10,10 +10,10 @@ Patients can select a condition to see medication changes alongside test results
 
 | Item | Health Through Time |
 | --- | --- |
-| First page | [Open the timeline app](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**. |
-| Patient selection | The [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html) lets you choose a synthetic patient for the SMART Health IT R4 sandbox. |
-| Launch mode | Patient standalone. The launch page supplies the settings and passes the selected patient to the sandbox. |
-| Sample preview | The [sample timeline](https://qrx1239.github.io/Health_Through_Time/?demo=1) opens with built-in data and skips SMART authorization. |
+| First&nbsp;page | [Open the timeline app](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**. |
+| Patient&nbsp;selection | The [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html) lets you choose a synthetic patient for the SMART Health IT R4 sandbox. |
+| Launch&nbsp;mode | Patient standalone. The launch page supplies the settings and passes the selected patient to the sandbox. |
+| Sample&nbsp;preview | The [sample timeline](https://qrx1239.github.io/Health_Through_Time/?demo=1) opens with built-in data and skips SMART authorization. |
 
 1. On the launch page, select **Browse patients**, choose a synthetic record and complete sandbox authorization.
 2. Open a condition and select a flag, medication bar or lab point to read its details. The timeline opens to the last five years. Select **All time** for earlier records.
@@ -21,7 +21,7 @@ Patients can select a condition to see medication changes alongside test results
 
 ## Requirement 1 — Purpose and patient workflow
 
-| When a patient asks… | What they can do in Health Through Time |
+| When&nbsp;a&nbsp;patient&nbsp;asks… | What they can do in Health Through Time |
 | --- | --- |
 | **“What&nbsp;has&nbsp;happened<br>since&nbsp;my&nbsp;diagnosis?”** | Open a condition’s timeline to explore medication orders, test results and key events such as an emergency visit. Use **Read my story** for a written account, then open a connected record to inspect the details behind it. |
 | **“Which&nbsp;results&nbsp;do<br>I&nbsp;want&nbsp;to&nbsp;follow?”** | Use **Choose what to show** to find a lab, vital sign, procedure or study. For example, bring blood pressure readings into the hypertension timeline and examine them alongside prescription dates. Results with different units or reference ranges stay separate so the comparison is meaningful. |
@@ -35,7 +35,7 @@ Patients can select a condition to see medication changes alongside test results
 
 All clinical record requests listed below use `GET`. `{id}` is the patient ID from the authorized SMART session. Each search requests 100 results per page (`_count=100`). The app follows the next-page links and checks that every clinical record belongs to that patient.
 
-| FHIR resource | Used for |
+| FHIR&nbsp;resource | Used for |
 | --- | --- |
 | `Patient` | Identifies the patient shown in the timeline header. |
 | `Condition` | Shows diagnoses and changes over time. |
@@ -71,13 +71,13 @@ The three medication searches use `_include=...:medication` to retrieve linked `
 
 Health Through Time uses a **patient standalone launch**. Patients start from the app and select a synthetic record. SMART authorization gives the browser permission to read that record and supplies the patient ID used to build the timeline.
 
-| Launch setting | How Health Through Time uses it |
+| Launch&nbsp;setting | How Health Through Time uses it |
 | --- | --- |
-| Launch type | `3` selects patient standalone mode in the SMART Health IT R4 sandbox. The launch options include the chosen patient ID and skip the sandbox’s second patient picker. |
-| FHIR server (`iss`) | The launch page builds the server address from the encoded sandbox options. The SMART client uses that address to discover where to request authorization and exchange the code for a token. |
-| Client ID | `my_web_app` identifies this public browser app to the sandbox. The app runs without a client secret. |
-| Redirect URI | `index.html` is the return page after authorization. On GitHub Pages it resolves to `https://qrx1239.github.io/Health_Through_Time/index.html`. |
-| Client library | `fhirclient` version 3.0.1, loaded from jsDelivr, handles the authorization flow and sends the access token with authorized FHIR requests. |
+| Launch&nbsp;type | `3` selects patient standalone mode in the SMART Health IT R4 sandbox. The launch options include the chosen patient ID and skip the sandbox’s second patient picker. |
+| FHIR&nbsp;server&nbsp;(`iss`) | The launch page builds the server address from the encoded sandbox options. The SMART client uses that address to discover where to request authorization and exchange the code for a token. |
+| Client&nbsp;ID | `my_web_app` identifies this public browser app to the sandbox. The app runs without a client secret. |
+| Redirect&nbsp;URI | `index.html` is the return page after authorization. On GitHub Pages it resolves to `https://qrx1239.github.io/Health_Through_Time/index.html`. |
+| Client&nbsp;library | `fhirclient` version 3.0.1, loaded from jsDelivr, handles the authorization flow and sends the access token with authorized FHIR requests. |
 
 The configured FHIR server address follows this pattern:
 
@@ -134,11 +134,11 @@ Patients can read a condition’s timeline from left to right to see when events
 
 Health Through Time is a classroom demonstration for synthetic records. It requests read access to the SMART sandbox. Reviewing a medicine, saving a question or preparing a summary leaves the original clinical record unchanged.
 
-| What patients save | Where it goes and how long it lasts |
+| What&nbsp;patients&nbsp;save | Where it goes and how long it lasts |
 | --- | --- |
-| Medication review | Details patients enter about how they take a medicine stay in the open app session. Refreshing or closing the page clears those session edits. |
-| Timeline preferences | Named timeline views and condition display preferences are saved for the patient in the browser’s local storage. Patients can reopen them in the same browser on the same device. |
-| Visit draft | **Save for my visit** adds a concern to the draft. **For my next visit** saves questions, concerns and record selections in the same browser’s local storage. They remain after the app closes. Saving a draft does not notify the care team. |
+| Medication&nbsp;review | Details patients enter about how they take a medicine stay in the open app session. Refreshing or closing the page clears those session edits. |
+| Timeline&nbsp;preferences | Named timeline views and condition display preferences are saved for the patient in the browser’s local storage. Patients can reopen them in the same browser on the same device. |
+| Visit&nbsp;draft | **Save for my visit** adds a concern to the draft. **For my next visit** saves questions, concerns and record selections in the same browser’s local storage. They remain after the app closes. Saving a draft does not notify the care team. |
 
 Signing out clears the tab’s session storage and returns to the app’s welcome page. Visit drafts and saved preferences stay in local storage. Patients can use **Clear visit draft** to remove the draft after confirmation. Clearing the site’s browser data also removes locally saved drafts and preferences. On a shared device, someone with access to the same browser profile and patient view could see the draft.
 
@@ -175,8 +175,8 @@ Read from top to bottom. Patients authorize access, open their timeline and can 
 | File | Responsibility |
 | --- | --- |
 | [launch.html](launch.html) | Selects the synthetic patient and starts SMART authorization |
-| [index.html](index.html) and [start.js](assets/start.js) | Open the app, restore the session and load records |
+| [index.html](index.html)&nbsp;and&nbsp;[start.js](assets/start.js) | Open the app, restore the session and load records |
 | [fhir-data.js](assets/fhir-data.js) | Maps FHIR resources into condition histories and timeline entries |
-| [app.js](assets/app.js) and [app-template.json](assets/app-template.json) | Build the patient views, visit draft and sharing preview |
+| [app.js](assets/app.js)&nbsp;and&nbsp;[app-template.json](assets/app-template.json) | Build the patient views, visit draft and sharing preview |
 | [app.css](assets/app.css) | Defines timeline, panel and responsive layout styles |
 | [health-link.js](assets/health-link.js) | Builds and encrypts the selected synthetic summary |
