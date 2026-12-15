@@ -33,18 +33,23 @@ Health Through Time is a patient-facing SMART on FHIR app for people managing ch
 
 ## Requirement 2 — FHIR data retrieval and use
 
-After sign-in, the app reads the patient in the SMART session. Each search below uses `GET {resource}?patient={id}&_count=100`. The client follows subsequent pages and checks that returned clinical records belong to the selected patient.
+After SMART sign-in, the timeline reads the selected patient’s record from the FHIR R4 server. In the paths below, `{id}` is the patient ID from the authorized session. The client requests 100 results per page, follows subsequent pages and checks that each clinical record belongs to that patient.
 
-| Resource | Request detail | Where the patient sees it |
+| FHIR resource | Request (all GET) | Used for |
 | --- | --- | --- |
-| `Patient` | `GET Patient/{id}` through `client.patient.read()` | Patient identity and timeline header |
-| `Condition` | Patient search | Diagnoses, dated milestones and documented changes in condition status |
-| `MedicationRequest` | Patient search with `_include=MedicationRequest:medication` | Prescription orders, directions and order dates |
-| `MedicationDispense`, `MedicationAdministration` | Each search requests its referenced medication | Dispensing and administration events when available |
-| `Observation` | Patient search | Dated lab results and measurements, including blood pressure |
-| `Encounter` | Patient search | Hospital stays, urgent care and office visits |
-| `DiagnosticReport`, `Procedure` | Separate patient searches | Reports, findings and procedures |
-| `AllergyIntolerance`, `Immunization` | Separate patient searches | Recorded allergies, reactions and vaccinations |
+| `Patient` | `GET Patient/{id}` | Patient identity and timeline header |
+| `Condition` | `GET Condition?patient={id}&_count=100` | Diagnoses and condition milestones |
+| `MedicationRequest` | `GET MedicationRequest?patient={id}&_count=100&_include=MedicationRequest:medication` | Prescription orders, directions and dates |
+| `MedicationDispense` | `GET MedicationDispense?patient={id}&_count=100&_include=MedicationDispense:medication` | Recorded dispensing events |
+| `MedicationAdministration` | `GET MedicationAdministration?patient={id}&_count=100&_include=MedicationAdministration:medication` | Recorded medication administrations |
+| `AllergyIntolerance` | `GET AllergyIntolerance?patient={id}&_count=100` | Allergies and reported reactions |
+| `Observation` | `GET Observation?patient={id}&_count=100` | Lab trends, blood pressure and other measurements |
+| `Encounter` | `GET Encounter?patient={id}&_count=100` | Hospital stays, urgent care and office visits |
+| `Immunization` | `GET Immunization?patient={id}&_count=100` | Vaccination history |
+| `Procedure` | `GET Procedure?patient={id}&_count=100` | Tests and procedures recorded as performed |
+| `DiagnosticReport` | `GET DiagnosticReport?patient={id}&_count=100` | Report findings and conclusions |
+
+The three medication searches use `_include` to retrieve referenced `Medication` resources alongside orders, dispensing records or administrations. These supply medication details when the clinical record refers to the medicine by ID.
 
 If a medication search with `_include` fails, the app retries without it. **Record availability** identifies resource types that could not be retrieved. [Data-loading code](assets/start.js) · [FHIR mapping](assets/fhir-data.js)
 
