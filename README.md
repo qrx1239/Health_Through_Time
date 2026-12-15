@@ -75,43 +75,43 @@ The timeline brings together several kinds of records from the same patient’s 
       <td>Identifies the patient shown in the timeline header.</td>
     </tr>
     <tr>
-      <td><code>Condi<wbr>tion</code></td>
+      <td><code>Condi&#8203;tion</code></td>
       <td>Shows diagnoses and changes over time.</td>
     </tr>
     <tr>
-      <td><code>Medi<wbr>cation<wbr>Request</code></td>
+      <td><code>Medi&#8203;cation&#8203;Request</code></td>
       <td>Shows prescription orders, directions and dates.</td>
     </tr>
     <tr>
-      <td><code>Medi<wbr>cation<wbr>Dispense</code></td>
+      <td><code>Medi&#8203;cation&#8203;Dispense</code></td>
       <td>Shows when a pharmacy dispensed a medicine.</td>
     </tr>
     <tr>
-      <td><code>Medi<wbr>cation<wbr>Admin<wbr>istration</code></td>
+      <td><code>Medi&#8203;cation&#8203;Admin&#8203;istration</code></td>
       <td>Shows when a medicine was given.</td>
     </tr>
     <tr>
-      <td><code>Allergy<wbr>Intol<wbr>erance</code></td>
+      <td><code>Allergy&#8203;Intol&#8203;erance</code></td>
       <td>Lists allergies and reported reactions.</td>
     </tr>
     <tr>
-      <td><code>Obser<wbr>vation</code></td>
+      <td><code>Obser&#8203;vation</code></td>
       <td>Tracks lab results, blood pressure and other readings.</td>
     </tr>
     <tr>
-      <td><code>Encoun<wbr>ter</code></td>
+      <td><code>Encoun&#8203;ter</code></td>
       <td>Shows hospital stays, urgent care visits and office visits.</td>
     </tr>
     <tr>
-      <td><code>Immuni<wbr>zation</code></td>
+      <td><code>Immuni&#8203;zation</code></td>
       <td>Lists recorded vaccines.</td>
     </tr>
     <tr>
-      <td><code>Proce<wbr>dure</code></td>
+      <td><code>Proce&#8203;dure</code></td>
       <td>Shows tests and procedures that were performed.</td>
     </tr>
     <tr>
-      <td><code>Diag<wbr>nostic<wbr>Report</code></td>
+      <td><code>Diag&#8203;nostic&#8203;Report</code></td>
       <td>Shows findings and conclusions from reports.</td>
     </tr>
   </tbody>
