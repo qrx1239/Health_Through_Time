@@ -705,6 +705,15 @@ class Component extends DCLogic {
     const RELP = { doc: 'Linked in the record', sug: 'Suggested association', unk: 'No direct link recorded', added: 'You added this here' };
 
     // axis
+    // Clip each calendar year to the visible month range, including partial years.
+    const yearStops = [];
+    for (let year = Math.floor(rFrom / 12); year <= Math.floor(rTo / 12); year++) {
+      const start = pos(Math.max(rFrom, year * 12));
+      const end = pos(Math.min(rTo + 1, (year + 1) * 12));
+      const color = year % 2 ? '#F5F5F5' : '#FFFFFF';
+      yearStops.push(color + ' ' + start + '%', color + ' ' + end + '%');
+    }
+    const yearBackground = 'linear-gradient(to right, ' + yearStops.join(', ') + ')';
     const axisLines = [], axisLabels = [];
     if (SPAN <= 30) {
       const every = SPAN <= 13 ? 1 : 3;
@@ -2561,7 +2570,7 @@ class Component extends DCLogic {
       resetConditionChoices: () => { const prefs=Object.assign({},this.state.conditionPrefs,{[pid]:{}}); persistConditionPrefs(prefs); this.setState({conditionPrefs:prefs,conditionMode:'main'}); },
       conditionEmpty: visibleConditions.length === 0,
       conditionEmptyText: conditionOptions.length ? 'No ongoing conditions are selected. You can choose conditions to display or use Show all recorded conditions to see other source entries.' : 'No condition records were returned. Check Record availability for details.',
-      tables: displayedTables, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose what to show'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
+      tables: displayedTables, yearBackground, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose what to show'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
           howBars: window.HTT_RECORD ? 'Colored bars estimate medication supply. Green: active order; red: stopped or cancelled order; gray: other or unknown order status. Markers without supply duration show dates only.' : 'Medication dates recorded in your history.', howDots: 'Visits and test results over time.', howTapK: 'Tap an item:', howTap: 'See its details.', chipHint: 'Tap a test to show or hide it. This only changes your view.', dotHint: 'Select a dot or medication for details.',
           legVisit: 'Visit', legDx: 'Condition milestones', legLab: 'Test result', legMed: 'Medication', sideTitle: 'Your health information', findMed: 'Find a medication', noMatch: 'No current medication matches',
           footTitle: 'Connected records', footLinked: 'sources linked', footExp: 'needs sign-in', footNote: 'Records may be incomplete or incorrect. Review them with your care team.', footBtn: 'Manage connections',
