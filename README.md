@@ -21,34 +21,34 @@ This classroom demo uses fictional patient records in the SMART Health IT sandbo
 
 Patients can start with a question about their health, explore the records that help answer it and make a note of anything they still want to ask their provider.
 
-| What patients can do |
-| :--- |
-| **“What changed since my diagnosis?”**<br>Follow a condition’s timeline to see visits, medication changes and test results in order. Choose **Read my story** for a written account, then open a linked record for more detail. |
-| **“How have my results changed?”**<br>Use **Choose what to show** to add lab results, vital signs, procedures or studies. A patient tracking high blood pressure can compare readings before and after a prescription change. The app keeps results with different units or reference ranges separate. |
-| **“Why did my treatment change?”**<br>Open a milestone or medication entry to look for the care team’s explanation. When the reason is documented, patients can read the original note. A **Possible match · review** label means the app suggested a connection between a medicine and a condition. Patients can remove that suggestion and keep the prescription in their medication list. |
-| **“Does my medication list match what I take at home?”**<br>Patients can indicate whether they take a medicine or are unsure. They can record their usual dose and schedule and compare both with the prescription directions. If a medicine is missing, they can search by name and strength or enter it manually. |
-| **“What’s missing from my record?”**<br>Patients can describe a symptom or care they received elsewhere in their own words. They can also review allergies and intolerances and look back at earlier reviews during the session. |
-| **“Can I come back to this view?”**<br>Choose conditions, narrow the date range and hide rows to focus on a particular concern. Use **Save my timeline** to name the view and reopen it later for the same patient in the same browser. |
-| **“What do I want to bring up at my appointment?”**<br>Use **Save for my visit** to keep a concern as it comes up. In **For my next visit**, patients can add questions, select relevant records and review everything together before the appointment. |
-| **“What would help my provider understand my history?”**<br>Open **Share my health information** to choose which details to include and preview the summary. With an eligible synthetic record, patients can share it by QR code or link. |
+| Patient&nbsp;question | What patients can do |
+| :--- | :--- |
+| **“What&nbsp;changed<br>since&nbsp;my&nbsp;diagnosis?”** | Follow a condition’s timeline to see visits, medication changes and test results in order. Choose **Read my story** for a written account, then open a linked record for more detail. |
+| **“How&nbsp;have&nbsp;my<br>results&nbsp;changed?”** | Use **Choose what to show** to add lab results, vital signs, procedures or studies. A patient tracking high blood pressure can compare readings before and after a prescription change. The app keeps results with different units or reference ranges separate. |
+| **“Why&nbsp;did&nbsp;my<br>treatment&nbsp;change?”** | Open a milestone or medication entry to look for the care team’s explanation. When the reason is documented, patients can read the original note. A **Possible match · review** label means the app suggested a connection between a medicine and a condition. Patients can remove that suggestion and keep the prescription in their medication list. |
+| **“Does&nbsp;my&nbsp;medication&nbsp;list<br>match&nbsp;what&nbsp;I&nbsp;take&nbsp;at&nbsp;home?”** | Patients can indicate whether they take a medicine or are unsure. They can record their usual dose and schedule and compare both with the prescription directions. If a medicine is missing, they can search by name and strength or enter it manually. |
+| **“What’s&nbsp;missing<br>from&nbsp;my&nbsp;record?”** | Patients can describe a symptom or care they received elsewhere in their own words. They can also review allergies and intolerances and look back at earlier reviews during the session. |
+| **“Can&nbsp;I&nbsp;come&nbsp;back<br>to&nbsp;this&nbsp;view?”** | Choose conditions, narrow the date range and hide rows to focus on a particular concern. Use **Save my timeline** to name the view and reopen it later for the same patient in the same browser. |
+| **“What&nbsp;do&nbsp;I&nbsp;want&nbsp;to&nbsp;bring<br>up&nbsp;at&nbsp;my&nbsp;appointment?”** | Use **Save for my visit** to keep a concern as it comes up. In **For my next visit**, patients can add questions, select relevant records and review everything together before the appointment. |
+| **“What&nbsp;would&nbsp;help&nbsp;my&nbsp;provider<br>understand&nbsp;my&nbsp;history?”** | Open **Share my health information** to choose which details to include and preview the summary. With an eligible synthetic record, patients can share it by QR code or link. |
 
 ## Requirement 2 — FHIR data retrieval and use
 
 The timeline brings together several kinds of records from the same patient’s chart. FHIR is the standard the app uses to retrieve them. Each type of record, called a *resource*, answers a different question about the patient’s history.
 
-| FHIR resources and uses |
-| :--- |
-| `Patient`<br>Identifies the patient shown in the timeline header. |
-| `Condition`<br>Shows diagnoses and changes over time. |
-| `MedicationRequest`<br>Shows prescription orders, directions and dates. |
-| `MedicationDispense`<br>Shows when a pharmacy dispensed a medicine. |
-| `MedicationAdministration`<br>Shows when a medicine was given. |
-| `AllergyIntolerance`<br>Lists allergies and reported reactions. |
-| `Observation`<br>Tracks lab results, blood pressure and other readings. |
-| `Encounter`<br>Shows hospital stays, urgent care visits and office visits. |
-| `Immunization`<br>Lists recorded vaccines. |
-| `Procedure`<br>Shows tests and procedures that were performed. |
-| `DiagnosticReport`<br>Shows findings and conclusions from reports. |
+| FHIR&nbsp;resource | Used for |
+| :--- | :--- |
+| `Patient` | Identifies the patient shown in the timeline header. |
+| `Condition` | Shows diagnoses and changes over time. |
+| `MedicationRequest` | Shows prescription orders, directions and dates. |
+| `MedicationDispense` | Shows when a pharmacy dispensed a medicine. |
+| `MedicationAdministration` | Shows when a medicine was given. |
+| `AllergyIntolerance` | Lists allergies and reported reactions. |
+| `Observation` | Tracks lab results, blood pressure and other readings. |
+| `Encounter` | Shows hospital stays, urgent care visits and office visits. |
+| `Immunization` | Lists recorded vaccines. |
+| `Procedure` | Shows tests and procedures that were performed. |
+| `DiagnosticReport` | Shows findings and conclusions from reports. |
 
 ### How the app retrieves records
 
@@ -74,13 +74,13 @@ The three medication searches use `_include=...:medication` to retrieve linked `
 
 Patients start in Health Through Time and choose a synthetic patient in the sandbox. This is called a **patient standalone launch**. SMART authorization gives the app permission to read the selected record. The app checks the patient ID before displaying the timeline so that visits, medicines and results belong to the same person.
 
-| SMART launch settings |
-| :--- |
-| **Launch type**<br>`3` selects patient standalone mode in the SMART Health IT R4 sandbox. The launch options include the chosen patient ID and skip the sandbox’s second patient picker. |
-| **FHIR server (`iss`)**<br>The launch page builds the server address from the encoded sandbox options. The SMART client uses that address to discover where to request authorization and exchange the code for a token. |
-| **Client ID**<br>`my_web_app` identifies this public browser app to the sandbox. The app runs without a client secret. |
-| **Redirect URI**<br>`index.html` is the return page after authorization. On GitHub Pages it resolves to [the hosted return page](https://qrx1239.github.io/Health_Through_Time/index.html). |
-| **Client library**<br>`fhirclient` version 3.0.1, loaded from jsDelivr, handles the authorization flow and sends the access token with authorized FHIR requests. |
+| Launch&nbsp;setting | How Health Through Time uses it |
+| :--- | :--- |
+| **Launch&nbsp;type** | `3` selects patient standalone mode in the SMART Health IT R4 sandbox. The launch options include the chosen patient ID and skip the sandbox’s second patient picker. |
+| **FHIR&nbsp;server&nbsp;(`iss`)** | The launch page builds the server address from the encoded sandbox options. The SMART client uses that address to discover where to request authorization and exchange the code for a token. |
+| **Client&nbsp;ID** | `my_web_app` identifies this public browser app to the sandbox. The app runs without a client secret. |
+| **Redirect&nbsp;URI** | `index.html` is the return page after authorization. On GitHub Pages it resolves to [the hosted return page](https://qrx1239.github.io/Health_Through_Time/index.html). |
+| **Client&nbsp;library** | `fhirclient` version 3.0.1, loaded from jsDelivr, handles the authorization flow and sends the access token with authorized FHIR requests. |
 
 **FHIR server address pattern**
 
@@ -119,15 +119,15 @@ patient/DiagnosticReport.read
 
 Read a condition’s timeline from left to right. To see what was happening around the time of a medication change, find the medication bar and look above or below it for visits and test results near the same date. Select a symbol for details or check the legend beneath the row.
 
-| Reading the timeline |
-| :--- |
-| **Visit icon**<br>Select the icon to see the type of visit, when it happened and the recorded reason, when available. Nearby medication changes give patients a starting point for questions about the visit. |
-| **Milestone flag**<br>Select a flag to see what changed and when it was recorded. For a change in heart failure symptom class, **Improved**, **Worse** or **No change** appears alongside an explanation of how symptoms affect activity. Patients can also read the care team’s original note. |
-| **Medication bar**<br>The legend distinguishes recorded supply or reported use from **Discontinued / no longer taking**. An order marks when a medicine was prescribed. Patients can review the directions and record how they actually take it. |
-| **Medication symbols**<br>A diamond means **Directions changed**. An exclamation mark means **Needs your review**. The legend also identifies order and administration markers when they appear. |
-| **Lab or vital sign**<br>An upward triangle means above range, a downward triangle means below range, and a filled circle means within range. An open circle means **Range varies**. Select a point for its date, value and units. The detail panel identifies a lab interpretation, a lab-supplied range or, for supported tests, a general adult range used for comparison. The connecting line shows the sequence of readings. |
-| **Test or procedure**<br>The legend distinguishes **Test with a report**, **Test done, no report found** and **Procedure**. Select the item to see the recorded details and any available findings. |
-| **Patient contribution**<br>The **Patient-reported information** legend identifies details patients added themselves. Patients can compare their account with the clinical record. |
+| Timeline&nbsp;item | Meaning |
+| :--- | :--- |
+| **Visit&nbsp;icon** | Select the icon to see the type of visit, when it happened and the recorded reason, when available. Nearby medication changes give patients a starting point for questions about the visit. |
+| **Milestone&nbsp;flag** | Select a flag to see what changed and when it was recorded. For a change in heart failure symptom class, **Improved**, **Worse** or **No change** appears alongside an explanation of how symptoms affect activity. Patients can also read the care team’s original note. |
+| **Medication&nbsp;bar** | The legend distinguishes recorded supply or reported use from **Discontinued / no longer taking**. An order marks when a medicine was prescribed. Patients can review the directions and record how they actually take it. |
+| **Medication&nbsp;symbols** | A diamond means **Directions changed**. An exclamation mark means **Needs your review**. The legend also identifies order and administration markers when they appear. |
+| **Lab&nbsp;or&nbsp;vital&nbsp;sign** | An upward triangle means above range, a downward triangle means below range, and a filled circle means within range. An open circle means **Range varies**. Select a point for its date, value and units. The detail panel identifies a lab interpretation, a lab-supplied range or, for supported tests, a general adult range used for comparison. The connecting line shows the sequence of readings. |
+| **Test&nbsp;or&nbsp;procedure** | The legend distinguishes **Test with a report**, **Test done, no report found** and **Procedure**. Select the item to see the recorded details and any available findings. |
+| **Patient&nbsp;contribution** | The **Patient-reported information** legend identifies details patients added themselves. Patients can compare their account with the clinical record. |
 
 ### What the record can explain
 
@@ -141,11 +141,11 @@ Choose **All time** to include older events and check which rows are visible. Th
 
 The app has read-only access to the sandbox record. Patients can compare their own account with the chart, customize the timeline and prepare for a visit without changing the original record. What they can return to depends on where the app saves each item.
 
-| Saved items |
-| :--- |
-| **Medication review**<br>Details patients enter about how they take a medicine stay in the open app session. Refreshing or closing the page clears those session edits. |
-| **Timeline preferences**<br>Named timeline views and condition display preferences are saved for the patient in the browser’s local storage. Patients can reopen them in the same browser on the same device. |
-| **Visit draft**<br>**Save for my visit** adds a concern to the draft. **For my next visit** saves questions, concerns and record selections in the same browser’s local storage. They remain after the app closes. Saving a draft does not notify the care team. |
+| Saved&nbsp;item | Where it goes and how long it lasts |
+| :--- | :--- |
+| **Medication&nbsp;review** | Details patients enter about how they take a medicine stay in the open app session. Refreshing or closing the page clears those session edits. |
+| **Timeline&nbsp;preferences** | Named timeline views and condition display preferences are saved for the patient in the browser’s local storage. Patients can reopen them in the same browser on the same device. |
+| **Visit&nbsp;draft** | **Save for my visit** adds a concern to the draft. **For my next visit** saves questions, concerns and record selections in the same browser’s local storage. They remain after the app closes. Saving a draft does not notify the care team. |
 
 **On a shared device**, anyone using the same browser profile with access to that patient’s view could see the visit draft. Signing out clears the tab’s session storage and returns to the welcome page. Drafts and preferences remain in the browser. Select **Clear visit draft** and confirm to remove the draft. Clearing the site’s browser data removes both drafts and preferences.
 
@@ -181,11 +181,11 @@ Follow the diagram from top to bottom to see how SMART sign-in leads to a patien
 
 ## Repository guide
 
-| Files and their roles |
-| :--- |
-| **[Launch page](launch.html)**<br>Selects the synthetic patient and starts SMART authorization |
-| **[App page](index.html) · [start.js](assets/start.js)**<br>Open the app, restore the session and load records |
-| **[FHIR mapping](assets/fhir-data.js)**<br>Maps FHIR resources into condition histories and timeline entries |
-| **[app.js](assets/app.js) · [template](assets/app-template.json)**<br>Build the patient views, visit draft and sharing preview |
-| **[app.css](assets/app.css)**<br>Defines timeline, panel and responsive layout styles |
-| **[Health link](assets/health-link.js)**<br>Builds and encrypts the selected synthetic summary |
+| File | Responsibility |
+| :--- | :--- |
+| **[Launch&nbsp;page](launch.html)** | Selects the synthetic patient and starts SMART authorization |
+| **[App&nbsp;page](index.html)&nbsp;·&nbsp;[start.js](assets/start.js)** | Open the app, restore the session and load records |
+| **[FHIR&nbsp;mapping](assets/fhir-data.js)** | Maps FHIR resources into condition histories and timeline entries |
+| **[app.js](assets/app.js)&nbsp;·&nbsp;[template](assets/app-template.json)** | Build the patient views, visit draft and sharing preview |
+| **[app.css](assets/app.css)** | Defines timeline, panel and responsive layout styles |
+| **[Health&nbsp;link](assets/health-link.js)** | Builds and encrypts the selected synthetic summary |
