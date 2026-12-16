@@ -1470,7 +1470,7 @@ test('step 6 opens one private visit note, keeps edits and supports the header s
     assert.equal(scroll.behavior,'smooth');
     assert.equal(d.querySelector('#htt-visit-note'),null);
     d.querySelectorAll('.mswitch button')[1].click(); await settle();
-    button(w,'Write a visit note').click(); await settle();
+    button(w,'Questions for my next visit').click(); await settle();
     assert.equal(d.querySelector('.pv').dataset.mtab,'timeline');
     assert.equal(d.querySelector('#htt-visit-note').value,field.value);
     button(w,'Share my health information').click(); await settle();
