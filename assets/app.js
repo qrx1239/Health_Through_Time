@@ -43,8 +43,21 @@ class Component extends DCLogic {
   }
   // Called by the template runtime after mounting/updating the actual DOM.
   // Identify the visible medication prompt, not the card that opened it.
-  componentWillUnmount(){ window.removeEventListener('htt-links-changed',this.onLinks); }
+  componentWillUnmount(){
+    window.removeEventListener('htt-links-changed',this.onLinks);
+    document.getElementById('app')?.removeEventListener('click',this.onDisclosure,true);
+    clearTimeout(this.reviewGuideScrollTimer);
+  }
   componentDidMount() {
+    // Only expand a disclosure in response to its own trigger. Programmatic
+    // changes to an open attribute while editing must not move the page.
+    this.onDisclosure=({target})=>{
+      const panel=target.closest?.('summary')?.parentElement;
+      if(panel?.matches('details:not([open])')){
+        requestAnimationFrame(()=>{if(panel.open)this.reveal(panel);});
+      }
+    };
+    document.getElementById('app')?.addEventListener('click',this.onDisclosure,true);
     this.onLinks=()=>{
       for(const page of [this,this.peer]){
         if(!page?.state.healthLink || !page.state.linkId)continue;
@@ -53,15 +66,20 @@ class Component extends DCLogic {
       }
     };
     window.addEventListener('htt-links-changed',this.onLinks);
-    this.scrollToReviewPrompt(); this.scrollToAddMedication(); this.scrollSidebarSelection(); }
-  componentDidUpdate() { if(this.showOther)return this.peer.componentDidUpdate(); this.scrollToReviewPrompt(); this.scrollToAddMedication(); this.scrollSidebarSelection(); }
+    this.scrollToReviewPrompt(); this.scrollToAddMedication(); this.scrollSidebarSelection(); this.scrollOpenedPanel(); }
+  componentDidUpdate() {
+    if(this.showOther)return this.peer.componentDidUpdate();
+    this.scrollSidebarSelection();
+    this.scrollOpenedPanel();
+    this.scrollToAddMedication();
+    this.scrollToReviewPrompt();
+  }
   openMedicationReviewGuide() {
-    clearTimeout(this.sidebarSelectionTimer);
     this.setState({sTopic:'meds',sDet:null,rTab:'meds',revOpen:false,mTab:'meds',medQ:'',medAll:true,confPop:null,editPop:null,formFor:null,medReviewGuide:true});
     // Schedule independently of the template host's optional render callback.
     clearTimeout(this.reviewGuideScrollTimer);
     this.reviewGuideScrollTimer=setTimeout(()=>{
-      if(!this.state.medReviewGuide||this.state.sTopic!=='meds')return;
+      if(!this.state.medReviewGuide||this.state.sTopic!=='meds'||this.state.shareOpen||this.state.sDet||this.state.confPop||this.state.editPop)return;
       const panel=document.getElementById('sidecard');
       if(!panel)return;
       const banner=panel.querySelector('.htt-review-note-active');
@@ -94,31 +112,73 @@ class Component extends DCLogic {
       this._reviewHighlightTimer=setTimeout(()=>panel.classList.remove('htt-review-highlight'),2200);
     },180);
   }
+  // Let the browser scroll the nearest pane and the page together. A long
+  // form should open at its heading, with its first controls in view.
+  reveal(target, focus=false) {
+    if (!target || target.isConnected===false || target.matches?.('[inert], [inert] *')) return;
+    if(focus) target.focus({preventScroll:true});
+    if (target.getClientRects && !target.getClientRects().length) return;
+    const viewport=window.visualViewport?.height || window.innerHeight || Infinity;
+    const pane=target.parentElement?.closest('.sidescroll,.htt-sharing-dialog,.rcol,.htt-contribution-form');
+    const sticky=target.closest?.('.htt-sharing-dialog')?.querySelector?.('.htt-sharing-header');
+    const reserved=sticky && window.getComputedStyle(sticky).position==='sticky'?sticky.offsetHeight:0;
+    const available=Math.min(viewport,pane?.clientHeight || Infinity)-reserved;
+    const height=target.getBoundingClientRect?.().height;
+    const block=height && height+32<=available ? 'center' : 'start';
+    const behavior=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'instant':'smooth';
+    target.scrollIntoView?.({behavior,block,inline:'nearest'});
+  }
   scrollSidebarSelection() {
-    if (typeof document === 'undefined') return;
-    const state=this.state, detail=state.sDet;
-    const key=JSON.stringify([state.pid,state.sTopic,state.rTab,detail?.kind,detail?.id,!!state.revOpen,state.addForm?.open?state.addForm.topic:null]);
+    if (typeof document==='undefined' || !document.querySelector) return;
+    const s=this.state, detail=s.sDet;
+    const key=JSON.stringify([s.pid,s.mTab,s.sTopic,s.rTab,s.rTab==='details'?s.picked:null,
+      detail?.kind,detail?.id,!!s.revOpen,s.revExp,!!s.addForm?.open,!!(this.owner||this).pendingSample]);
     if(this.lastSidebarSelection===key)return;
-    const previous=this.lastSidebarSelection;
+    const initial=!this.lastSidebarSelection;
     this.lastSidebarSelection=key;
-    if(!previous&&!detail)return;
-    clearTimeout(this.sidebarSelectionTimer);
-    this.sidebarSelectionTimer=setTimeout(()=>{
-      if(this.lastSidebarSelection!==key||this.state.medReviewGuide)return;
-      const pane=document.querySelector('#sidecard .sidescroll')||document.querySelector('.sidescroll');
-      if(!pane||!pane.getClientRects().length)return;
-      const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const behavior=reduced?'auto':'smooth';
-      const review=pane.querySelector('.htt-allergy-review');
-      const detailPanel=pane.querySelector('.htt-sidebar-record-detail');
-      const target=detail?.kind==='allergy'&&review?review:detail&&detailPanel?detailPanel:null;
-      if(target){
-        // Native scrolling handles both the nested pane and the outer page.
-        target.scrollIntoView({behavior,block:'center',inline:'nearest'});
-      }else if(!this.state.editPop&&!this.state.confPop&&this.state.formFor!=='__medication_list__'){
-        pane.scrollTo({top:0,behavior});
+    if(initial || s.shareOpen)return;
+    if(s.rTab!=='details' && !detail && s.sTopic==='meds' &&
+       (s.editPop || s.confPop || s.formFor==='__medication_list__' || s.medReviewGuide))return;
+    const pane=document.querySelector('#sidecard .sidescroll');
+    if(!pane || !pane.getClientRects().length)return;
+    if(this.returnToEntry){
+      const origin=this.returnToEntry;
+      this.returnToEntry=null;
+      const entry=pane.querySelectorAll('[data-sidebar-entry]')[origin.index];
+      if(entry && origin.topic===s.sTopic){this.reveal(entry,true);return;}
+    }
+    const target=s.rTab==='details'?pane.querySelector('[data-reveal="result"]'):
+      detail?pane.querySelector(detail.kind==='allergy'?'.htt-allergy-review':'.htt-sidebar-record-detail') || pane.querySelector('.htt-sidebar-record-detail'):
+      s.addForm?.open && s.addForm.topic===s.sTopic?pane.querySelector('[data-reveal="add"]'):
+      s.revExp && pane.querySelector('#revpanel')?document.getElementById('rvbox-'+s.revExp):
+      pane.querySelector('.source-comparison');
+    if(target) this.reveal(target);
+    else {
+      pane.scrollTop=0;
+      this.reveal(document.getElementById('sidecard'));
+    }
+  }
+  scrollOpenedPanel() {
+    if(typeof document==='undefined' || !document.querySelector)return;
+    const s=this.state;
+    const panels=[
+      [s.histOpen,()=>document.getElementById('med-picker-'+s.histOpen)],
+      [s.connAdd,'[data-reveal="connection"]'],[s.dxOpen,'[data-reveal="diagnosis"]'],
+      [s.onsetOpen,'[data-reveal="onset"]'],[s.revPop,'[data-reveal="review"]'],
+      [s.bCategory,()=>document.querySelector('#timeline-builder-options button[aria-expanded=true]')?.parentElement],
+      [s.custDates,'[data-reveal="dates"]'],[s.conditionChooser,'#condition-chooser'],
+      [s.saveTimelineOpen,'[data-reveal="save"]'],[s.recordExplanationOpen,'#htt-record-explanation-body'],
+      [s.formFor==='cond','[data-reveal="condition"]'],[s.formFor,'[data-reveal="medicine"]']
+    ];
+    const previous=this.openPanels;
+    this.openPanels=panels.map(([value])=>value);
+    if(!previous || s.shareOpen)return;
+    for(const [i,[value,selector]] of panels.entries()){
+      if(value && value!==previous[i]){
+        const target=typeof selector==='function'?selector():document.querySelector(selector);
+        if(target){this.reveal(target);return;}
       }
-    },120);
+    }
   }
   scrollToAddMedication() {
     if (typeof document === 'undefined') return;
@@ -127,12 +187,7 @@ class Component extends DCLogic {
     if (!form) { this.lastAddMedicationForm = null; return; }
     if (this.lastAddMedicationForm === form) return;
     this.lastAddMedicationForm = form;
-    setTimeout(() => {
-      const target = visibleForm();
-      if (!target || this.state.formFor !== '__medication_list__') return;
-      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'center', inline: 'nearest'});
-    }, 100);
+    this.reveal(form);
   }
   scrollToReviewPrompt() {
     if (typeof document === 'undefined') return;
@@ -153,7 +208,8 @@ class Component extends DCLogic {
     const reason = prompt.querySelector('[data-review-reason]');
     const reasonOpened = reason && previous && key.endsWith('|reason') && previous===key.slice(0,-7);
     const target = reasonOpened ? reason : prompt;
-    target.scrollIntoView({behavior:'auto',block:reasonOpened?'nearest':'start',inline:'nearest'});
+    if(reasonOpened) target.scrollIntoView({behavior:'auto',block:'nearest',inline:'nearest'});
+    else this.reveal(target);
   }
   blank() { return { link: '', name: '', dose: '', source: 'Samples', start: '', stop: '', off: false, note: '', code: '', kind: 'Missing medicine', stopMed: '', approx: true, strength:'', strengthMode:'', medicineProduct:null, medicationCoding:null, qty:'', unit:'', customUnit:'', frequency:'', customFrequency:'', prn:false, unknownInstructions:false, addToHistory:false, listCondition:'', listStatus:'', listStop:'' }; }
 
@@ -680,8 +736,16 @@ class Component extends DCLogic {
     const hv = st.hover, det = {}, refFirst = {};
     const BLANK = this.blank();
     const narrowNow = () => { try { return window.matchMedia('(max-width: 900px)').matches; } catch (e) { return false; } };
-    const showTop = (elId) => narrowNow() && setTimeout(() => { try { const el = document.getElementById(elId); if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth', block: 'start' }); } catch (e) { /* ignore */ } }, 120);
-    const pick = (id, hid) => () => { if (narrowNow() && this.state.picked !== id) { this.setState({ mTab: 'meds' }); showTop('rcol-top'); } this.setState({ ...(det[id]?.isEvent ? {sTopic:'visits'} : {}), picked: this.state.picked === id ? null : id, selectedGrouping: null, hover: hid || id, respSent: null, resp: { choice: '', comment: '' }, rTab: this.state.picked === id ? this.state.rTab : 'details' }); };
+    const pick = (id, hid) => event => {
+      const mobile=narrowNow();
+      const close=this.state.picked===id && this.state.rTab==='details' && !mobile;
+      if(mobile) this.timelineOrigin=(event?.currentTarget || document.activeElement)?.closest('.tlrow')?.id;
+      this.setState({
+        ...(mobile?{mTab:'meds'}:{}), ...(det[id]?.isEvent?{sTopic:'visits'}:{}),
+        medReviewGuide:false, picked:close?null:id, selectedGrouping:null,
+        hover:hid || id,respSent:null,resp:{choice:'',comment:''},rTab:'details'
+      });
+    };
     const hover = (id, left, tip, aria) => ({ hovered: hv === id, tip, aria: aria || tip.replace(/\n/g, ', '),
       shift: left < 14 ? '0%' : left > 86 ? '-100%' : '-50%', enter: () => this.setState({ hover: id }), leave: () => this.setState({ hover: null }) });
     const putDet = (id, d, ref) => { det[id] = Object.assign({ ref }, d); if (ref && !refFirst[ref]) refFirst[ref] = id; };
@@ -702,7 +766,7 @@ class Component extends DCLogic {
       done: { text: '✓ Reviewed', style: 'background:var(--page-bg);color:var(--text-2);border:1px solid var(--border)', edge: 'var(--border)' } };
     const revFor = (ref) => { const rs = reviews.filter((r) => r.ref === ref); return rs.find((r) => r.status === 'open') || rs.find((r) => r.status === 'inrev') || rs[0] || null; };
     const openRev = (id) => { this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'all', revExp: id, rd: { response: '', outcome: 'Confirmed, no change needed' } });
-      setTimeout(() => { try { const el = document.getElementById('rvbox-' + id); if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth', block: 'start' }); } catch (e) { /* ignore */ } }, 150); };
+    };
     const badgeFor = (ref, ctx) => { const r = revFor(ref); const key = (ctx || 'x') + '|' + ref; return r ? { show: true, text: RVS[r.status].text, style: RVS[r.status].style, aria: RVS[r.status].text.slice(2) + ': ' + r.title + '. Open the review here.',
       pick: () => this.setState({ revPop: this.state.revPop === key ? null : key, rd: { response: '', outcome: '' }, rdErr: '' }) } : { show: false, text: '', style: '', aria: '', pick: null }; };
     const CONF = st.conf[pid] || {};
@@ -921,8 +985,7 @@ class Component extends DCLogic {
     const revealCondition = (key) => {
       chooseCondition(key, true);
       const field = 'openPt';
-      this.setState({ [field]: Object.assign({}, this.state[field], { [pid]: Object.assign({}, (this.state[field] || {})[pid], { [key]: true }) }), mode: 'cond', mTab: 'timeline' });
-      setTimeout(() => { document.getElementById('card-' + key)?.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth',block:'start'}); }, 50);
+      this.setState({ [field]: Object.assign({}, this.state[field], { [pid]: Object.assign({}, (this.state[field] || {})[pid], { [key]: true }) }), mode: 'cond', mTab: 'timeline' },()=>this.reveal(document.getElementById('card-'+key)));
     };
     const condName = (k) => { const c = ALL.find((x) => x.key === k); return c ? c.name : k; };
     const FLG = (st.caFlags || {})[pid] || {}, CAN = (st.caNotes || {})[pid] || {};
@@ -1045,8 +1108,7 @@ class Component extends DCLogic {
             const row = document.getElementById('row-' + (build ? 'build' : s.key) + '-lab-' + key);
             if (!row) return;
             row.tabIndex = -1;
-            row.focus({preventScroll:true});
-            row.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+            this.reveal(row,true);
           });
         }
         function patientUpdate(kind, entry) {
@@ -1414,7 +1476,7 @@ class Component extends DCLogic {
         const supplyInk = stoppedSupply ? 'var(--text-muted)' : 'var(--med-bar-text)';
         const supplyBorder = stoppedSupply ? '1px solid var(--med-stopped-border)' : '1px solid var(--med-bar-border)';
         return Object.assign({ left, width, mid: Math.round((left + width / 2) * 10) / 10, needConf, dotBg, dotBorder, reviewMarkStyle: orderMark && d.directionsChange ? 'transform:rotate(-45deg);top:0;left:0' : 'top:0;left:0', padL: needConf ? 10 : 8, aria: tip.replace(/\n/g, ', ') + (needConf ? ', Needs your review' : ''),
-          pick: () => { pick(id)(); if (canReview) this.setState({ confPop: ctx + '|' + name, editPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', mTab: 'timeline' }); }, label: !orderMark && displaySig && width >= Math.max(4,displaySig.length * 0.95) ? displaySig : '', orderCaption: false, caption: displaySig, sourceName:name, sourceId:id, isSupply:(disp && !!d.hasSupply)||admin, isOrderMarker:orderMark, isDoseChange:orderMark&&!!d.directionsChange, isAdministration:admin, statusNotRecorded:neutral && !orderMark && !admin && !(disp && d.hasSupply) && !gap, markerStyle:orderMark ? (needConf && !d.directionsChange ? 'width:16px;height:16px;border-radius:50%;transform:translate(-50%,0);padding:0;min-width:0;overflow:visible' : d.directionsChange?'width:12px;height:12px;border-radius:2px;transform:translate(-50%,1px) rotate(45deg);padding:0;min-width:0':'width:12px;height:12px;border-radius:50%;transform:translate(-50%,1px);padding:0;min-width:0') : admin?'border-radius:4px':'', actualRight:right, captionAlign: left > 65 ? 'right: ' + (100-left) + '%; transform: translateX(-6px)' : 'left: ' + left + '%; transform: translateX(6px)', barTop:8,barHeight:22,barDisplay:'block',captionTop:8,
+          pick: event => { pick(id)(event); if (canReview) this.setState({ confPop: ctx + '|' + name, editPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', mTab: 'timeline' }); }, label: !orderMark && displaySig && width >= Math.max(4,displaySig.length * 0.95) ? displaySig : '', orderCaption: false, caption: displaySig, sourceName:name, sourceId:id, isSupply:(disp && !!d.hasSupply)||admin, isOrderMarker:orderMark, isDoseChange:orderMark&&!!d.directionsChange, isAdministration:admin, statusNotRecorded:neutral && !orderMark && !admin && !(disp && d.hasSupply) && !gap, markerStyle:orderMark ? (needConf && !d.directionsChange ? 'width:16px;height:16px;border-radius:50%;transform:translate(-50%,0);padding:0;min-width:0;overflow:visible' : d.directionsChange?'width:12px;height:12px;border-radius:2px;transform:translate(-50%,1px) rotate(45deg);padding:0;min-width:0':'width:12px;height:12px;border-radius:50%;transform:translate(-50%,1px);padding:0;min-width:0') : admin?'border-radius:4px':'', actualRight:right, captionAlign: left > 65 ? 'right: ' + (100-left) + '%; transform: translateX(-6px)' : 'left: ' + left + '%; transform: translateX(6px)', barTop:8,barHeight:22,barDisplay:'block',captionTop:8,
           shadow: (near(sm) || (b && near(em))) ? '0 0 0 2px #fff, 0 0 0 5px ' + BRICK : 'none',
           bg: orderMark && needConf && !d.directionsChange ? 'var(--review-bg)' : orderMark && d.directionsChange ? 'var(--review-bg)' : admin ? 'var(--med-bar)' : disp&&d.hasSupply ? supplyColor : orderMark ? 'var(--page-bg)' : gap ? 'repeating-linear-gradient(45deg,var(--border) 0 4px,#fff 4px 8px)' : neutral ? 'var(--border)' : man ? (active ? 'var(--med-bar)' : 'var(--med-stopped)') : active ? 'var(--med-bar)' : 'var(--med-stopped)',
           fg: orderMark&&d.directionsChange ? 'var(--review-ink)' : admin ? 'var(--selected-text)' : disp&&d.hasSupply ? supplyInk : orderMark ? 'var(--text-2)' : neutral ? 'var(--text-2)' : active ? 'var(--med-bar-text)' : 'var(--text-muted)', border: orderMark && needConf && !d.directionsChange ? '1px solid var(--review-text)' : orderMark&&d.directionsChange ? '1px solid var(--review-text)' : admin ? '1px solid var(--med-bar-border)' : disp&&d.hasSupply ? supplyBorder : orderMark ? '1px solid var(--text-muted)' : gap ? (AV ? '2px solid var(--link)' : '1px solid var(--med-stopped-border)') : AV ? '2px solid var(--link)' : pe ? '2px solid var(--link)' : neutral ? '1px solid var(--med-stopped-border)' : man ? (active ? '2px dashed var(--med-bar-border)' : '2px dashed var(--med-stopped-border)') : active ? '1px solid var(--med-bar-border)' : '1px solid var(--med-stopped-border)' }, hover(ctx + '-' + id, left + width / 2, tip + (needConf ? '\nSome medication information needs your review. Click here to review or update it.' : '')));
@@ -1558,10 +1620,10 @@ class Component extends DCLogic {
           sectionAccent = kind === 'medications' ? 'medicines' : kind;
           const key = JSON.stringify([pid,cardKey,kind]);
           collapsed = !!st.collapsedTimelineSections?.[key];
-          const toggleSection = () => this.setState(previous => ({
+          const toggleSection = event => { const heading=event?.currentTarget; this.setState(previous => ({
             collapsedTimelineSections: {...previous.collapsedTimelineSections,
               [key]: !previous.collapsedTimelineSections?.[key]}
-          }));
+          }),()=>{if(collapsed)this.reveal(heading);}); };
           return [{...row,sectionAccent,sectionOpen:!collapsed,sectionExpanded:String(!collapsed),
             sectionCaret:collapsed?'▸':'▾',toggleSection}];
         }
@@ -1725,9 +1787,8 @@ class Component extends DCLogic {
             const hidNow = (this.state.hidden[pid][s.key] || []);
             if (hidNow.indexOf('med:' + n) >= 0) patch.hidden = setPid('hidden', Object.assign({}, this.state.hidden[pid], { [s.key]: hidNow.filter((x) => x !== 'med:' + n) }));
             if (this.state.changed) patch.changed = false;
-            this.setState(patch);
             const domId = 'row-' + s.key + '-' + n.replace(/[^A-Za-z0-9]/g, '');
-            setTimeout(() => { try { const el = document.getElementById(domId); if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth', block: 'center' }); } catch (e) { /* ignore */ } }, 120);
+            this.setState(patch,()=>this.reveal(document.getElementById(domId)));
             setTimeout(() => { if (this.state.flash === flashKey) this.setState({ flash: null }); }, 2600);
           } };
       }).filter((h) => h.match).sort((a, b) => (a.present - b.present) || a.name.localeCompare(b.name));
@@ -1748,8 +1809,8 @@ class Component extends DCLogic {
         if (!r.relType) return r;
         const grouping = RELP[r.relType] || r.relType;
         const suffix = '\n' + grouping + (r.relReason ? ': ' + r.relReason : '');
-        const contextualPick = action => typeof action !== 'function' ? action : () => {
-          action();
+        const contextualPick = action => typeof action !== 'function' ? action : event => {
+          action(event);
           const selected = this.state.picked;
           if (selected && det[selected]) this.setState({selectedGrouping:{id:selected,condition:s.name,label:grouping,reason:r.relReason || ''}});
         };
@@ -1817,7 +1878,7 @@ class Component extends DCLogic {
         hasGroupingSuggestions: displayRows.some(r=>r.showGroupingInfo), summary: P ? (s.plain || s.summary) : s.summary, flags: P ? [] : s.flags,
         statusIcon: sts.icon, statusLabel: sts.label, statusStyle: sts.style, statusText: sts.text,
         canOpenConditionSource: !P && !s.custom && !s.unassigned && !!(s.sourceRecords?.length || s.dx?.length), noConditionSourceAction: P || !!s.custom || !!s.unassigned || !(s.sourceRecords?.length || s.dx?.length),
-        openConditionSource: () => { this.setState({ sTopic: 'conds', revOpen: false, sDet: {kind:'cond', id:s.key}, rTab:'meds', mTab:'meds' }); showTop('rcol-top'); },
+        openConditionSource: () => { this.setState({ sTopic: 'conds', revOpen: false, sDet: {kind:'cond', id:s.key}, rTab:'meds', mTab:'meds' }); },
         dxRev: P && s.status.v === 'provisional', dxRevNot: !(P && s.status.v === 'provisional'), ptAnsShow: !P && !!(DXA[s.key] || {}).a, ptAnsTxt: (DXA[s.key] || {}).a ? 'Patient says: ' + ({ yes: 'Yes, told by care team', no: 'No, not told', unsure: 'Not sure' })[DXA[s.key].a] + ' · ' + DXA[s.key].when : '', dxRevOpenStr: String(P && st.dxOpen === s.key), dxCaret: st.dxOpen === s.key ? '▴' : '▾', dxRevOpen: P && st.dxOpen === s.key, dxRevIdle: P && s.status.v === 'provisional' && st.dxOpen !== s.key,
         dxRevBtn: (DXA[s.key] || {}).a ? 'Change answer' : 'Review', dxRevBtnStyle: (DXA[s.key] || {}).a ? 'min-height: 28px; font-size: 13px; font-weight: 600; padding: 0; border: 0; background: transparent; color: var(--link); text-decoration: underline' : 'min-height: 34px; font-size: 14px; font-weight: 700; padding: 0 14px; border-radius: 8px; background: #fff; color: var(--review-ink); border: 1.5px solid var(--review-text)', dxRevMeta: (DXA[s.key] || {}).when ? 'You answered ' + DXA[s.key].when : '',
         dxRevToggle: () => this.setState({ dxOpen: this.state.dxOpen === s.key ? '' : s.key }),
@@ -1825,17 +1886,7 @@ class Component extends DCLogic {
           style: (DXA[s.key] || {}).a === k ? 'background:var(--link);color:#fff;border-color:var(--link)' : 'background:#fff;color:var(--text);border-color:var(--border)',
           pick: () => this.setState({ dxOpen: '', dxAns: Object.assign({}, this.state.dxAns, { [pid]: Object.assign({}, DXA, { [s.key]: { a: k, when: stamp() } }) }) }) })),
         hasDate: !!firstDx || !!s.custom,
-        ckey: s.key, hasStory: !s.unassigned && s.key !== 'ua' && !s.custom, storyLabel: P ? 'Read my story' : 'Read their story', storyAria: (P ? 'Read my story for ' : 'Read their story for ') + s.name, openStory: () => { this.setState({ sTopic: 'story', revOpen: false, sDet: { kind: 'story', id: s.key }, rTab: 'meds', mTab: 'meds' },()=>{
-          const panel=document.getElementById('rcol-top'), card=document.getElementById('card-'+s.key);
-          if(panel){panel.scrollTop=0;const body=panel.querySelector('.sidescroll');if(body)body.scrollTop=0;}
-          const reduced=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          const behavior=reduced?'auto':'smooth';
-          if(window.matchMedia('(min-width: 901px)').matches && card && panel){
-            // Align the selected condition with the sticky story panel's top edge.
-            const top=parseFloat(window.getComputedStyle(panel).top)||12;
-            window.scrollTo({top:Math.max(0,window.scrollY+card.getBoundingClientRect().top-top),behavior});
-          }else if(panel){panel.scrollIntoView({behavior,block:'start'});}
-        }); }, dateLine: (() => { const oe = (st.onsetEd[pid] || {})[s.key]; const rec = firstDx ? T('From record: ', 'From your records: ') + ML(MI(firstDx[0][0], firstDx[0][1])) : '';
+        ckey: s.key, hasStory: !s.unassigned && s.key !== 'ua' && !s.custom, storyLabel: P ? 'Read my story' : 'Read their story', storyAria: (P ? 'Read my story for ' : 'Read their story for ') + s.name, openStory: () => { this.setState({ sTopic: 'story', revOpen: false, sDet: { kind: 'story', id: s.key }, rTab: 'meds', mTab: 'meds' }); }, dateLine: (() => { const oe = (st.onsetEd[pid] || {})[s.key]; const rec = firstDx ? T('From record: ', 'From your records: ') + ML(MI(firstDx[0][0], firstDx[0][1])) : '';
           const patSaid = oe ? T('Patient stated: ', 'You said: ') + fmtD(oe.date) : (s.onset && s.onset.indexOf('(patient report)') >= 0 ? T('Patient stated: ', 'You said: ') + s.onset.replace(' (patient report)', '').replace(/^About/, 'about') : '');
           return [rec, patSaid].filter(Boolean).join(' · ') || (s.custom ? 'Onset: ' + s.onset : ''); })(),
         canEditOnset: P && st.onsetOpen !== s.key && !s.unassigned, onsetBtn: (st.onsetEd[pid] || {})[s.key] ? 'Change' : 'Add when it started', onsetOpen: st.onsetOpen === s.key,
@@ -1844,7 +1895,7 @@ class Component extends DCLogic {
         saveOnset: () => { const v = this.state.onsetVal; if (!v) { this.setState({ onsetOpen: null }); return; } this.setState({ onsetEd: Object.assign({}, this.state.onsetEd, { [pid]: Object.assign({}, this.state.onsetEd[pid], { [s.key]: { date: v, by: pname, when: stamp() } }) }), onsetOpen: null }); },
         revPill: 'ⓘ ' + openN + (P ? (openN === 1 ? ' item to review' : ' items to review') : (openN === 1 ? ' item needs review' : ' items need review')), ptLegend: true, hasOpen: openN > 0, openN, hasInrev: inrevN > 0, inrevN, caFlagged: !P && !!(FLG['cond:' + s.key] || FLG['dx:' + s.key]),
         expanded, showCardBody: expanded, collapsedCard: !expanded, headerBottomRadius: expanded ? '0' : '12px', expandedStr: String(expanded), chev: expanded ? '▾' : '▸',
-        toggle: () => this.setState({ [openKey]: Object.assign({}, this.state[openKey], { [pid]: Object.assign({}, open, { [s.key]: !expanded }) }) }),
+        toggle: () => this.setState({ [openKey]: Object.assign({}, this.state[openKey], { [pid]: Object.assign({}, open, { [s.key]: !expanded }) }) },()=>{if(!expanded)this.reveal(document.getElementById('card-'+s.key));}),
         chipKey: s.key, showLabChips: true, showPatientTestGuide:P && expanded && !!s.testGuide?.length, testGuideText:(s.testGuide||[]).join(' · '), testPicker: testPickerFor(s.key), rows: withSectionAxes(displayRows,s.key),
         emptyNote: { show: false, text: '' },
         isAdded: !!s.custom, addedTag: s.custom ? s.by + ' · ' + s.at : '', cardBorder: s.custom ? '2px dashed var(--text-muted)' : s.unassigned ? '1.5px dashed var(--med-stopped-border)' : '1px solid var(--border)',
@@ -2138,8 +2189,9 @@ class Component extends DCLogic {
             if (ctx) { rowId = 'row-' + ctx + '-lab-' + k; if ((lb[ctx] || []).indexOf(k) < 0) patch.labsBy = Object.assign({}, this.state.labsBy, { [pid]: Object.assign({}, lb, { [ctx]: (lb[ctx] || []).concat([k]) }) }); } }
           if (!ctx || !rowId) { this.setState({ picked: refFirst[ref] || null }); return; }
           patch.revPop = ctx + '|' + ref; patch.open = Object.assign({}, this.state.open, { [pid]: Object.assign({}, this.state.open[pid], { [ctx]: true }) });
-          this.setState(patch);
-          setTimeout(() => { try { const el = document.getElementById(rowId); if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth', block: 'center' }); } catch (e) { /* ignore */ } }, 150);
+          this.setState(patch,()=>{
+            if(!document.querySelector('[data-reveal="review"]'))this.reveal(document.getElementById(rowId));
+          });
         },
         canStart: !P && r.status === 'open', canRecord: !P && r.status !== 'done', canReopen: !P && r.status === 'done',
         start: () => upd({ status: 'inrev' }, { who: byLabel, when: stamp(), act: 'start', text: 'Review started.' }),
@@ -2195,8 +2247,7 @@ class Component extends DCLogic {
       }, () => {
         if (opened) return;
         const picker = document.getElementById('test-picker-' + t.chipKey);
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        picker?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+        this.reveal(picker);
       }); });
     const allOpen = condTables.length > 0 && condTables.every(t => open[t.ckey]);
     const pidBtns = Object.keys(this.D).map((k) => ({ label: this.D[k].label, pressed: String(pid === k), style: pid === k ? 'background:var(--link);color:#fff;border:1.5px solid var(--link);font-weight:700' : 'background:#fff;color:var(--link);border:1.5px solid var(--border)',
@@ -2356,12 +2407,12 @@ class Component extends DCLogic {
       return (L.hi != null && v > L.hi ? 'High' : L.lo != null && v < L.lo ? 'Low' : '');
     };
     const lastVal = (L) => L.vals[L.vals.length - 1];
-    const openSD = (kind, id) => () => this.setState({ sDet: { kind, id }, rTab: 'meds' },()=>{
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        const target=document.querySelector(kind==='allergy'?'.htt-allergy-review':'.htt-sidebar-record-detail');
-        if(target)target.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth',block:'center',inline:'nearest'});
-      }));
-    });
+    const openSD = (kind, id) => event => {
+      const origin=event?.currentTarget;
+      const entries=origin?.closest('.sidescroll')?.querySelectorAll('[data-sidebar-entry]');
+      this.sidebarOrigin=entries?{topic:this.state.sTopic,index:Array.from(entries).indexOf(origin)}:null;
+      this.setState({sDet:{kind,id},rTab:'meds',medReviewGuide:false});
+    };
     const labStatusInk = flag => ({High:'var(--alert-red)', Low:'var(--lab-low)'})[flag] || 'var(--text-muted)';
     const labStatusStyle = flag => 'background:var(--card-bg);color:' + labStatusInk(flag) + ';border:1px solid var(--border)';
     const TAGS = { warn: 'background:var(--review-bg);color:var(--review-ink);border:1px solid var(--border)' };
@@ -2599,7 +2650,10 @@ class Component extends DCLogic {
       const key = e.m == null ? 'na' : String(e.m), long = e.report.length > 110, exp = !!RO[e.id];
       const ent = { comparisonNote:e.comparisonNote,kind: e.kind, kindColor: e.kindColor, name: e.name, open: e.open, hasFlag: !!e.flag, flag: e.flag, hasResult: !!e.result, result: e.result, hasRef: !!e.ref, ref: e.ref,
         hasReport: !!e.report, isLong: long, report: long && !exp ? e.report.slice(0, 110).replace(/\s+\S*$/, '') + '…' : e.report, expStr: String(exp), expLabel: exp ? 'Show less' : 'Show full report',
-        toggle: () => this.setState({ rptOpen: Object.assign({}, this.state.rptOpen, { [e.id]: !exp }) }) };
+        toggle: event => {
+          const report=event?.currentTarget?.parentElement;
+          this.setState({rptOpen:{...this.state.rptOpen,[e.id]:!exp}},()=>this.reveal(report));
+        } };
       if (!gIdx[key]) { gIdx[key] = { date: e.m == null ? 'Date not available' : ML(e.m), entries: [] }; dGroups.push(gIdx[key]); }
       gIdx[key].entries.push(ent); });
 
@@ -2874,16 +2928,8 @@ class Component extends DCLogic {
       sTopic: topic, topicOpts: TOPICS.map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsInfo: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) >= 0).map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsTools: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) < 0).map(([v, label]) => ({ v, label, sel: v === topic })), optInfoLabel: T('Health information', 'Your health information'), topicLabel: backTo,
       onTopic: (e) => {
         const selected=e.target.value;
-        this.setState({ medReviewGuide:false, sTopic:selected, sDet:null, rTab:'meds', revOpen:false, changed:selected==='changed', revFilter:selected==='done'?'done':this.state.revFilter },()=>{
-          requestAnimationFrame(()=>requestAnimationFrame(()=>{
-            if(this.state.sTopic!==selected||this.state.sDet)return;
-            const pane=document.querySelector('#sidecard .sidescroll');
-            if(!pane)return;
-            const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            pane.scrollTop=0;
-            pane.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center',inline:'nearest'});
-          }));
-        });
+        this.sidebarOrigin=null;
+        this.setState({ medReviewGuide:false, sTopic:selected, sDet:null, rTab:'meds', revOpen:false, changed:selected==='changed', revFilter:selected==='done'?'done':this.state.revFilter });
       },
       tBg: 'var(--link)', tLine: 'var(--link)', tColor: 'var(--link)', tBorder: 'var(--border)',
       vReview: inRev || (inList && topic === 'done'), revBack: inRev, vDetails: inDet, vSDet: inSD, vMeds: inList && topic === 'meds', vChanged: inList && topic === 'changed', vPatientNotes: inList && topic === 'patientNotes', vGeneric: inList && topic !== 'patientNotes' && topic !== 'meds' && topic !== 'changed' && topic !== 'done' && topic !== 'sources' && !DATED, vSources: inList && topic === 'sources', vDated: inList && DATED, dGroups, dEmpty: !panelNote && dGroups.length === 0,
@@ -2922,7 +2968,11 @@ class Component extends DCLogic {
             const list = ((this.state.uAdds || {})[pid] || []).concat([Object.assign(base, { topic, vals: v0 })]);
             this.setState({ uAdds: Object.assign({}, this.state.uAdds, { [pid]: list }), addForm: { open: false, vals: {}, kind: '' }, addErr: '' }); } }; })(),
       suggLists: Object.keys(SUGG).map((id) => ({ id, opts: SUGG[id] })),
-      sideBack: () => { if (this.state.rTab === 'details') this.setState({ rTab: 'meds' }); else if (this.state.sDet) this.setState({ sDet: null }); else this.setState({ revOpen: false }); },
+      sideBack: () => { if (this.state.rTab === 'details') this.setState({ rTab: 'meds' }); else if (this.state.sDet) {
+        this.returnToEntry=this.sidebarOrigin;
+        this.sidebarOrigin=null;
+        this.setState({sDet:null});
+      } else this.setState({ revOpen: false }); },
       clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
       expirationText:st.expires?'Link '+st.linkNumber+' · Expires '+window.HTT_HEALTH_LINK.displayTime(st.expires*1000):'',
       expirationChoice:'This link will expire in '+st.shareExp+'. You can stop sharing earlier in this tab before signing out.',
@@ -2937,11 +2987,11 @@ class Component extends DCLogic {
       healthLinkNotAllowed: !recordSource?.shareIdentity?.synthetic, healthLinkNoSelection: !shareSecs.length,
       healthLinkDisabled: !recordSource?.shareIdentity?.synthetic || !shareSecs.length || !!st.refreshing || !!st.healthLinkBusy,
       shareDate:window.HTT_HEALTH_LINK?.freshness?.(st.healthLink?st.generatedAt:null,sharedDate,shareSecs),
-      toPreview:()=>document.querySelector('.htt-share-preview')?.focus(),
-      toChoices:()=>document.querySelector('.htt-share-options')?.focus(),
+      toPreview:()=>this.reveal(document.querySelector('.htt-share-preview'),true),
+      toChoices:()=>this.reveal(document.querySelector('.htt-share-options'),true),
       qrClass:st.largeQr?'large-qr':'standard-qr',
       qrButton:st.largeQr?'Reduce QR code':'Enlarge QR code',
-      resizeQr:()=>this.setState({largeQr:!st.largeQr},()=>document.getElementById('htt-health-qr')?.scrollIntoView?.({block:'center'})),
+      resizeQr:()=>this.setState({largeQr:!st.largeQr},()=>this.reveal(document.getElementById('htt-health-qr'))),
       healthLinkBusy: !!st.healthLinkBusy, healthLinkMessage:st.healthLinkMessage||'', healthLinkUrl:st.healthLink||'', hasHealthLink:!!st.healthLink, healthLinkChoosing:!st.healthLink, healthLinkShowManual:!!st.healthLinkManual, healthLinkTitle:st.healthLink?'Your health link is ready':'Share your health information', healthLinkStep:st.healthLink?'Step 2 of 2 · Share information':'Step 1 of 2 · Choose information', healthLinkProgress:st.healthLink?'100%':'50%', changeHealthLinkSelection:()=>this.setState({healthLink:'',healthLinkMessage:'',healthLinkManual:false}),
       createHealthLink: async () => {
         const identity=recordSource?.shareIdentity;
@@ -2974,7 +3024,9 @@ class Component extends DCLogic {
           if(window.HTT_PRIVACY.ended)return;
           const url=result.url||result;
           this.setState({largeQr:false,healthLink:url,linkId:result.id,linkNumber:result.number,expires:result.exp,generatedAt,healthLinkBusy:false,healthLinkMessage:'Scan the QR code or open the shared summary.'},()=>{
-            const holder=document.getElementById('htt-health-qr');const modal=document.getElementById('htt-sharing-dialog');if(modal)modal.scrollTop=0;if(holder&&window.QRCode){holder.textContent='';try{new QRCode(holder,{text:url,width:512,height:512,correctLevel:QRCode.CorrectLevel.M});holder.removeAttribute("title");}catch(_){this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});}}else this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});
+            const holder=document.getElementById('htt-health-qr');const modal=document.getElementById('htt-sharing-dialog');if(modal)modal.scrollTop=0;if(holder&&window.QRCode){holder.textContent='';try{new QRCode(holder,{text:url,width:512,height:512,correctLevel:QRCode.CorrectLevel.M});holder.removeAttribute("title");
+              // The dialog first moves focus to the new step heading.
+              window.requestAnimationFrame?.(()=>this.reveal(holder));}catch(_){this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});}}else this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});
           });
         }catch(e){this.setState({healthLinkBusy:false,healthLinkMessage:'Could not create the demo health link. Try again.'});}
       },
@@ -2986,13 +3038,17 @@ class Component extends DCLogic {
       patientNotesLabel:'What I added ('+patientNoteItems.length+')',
       sidebarMedFormOpen:P&&formFor==='__medication_list__', openSidebarMedForm:()=>this.setState({formFor:'__medication_list__',f:Object.assign({},BLANK,{addToHistory:true}),fErr:'',confPop:null,editPop:null,medReviewGuide:false}), sidebarConditionOptions:[{v:'',label:'No condition selected'},...ALL.filter(x=>!x.unassigned).map(x=>({v:x.key,label:x.name}))], sidebarStatusOptions:[{v:'',label:'Choose current status'},{v:'active',label:'I currently take it'},{v:'stopped',label:'I no longer take it'},{v:'unknown',label:'I am not sure'}], sidebarStopped:f.listStatus==='stopped', sidebarStatusMissing:!f.listStatus, sidebarStopMissing:!f.listStop, onSidebarCondition:setF('listCondition'), onSidebarStatus:setF('listStatus'), onSidebarStop:setF('listStop'),
       medicationNote:window.HTT_HEALTH_LINK?.medicationNote, medItems, showMedReviewNote: !P || !!st.medReviewGuide, medReviewNoteClass: P && st.medReviewGuide ? 'htt-med-review-note htt-review-note-active' : 'htt-med-review-note', medListNote: P && st.medReviewGuide ? 'Select a medication below to confirm how you take it.' : T('All medications across every condition (not affected by timeline filters). Select a medication to review its source information or reconcile use when needed.', 'Select a medication to review how you take it.'),
-      togglePast: () => this.setState({ showPast: !this.state.showPast }), pastStr: String(st.showPast), pastLabel: recordSource ? (st.showPast ? '▾ Hide treatment and medication history' : '▸ Show treatment and medication history (' + pastNames.length + ')') : (st.showPast ? '▾ Hide past medications' : '▸ Show past medications (' + pastNames.length + ')'),
+      togglePast: event => {
+        const trigger=event?.currentTarget;
+        this.setState({showPast:!this.state.showPast},()=>this.reveal(trigger));
+      }, pastStr: String(st.showPast), pastLabel: recordSource ? (st.showPast ? '▾ Hide treatment and medication history' : '▸ Show treatment and medication history (' + pastNames.length + ')') : (st.showPast ? '▾ Hide past medications' : '▸ Show past medications (' + pastNames.length + ')'),
       visitDraftOpen:P && st.visitDraftOpen && !st.shareOpen, visitOpenStr:String(!!st.visitDraftOpen && !st.shareOpen),
       toggleVisitDraft:() => {
         const opening = !this.state.visitDraftOpen;
         this.setState({visitDraftOpen:opening}, () => {
           const target = opening ? document.querySelector('#htt-timeline-visit textarea') : document.getElementById('htt-visit-trigger');
-          target?.focus();
+          target?.focus({preventScroll:true});
+          this.reveal(opening?document.getElementById('htt-timeline-visit'):target);
         });
       },
       shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false, otherSel:{},shareOpen: !this.state.shareOpen,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
@@ -3016,7 +3072,10 @@ class Component extends DCLogic {
       mTabAttr: st.mTab, mInfoLabel: T('Patient health information', 'My health info'), mMedsSel: String(st.mTab === 'meds'), mTlSel: String(st.mTab === 'timeline'),
       mMedsStyle: st.mTab === 'meds' ? 'background:var(--link);color:#fff;box-shadow:0 1px 3px rgba(15,59,58,0.18)' : 'background:transparent;color:var(--link)',
       mTlStyle: st.mTab === 'timeline' ? 'background:var(--link);color:#fff;box-shadow:0 1px 3px rgba(15,59,58,0.18)' : 'background:transparent;color:var(--link)',
-      mToMeds: () => this.setState({ mTab: 'meds' }), mToTl: () => this.setState({ mTab: 'timeline' }),
+      mToMeds: () => this.setState({ mTab: 'meds' }), mToTl: () => this.setState({ mTab: 'timeline' },()=>{
+        this.reveal((this.timelineOrigin && document.getElementById(this.timelineOrigin)) || document.querySelector('.lcol'));
+        this.timelineOrigin=null;
+      }),
       showRevBtn: !P, showPtRevBtn: P, isPatient: P, isClinician: !P,
       ...(() => { const k = pcounts.need ? 'y' : pcounts.wait ? 'b' : pcounts.all ? 'g' : 'n';
         const C = { y: ['var(--review-bg)', 'var(--review-ink)', 'var(--review-text)', pcounts.need + (pcounts.need === 1 ? ' needs your answer' : ' need your answer')], b: ['var(--selected-bg)', 'var(--link)', 'var(--link)', pcounts.wait + ' waiting for care team'], g: ['var(--confirmed-bg)', 'var(--confirmed-text)', 'var(--confirmed-text)', 'All reviewed'], n: ['var(--page-bg)', 'var(--text-2)', 'var(--border)', ''] }[k];
@@ -3031,8 +3090,8 @@ class Component extends DCLogic {
       focusNote: T('Showing 3 months before and after. Nearby med changes are outlined; nearby items are timing only, not cause.', 'Showing 3 months before and after. Things nearby happened around the same time; that doesn’t mean one caused the other.'),
       clearFocus: () => this.setState({ focus: null, rFrom: NOWM - 59, rTo: NOWM }),
       isByCond: !isBuild, isBuild, byCondNote: T('You’re viewing tables the app built automatically from the record, one per condition. Use Build my view to make your own.', 'These tables were built automatically from your records, one per health condition. Use Build my view to make your own.'),
-      mlPressed: String(topic === 'meds'), mlStyle: topic === 'meds' ? on : off, openMedList: () => { this.setState({ sTopic: 'meds', sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }); showTop('rcol-top'); },
-      chgPressed: String(topic === 'changed'), chgStyle: topic === 'changed' ? on : off, toggleChanged: () => { this.setState({ sTopic: 'changed', sDet: null, rTab: 'meds', revOpen: false, changed: true, mTab: 'meds' }); showTop('rcol-top'); }, chgItems, chgEmpty: chgItems.length === 0, chgOpen: !!st.changed, chgClose: () => this.setState({ changed: false }), chgNote: T('Based on pharmacy and medical claims, plus anything added or updated in this app. Lined-up dates don’t prove cause.', 'Based on your records and anything you updated. Tap one to see details.'),
+      mlPressed: String(topic === 'meds'), mlStyle: topic === 'meds' ? on : off, openMedList: () => { this.setState({ sTopic: 'meds', sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }); },
+      chgPressed: String(topic === 'changed'), chgStyle: topic === 'changed' ? on : off, toggleChanged: () => { this.setState({ sTopic: 'changed', sDet: null, rTab: 'meds', revOpen: false, changed: true, mTab: 'meds' }); }, chgItems, chgEmpty: chgItems.length === 0, chgOpen: !!st.changed, chgClose: () => this.setState({ changed: false }), chgNote: T('Based on pharmacy and medical claims, plus anything added or updated in this app. Lined-up dates don’t prove cause.', 'Based on your records and anything you updated. Tap one to see details.'),
       notePressed: String(st.notes), noteStyle: st.notes ? on : off, toggleNotes: () => this.setState({ notes: !this.state.notes }),
       expandLabel: allOpen ? 'Collapse all' : 'Expand all', toggleAll: () => { const o = Object.assign({}, open); condTables.forEach((t) => { o[t.ckey] = !allOpen; }); this.setState({ [openKey]: Object.assign({}, this.state[openKey], { [pid]: o }) }); },
       conditionDropdownValue: st.conditionChooser ? 'custom' : st.conditionMode==='all' ? 'all' : 'main',
@@ -3072,11 +3131,7 @@ class Component extends DCLogic {
         this.setState({ mode: opening ? 'build' : 'cond', bPanel: false }, () => {
           if (!opening || !P) return;
           const options = document.getElementById('timeline-builder-options');
-          if (!options) return;
-          options.scrollIntoView({
-            block: options.offsetHeight > window.innerHeight ? 'start' : 'center',
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-          });
+          this.reveal(options);
         });
       },
       bTitle: 'Build my timeline', bPanelOpen: st.bPanel, bPanelStr: String(st.bPanel), bPanelLabel: st.bPanel ? 'Hide item list' : 'Choose items', togglePanel: () => this.setState({ bPanel: !this.state.bPanel }),
@@ -3160,12 +3215,12 @@ class Component extends DCLogic {
           attState: entries.length ? 'flagged' : 'clear',
           attIconPath: entries.length ? 'M12 7.5v6M12 16.5v.5' : 'M7.5 12l3 3 6-6'
         });
-        const goTopic = (t) => () => { this.setState({ sTopic: t, sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }); if (narrowNow()) showTop('rcol-top'); };
+        const goTopic = (t) => () => { this.setState({ sTopic: t, sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' });  };
         const Y = 'background:var(--review-bg);color:var(--review-ink);border-color:var(--review-text)';
-        const items = [nAns ? { act: 'Answer', label: nAns + (nAns === 1 ? ' question to answer' : ' questions to answer'), style: Y, go: () => { this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'need' }); if (narrowNow()) showTop('rcol-top'); } } : null,
+        const items = [nAns ? { act: 'Answer', label: nAns + (nAns === 1 ? ' question to answer' : ' questions to answer'), style: Y, go: () => { this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'need' });  } } : null,
           nConf ? { act: 'Review', label: nConf + (nConf === 1 ? ' medication to confirm' : ' medications to confirm'), style: Y, go: () => this.openMedicationReviewGuide() } : null,
           nExp ? { act: 'Sign in', label: nExp + (nExp === 1 ? ' record source to reconnect' : ' record sources to reconnect'), style: Y, go: goTopic('sources') } : null].filter(Boolean);
-        if (!P) { const nRev = counts.open, nPt = Object.keys(DXA).length + Object.values(CONF).filter((c) => c && !/\((verified at med rec|checked with patient)\)/.test(c.by || '')).length + (reports || []).length, cItems = [nRev ? { act: 'Review', label: nRev + (nRev === 1 ? ' item needs review' : ' items need review'), go: () => { this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'open' }); if (narrowNow()) showTop('rcol-top'); } } : null,
+        if (!P) { const nRev = counts.open, nPt = Object.keys(DXA).length + Object.values(CONF).filter((c) => c && !/\((verified at med rec|checked with patient)\)/.test(c.by || '')).length + (reports || []).length, cItems = [nRev ? { act: 'Review', label: nRev + (nRev === 1 ? ' item needs review' : ' items need review'), go: () => { this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'open' });  } } : null,
             nPt ? { act: 'See changes', label: nPt + (nPt === 1 ? ' patient-reported update' : ' patient-reported updates'), go: goTopic('changed') } : null,
             nExp ? { act: 'Details', label: nExp + (nExp === 1 ? ' data source unavailable' : ' data sources unavailable'), go: goTopic('sources') } : null].filter(Boolean);
           return { ...attentionState(cItems), attTitle: 'Clinical review', attEmptyText:'No review items flagged. Medication use may still require reconciliation.' }; }
@@ -3178,7 +3233,7 @@ class Component extends DCLogic {
       floatingSourcesHasUnavailable: !!(recordSource?.unavailable?.length),
       floatingSourcesOpen: () => this.setState({sTopic:'sources',sDet:null,rTab:'meds',revOpen:false,mTab:'meds',medReviewGuide:false},()=>{
         const panel=document.getElementById('sidecard');
-        if(panel){const reduced=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;panel.scrollIntoView({behavior:reduced?'auto':'smooth',block:'nearest'});const select=panel.querySelector('select');if(select)select.focus({preventScroll:true});}
+        panel?.querySelector('select')?.focus({preventScroll:true});
       }),
       openSources: () => this.setState({ sTopic: 'sources', sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }),
       connAddOpen: !!st.connAdd, toggleConnAdd: () => this.setState({ connAdd: !this.state.connAdd }),

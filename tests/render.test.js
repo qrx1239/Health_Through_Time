@@ -1287,3 +1287,77 @@ test('Teaching timeline draws matching lab symbols and connects each visible sam
   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });
+
+test('Clicking consecutive timeline results reveals each detail and keeps tall headings visible',async()=>{
+ const data={};
+ for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
+ const {dom,w,errors}=await open({data,patientRecord:data.Patient[0]});
+ try{
+  const d=w.document, calls=[];
+  let height=150,mobile=false;
+  w.matchMedia=q=>({matches:q.includes('reduced-motion')||mobile&&q.includes('max-width')});
+  const proto=w.HTMLElement.prototype;
+  proto.getClientRects=function(){return mobile && this.closest('.pv[data-mtab="timeline"] .rcol')?[]:[{}]};
+  proto.getBoundingClientRect=()=>({height});
+  proto.scrollIntoView=function(options){calls.push([this,options.block,options.behavior])};
+  const click=async el=>{el.click();await settle()};
+  const dots=d.querySelectorAll('.dot[data-lab-flag]');
+  await click(dots[0]);
+  const result=d.querySelector('[data-reveal=result]');
+  assert.deepEqual(calls.pop(),[result,'center','instant']);
+  Object.defineProperty(result.closest('.sidescroll'),'clientHeight',{value:250});
+  height=340;
+  await click(dots[1]);
+  assert.deepEqual(calls.pop(),[result,'start','instant']);
+  height=120;mobile=true;
+  const row=dots[2].closest('.tlrow');
+  await click(dots[2]);
+  assert.equal(calls.pop()[0],result);
+  await click(d.querySelector('.mswitch button'));
+  const restored=d.getElementById(row.id);
+  assert(restored);
+  assert.deepEqual(calls.pop(),[restored,'center','instant']);
+  await click(restored.querySelectorAll('.dot[data-lab-flag]')[2]);
+  assert.equal(calls.pop()[0],d.querySelector('[data-reveal=result]'));
+  assert.equal(calls.length,0);
+  assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('Share navigation centers the requested region without recentering on checkbox changes',async()=>{
+ const {dom,w,errors}=await open({});
+ try{
+  const d=w.document,calls=[];
+  w.HTMLElement.prototype.getClientRects=()=>[{}];
+  w.HTMLElement.prototype.getBoundingClientRect=()=>({height:140});
+  w.HTMLElement.prototype.scrollIntoView=function(options){calls.push([this,options.block])};
+  button(w,'Share my health information').click();await settle();
+  button(w,'Jump to preview').click();await settle();
+  assert.deepEqual(calls.pop(),[d.querySelector('.htt-share-preview'),'center']);
+  button(w,'Edit choices').click();await settle();
+  assert.deepEqual(calls.pop(),[d.querySelector('.htt-share-options'),'center']);
+  d.querySelector('.htt-share-options [role=checkbox]').click();await settle();
+  assert.equal(calls.length,0);
+  assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('Returning from a sidebar result restores the selected row and focus',async()=>{
+ const {dom,w,errors}=await open({});
+ try{
+  const d=w.document,calls=[];
+  w.HTMLElement.prototype.getClientRects=()=>[{}];
+  w.HTMLElement.prototype.getBoundingClientRect=()=>({height:110});
+  w.HTMLElement.prototype.scrollIntoView=function(options){calls.push([this,options.block])};
+  const select=d.querySelector('#sidecard select');
+  select.value='tests';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+  const entry=()=>d.querySelectorAll('#sidecard [data-sidebar-entry]')[1];
+  entry().click();await settle();
+  const panel=d.querySelector('.htt-sidebar-record-detail');
+  assert.deepEqual(calls.pop(),[panel,'center']);
+  panel.querySelector('button').click();await settle();
+  assert.deepEqual(calls.pop(),[entry(),'center']);
+  assert.equal(d.activeElement,entry());
+  assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});

@@ -538,13 +538,13 @@
       node('summary-date').textContent+=' Link '+link.number+' expires '+HTT_HEALTH_LINK.displayTime(link.exp*1000)+'.';
       box.value = viewer;
       node('open-summary').href=viewer;
-      node('open-summary').focus();
+      node('open-summary').focus({preventScroll:true});
       node('qr').classList.remove('large');
       node('qr-size').textContent='Enlarge QR code';
       node('qr-size').onclick=()=>{
         const large=node('qr').classList.toggle('large');
         node('qr-size').textContent=large?'Reduce QR code':'Enlarge QR code';
-        node('qr').scrollIntoView({block:'center'});
+        revealLink(node('qr'));
       };
       try {
         drawQr(viewer);
@@ -553,6 +553,12 @@
         document.getElementById("qr").hidden = true;
         status.textContent = "The QR code couldn’t load. You can copy the link.";
       }
+      revealLink(node('share-output'));
+    }
+
+    function revealLink(element) {
+      const block=element.getBoundingClientRect().height+32>window.innerHeight?'start':'center';
+      element.scrollIntoView?.({block,inline:'nearest',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     }
 
     function drawQr(text) {
