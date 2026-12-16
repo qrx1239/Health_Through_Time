@@ -417,7 +417,7 @@ Patients can use a SMART Health Link to bring a summary to check-in. Showing the
 
 To correct a shared summary, stop the earlier link in **Manage links**, review the corrected preview and create a new link. Creating a replacement alone leaves the earlier link active until it expires.
 
-### What works now and what's planned
+### What works now
 
 **Works now.**
 - Patients choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early.
@@ -426,11 +426,6 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 - Patients can print a clean summary, with the QR code on page 1 when a link has been created, for a check-in desk or a patient without a smartphone.
 
 **What the recipient sees.** The summary includes copies of the selected FHIR records with their clinical values unchanged, along with the patient's own reported medication use kept separately. The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically. Each shared medicine shows the original prescription and order status, then the patient-reported use and a review note when they differ. A required section with nothing shared explains why: **Not included in this summary**, **Not available** or **None recorded**.
-
-**Planned.**
-
-- Add a passcode option for shared links.
-- Replace the Riverbend Clinic sample file with a live connection to a second FHIR server.
 
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 
@@ -444,9 +439,9 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 - Beyond the teaching patients, the app was tested with regular SMART sandbox patients, including a 9-week-old baby, a patient whose record shows they died, a patient over 100 years old and a record with more than 600 lab results and vital signs.
 - Testing also covered a failed record request, an expired sign-in, dates in a US time zone, phone screens and 200% zoom.
 
-## Real-world next steps
+## Future Improvements
 
-This app is a classroom demonstration using fictional patients. Using it with real patients would take the following steps.
+The features above are what the app does today. The ideas below are not part of the current app. They describe what it would take to use Health Through Time™ with real patients.
 
 - **More than one health system.** Real patients often have records in several portals. Each EHR vendor, such as Epic or Oracle Health, requires the app to be registered before patients can connect. Riverbend Clinic shows how two sources could work together, but it uses a sample file.
 - **Saving work between visits.** Today, medication reviews, questions and saved views last only for the browser tab's session. Keeping them longer would need patient accounts, encryption and a privacy policy. Consumer health apps that aren't covered by HIPAA can fall under the FTC's Health Breach Notification Rule.

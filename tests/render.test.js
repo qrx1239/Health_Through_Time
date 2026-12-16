@@ -753,6 +753,20 @@ test('lab sidebar, preview and shared document preserve comparison boundaries an
     assert.deepEqual(errors,[]);dom.window.close();
   }
 });
+test('SMART connected records omit the demo clinic search and keep the shorter source note',async()=>{
+ const {dom,w,errors}=await open({});
+ try{
+   const d=w.document;
+   assert.equal(d.querySelector('.htt-floating-sources-note').textContent,'More connected records could give a fuller picture.');
+   d.querySelector('.htt-floating-sources-button').click();await settle();
+   const side=d.querySelector('#sidecard');
+   assert.match(side.textContent,/Record availability/);
+   assert.doesNotMatch(side.textContent,/Connect another|Prototype: search/);
+   assert.equal(side.querySelector('[data-reveal="connection"]'),null);
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
 test('secondary clinic stays separate, requires selection and carries provenance into the QR document',async()=>{
  const patientRecord=require('../assets/cases/eleanor.json').entry[0].resource;
  const data={MedicationRequest:[{...input.MedicationRequest[0],subject:{reference:'Patient/'+patientRecord.id},medicationCodeableConcept:{text:'Metformin 500 MG Oral Tablet'},authoredOn:'2026-05-10',dosageInstruction:[{text:'Take 1 tablet twice daily'}]}]};
@@ -764,11 +778,14 @@ test('secondary clinic stays separate, requires selection and carries provenance
  w.fetch=async()=>({ok:true,json:async()=>clinic});
  const sources=async()=>{const select=side().querySelector('select');select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();};
  await sources();
+ assert(!button(w,'+ Connect another'));
  button(w,'Add Riverbend Clinic (sample)').click();await settle();button(w,'Connect Riverbend Clinic').click();await settle();
  button(w,'View Riverbend Clinic (sample)').click();await settle();
  assert.match(side().textContent,/1000 MG/);assert.doesNotMatch(side().textContent,/500 MG/);
  assert.match(side().textContent,/Your prescription from Riverbend Clinic \(sample\) is still listed as active/);
- await sources();button(w,'View SMART FHIR sandbox').click();await settle();
+ await sources();
+ assert(!button(w,'+ Connect another'));
+ button(w,'View SMART FHIR sandbox').click();await settle();
  assert.match(side().textContent,/500 MG/);assert.doesNotMatch(side().textContent,/1000 MG/);
  assert.match(side().textContent,/Listed by both sources/);
  let qr;

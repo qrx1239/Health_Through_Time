@@ -3520,7 +3520,7 @@ class Component extends DCLogic {
       shareExpOpts, srcShow: true, srcActStyle: P && !recordSource ? 'display:flex' : 'display:none', srcCount: CONN0.length, srcExpN: CONN0.filter((c) => connOf(c) === 'expired').length, srcExpired: CONN0.filter((c) => connOf(c) === 'expired').length > 0,
       srcExpTxt: (() => { const n = CONN0.filter((c) => connOf(c) === 'expired').length; return n ? n + (n === 1 ? ' needs' : ' need') + ' you to sign in again' : ''; })(),
       floatingSourcesCount: peer?'2 connected sources':recordSource ? '1 connected source' : CONN0.length + (CONN0.length===1?' sample source':' sample sources'),
-      floatingSourcesNote: peer?'Viewing '+recordSource.sourceName:recordSource?.loadExample?'Add a sample clinic in Connected records.':recordSource ? 'More connected records could give a fuller picture. Additional connections are not yet supported.' : 'Sample sources only. Connecting more records is a demonstration feature.',
+      floatingSourcesNote: peer?'Viewing '+recordSource.sourceName:recordSource?.loadExample?'Add a sample clinic in Connected records.':recordSource ? 'More connected records could give a fuller picture.' : 'Sample sources only. Connecting more records is a demonstration feature.',
       floatingSourcesUnavailable: unavailable.length + (unavailable.length === 1 ? ' record type unavailable' : ' record types unavailable'),
       loadNotice: unavailable.length ? "We couldn't load your " + missingNames(unavailable) + ". What you see may be incomplete. Select Refresh to try again." : '',
       floatingSourcesHasUnavailable: !!(recordSource?.unavailable?.length),
