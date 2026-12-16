@@ -6,29 +6,148 @@
   <title>Choose a patient | Health Through Time™</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; line-height: 1.4; }
-    button { font: inherit; padding: 0.5rem 0.9rem; }
-    .error { color: #8a1f1f; }
+    body {
+      margin: 0;
+      background: #f6f4f0;
+      color: #14211f;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 34rem; margin: 0 auto; padding: clamp(1rem, 6vh, 4rem) 1rem; }
+    header { display: flex; align-items: center; gap: .65rem; color: #0f3b3a; font-size: 1.25rem; font-weight: 750; }
+    header img { border-radius: .65rem; background: white; }
+    h1 { font-size: clamp(1.75rem, 6vw, 2.25rem); line-height: 1.15; margin: 1.5rem 0 .5rem; }
+    p { margin: 0 0 1rem; color: #33433f; }
+    button {
+      width: 100%;
+      min-height: 44px;
+      padding: .9rem 1rem;
+      color: #0f3b3a;
+      background: white;
+      border: 1px solid #829d96;
+      border-radius: .85rem;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sample {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      column-gap: 1rem;
+      margin-bottom: .75rem;
+      font-size: 1.125rem;
+      text-align: left;
+    }
+    .sample small { font-size: .95rem; font-weight: 450; color: #465d58; }
+    .sample::after {
+      content: "";
+      grid-area: 1 / 2 / 3 / 3;
+      width: .5rem;
+      height: .5rem;
+      margin-right: .25rem;
+      border: solid #0b716b;
+      border-width: 2px 2px 0 0;
+      transform: rotate(45deg);
+    }
+    #browse { background: transparent; border-color: transparent; padding: .5rem; font-size: .95rem; }
+    #browse, a { color: #096962; text-decoration: underline; text-underline-offset: .2em; }
+    button:enabled:hover { background: #e2f1ef; border-color: #0b716b; }
+    :focus-visible { outline: 3px solid #075caa; outline-offset: 3px; }
+    button:disabled { cursor: wait; background: #eeeae4; color: #50625e; }
+    #status:not(:empty), #error:not(:empty) { padding: .8rem 1rem; border-radius: .65rem; }
+    #status:not(:empty) { background: #dceeea; color: #0f3b3a; }
+    #error:not(:empty) { background: #fbe7e2; color: #812315; }
+    footer { text-align: center; margin-top: 1rem; border-top: 1px solid #d4d8d4; padding-top: 1rem; }
   </style>
 </head>
 <body>
   <main>
+    <header><img src="./assets/logo.png" alt="" width="44" height="44">Health Through Time™</header>
     <h1>Choose a patient</h1>
-    <p>Search the SMART sandbox and pick one sample patient. This app then signs in as that person.</p>
-    <p><button id="browse" type="button">Browse patients</button></p>
-    <p id="status"></p>
-    <p id="error" class="error"></p>
-    <p><a href="./">Back to the app</a></p>
+    <p>Choose a fictional patient to explore their health timeline.</p>
+    <button type="button" class="sample" data-id="htt-specialty-ra-patient" data-file="specialty-ra.json">
+      <span>Rheumatoid arthritis, medication changes</span>
+      <small>Maya Reyes</small>
+    </button>
+    <button type="button" class="sample" data-id="htt-onc-crc-patient" data-file="oncology-crc.json">
+      <span>Colon cancer, chemo dose changes</span>
+      <small>Victor Salinas</small>
+    </button>
+    <button type="button" class="sample" data-id="eds-complex-care-patient" data-file="eleanor.json">
+      <span>Many conditions, complex care</span>
+      <small>Eleanor Smith</small>
+    </button>
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="error" role="alert"></div>
+    <button id="browse" type="button">Choose a different sandbox patient</button>
+    <footer><a href="./">Back to the app</a></footer>
   </main>
   <script>
-    var pickerOrigin = "https://patient-browser.smarthealthit.org";
+    const sandbox = "https://r4.smarthealthit.org";
+    const pickerOrigin = "https://patient-browser.smarthealthit.org";
+    const buttons = document.querySelectorAll("button");
+    const statusLine = document.getElementById("status");
+    const errorLine = document.getElementById("error");
 
+    document.querySelectorAll(".sample").forEach(button => {
+      button.addEventListener("click", () => chooseSample(button));
+    });
     document.getElementById("browse").addEventListener("click", choosePatient);
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) setBusy(false);
+    });
 
-    // The sandbox login dropdown only lists 10 patients. This opens the full
-    // patient browser instead, and sign-in starts only after a person is chosen.
+    function setBusy(busy, message = "") {
+      buttons.forEach(button => { button.disabled = busy; });
+      errorLine.textContent = "";
+      statusLine.textContent = message;
+    }
+
+    function showError(message) {
+      setBusy(false);
+      errorLine.textContent = message;
+    }
+
+    async function chooseSample(button) {
+      const { id, file } = button.dataset;
+      setBusy(true, "Checking for this sample patient…");
+      try {
+        // Only check existence here. The timeline reads records after SMART sign-in.
+        const check = await fetch(sandbox + "/Patient/" + id, { cache: "no-store" });
+        if (check.status === 404 || check.status === 410) {
+          statusLine.textContent = "Getting this sample patient ready. After the sandbox resets each night, this can take about a minute.";
+          await restoreSample(id, file);
+        } else if (!check.ok) {
+          throw new Error("Patient check failed");
+        }
+      } catch {
+        showError("We couldn’t get this sample patient ready. Try again or select “Choose a different sandbox patient” below.");
+        return;
+      }
+      signInAs(id, button.querySelector("span").textContent);
+    }
+
+    async function restoreSample(id, file) {
+      const response = await fetch("./assets/cases/" + file, { cache: "no-store" });
+      if (!response.ok) throw new Error("Sample file unavailable");
+      const body = await response.text();
+      const bundle = JSON.parse(body);
+      const patients = bundle.entry.filter(entry => entry.resource.resourceType === "Patient");
+      if (bundle.resourceType !== "Bundle" || bundle.type !== "transaction" ||
+          patients.length !== 1 || patients[0].resource.id !== id ||
+          patients[0].request.method !== "PUT" || patients[0].request.url !== "Patient/" + id) {
+        throw new Error("Unexpected sample file");
+      }
+      const upload = await fetch(sandbox, {
+        method: "POST",
+        headers: { "Content-Type": "application/fhir+json" },
+        body
+      });
+      if (!upload.ok) throw new Error("Sample upload failed");
+    }
+
     function choosePatient() {
-      var popup = window.open(
+      const popup = window.open(
         pickerOrigin + "/index.html?config=r4",
         "patient-picker",
         "width=1000,height=700"
@@ -38,53 +157,41 @@
         return;
       }
 
-      document.getElementById("browse").disabled = true;
-      document.getElementById("status").textContent = "Pick one patient, then use the browser's submit button.";
-      showError("");
+      setBusy(true, "Pick one patient, then use the browser’s submit button.");
+      window.addEventListener("message", onMessage);
+      // Closing the window manually may not send a message.
+      const timer = window.setInterval(() => {
+        if (popup.closed) finish("");
+      }, 500);
 
       function onMessage(event) {
-        if (event.origin !== pickerOrigin || !event.data) {
-          return;
-        }
+        if (event.origin !== pickerOrigin || event.source !== popup || !event.data) return;
         if (event.data.type === "ready") {
           popup.postMessage({
             type: "config",
             data: { submitStrategy: "manual", outputMode: "id-list" }
           }, pickerOrigin);
-          return;
+        } else if (event.data.type === "result" || event.data.type === "close") {
+          finish(String(event.data.data || "").split(",")[0].trim());
         }
-        if (event.data.type !== "result" && event.data.type !== "close") {
-          return;
-        }
-
-        window.removeEventListener("message", onMessage);
-        popup.close();
-        document.getElementById("browse").disabled = false;
-
-        var patientId = String(event.data.data || "").split(",")[0].trim();
-        if (!patientId) {
-          document.getElementById("status").textContent = "No patient selected.";
-          return;
-        }
-        signInAs(patientId);
       }
 
-      window.addEventListener("message", onMessage);
+      function finish(patientId) {
+        window.clearInterval(timer);
+        window.removeEventListener("message", onMessage);
+        popup.close();
+        if (patientId) signInAs(patientId);
+        else setBusy(false, "No patient selected.");
+      }
     }
 
-    function signInAs(patientId) {
-      document.getElementById("status").textContent = "Starting sign-in…";
-      // Name lookup is only so the page can say who was picked. Sign-in
-      // continues even if the open server does not answer.
-      fetch("https://r4.smarthealthit.org/Patient/" + encodeURIComponent(patientId))
-        .then(function (response) { return response.ok ? response.json() : null; })
-        .then(function (patient) {
-          if (patient) {
-            document.getElementById("status").textContent = "Signing in as " + formatName(patient) + "…";
-          }
-        })
-        .catch(function () {})
-        .then(function () { authorize(patientId); });
+    function signInAs(patientId, story) {
+      statusLine.textContent = story ? "Signing in as " + story + "…" : "Signing in…";
+      try {
+        authorize(patientId);
+      } catch {
+        showError("We couldn’t start sign-in. Please reload the page and try again.");
+      }
     }
 
     function authorize(patientId) {
@@ -110,23 +217,6 @@
       });
     }
 
-    function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) {
-        return "the selected patient";
-      }
-      if (name.text) {
-        return name.text;
-      }
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      var family = name.family || "";
-      return (given + " " + family).trim() || "the selected patient";
-    }
-
-    function showError(message) {
-      document.getElementById("error").textContent = message;
-    }
   </script>
 </body>
 </html>
