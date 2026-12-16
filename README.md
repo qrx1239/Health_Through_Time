@@ -10,16 +10,19 @@ Patients can compare a prescription with what they take at home, see how test re
 
 ## Launch instructions
 
-This classroom demo uses fictional patient records in the SMART Health IT sandbox. Use synthetic information only, including anything you type into the app.
+This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone launch** mode. There are no settings or values to enter. Use synthetic information only, including anything you type into the app.
 
-1. [Open Health Through Time™](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**.
-2. On the [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html), select **Browse patients**, choose a synthetic patient and approve access to the record.
-3. Choose a condition. Select a visit, medication bar or test result to see the details behind it. The timeline opens to the last five years. Choose **All time** to see earlier records.
-4. Open **For my next visit** to jot down a question and select a record to go with it. The draft stays in this tab during the session. Saving it doesn’t send it to anyone.
+1. Open [https://qrx1239.github.io/Health_Through_Time/](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**.
+2. On the [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html), select **Browse patients**. The SMART patient browser opens in a popup. If it’s blocked, allow popups for this site and try again.
+3. Choose **Eleanor Smith** (born 04/12/1958) to try the full demo, including the Riverbend Clinic sample record and QR sharing. Submit your selection and approve access if prompted.
+4. Choose a condition. Select a visit, medication bar or test result to see the details behind it. The timeline opens to the last five years. Choose **All time** to see earlier records.
+5. Open **For my next visit** to jot down a question and select a record to go with it. The draft stays in this tab during the session. Saving it doesn’t send it to anyone.
+
+**What a successful launch looks like.** Eleanor’s name and age appear in the header. Select a condition to see visits, medications and results on the timeline.
 
 **On a phone**, rotate the screen to see more dates at once or choose **Continue in portrait**. Selecting an item brings its details into view. The app respects the device’s reduced motion setting.
 
-## Requirement 1 — Purpose and patient workflow
+## Requirement 1 — Working app and clear purpose
 
 Patients can start with a question about their health, explore the records that help answer it and make a note of anything they still want to ask their provider.
 
@@ -62,6 +65,17 @@ Patients can start with a question about their health, explore the records that 
     </tr>
   </tbody>
 </table>
+
+### What's new beyond the starter app
+
+The [starter app](prompts/observations-and-ui.md) let patients sign in and see their basic information. Health Through Time™ adds the following ways to review and share records.
+
+- Follow visits, medications and results together on a condition timeline or choose **Read my story** for a written account.
+- Compare prescriptions with how they take medicines at home.
+- Follow changes in lab results and vital signs over time.
+- Save timeline views and collect questions and records in **For my next visit**.
+- Connect the Riverbend Clinic sample record in Eleanor Smith’s case.
+- Preview selected information and share it by QR code or SMART Health Link.
 
 ## Requirement 2 — FHIR data retrieval and use
 
@@ -144,6 +158,12 @@ GET DiagnosticReport?patient={id}&_count=100
 
 The four medication searches use `_include=...:medication` to retrieve linked `Medication` records in the same call, when the server supports the include. If that search fails, the app retries the patient search without `_include`.
 
+### How the records connect
+
+The app checks that each clinical entry belongs to the selected patient. It uses linked `Medication` records returned by `_include` to identify medicines. An order can point to a condition directly (`reasonReference`) or give a reason code (`reasonCode`) that matches one condition. Pharmacy fills can point back to a prescription (`authorizingPrescription`), and a dose given during care can point to its order (`request`).
+
+The app connects vital signs to a visit when the reading identifies that visit. It displays report conclusions separately from individual readings and lines up dated events on the timeline. See [how the app processes FHIR responses](assets/fhir-data.js).
+
 ## Requirement 3 — SMART workflow and settings
 
 Patients start in Health Through Time™ and choose a synthetic patient in the sandbox. This is called a **patient standalone launch**. SMART authorization gives the app permission to read the selected record. The app checks the patient ID before displaying the timeline so that visits, medicines and results belong to the same person.
@@ -159,15 +179,15 @@ Patients start in Health Through Time™ and choose a synthetic patient in the s
     </tr>
     <tr>
       <td><strong>FHIR server (<code>iss</code>)</strong></td>
-      <td>The launch page builds the server address from the encoded sandbox options. The SMART client uses that address to discover where to request authorization and exchange the code for a token.</td>
+      <td>The launch page builds the server address from the encoded sandbox options. <strong>Discovery</strong> means finding the addresses for sign-in and token exchange. <code>fhirclient</code> looks them up at <code>.well-known/smart-configuration</code> on the FHIR server. If that fails, it checks the server’s capability statement.</td>
     </tr>
     <tr>
-      <td><strong>Client ID</strong></td>
-      <td><code>my_web_app</code> identifies this public browser app to the sandbox. The app runs without a client secret.</td>
+      <td><strong>Client ID, client secret and access token</strong></td>
+      <td>The public client ID <code>my_web_app</code> names the app. A client secret would prove the app’s identity, but a public browser app can’t keep one private. This app has none. After sign-in, the sandbox issues a temporary access token that lets the app read approved records.</td>
     </tr>
     <tr>
       <td><strong>Redirect URI</strong></td>
-      <td><code>index.html</code> is the return page after authorization. On GitHub Pages it resolves to <a href="https://qrx1239.github.io/Health_Through_Time/index.html">the hosted return page</a>.</td>
+      <td><code>index.html</code> is the return page after authorization. On GitHub Pages it resolves to <a href="https://qrx1239.github.io/Health_Through_Time/index.html">the hosted return page</a>. Under the <a href="https://hl7.org/fhir/smart-app-launch/app-launch.html">SMART launch rules</a>, this address must match one registered for the app so the authorization code can’t be redirected somewhere else.</td>
     </tr>
     <tr>
       <td><strong>Client library</strong></td>
@@ -200,6 +220,8 @@ patient/Encounter.read
 patient/Procedure.read
 patient/DiagnosticReport.read
 ```
+
+**Granted permissions can differ from the request.** The sandbox or the person signing in may allow fewer scopes. If a search fails, **Record availability** marks that record type as unavailable or access not granted. A successful search with no matches shows zero records. The timeline can still show the records that loaded.
 
 ### From sign-in to timeline
 
@@ -278,7 +300,17 @@ Choose **All time** to include older events and check which rows are visible. Th
 
 For example, **no known allergies** means the record explicitly says so. An empty search means no entries came back. If the app couldn’t retrieve the records, it can’t say what’s in them. The allergy view, preview and shared summary distinguish these situations and flag incomplete or conflicting information. A statement about drug allergies alone doesn’t rule out food or other allergies.
 
-## Requirement 5 — Responsible handling of information
+## Requirement 5 — Responsible development
+
+### Synthetic data
+
+The demo uses fictional patients from the SMART Health IT R4 sandbox and a [sample Riverbend Clinic file](assets/cases/riverbend.json). Enter only fictional information, including questions and notes.
+
+### Secret protection
+
+This public browser app has no client secret. The SMART client keeps the access token in the current tab’s session storage (`sessionStorage`). Signing out clears the saved SMART session. The app never saves the access token in the repository or includes it in a shared summary. The repository contains no live access tokens, passwords or private keys.
+
+### What stays in this tab
 
 The app has read-only access to the sandbox record. Patients can compare their own account with the chart, customize the timeline and prepare for a visit without changing the original record. What they can return to depends on where the app saves each item.
 
@@ -313,9 +345,17 @@ The app has read-only access to the sandbox record. Patients can compare their o
 
 [Browser storage and preview](assets/app.js) · [Health link creation](assets/health-link.js) · [Sign-out and inactivity](assets/privacy.js)
 
+### Limitations
+
+- Use only synthetic sandbox data. The app can read the patient’s record but can’t change it.
+- Medication reviews last only while the page is open. Visit drafts and saved timeline views last only for the tab’s session.
+- Riverbend Clinic uses a sample file. It has no live connection to a second health system.
+- Sharing uses a public demo service. Anyone with an active link can open the selected summary.
+- The app helps patients review information and prepare questions. It doesn’t give medical advice.
+
 ## Requirement 6 — Kill the Clipboard
 
-Patients can use a SMART Health Link to bring a summary to check-in. They can review their medicines, conditions and questions with a provider without having to reconstruct their history from memory.
+Patients can use a SMART Health Link to bring a summary to check-in. Showing the provider a list of medicines, allergies and conditions can save patients from writing the same details on another form. They can review changes together.
 
 **To try QR sharing**, sign in through SMART and choose **Eleanor Smith**, a synthetic sandbox patient set up for sharing. Creating a link requires a supported SMART Health IT server and a patient identifier with the system `https://health-through-time.example/synthetic`.
 
@@ -326,6 +366,17 @@ Patients can use a SMART Health Link to bring a summary to check-in. They can re
 5. **Review it together.** Use **Enlarge QR code** for easier scanning, **Open shared summary** to see the recipient’s view or **Copy link** to share the same snapshot.
 
 To correct a shared summary, stop the earlier link in **Manage links**, review the corrected preview and create a new link. Creating a replacement alone leaves the earlier link active until it expires.
+
+### What works now and what's planned
+
+**Works now.** Patients can choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early.
+
+**What the recipient sees.** The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically.
+
+**Planned (pending confirmation).**
+
+- Add a passcode option for shared links.
+- Check shared summaries against the International Patient Summary format.
 
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 
