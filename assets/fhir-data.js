@@ -70,6 +70,14 @@
     const age = today.getFullYear() - y - Number(today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d));
     return age >= 0 ? String(age) : 'not recorded';
   }
+  function deathLabel(patient) {
+    const date = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(patient.deceasedDateTime || '');
+    if (!date) return patient.deceasedBoolean === true || patient.deceasedDateTime ? 'Deceased' : '';
+    // Use the recorded calendar day even if the timestamp includes a time zone.
+    const [, year, month, day] = date;
+    const age = patientAge(patient, new Date(Number(year), Number(month)-1, Number(day)));
+    return 'Died ' + month + '/' + day + '/' + year + (age === 'not recorded' ? '' : ' · age ' + age);
+  }
   function belongs(resource, patientId) {
     const ref = resource.subject?.reference || resource.patient?.reference;
     if (ref) return refId(ref) === patientId;
@@ -674,7 +682,8 @@
     for (const c of conditions) for (const r of c.sourceRecords || []) {
       if (r.resource.id) conditionAliases['condition-' + r.resource.id] = c.key;
     }
-    const patientData = {birthYear:/^\d{4}-\d{2}-\d{2}$/.test(patient.birthDate||'')?Number(patient.birthDate.slice(0,4)):null,syntheticDemo: (patient.identifier || []).some(i => i.system === 'https://health-through-time.example/synthetic'), name: patientName(patient) + ' · ' + patientAge(patient, now), label: patientName(patient), since: Math.floor(minMonth / 12), conditionAliases,
+    const death = deathLabel(patient);
+    const patientData = {death, birthYear:/^\d{4}-\d{2}-\d{2}$/.test(patient.birthDate||'')?Number(patient.birthDate.slice(0,4)):null,syntheticDemo: (patient.identifier || []).some(i => i.system === 'https://health-through-time.example/synthetic'), name: patientName(patient) + ' · ' + (death || patientAge(patient, now)), label: patientName(patient), since: Math.floor(minMonth / 12), conditionAliases,
       chips: ['', '', dates.length ? 'Records back to ' + Math.floor(minMonth / 12) : 'No dated records returned'],
       conds: conditions, labs, labsBy, rel, acute, dated, otherVisits, reviews: [], reports: [], views: [], conf: {}, presc,
       q2: {meds: Array.from(medications.keys()).slice(0, 3), labs: labs.slice(0, 3).map(x => x.key), from: minMonth}};

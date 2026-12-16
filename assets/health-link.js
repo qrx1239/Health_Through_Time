@@ -33,7 +33,7 @@ function freshnessSection(generatedAt,retrievedAt,sections) {
 }
 function useSection(rows,sourceStamp){
  const title='Reported medication use';
- const lines=rows.map(r=>'<li><b>'+escapeXml(r.name)+'</b> — '+[r.sub,r.extra,r.reviewReason].filter(Boolean).map(escapeXml).join(' — ')+'</li>');
+ const lines=rows.map(r=>'<li><b>'+escapeXml(r.heading || r.name)+'</b> — '+[r.sub,r.extra,r.reviewReason].filter(Boolean).map(escapeXml).join(' — ')+'</li>');
  const source=sourceStamp?'<p><b>From '+escapeXml(sourceStamp)+'</b></p>':'';
  return {title,code:{text:title},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+source+
    '<p>These reports describe medication use at the time. They may differ from current use.</p><ul>'+lines.join('')+'</ul></div>'}};
@@ -182,7 +182,7 @@ function renderSection(sec){
    const details=[r.reviewReason,r.sub,r.right,r.extra].filter(Boolean)
      .map(v=>escapeXml(v).replace(/\n/g,'<br/>'));
    const separator=r.medicationLines?'<br/>':' — ';
-   return '<li>'+['<b>'+escapeXml(r.name)+'</b>',...details].join(separator)+'</li>';
+   return '<li>'+['<b>'+escapeXml(r.heading || r.name)+'</b>',...details].join(separator)+'</li>';
  });
  if(sec.kind==='pastMeds')return source+'<ul>'+items.join('')+'</ul>';
  return source+intro+note+warning+(items.length?'<ul>'+items.join('')+'</ul>':'');
@@ -230,7 +230,7 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
      content.push(sec);
    }
    sec.entry=(sec.entry||[]).concat(selected.reports.map(r=>referenceTo(r.statement)));
-   const lines=selected.reports.map(({row})=>'<li>'+escapeXml(row.name)+' — '+
+   const lines=selected.reports.map(({row})=>'<li>'+escapeXml(row.heading || row.name)+' — '+
      escapeXml(row.answer.dose||({'not-taken':'Patient reports not taking',unknown:'Patient unsure',active:'Patient confirmed'})[row.answer.status])+'</li>');
    sec.text.div=sec.text.div.replace('</div>','<p>Patient reported</p><ul>'+lines.join('')+'</ul></div>');
  }

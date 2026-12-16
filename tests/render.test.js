@@ -1994,3 +1994,72 @@ test('a connected clinic with stopped Lipitor flags active atorvastatin on the s
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });
+
+test('release durations and dosage forms leave all ingredients visible from timeline to IPS', async()=>{
+  const products=[
+    ['24 HR Donepezil hydrochloride 10 MG / Memantine hydrochloride 28 MG Extended Release Oral Capsule','Donepezil / memantine'],
+    ['12 HR Cetirizine hydrochloride 5 MG / Pseudoephedrine hydrochloride 120 MG Extended Release Oral Tablet','Cetirizine / pseudoephedrine']
+  ];
+  const MedicationRequest=products.map(([text],i)=>({...input.MedicationRequest[0],id:'combo-'+i,
+    authoredOn:'2025-02-01',medicationCodeableConcept:{text}}));
+  const {w,errors}=await open({data:{...input,MedicationRequest}});
+  try {
+    const d=w.document;
+    for(const [original,label] of products){
+      const card=d.querySelector('[data-medication-name="'+original+'"]');
+      assert.equal(card.querySelector('.medication-name').textContent,label);
+      assert.ok(card.textContent.includes(original));
+      assert.ok([...d.querySelectorAll('.tlrow')].some(row=>row.textContent.includes(label)));
+    }
+    let doc;
+    w.HTT_RECORD.shareIdentity={synthetic:true,name:'Example'};
+    w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+      doc=w.HTT_HEALTH_LINK.bundle(id,sections);
+      return 'https://example.org/test';
+    };
+    button(w,'Share my health information').click();
+    await settle();
+    const preview=d.querySelector('[data-share-kind="meds"]');
+    for(const [,label] of products) assert.ok([...preview.querySelectorAll('strong')].some(el=>el.textContent===label));
+    button(w,'Create health link').click();
+    await settle();
+    const narrative=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
+    for(const [original,label] of products){
+      assert.ok(narrative.includes('<b>'+label+'</b>'));
+      assert.ok(doc.entry.some(e=>e.resource.medicationCodeableConcept?.text===original));
+    }
+    assert.deepEqual(errors,[]);
+  } finally { w.close(); }
+});
+
+for(const [field,expected] of [
+  [{deceasedDateTime:'2019-07-01'},'Died 07/01/2019 · age 94'],
+  [{deceasedBoolean:true},'Deceased']
+]){
+  test(Object.keys(field)[0]+' shows medication records without asking about current use',async()=>{
+    const patientRecord={...patient,birthDate:'1924-07-02',...field};
+    const {w,errors}=await open({patientRecord});
+    try{
+      const d=w.document;
+      assert.ok(d.body.textContent.includes(expected));
+      assert.equal(d.querySelector('.htt-review-attention-banner,.htt-sidebar-add-med,.add-medication-row'),null);
+      assert.ok(d.querySelector('#sidecard').textContent.includes("These are the medication records on file. This person's record shows they have died."));
+      assert.ok([...d.querySelectorAll('.tlrow')].some(row=>row.textContent.includes('Example medicine A')));
+      const card=d.querySelector('#sidecard .medication-card-button');
+      assert.match(card.textContent,/Active order/);
+      card.click();
+      await settle();
+      assert.match(d.querySelector('#sidecard').textContent,/MedicationRequest\/rx-a/);
+      assert.doesNotMatch(d.body.textContent,/medications? to confirm|Are you taking|Do you take|Confirmed by you\?/i);
+      assert.deepEqual(errors,[]);
+    } finally { w.close(); }
+  });
+}
+
+test('deceasedBoolean false keeps the usual medication review',async()=>{
+  const {w}=await open({patientRecord:{...patient,deceasedBoolean:false}});
+  try{
+    assert.match(w.document.body.textContent,/1 medication to confirm/);
+    assert.doesNotMatch(w.document.body.textContent,/Deceased|shows they have died/);
+  } finally { w.close(); }
+});
