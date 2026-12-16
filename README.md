@@ -403,9 +403,9 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 ## Sequence diagram
 
-The diagram follows a patient from SMART sign-in to visit preparation. Patients can keep their draft in the current tab or continue through the optional steps to preview a summary, choose an expiration and share a QR code.
+The diagram follows a patient from choosing a teaching patient, through SMART sign-in, to visit preparation. Patients can keep their draft in the current tab or continue through the optional steps to preview a summary, choose an expiration and share a QR code.
 
-![Sequence diagram from SMART sign-in through patient record retrieval, visit preparation, summary preview, QR code creation and recipient scan](health-through-time-sequence.svg)
+![Sequence diagram from teaching patient setup and SMART sign-in through record retrieval, visit preparation, summary preview, IPS document creation, QR code creation and recipient scan](health-through-time-sequence.svg)
 
 ## Repository guide
 
