@@ -1362,6 +1362,25 @@ test('Teaching timeline draws matching lab symbols and connects each visible sam
  }finally{dom.window.close();}
 });
 
+test('Read my story uses prescription months and skips incomplete dates in timeline prompts', async()=>{
+  for(const authoredOn of ['2022-03-01','2022']){
+    const data={...input,MedicationRequest:[{...input.MedicationRequest[0],authoredOn}]};
+    const {dom,w,errors}=await open({data});
+    try{
+      button(w,'Read my story').click();await settle();
+      const story=w.document.querySelector('#sidecard').textContent;
+      if(authoredOn==='2022-03-01'){
+        assert.match(story,/Mar 2022: Your records show a prescription for Example medicine A/);
+        assert.match(story,/Look at your timeline around Mar 2022/);
+      }else{
+        assert.match(story,/Date not recorded: Your records show a prescription for Example medicine A/);
+        assert.doesNotMatch(story,/Look at your timeline around/);
+      }
+      assert.deepEqual(errors,[]);
+    }finally{dom.window.close();}
+  }
+});
+
 for (const [sample, expected] of [
   ['specialty-ra', ['C-reactive protein', 'Erythrocyte sedimentation rate', 'ALT', 'Hemoglobin', 'White blood cell count']],
   ['oncology-crc', ['Carcinoembryonic antigen']]

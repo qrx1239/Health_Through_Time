@@ -15,8 +15,8 @@ Patients can compare a prescription with what they take at home, see how test re
 - **It catches the medication problems pharmacists look for.** The app flags a medicine that is active at one clinic and stopped at another, possible duplicates, brand and generic versions of the same medicine, multiple strengths and conflicting directions. Combination medicines show every ingredient.
 - **It kills the clipboard with a validated health summary.** Patients choose exactly what to share, including past medications and the reason each one stopped. The summary is an International Patient Summary (IPS) FHIR document that passed the HL7 FHIR Validator, shared by QR code, link or a printed page.
 - **It's honest about missing information.** The app tells patients when records couldn't be loaded, when a record says "none," and when nothing came back, so an empty row is never mistaken for a clean history.
-- **It's built for real families.** Baby ages show in weeks or months. When a record shows a patient has died, the app shows the medicines as records only instead of asking questions. If a sign-in expires, patients sign in again without losing their work.
-- **Privacy comes first.** The app only reads records. Nothing is shared unless the patient selects it, shared summaries contain no patient IDs or sign-in tokens, outside scripts are integrity-checked, and the app signs out after 15 minutes without activity.
+- **It's built for real families.** Baby ages show in days, weeks or months. When a record shows a patient has died, the app shows the medicines as records only instead of asking questions. If a sign-in expires, patients sign in again without losing their work.
+- **Privacy comes first.** The app only reads records. Patients review and can change the selected records before sharing. Nothing is sent automatically. Questions and past medications are excluded unless the patient chooses to include them. Shared summaries contain no patient IDs or sign-in tokens, the FHIR client and QR code library are integrity-checked, and the app signs out after 15 minutes without activity.
 - **Everyone can use it.** It works with a keyboard and screen readers, respects reduced motion, and adjusts for phones and 200% zoom.
 - **Designed by a pharmacist** with more than 15 years in retail, hospital, infusion, and specialty pharmacy.
 
@@ -45,7 +45,7 @@ This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone 
 
 **To use another patient**, select **Choose a different sandbox patient**. The SMART patient browser opens in a popup. Select a patient and submit your choice. If the popup is blocked, allow popups for this site and try again.
 
-**What a successful launch looks like.** While records load, a progress card checks off each record type. On a slow connection this can take up to a minute. The selected patient’s name and age appear in the header. Select a condition to see visits, medications and results on the timeline. For a baby, the age shows in weeks or months. When the record shows the patient has died, the header shows the date of death and age at death.
+**What a successful launch looks like.** While records load, a progress card checks off each record type. On a slow connection this can take up to a minute. The selected patient’s name and age appear in the header. Select a condition to see visits, medications and results on the timeline. Baby ages show in days, weeks or months. When the record shows the patient has died, the header shows the date and age at death when available, or Deceased.
 
 **On a phone**, rotate the screen to see more dates at once or choose **Continue in portrait**. Selecting an item brings its details into view. The app respects the device’s reduced motion setting.
 
@@ -60,7 +60,7 @@ Patients can start with a question about their health, explore the records that 
   <tbody>
     <tr>
       <td><strong>“What changed<br>since my diag&shy;nosis?”</strong></td>
-      <td>Follow a condition’s timeline to see visits, medication changes and test results in order. Choose <strong>Read my story</strong> for a written account, then open a linked record for more detail.</td>
+      <td>Follow a condition’s timeline to see visits, medication changes and test results in order. Choose <strong>Read my story</strong> for a written account, then select a record on the timeline for more detail.</td>
     </tr>
     <tr>
       <td><strong>“How have my<br>results changed?”</strong></td>
@@ -80,7 +80,7 @@ Patients can start with a question about their health, explore the records that 
     </tr>
     <tr>
       <td><strong>“Can I come back<br>to this view?”</strong></td>
-      <td>Choose conditions, narrow the date range and hide rows to focus on a particular concern. Use <strong>Save my timeline</strong> to name the view and reopen it for the same patient in this tab during the session.</td>
+      <td>Select <strong>Build my own timeline</strong>, choose the information to include, then select <strong>Save my timeline</strong> to name and reopen the view during this tab's session.</td>
     </tr>
     <tr>
       <td><strong>“What do I want to<br>bring up at my appoint&shy;ment?”</strong></td>
@@ -105,7 +105,7 @@ The [starter app](prompts/observations-and-ui.md) let patients sign in and see t
 - Save timeline views and collect questions and records in **Questions for my next visit**.
 - Connect the Riverbend Clinic sample record for the complex care sample patient.
 - Preview selected information and share it by QR code or SMART Health Link.
-- Flag brand and generic versions of the same medicine, combination products and possible duplicates for review.
+- Show all ingredients in combination medicines and flag possible duplicates, including brand and generic versions, for review.
 - Print a clean summary with the QR code on the first page.
 
 ## Requirement 2 — FHIR data retrieval and use
@@ -286,7 +286,7 @@ Read a condition’s timeline from left to right. To see what was happening arou
     </tr>
     <tr>
       <td><strong>Milestone flag</strong></td>
-      <td>Select a flag to see what changed and when it was recorded. For a change such as a cancer's stage, rheumatoid arthritis activity or heart failure symptom class, <strong>Improved</strong>, <strong>Worse</strong> or <strong>No change</strong> appears alongside an explanation of how symptoms affect activity. Patients can also read the care team’s original note.</td>
+      <td>Select a flag to see what changed and when it was recorded. Milestones can show a change in cancer stage, rheumatoid arthritis activity or heart failure symptom class. For heart failure, <strong>Improved</strong>, <strong>Worse</strong> or <strong>No change</strong> appears alongside an explanation of how symptoms affect activity. Patients can also read the care team’s original note.</td>
     </tr>
     <tr>
       <td><strong>Medi&shy;cation bar</strong></td>
@@ -322,7 +322,7 @@ An **Active** order tells the patient what was prescribed. It doesn’t confirm 
 - **Order status and date.** The medication list, sharing preview and shared summary use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** or **Unknown**. Complete order dates appear as **MM/DD/YYYY**. Order details also show the original code when available, such as **Paused (on-hold)**. Missing or unfamiliar statuses never count as active. Reported use has its own wording, such as **Use unknown**.
 - **When records disagree.** With two sources connected, the app compares active orders with stopped, finished, cancelled or paused orders for the same medicine. The medicine shows **Medication records differ** with each source's status and asks the patient to confirm what they take with their care team. A discrepancy counts once toward medications to confirm. Sharing the medicine includes a review warning. The other clinic’s records stay private unless selected. Patients can include the other clinic's stopped order as a past medication when sharing.
 - **Which orders appear.** The app skips drafts, orders marked as entered in error and instructions not to perform an order. It groups orders by RxNorm code and strength when available. Otherwise it ignores capitalization and extra spaces in the name, keeping the first display name. Combination medicines, such as extended-release products with two ingredients, show every ingredient in the name.
-- **What needs review.** Aspirin 81 mg and aspirin 325 mg stay on separate rows. The app flags multiple strengths, possible duplicates and conflicting directions for review. Patients can check the individual orders before sharing. The preview and shared summary carry review warnings with the selected information. Brand and generic versions of the same medicine and strength are flagged for review.
+- **What needs review.** Aspirin 81 mg and aspirin 325 mg stay on separate rows. The app flags multiple strengths, possible duplicates and conflicting directions for review. Patients can check the individual orders before sharing. The preview and shared summary carry review warnings with the selected information. When RxNorm ingredient and strength information is available, the app flags matching brand and generic medicines for review.
 - **When a patient has died.** The app shows the medicines as records on file and doesn't ask whether they're being taken.
 
 ### Comparing lab results
@@ -343,7 +343,9 @@ The demo uses three fictional teaching patients that the launch page restores to
 
 ### Secret protection
 
-This public browser app has no client secret. The SMART client keeps the access token in the current tab’s session storage (`sessionStorage`). Signing out clears the saved SMART session. The app never saves the access token in the repository or includes it in a shared summary. The repository contains no live access tokens, passwords or private keys. Outside scripts load with integrity checks, so the browser refuses a copy that has been changed.
+This public browser app has no client secret. The SMART client keeps the access token in the current tab’s session storage (`sessionStorage`). Signing out clears the saved SMART session. The app never saves the access token in the repository or includes it in a shared summary. The repository contains no live access tokens, passwords or private keys. The FHIR client and QR code library load with integrity checks, so the browser refuses copies that have been changed.
+
+To compare brand and generic medicines, the app looks up RxNorm codes through the National Library of Medicine's RxNav API. It sends only medication codes, without patient information or SMART access tokens. If the service is unavailable, the app continues using its existing medication matching.
 
 ### What stays in this tab
 
@@ -406,8 +408,8 @@ Patients can use a SMART Health Link to bring a summary to check-in. Showing the
 
 **To try QR sharing**, choose any of the three teaching patients and sign in through SMART. Creating a link requires a supported SMART Health IT server and a patient identifier with the system `https://health-through-time.example/synthetic`.
 
-1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Include **Past medications** to show stopped orders and the reason each one stopped.
-2. **Add questions if helpful.** Under **Questions for my next visit**, choose which questions, concerns and related records to include.
+1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Include **Past medications** to show stopped or finished orders and the reason each one stopped, when recorded.
+2. **Add questions if helpful.** Under **Questions for my next visit**, select **Choose items** to include individual questions, concerns and related records.
 3. **Check the summary.** Select **Jump to preview**. Review the patient details, record sources, dates and any warnings. Use **Edit choices** to make changes.
 4. **Set an expiration and create a QR code.** Choose **24 hours** (the default), **7 days** or **30 days**, then select **Create health link**.
 5. **Review it together.** Use **Enlarge QR code** for easier scanning, **Open shared summary** to see the recipient’s view or **Copy link** to share the same snapshot.
@@ -448,7 +450,7 @@ This app is a classroom demonstration using fictional patients. Using it with re
 
 - **More than one health system.** Real patients often have records in several portals. Each EHR vendor, such as Epic or Oracle Health, requires the app to be registered before patients can connect. Riverbend Clinic shows how two sources could work together, but it uses a sample file.
 - **Saving work between visits.** Today, medication reviews, questions and saved views last only for the browser tab's session. Keeping them longer would need patient accounts, encryption and a privacy policy. Consumer health apps that aren't covered by HIPAA can fall under the FTC's Health Breach Notification Rule.
-- **Getting patient reports into the chart.** Patient-reported medication use reaches the care team only when the patient shares a summary. Most EHRs can't import a SMART Health Link or an International Patient Summary yet, so a clinician may need to view it in a browser and update the chart by hand.
+- **Getting patient reports into the chart.** Patient-reported medication use reaches the care team only when the patient shares a summary. Support for importing SMART Health Links and International Patient Summaries varies by health system. A clinician may need to view the summary in a browser and update the chart by hand.
 - **A production sharing service.** Sharing uses a public demo service. A real version would need a production SMART Health Link host, a passcode option and a record of when a link is opened.
 - **Spanish and plain language.** The app is in English only. Many patients would need Spanish and other languages, with wording at a plain reading level.
 - **Longer sign-in and newer SMART scopes.** Patients sign in each session. A real version could request longer-lived access with the patient's permission and use SMART App Launch 2.0 scopes, which newer certified EHRs expect.

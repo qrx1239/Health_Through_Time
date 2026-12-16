@@ -2636,7 +2636,10 @@ class Component extends DCLogic {
           other:['Explore how this condition has appeared in your available health records.','Look for changes in your results, visits and medications over time.','What changes in my records matter most? What can I do to support my health?']
         }[kind];
         const sections=[], section=(title,icon,color,items)=>sections.push({title,icon,color,items:items.map(t=>({t}))});
-        const whenText=v=>{const m=String(v||'').match(/^(\\d{4})-(\\d{2})/);return m&&+m[2]>=1&&+m[2]<=12?ML(MI(+m[1],+m[2])):'Date not recorded';};
+        const prescriptionMonth=value=>{
+          const match=/^(\d{4})-(0[1-9]|1[0-2])(?:-|$)/.exec(value || '');
+          return match ? ML(MI(+match[1],+match[2])) : '';
+        };
         const history=(c.history||[]).slice().sort((a,b)=>MI(a.at[0],a.at[1])-MI(b.at[0],b.at[1]));
         const milestones=[];
         for(const h of history){
@@ -2668,7 +2671,8 @@ class Component extends DCLogic {
             if(key===previous)continue;
             previous=key;
             const action='Your records show a prescription for ';
-            events.push({when:r.authoredOn||'',body:whenText(r.authoredOn)+': '+action+product.name+' ('+directions+'). Order status: '+x.statusText+'.'+(link.rel==='sug'?' (Possible connection.)':'')});
+            const month=prescriptionMonth(r.authoredOn);
+            events.push({when:r.authoredOn||'',month,body:(month||'Date not recorded')+': '+action+product.name+' ('+directions+'). Order status: '+x.statusText+'.'+(link.rel==='sug'?' (Possible connection.)':'')});
           }
           const PE0=(st.pedit[pid]||{})[n];if(PE0)events.push({when:'9999',body:'You reported '+product.name+': '+(PE0.status==='stopped'?'not taking':PE0.dose||'directions not supplied')+'.'});
         }
@@ -2713,7 +2717,8 @@ class Component extends DCLogic {
         const visits=ACUTE.filter(e=>e.rel?.[c.key]?.[0]==='doc');
         for(const e of visits.slice(-3))trends.push(ML(e.m)+': '+ENC[e.type][0]+' linked to this condition in your records: '+e.name+'.');
         section('How your health has changed','↗','var(--records)',trends.length?trends:comparisons.length?[]:['No related dated test results or visits were returned.']); sections[sections.length-1].comparisons=comparisons;
-        const firstDated=events.find(e=>e.when && e.when!=='9999'); section('Connections worth exploring','✧','var(--review-ink)',[education[1],...(firstDated?['Look at your timeline around '+whenText(firstDated.when)+' to see how your test results changed around a recorded prescription.']:[])]);
+        const firstDated=events.find(e=>e.month);
+        section('Connections worth exploring','✧','var(--review-ink)',[education[1],...(firstDated?['Look at your timeline around '+firstDated.month+' to see how your test results changed around a recorded prescription.']:[])]);
         section('Looking ahead','✓','var(--confirmed-text)',[education[2],'Bring your questions and timeline to your healthcare provider.']);
         return {sections,intro:education[0],lines:[],teaser:education[0],head:c.summary,rows:[],checks:[]};
       }
