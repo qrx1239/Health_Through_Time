@@ -25,7 +25,7 @@ Patients can compare a prescription with what they take at home, see how test re
 1. **See a medication conflict.** Choose **Many conditions, complex care**. Select **See where my records come from**, then **Add Riverbend Clinic (sample)** and **Connect Riverbend Clinic**. In **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**: Active in the sandbox and Stopped at Riverbend.
 2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. The chart doesn't change.
 3. **See what the care team gets.** Select **Share my health information**, include **Past medications** from Riverbend, then **Jump to preview**. Atorvastatin shows the Active prescription next to "Patient reports not taking," with a review note, and Riverbend's stopped order is listed under past medications.
-4. **Follow a cancer story.** Sign out and choose **Colon cancer, chemo dose changes**. The colon cancer timeline shows the stage changing as the cancer spreads, chemotherapy dose reductions and the CEA trend. In the share preview, include **Past medications** to see each chemotherapy medicine with its **Reason stopped**.
+4. **Follow a cancer story.** Sign out and choose **Colon cancer, chemo dose changes**. On the colon cancer timeline, select the Aug 2025 milestone flag to see the stage change from Stage IVA to Stage IVB, with the care team's note. The timeline also shows chemotherapy dose reductions and the CEA trend. In the share preview, include **Past medications** to see each chemotherapy medicine with its **Reason stopped**.
 5. **Kill the clipboard.** Select **Create health link** to get a QR code, then **Print summary** for a one-page start with the QR code at the top.
 
 ## Launch instructions
