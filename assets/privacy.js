@@ -40,11 +40,11 @@
     clear();
     const main=document.createElement('main');
     main.className='htt-ended';
-    main.innerHTML='<section><div class="htt-brand">Health Through Time</div><h1>You’re signed out</h1><p class="htt-reason"></p><p>Your health portal may still be open. Sign out there too if you’re using a shared device.</p><p>Previously shared links may still work.</p><a href="./launch.html">Sign in again</a></section>';
+    main.innerHTML='<section><div class="htt-brand">Health Through Time™</div><h1>You’re signed out</h1><p class="htt-reason"></p><p>Your health portal may still be open. Sign out there too if you’re using a shared device.</p><p>Previously shared links may still work.</p><a href="./launch.html">Sign in again</a></section>';
     main.querySelector('.htt-reason').textContent=reason==='idle'?'For your privacy, we signed you out after 15 minutes without activity.':'This tab’s session has ended.';
     document.body.append(main);
     main.querySelector('h1').tabIndex=-1;main.querySelector('h1').focus();
-    document.title='Signed out | Health Through Time';
+    document.title='Signed out | Health Through Time™';
     history.replaceState(null,'',location.pathname+'?signedout='+reason);
     // Drop the old JS context, including the SMART client and in-memory drafts.
     location.reload();
@@ -56,7 +56,7 @@
     dialog.className='htt-idle';
     dialog.setAttribute('aria-labelledby','htt-timeout-title');
     dialog.setAttribute('aria-describedby','htt-idle-note');
-    dialog.innerHTML='<div class="htt-brand">Health Through Time</div><h2 id="htt-timeout-title">Still here?</h2><p>For your privacy, we’ll sign you out in <strong role="timer"></strong>.</p><p id="htt-idle-note"></p><div><button type="button" autofocus>Stay signed in</button><button type="button">Sign out now</button></div>';
+    dialog.innerHTML='<div class="htt-brand">Health Through Time™</div><h2 id="htt-timeout-title">Still here?</h2><p>For your privacy, we’ll sign you out in <strong role="timer"></strong>.</p><p id="htt-idle-note"></p><div><button type="button" autofocus>Stay signed in</button><button type="button">Sign out now</button></div>';
     dialog.querySelector('#htt-idle-note').textContent=message;
     document.body.append(dialog);
     dialog.addEventListener('cancel',e=>e.preventDefault());

@@ -1,6 +1,6 @@
-# Health Through Time
+# Health Through Time™
 
-**Health Through Time** is a patient-facing SMART on FHIR app that helps people understand their health history. It brings visits, medications, test results and condition changes together on one timeline, so patients can see what changed, when it changed and how it all connects.
+**Health Through Time™** is a patient-facing SMART on FHIR app that helps people understand their health history. It brings visits, medications, test results and condition changes together on one timeline, so patients can see what changed, when it changed and how it all connects.
 
 It's built for anyone whose health story is spread across different visits and doctors, whether they're managing a long-term condition, recovering from a hospital stay, keeping track of a new diagnosis or helping a family member.
 
@@ -12,7 +12,7 @@ Patients can select a condition to see medication changes side by side with test
 
 This classroom demo uses fictional patient records in the SMART Health IT sandbox. Use synthetic information only, including anything you type into the app.
 
-1. [Open Health Through Time](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**.
+1. [Open Health Through Time™](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**.
 2. On the [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html), select **Browse patients**, choose a synthetic patient and approve access to the record.
 3. Choose a condition. Select a visit, medication bar or test result to see the details behind it. The timeline opens to the last five years. Choose **All time** to see earlier records.
 4. Open **For my next visit** to jot down a question and select a record to go with it. You can return to the draft in the same browser without sharing it.
@@ -139,11 +139,11 @@ The three medication searches use `_include=...:medication` to retrieve linked `
 
 ## Requirement 3 — SMART workflow and settings
 
-Patients start in Health Through Time and choose a synthetic patient in the sandbox. This is called a **patient standalone launch**. SMART authorization gives the app permission to read the selected record. The app checks the patient ID before displaying the timeline so that visits, medicines and results belong to the same person.
+Patients start in Health Through Time™ and choose a synthetic patient in the sandbox. This is called a **patient standalone launch**. SMART authorization gives the app permission to read the selected record. The app checks the patient ID before displaying the timeline so that visits, medicines and results belong to the same person.
 
 <table>
   <thead>
-    <tr><th align="left" width="170">Launch setting</th><th align="left" width="70%">How Health Through Time uses it</th></tr>
+    <tr><th align="left" width="170">Launch setting</th><th align="left" width="70%">How Health Through Time™ uses it</th></tr>
   </thead>
   <tbody>
     <tr>

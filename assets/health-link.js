@@ -34,7 +34,7 @@ function useSection(rows,sourceStamp){
 }
 function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  const patient=entry({resourceType:'Patient',name:[{text:identity.name}],...(identity.birthDate?{birthDate:identity.birthDate}:{})});
- const author=entry({resourceType:'Organization',name:'Health Through Time (synthetic demonstration)'});
+ const author=entry({resourceType:'Organization',name:'Health Through Time™ (synthetic demonstration)'});
  const composition=entry({resourceType:'Composition',status:'final',type:{coding:[{system:'http://loinc.org',code:'60591-5',display:'Patient summary Document'}]},subject:{reference:patient.fullUrl},date:now,author:[{reference:author.fullUrl}],title:'Selected health information — synthetic demonstration',section:sections.map(sec=>sec.kind==='medUse'&&sec.rows.length?useSection(sec.rows,sec.sourceStamp):({title:sec.label,code:codes[sec.kind]?{coding:[{system:'http://loinc.org',code:codes[sec.kind],display:sec.label}]}:{text:sec.label},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+(sec.sourceStamp?'<p><b>From '+escapeXml(sec.sourceStamp)+'</b></p>':'')+'<p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>'+(sec.note?'<p><b>'+escapeXml(sec.note.title)+'</b><br/>'+escapeXml(sec.note.detail)+'</p>':'')+(sec.kind==='meds'&&sec.rows.length?'<p>'+escapeXml(medicationNote)+'</p>':'')+(sec.rows.length?'<ul>'+sec.rows.map(r=>'<li><b>'+escapeXml(r.name)+'</b>'+[r.reviewReason,r.sub,r.right,r.extra].filter(Boolean).map(v=>' — '+escapeXml(v).replace(/\n/g,'<br/>')).join('')+'</li>').join('')+'</ul>':'')+'</div>'}}))});
  composition.resource.section.unshift(freshnessSection(now,retrievedAt,sections));
  return {resourceType:'Bundle',identifier:{system:'urn:ietf:rfc:3986',value:'urn:uuid:'+crypto.randomUUID()},type:'document',timestamp:now,entry:[composition,patient,author]};
@@ -119,7 +119,7 @@ async function publish(documentBundle,duration,onProgress){
    if(!valid()||manifest.length>128)throw Error('Invalid link');
    const uploaded=await fetch(manifest+'/file',{method:'POST',headers:{'content-type':'application/fhir+json',authorization:'Bearer '+managementToken},body:token,redirect:'error'});
    if(!uploaded.ok||!valid())throw Error('Could not host the summary');
-   const url='https://viewer.tcpdev.org/shlink.html#shlink:/'+base64url(JSON.stringify({url:manifest,key:base64url(key),exp,label:'Health Through Time demo summary'}));
+   const url='https://viewer.tcpdev.org/shlink.html#shlink:/'+base64url(JSON.stringify({url:manifest,key:base64url(key),exp,label:'Health Through Time™ demo summary'}));
    const number=(links[0]?.number||0)+1;
    links.unshift({id,exp,number,token:managementToken,status:'Active'});
    save();check();notify();

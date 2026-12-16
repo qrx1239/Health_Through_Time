@@ -34,7 +34,7 @@ async function open({simulateHosting=false,virtualConsole,serverUrl='https://exa
 }
 test('signed-out landing keeps the supplied title, statement, logo and sign-in link', async()=>{
   const {dom,w,errors}=await open({signedIn:false});
-  assert.equal(w.document.querySelector('.welcome-brand-name').textContent,'Health Through Time');
+  assert.equal(w.document.querySelector('.welcome-brand-name').textContent,'Health Through Time™');
   assert.match(w.document.querySelector('.welcome-tagline').textContent,/^Health history, told as a story$/);
   assert.equal(w.document.querySelector('#welcome header img').getAttribute('src'),'./assets/logo.png');
   assert.equal(w.document.querySelector('.welcome-signin').getAttribute('href'),'./launch.html');
@@ -902,6 +902,8 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    const url=d.querySelector('.htt-share-ready a').href;
    const payload=JSON.parse(Buffer.from(url.split('shlink:/')[1],'base64url').toString());
    assert.equal(payload.exp,expiry);
+   assert.equal(payload.label,'Health Through Time™ demo summary');
+   assert.equal(document.entry.find(e=>e.resource.resourceType==='Organization').resource.name,'Health Through Time™ (synthetic demonstration)');
    assert(!JSON.stringify(payload).includes('secret'));
    assert(!JSON.stringify(w.sessionStorage).includes(payload.key));
    assert(document.entry[0].resource.section[0].text.div.includes(w.HTT_HEALTH_LINK.displayTime(expiry*1000)));
@@ -1148,7 +1150,7 @@ test('no second chart is displayed before confirmation or after cancellation, mi
    assert.match(d.querySelector('.record-match').textContent,/Eleanor Smith · 04\/12\/1958/);
    assert.match(d.querySelector('.existing-source').textContent,/Already connectedSMART FHIR sandbox/);
    const brand=d.querySelector('.candidate-source .app-wordmark');
-   assert.equal(brand.parentElement.textContent,'Would you like to connect it to Health Through Time?');
+   assert.equal(brand.parentElement.textContent,'Would you like to connect it to Health Through Time™?');
    assert.equal(brand.querySelector('img').getAttribute('src'),'./assets/logo.png');
    assert.equal(brand.querySelector('img').alt,'');
    assert.match(d.querySelector('.candidate-name').textContent,/Riverbend Clinic/);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My patient record | SMART Patient App</title>
+  <title>My patient record | Health Through Time™</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
   <style>
@@ -141,9 +141,9 @@
       <a href="./" id="sign-out">Sign out</a>
     </p>
   </main>
-  <script src="./assets/privacy.js?v=expiry1"></script>
+  <script src="./assets/privacy.js?v=tm1"></script>
   <script src="./assets/fhir-data.js?v=reports1"></script>
-  <script src="./assets/health-link.js?v=reports1"></script>
+  <script src="./assets/health-link.js?v=tm1"></script>
   <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
     const loinc = "http://loinc.org";
@@ -597,7 +597,7 @@
         subject: { reference: patientEntry.fullUrl },
         date: generatedAt,
         title: "Selected health information",
-        author: [{ display: "SMART Patient App" }],
+        author: [{ display: "Health Through Time™" }],
         section: [
           HTT_HEALTH_LINK.freshnessSection(generatedAt,data.retrievedAt),
           ...(results.length?[section("Results", "30954-2", results)]:[]),
