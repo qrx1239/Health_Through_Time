@@ -320,7 +320,7 @@ The demo uses three fictional teaching patients that the launch page restores to
 
 ### Secret protection
 
-This public browser app has no client secret. The SMART client keeps the access token in the current tab’s session storage (`sessionStorage`). Signing out clears the saved SMART session. The app never saves the access token in the repository or includes it in a shared summary. The repository contains no live access tokens, passwords or private keys.
+This public browser app has no client secret. The SMART client keeps the access token in the current tab’s session storage (`sessionStorage`). Signing out clears the saved SMART session. The app never saves the access token in the repository or includes it in a shared summary. The repository contains no live access tokens, passwords or private keys. Outside scripts load with integrity checks, so the browser refuses a copy that has been changed.
 
 ### What stays in this tab
 
