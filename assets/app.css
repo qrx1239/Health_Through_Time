@@ -890,8 +890,12 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
   }
 }
 .htt-visit-actions:has(button) { margin-top:12px; }
-.htt-compact-share-cell:has(.htt-visit-status:not(:empty)) { flex-wrap:wrap; }
-.htt-visit-status:not(:empty) { margin:4px 8px; color:var(--text-2); font-size:14px; }
+/* Reserve the live message line even when it is empty. */
+.htt-compact-share-cell:has(.htt-visit-status) { position:relative; padding-bottom:1.5rem; }
+.htt-visit-status {
+  position:absolute; left:0; bottom:0; line-height:1.25rem;
+  color:var(--text-2); font-size:.875rem;
+}
 .htt-visit-done { margin-left:auto; }
 #htt-clear-visit { font-size:13px; color:var(--text-2); margin-right:24px; }
 .htt-visit-confirm { display:flex; align-items:center; flex-wrap:wrap; gap:0 20px; }
