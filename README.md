@@ -4,7 +4,7 @@
 
 It's built for anyone whose health story is spread across different visits and doctors, whether they're managing a long-term condition, recovering from a hospital stay, keeping track of a new diagnosis or helping a family member.
 
-Patients can compare a prescription with what they take at home, see how test results changed around a visit and open the care team’s notes for context. **For my next visit** keeps questions alongside the records that prompted them. Patients can preview exactly what they’ve selected and share a dated summary by QR code or link.
+Patients can compare a prescription with what they take at home, see how test results changed around a visit and open the care team’s notes for context. **Questions for my next visit** keeps questions alongside the records that prompted them. Patients can preview exactly what they’ve selected and share a dated summary by QR code or link.
 
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
 
@@ -13,13 +13,13 @@ Patients can compare a prescription with what they take at home, see how test re
 This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone launch** mode. There are no settings or values to enter. Use synthetic information only, including anything you type into the app.
 
 1. Open [https://qrx1239.github.io/Health_Through_Time/](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**.
-2. On the [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html), choose one of three fictional teaching patients.
+2. On the [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html), choose one of three fictional teaching patients. All three support QR sharing.
    - **Rheumatoid arthritis, medication changes**
    - **Colon cancer, chemo dose changes**
-   - **Many conditions, complex care** — choose the complex care sample patient to try the Riverbend Clinic record and QR sharing.
+   - **Many conditions, complex care** — choose this patient to try connecting the Riverbend Clinic sample record.
 3. Sign-in starts automatically once the patient is ready. Approve access if prompted.
 4. Choose a condition. Select a visit, medication bar or test result to see the details behind it. The timeline opens to the last five years. Choose **All time** to see earlier records.
-5. Open **For my next visit** to jot down a question and select a record to go with it. The draft stays in this tab during the session. Saving it doesn’t send it to anyone.
+5. Open **Questions for my next visit** to jot down a question and select a record to go with it. The draft stays in this tab during the session. Saving it doesn’t send it to anyone.
 
 **After the nightly reset.** The open sandbox clears custom patients each night. The launch page checks whether the patient you chose is still there. If the record is missing, the page restores only that patient from the saved sample file. This can take about a minute.
 
@@ -48,7 +48,7 @@ Patients can start with a question about their health, explore the records that 
     </tr>
     <tr>
       <td><strong>“Why did my<br>treat&shy;ment change?”</strong></td>
-      <td>Open a milestone or medication entry to look for the care team’s explanation. When the reason is documented, patients can read the original note. A <strong>Possible match · review</strong> label means the app suggested a connection between a medicine and a condition. Patients can remove that suggestion and keep the prescription in their medication list.</td>
+      <td>Open a milestone or medication entry to look for the care team’s explanation. When the reason is documented, patients can read the original note. A <strong>Suggested connection</strong> label means the app suggested a connection between a medicine and a condition. Patients can remove that suggestion and keep the prescription in their medication list.</td>
     </tr>
     <tr>
       <td><strong>“Does my medi&shy;cation list<br>match what I take at home?”</strong></td>
@@ -64,7 +64,7 @@ Patients can start with a question about their health, explore the records that 
     </tr>
     <tr>
       <td><strong>“What do I want to<br>bring up at my appoint&shy;ment?”</strong></td>
-      <td>Use <strong>Save for my visit</strong> to keep a concern as it comes up. In <strong>For my next visit</strong>, patients can add questions, select relevant records and review everything together before the appointment.</td>
+      <td>Use <strong>Save for my visit</strong> to keep a concern as it comes up. In <strong>Questions for my next visit</strong>, patients can add questions, select relevant records and review everything together before the appointment.</td>
     </tr>
     <tr>
       <td><strong>“What would help my pro&shy;vider<br>under&shy;stand my history?”</strong></td>
@@ -80,7 +80,7 @@ The [starter app](prompts/observations-and-ui.md) let patients sign in and see t
 - Follow visits, medications and results together on a condition timeline or choose **Read my story** for a written account.
 - Compare prescriptions with how they take medicines at home.
 - Follow changes in lab results and vital signs over time.
-- Save timeline views and collect questions and records in **For my next visit**.
+- Save timeline views and collect questions and records in **Questions for my next visit**.
 - Connect the Riverbend Clinic sample record for the complex care sample patient.
 - Preview selected information and share it by QR code or SMART Health Link.
 
@@ -289,7 +289,7 @@ Read a condition’s timeline from left to right. To see what was happening arou
 
 ### What the record can explain
 
-Dates show the order of events. A test result near a medication change can give a patient a useful question to ask, but timing alone cannot explain why the care team changed the prescription. Look for a documented reason in the original note. Treat a **Possible match · review** label as a suggestion to check with the care team.
+Dates show the order of events. A test result near a medication change can give a patient a useful question to ask, but timing alone cannot explain why the care team changed the prescription. Look for a documented reason in the original note. Treat a **Suggested connection** label as a suggestion to check with the care team.
 
 ### Reading prescriptions and reported use
 
@@ -373,10 +373,10 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
 
 Patients can use a SMART Health Link to bring a summary to check-in. Showing the provider a list of medicines, allergies and conditions can save patients from writing the same details on another form. They can review changes together.
 
-**To try QR sharing**, choose the complex care sample patient and sign in through SMART. Creating a link requires a supported SMART Health IT server and a patient identifier with the system `https://health-through-time.example/synthetic`.
+**To try QR sharing**, choose any of the three teaching patients and sign in through SMART. Creating a link requires a supported SMART Health IT server and a patient identifier with the system `https://health-through-time.example/synthetic`.
 
 1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics.
-2. **Add questions if helpful.** Under **For my next visit**, choose which questions, concerns and related records to include.
+2. **Add questions if helpful.** Under **Questions for my next visit**, choose which questions, concerns and related records to include.
 3. **Check the summary.** Select **Jump to preview**. Review the patient details, record sources, dates and any warnings. Use **Edit choices** to make changes.
 4. **Set an expiration and create a QR code.** Choose **24 hours** (the default), **7 days** or **30 days**, then select **Create health link**.
 5. **Review it together.** Use **Enlarge QR code** for easier scanning, **Open shared summary** to see the recipient’s view or **Copy link** to share the same snapshot.
