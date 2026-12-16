@@ -615,12 +615,14 @@ button{font-family:inherit}
 .htt-side-hint { border-left-color: white; }
 
 /* One visit note for the timeline, even when several conditions are open. */
-.htt-visit-shortcut {
+.htt-visit-shortcut,
+button.chip:has(+ #standalone-note) {
   margin:4px; white-space:normal; padding:6px 12px;
   background:#fff; color:var(--link); border:1px solid var(--link); border-radius:8px;
   font-size:13px; font-weight:600; line-height:1.25;
 }
-.htt-visit-shortcut:hover { background:var(--selected-bg); color:var(--selected-text); }
+.htt-visit-shortcut:hover,
+button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color:var(--selected-text); }
 #htt-visit-step {
   min-width:0; border:1px solid #9bbfba; border-radius:14px; background:white;
   scroll-margin-block:16px;

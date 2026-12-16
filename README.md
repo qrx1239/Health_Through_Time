@@ -8,6 +8,16 @@ Patients can compare a prescription with what they take at home, see how test re
 
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
 
+## Highlights
+
+- **The patient is the final voice on their medication list.** Patients can say whether they take each medicine, how they actually take it, or that they stopped. The original chart never changes, and the care team sees the prescription and the patient's answer side by side.
+- **It catches the medication problems pharmacists look for.** The app flags a medicine that is active at one clinic and stopped at another, possible duplicates, brand and generic versions of the same medicine, multiple strengths and conflicting directions. Combination medicines show every ingredient.
+- **It kills the clipboard with a validated health summary.** Patients choose exactly what to share, including past medications and the reason each one stopped. The summary is an International Patient Summary (IPS) FHIR document that passed the HL7 FHIR Validator, shared by QR code or link.
+- **It's honest about missing information.** The app tells patients when records couldn't be loaded, when a record says "none," and when nothing came back, so an empty row is never mistaken for a clean history.
+- **It's built for real families.** Baby ages show in weeks or months. When a record shows a patient has died, the app shows the medicines as records only instead of asking questions. If a sign-in expires, patients sign in again without losing their work.
+- **Privacy comes first.** The app only reads records. Nothing is shared unless the patient selects it, shared summaries contain no patient IDs or sign-in tokens, outside scripts are integrity-checked, and the app signs out after 15 minutes without activity.
+- **Everyone can use it.** It works with a keyboard and screen readers, respects reduced motion, and adjusts for phones and 200% zoom.
+
 ## Launch instructions
 
 This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone launch** mode. There are no settings or values to enter. Use synthetic information only, including anything you type into the app.
@@ -25,7 +35,7 @@ This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone 
 
 **To use another patient**, select **Choose a different sandbox patient**. The SMART patient browser opens in a popup. Select a patient and submit your choice. If the popup is blocked, allow popups for this site and try again.
 
-**What a successful launch looks like.** The selected patient’s name and age appear in the header. Select a condition to see visits, medications and results on the timeline.
+**What a successful launch looks like.** The selected patient’s name and age appear in the header. Select a condition to see visits, medications and results on the timeline. For a baby, the age shows in weeks or months. When the record shows the patient has died, the header shows the date of death and age at death.
 
 **On a phone**, rotate the screen to see more dates at once or choose **Continue in portrait**. Selecting an item brings its details into view. The app respects the device’s reduced motion setting.
 
@@ -56,7 +66,7 @@ Patients can start with a question about their health, explore the records that 
     </tr>
     <tr>
       <td><strong>“What’s missing<br>from my record?”</strong></td>
-      <td>Patients can describe a symptom or care they received elsewhere in their own words. They can also review allergies and intolerances and look back at earlier reviews during the session.</td>
+      <td>Patients can describe a symptom or care they received elsewhere in their own words. They can also review allergies and intolerances and look back at earlier reviews during the session. When there are no condition cards, <strong>Add a note</strong> lets them add a missing condition for the care team to review.</td>
     </tr>
     <tr>
       <td><strong>“Can I come back<br>to this view?”</strong></td>
@@ -299,8 +309,9 @@ An **Active** order tells the patient what was prescribed. It doesn’t confirm 
 
 - **Order status and date.** The medication list, sharing preview and shared summary use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** or **Unknown**. Complete order dates appear as **MM/DD/YYYY**. Order details also show the original code when available, such as **Paused (on-hold)**. Missing or unfamiliar statuses never count as active. Reported use has its own wording, such as **Use unknown**.
 - **When records disagree.** With two sources connected, the app compares active orders with stopped, finished, cancelled or paused orders for the same medicine. The medicine shows **Medication records differ** with each source's status and asks the patient to confirm what they take with their care team. A discrepancy counts once toward medications to confirm. Sharing the medicine includes a review warning. The other clinic’s records stay private unless selected. Patients can include the other clinic's stopped order as a past medication when sharing.
-- **Which orders appear.** The app skips drafts, orders marked as entered in error and instructions not to perform an order. It groups orders by RxNorm code and strength when available. Otherwise it ignores capitalization and extra spaces in the name, keeping the first display name.
+- **Which orders appear.** The app skips drafts, orders marked as entered in error and instructions not to perform an order. It groups orders by RxNorm code and strength when available. Otherwise it ignores capitalization and extra spaces in the name, keeping the first display name. Combination medicines, such as extended-release products with two ingredients, show every ingredient in the name.
 - **What needs review.** Aspirin 81 mg and aspirin 325 mg stay on separate rows. The app flags multiple strengths, possible duplicates and conflicting directions for review. Patients can check the individual orders before sharing. The preview and shared summary carry review warnings with the selected information. Brand and generic versions of the same medicine and strength are flagged for review.
+- **When a patient has died.** The app shows the medicines as records on file and doesn't ask whether they're being taken.
 
 ### Comparing lab results
 
@@ -308,7 +319,7 @@ The app checks details such as units, reference ranges, methods and sources befo
 
 ### When something seems to be missing
 
-Choose **All time** to include older events and check which rows are visible. Then open **Record availability** to see which requests succeeded or failed. An empty row or a missing report doesn’t necessarily mean a visit or test never happened.
+Choose **All time** to include older events and check which rows are visible. Then open **Record availability** to see which requests succeeded or failed. An empty row or a missing report doesn’t necessarily mean a visit or test never happened. If a record type couldn't be loaded, a notice near the top names what's missing, such as lab results and vital signs, and condition cards show **Couldn't load** instead of an empty row.
 
 For example, **no known allergies** means the record explicitly says so. An empty search means no entries came back. If the app couldn’t retrieve the records, it can’t say what’s in them. The allergy view, preview and shared summary distinguish these situations and flag incomplete or conflicting information. A statement about drug allergies alone doesn’t rule out food or other allergies.
 
@@ -392,7 +403,7 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 ### What works now and what's planned
 
-**Works now.** Patients can choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early. The shared summary is an International Patient Summary (IPS) FHIR document with the three required sections: Medication Summary, Allergies and Intolerances, and Problems. In testing, shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles, with terminology checking on, with no errors. Patients can also add relevant past medications, which can help explain why medication lists differ.
+**Works now.** Patients can choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early. The shared summary is an International Patient Summary (IPS) FHIR document with the three required sections: Medication Summary, Allergies and Intolerances, and Problems. In testing, shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles, with terminology checking on, with no errors. Patients can also add relevant past medications, with the reason each one stopped when the record includes it, which can help explain why medication lists differ.
 
 **What the recipient sees.** The summary includes copies of the selected FHIR records with their clinical values unchanged, along with the patient's own reported medication use kept separately. The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically. Each shared medicine shows the original prescription and order status, then the patient-reported use and a review note when they differ. A required section with nothing shared explains why: **Not included in this summary**, **Not available** or **None recorded**.
 
@@ -402,6 +413,14 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 - Replace the Riverbend Clinic sample file with a live connection to a second FHIR server.
 
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
+
+## How it was tested
+
+- More than 200 automated tests cover the FHIR mapping, medication review, sharing, privacy and sign-in behavior.
+- Shared summaries for all three teaching patients, including past medications, passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
+- An automated WCAG 2.1 AA accessibility scan found no issues on the welcome page, launch page, timeline and sharing screen.
+- Beyond the teaching patients, the app was tested with regular SMART sandbox patients, including a 9-week-old baby, a patient whose record shows they died, a patient over 100 years old and a record with more than 600 lab results and vital signs.
+- Testing also covered a failed record request, an expired sign-in, dates in a US time zone, phone screens and 200% zoom.
 
 ## Real-world next steps
 
@@ -429,8 +448,8 @@ The diagram follows a patient from choosing a teaching patient, through SMART si
   </thead>
   <tbody>
     <tr>
-      <td><strong><a href="launch.html">Launch page</a></strong></td>
-      <td>Lists the teaching patients, restores a missing one to the sandbox and starts SMART authorization</td>
+      <td><strong><a href="launch.html">Launch page</a> · <a href="assets/authorize.js">authorize.js</a></strong></td>
+      <td>Lists the teaching patients, restores a missing one to the sandbox and starts SMART authorization. authorize.js is shared with Sign in again.</td>
     </tr>
     <tr>
       <td><strong><a href="assets/cases">Teaching patients</a></strong></td>
