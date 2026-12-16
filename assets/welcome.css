@@ -65,6 +65,7 @@ body { margin: 0; background: #f5f5fc; }
 .welcome-signin svg { flex-shrink: 0; }
 .welcome-signin:hover { background: #922F3C; }
 #welcome a:focus-visible { outline: 3px solid var(--welcome-deep); outline-offset: 4px; }
+#welcome-privacy { margin: 16px 0 0; text-align: center; color: var(--welcome-muted); font-size: 0.875rem; }
 .welcome-note { margin: 10px 0 0; color: var(--welcome-muted); font-size: 16px; }
 #welcome #session-status, #welcome #session-error { margin: 12px 0 0; color: var(--welcome-text); }
 #welcome #session-status:empty { display: none; }

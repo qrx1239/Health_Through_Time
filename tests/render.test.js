@@ -34,12 +34,29 @@ async function open({simulateHosting=false,virtualConsole,serverUrl='https://exa
 }
 test('signed-out landing keeps the supplied title, statement, logo and sign-in link', async()=>{
   const {dom,w,errors}=await open({signedIn:false});
+  assert.equal(w.document.querySelector('#welcome-title').textContent,'See your health history as one story.');
+  assert.equal(w.document.querySelector('.welcome-lead').textContent,'Your visits, medications and test results are spread across doctors and portals. See them on one timeline, and how they connect.');
+  assert.equal(w.document.querySelector('.welcome-note').textContent,'Secure sign-in through your health system. Uses fictional patients.');
+  const privacy=w.document.querySelector('#welcome-privacy');
+  assert.equal(privacy.hidden,false);
+  assert.equal(privacy.textContent,"For your privacy, you'll be signed out after 15 minutes without activity. Drafts and saved views in this tab are cleared.");
   assert.equal(w.document.querySelector('.welcome-brand-name').textContent,'Health Through Time™');
   assert.match(w.document.querySelector('.welcome-tagline').textContent,/^Health history, told as a story$/);
   assert.equal(w.document.querySelector('#welcome header img').getAttribute('src'),'./assets/logo.png');
   assert.equal(w.document.querySelector('.welcome-signin').getAttribute('href'),'./launch.html');
   assert.equal(w.document.getElementById('app').hidden,true);assert.deepEqual(errors,[]);dom.window.close();
 });
+for (const reason of ['manual','idle']) {
+  test('welcome privacy reminder stays hidden after '+reason+' sign-out',async()=>{
+    const {dom,w,errors}=await open({signedIn:false,query:'?signedout='+reason});
+    try {
+      assert.equal(w.document.querySelector('#welcome-title').textContent,'You’re signed out');
+      assert.equal(w.document.querySelector('.welcome-note').textContent,'Previously shared links may still work.');
+      assert.equal(w.document.querySelector('#welcome-privacy').hidden,true);
+      assert.deepEqual(errors,[]);
+    } finally { dom.window.close(); }
+  });
+}
 for (const query of ['?demo=1', '?case=eleanor']) {
   test('signed-out timeline requires SMART sign-in at ' + query, async()=>{
     const {dom,w,errors,requests}=await open({query,signedIn:false});

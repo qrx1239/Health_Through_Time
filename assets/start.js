@@ -131,6 +131,7 @@
   }
   async function start() {
     if(window.HTT_PRIVACY.signedOutPage())return;
+    node('welcome-privacy').hidden = false;
     try {
       if (!window.FHIR?.oauth2) throw new Error('The sign-in service could not load. Refresh the page and try again.');
       let client;
