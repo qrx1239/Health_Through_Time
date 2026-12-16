@@ -21,6 +21,21 @@
     const prefix = prefixes[patient.id];
     if (!prefix) return;
     const data = record.patientData;
+    // The authored classroom series omit method and performer. Keep the
+    // visual guide separate from clinical comparisons and the source record.
+    if (window.HTT_SOURCES?.teachingCase(patient)) {
+      for (const lab of data.labs) {
+        if (lab.isolated || !lab.unit || !lab.vals.every(v=>v[5]==='final')) continue;
+        lab.demoLine = lab.noTrend && lab.missingContext && lab.vals.length>1;
+        if (lab.suppressFallback || lab.lo!=null || lab.hi!=null ||
+            !lab.vals.every(v=>v[0]-data.birthYear>18 && v[0]-data.birthYear<75)) continue;
+        // This fixture has a mislabeled LOINC code. Never map that code to EF globally.
+        if (lab.code==='33878-0' && lab.concept?.text==='Left ventricular ejection fraction' && lab.unit==='%')
+          lab.demoGuide = 'ef';
+        if (lab.code==='33762-6' && lab.concept?.text==='NT-proBNP' && lab.unit==='pg/mL')
+          lab.demoGuide = 'nt';
+      }
+    }
     const preferred = [3,4].map(id => data.conditionAliases['condition-' + prefix + id])
       .map(key => data.conds.find(c => c.key === key)).filter(Boolean);
     record.conditionOrder = preferred.map(c => c.key);

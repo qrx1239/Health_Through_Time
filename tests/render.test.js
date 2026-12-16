@@ -1264,3 +1264,26 @@ test('Rotation tip belongs to the timeline and stays dismissed while navigating'
   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });
+
+test('Teaching timeline draws matching lab symbols and connects each visible sample series',async()=>{
+ const data={};
+ for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
+ const {dom,w,errors}=await open({data,patientRecord:data.Patient[0]});
+ try{
+  const d=w.document;
+  for(const [name,flag] of [['NT-proBNP','high'],['Ejection fraction','low'],['Potassium','normal']]){
+   const row=[...d.querySelectorAll('.tlrow')].find(el=>el.textContent.trim().startsWith(name)&&el.querySelector('.dot'));
+   const points=row.querySelector('polyline').getAttribute('points').trim().split(/\s+/);
+   const marks=[...row.querySelectorAll('.dot[data-lab-flag]')];
+   assert(marks.length>=2);
+   assert.equal(points.length,marks.length);
+   if(name==='Potassium'){
+    assert.deepEqual(marks.map(el=>el.dataset.labFlag),['normal','normal','normal','normal','high','high',...Array(7).fill('normal')]);
+    assert.equal(new Set(points.slice(4,8).map(pt=>pt.split(',')[0])).size,4);
+   }else assert(marks.every(el=>el.dataset.labFlag===flag));
+   assert(marks[0].getAttribute('aria-label').includes(name));
+  }
+  assert(w.HTT_RECORD.patientData.labs[0].noTrend);
+  assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});

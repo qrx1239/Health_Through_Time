@@ -1253,16 +1253,32 @@ class Component extends DCLogic {
       const education = P && window.HTT_TEST_EDUCATION ? window.HTT_TEST_EDUCATION.lookup({...l,displayName:shortLabName}) : null;
       const unit = String(l.unit || '').replace(/\{1\.73_m2\}/g, '1.73 m²');
       const withUnit = value => [value, unit].filter(part => part !== '').join(' ');
+      const lineNote=l.demoLine?'The line connects sample results by date. Some test details are missing, so the results may not be directly comparable.':l.comparisonNote;
       const dots = vis.map(([y, m, v, recordedFlag], i) => {
-        const mm = MI(y, m), left = pos(mm), id = 'lab-' + k + '-' + i, cy = yOf(v);
+        const mm = MI(y, m), id = 'lab-' + k + '-' + i, cy = yOf(v);
+        // Separate results in the same month along the time axis, keeping
+        // markers and polyline vertices at exactly the same coordinates.
+        const repeated=[vis[i-1],vis[i+1]].some(x=>x && x[0]===y && x[1]===m);
+        const day=Number(vis[i][4]?.slice(8,10));
+        const offset=repeated && day ? (day-1)/new Date(y,m,0).getDate() : 0;
+        const left=pos(Math.min(rTo,mm+offset));
         const assessment=window.HTT_CLINICAL_REFERENCE.classify(l,v,recordedFlag,Number.isInteger(PT.birthYear)?y-PT.birthYear-1:NaN);
-        const resultFlag=assessment.flag;
+        const guide=assessment.flag==='unknown' && l.demoGuide;
+        // General references for this adult teaching case only.
+        // https://my.clevelandclinic.org/health/diagnostics/22629-b-type-natriuretic-peptide
+        // https://www.heart.org/en/health-topics/heart-failure/heart-failure-explained
+        const resultFlag=guide==='ef' ? (v<55?'low':v>70?'high':'normal') :
+          guide==='nt' ? (v>=125?'high':'normal') : assessment.flag;
+        const flagText={high:'Above normal',low:'Below normal',normal:'Normal',unknown:'Range varies'}[resultFlag];
         const resultColor={high:'var(--alert-red)',low:'var(--lab-low)',normal:'var(--lab-normal)',unknown:'#FFFFFF'}[resultFlag];
         const rows = [['Your result', withUnit(v)], ['Test date',resultDay(vis[i])],['Result details',labContext(l,vis[i])]];
-        if(l.comparisonNote)rows.push(['Comparison',l.comparisonNote]);
+        if(lineNote)rows.push(['Comparison',lineNote]);
         if (education) rows.push(['What this test measures', education.text]);
         const comparison = {low:'below', high:'above', normal:'within'}[resultFlag];
-        if (assessment.reference) {
+        if (guide) {
+          rows.push(['How it compares',flagText+' for this example. The lab did not supply a range.'],
+            ['General reference',guide==='ef'?'55–70% (American Heart Association)':'Below 125 pg/mL for adults under 75 (Cleveland Clinic)']);
+        } else if (assessment.reference) {
           const range = assessment.reference.split('; ').map(limit => {
             const [,sign,number] = limit.split(/^(≥|≤) /);
             return withUnit(number) + (sign === '≥' ? ' or higher' : ' or lower');
@@ -1281,14 +1297,14 @@ class Component extends DCLogic {
         putDet(id, {t:shortLabName, c:resultColor === '#FFFFFF' ? 'var(--text)' : resultColor,
           isLabPoint:true, l:rows, n:''}, 'lab:' + k);
         return Object.assign(dotBase(id, left, 14, resultColor, v + (l.unit ? ' '+String(l.unit).replace(/\{1\.73_m2\}/g,'1.73 m²') : '') + '\n' + ML(mm)),
-          { size: 8, top: cy - 5.5, ml: -5.5, cy, tipTop: cy - 8, valTop: cy - 23, v: String(v), showVal: i === vis.length - 1, labFlag:resultFlag, radius:'50%', rot:'0deg', border:resultFlag==='unknown'?'1.5px solid var(--lab-neutral)':'1.5px solid #fff' });
+          { size: 8, top: cy - 5.5, ml: -5.5, cy, tipTop: cy - 8, valTop: cy - 23, v: String(v), showVal: i === vis.length - 1, labFlag:resultFlag, aria:[shortLabName,withUnit(v),resultDay(vis[i]),flagText,guide?'general reference for this example':''].filter(Boolean).join(', '), radius:'50%', rot:'0deg', border:resultFlag==='unknown'?'1.5px solid var(--lab-neutral)':'1.5px solid #fff' });
       });
 
       const summaryId = 'lab-summary:' + ctx + ':' + k;
       const lastDate = l.vals[l.vals.length - 1];
-      putDet(summaryId, {t:l.name,c:'var(--records)',l:[['Latest result',last+(l.unit?' '+l.unit:'')],['Latest recorded',resultDay(lastDate)],['Result details',labContext(l,lastDate)],...(l.comparisonNote?[['Comparison',l.comparisonNote]]:[]),['Reference range',l.ref || 'Not supplied'],...lipidGuidance].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
+      putDet(summaryId, {t:l.name,c:'var(--records)',l:[['Latest result',last+(l.unit?' '+l.unit:'')],['Latest recorded',resultDay(lastDate)],['Result details',labContext(l,lastDate)],...(lineNote?[['Comparison',lineNote]]:[]),['Reference range',l.ref || 'Not supplied'],...lipidGuidance].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
       return R(Object.assign({ isLab: true, h: 40, bg: '#FFFFFF', label: shortLabName+(l.seriesLabel?' · '+l.seriesLabel:''), fullLabel: l.name === fullLabName ? fullLabName : l.name + ' — ' + fullLabName, labNamePick:pick(summaryId), labNameAria:'View test details for '+(l.sourceName || l.name), hasEducation:!!education, educationText:education?.text||'', educationId:'education-'+ctx+'-'+k, educationSource:education?.source||'', color: 'var(--text)',
-        dots, pts: l.noTrend?'':dots.map((d) => d.left + ',' + d.cy).join(' '), refLines: [], encLines: ACUTE.filter((e) => inR(e.m)).map((e) => ({ left: pos(e.m), color: ENC[e.type][1] })), badge: badgeFor('lab:' + k, ctx), pop: popFor('lab:' + k, ctx), domId: 'row-' + ctx + '-lab-' + k }, rel || {}));
+        dots, pts: dots.length<2 || (l.noTrend && !l.demoLine)?'':dots.map((d) => d.left + ',' + d.cy).join(' '), refLines: [], encLines: ACUTE.filter((e) => inR(e.m)).map((e) => ({ left: pos(e.m), color: ENC[e.type][1] })), badge: badgeFor('lab:' + k, ctx), pop: popFor('lab:' + k, ctx), domId: 'row-' + ctx + '-lab-' + k }, rel || {}));
     };
     const TAG = { off: ['Off-label', 'background:var(--selected-bg);color:var(--link)'], hand: ['Added by hand', 'background:var(--page-bg);color:var(--text-2)'], linked: ['Linked here', 'background:var(--selected-bg);color:var(--link)'], pat: ['Patient-reported', 'background:var(--selected-bg);color:var(--link)'] };
     // Display only: retain original medication identity and source orders.
