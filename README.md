@@ -17,6 +17,7 @@ Patients can compare a prescription with what they take at home, see how test re
 - **It's built for real families.** Baby ages show in weeks or months. When a record shows a patient has died, the app shows the medicines as records only instead of asking questions. If a sign-in expires, patients sign in again without losing their work.
 - **Privacy comes first.** The app only reads records. Nothing is shared unless the patient selects it, shared summaries contain no patient IDs or sign-in tokens, outside scripts are integrity-checked, and the app signs out after 15 minutes without activity.
 - **Everyone can use it.** It works with a keyboard and screen readers, respects reduced motion, and adjusts for phones and 200% zoom.
+- **Designed by a pharmacist** with more than 15 years in retail, hospital, infusion, and specialty pharmacy.
 
 ## Launch instructions
 
