@@ -2814,7 +2814,7 @@ class Component extends DCLogic {
     const chartPairs=new Set(sharing.flatMap(c=>c.rows.map(rowPair)));
     const draftOnly=visitRows.filter(r=>!chartPairs.has(rowPair(r)));
     const allCategories=draftOnly.length ?
-      [{k:'visitPrep',label:'For my next visit',rows:draftOnly,selection:'visitPrep',enabled:true},...sharing] : sharing;
+      [{k:'visitPrep',label:'Questions for my next visit',rows:draftOnly,selection:'visitPrep',enabled:true},...sharing] : sharing;
     const shareSecs=[];
     const categoryButtons=(categories,field)=>categories.map(({k,label,rows,note,selection,enabled,compare})=>{
       const choice=st[field]?.[selection];

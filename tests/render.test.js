@@ -1469,7 +1469,7 @@ test('step 6 opens one private visit note, keeps edits and supports the header s
     field.value='My hands feel stiff in the morning.';
     field.dispatchEvent(new w.Event('input',{bubbles:true})); await settle();
     assert.equal(d.querySelector('#htt-visit-privacy').textContent,
-      'Saved in this tab until you sign out. Nothing is sent automatically. To show your care team, choose "For my next visit" when you select Share my health information.');
+      'Saved in this tab until you sign out. Nothing is sent automatically. To show your care team, choose "Questions for my next visit" when you select Share my health information.');
     assert.match(d.querySelector('#htt-visit-step').previousElementSibling.textContent,/Think a health condition is missing/);
     assert([...d.querySelectorAll('summary')].some(el=>el.textContent.trim()==='How items are linked to your conditions'));
     let scroll;
