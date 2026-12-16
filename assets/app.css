@@ -780,3 +780,66 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .clinic-source{color:#163f88!important;background:#edf4ff!important;border-left:4px solid #2459bb!important}
 .candidate-source .app-wordmark{display:inline-block;white-space:nowrap;color:#0F6E68;font-weight:800;letter-spacing:-.02em}.candidate-source .app-wordmark img{margin-right:6px;vertical-align:-5px;border-radius:6px}
 @media(max-width:340px){.candidate-source .app-wordmark{font-size:16px;white-space:normal}}
+
+/* Keyboard navigation, zoom and phone sharing */
+#app :focus-visible, #welcome :focus-visible {
+  outline:3px solid #075899!important;outline-offset:2px;box-shadow:0 0 0 2px white!important;
+}
+#app :focus {scroll-margin-block:9px}
+#app .htt-share-overlay {z-index:1000!important}
+.htt-sharing-dialog {overscroll-behavior:contain;overflow-wrap:anywhere;scroll-padding-block:12px}
+.htt-sharing-dialog > * {flex-shrink:0}
+.htt-sharing-dialog :is(.htt-share-grid,.htt-share-content){min-height:auto}
+.htt-sharing-dialog :is(button,a,summary,select),.mswitch button,.htt-tight-header button,.htt-floating-sources-button {
+  min-height:44px!important;white-space:normal;box-sizing:border-box;
+}
+.htt-sharing-header button {flex:none;min-width:64px}
+.share-jump,#app .htt-sharing-dialog .share-jump {
+  cursor:pointer;color:#095951;background:#e1f3ef;border:1px solid #548982;border-radius:10px;
+  padding:9px 14px;line-height:1.4;font-family:inherit;font-size:1rem;font-weight:700;
+}
+.htt-share-ready #htt-health-qr {width:min(224px,100%);padding:18px!important;box-sizing:border-box}
+.htt-share-ready #htt-health-qr.large-qr {width:100%}
+.htt-share-ready #htt-health-qr :is(canvas,img,svg){width:100%;height:auto;image-rendering:pixelated}
+#htt-health-qr:empty,#htt-health-qr:empty + .qr-size{display:none}
+@media(max-width:760px){
+  #app .htt-share-overlay{padding:0!important}
+  #htt-sharing-dialog{width:100%;height:100vh;height:100dvh;max-height:100%;border-radius:0;padding:14px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(22px,env(safe-area-inset-bottom));scroll-padding-top:84px}
+  .htt-sharing-header{position:sticky;top:-14px;z-index:3;background:white;padding:10px 0;border-bottom:1px solid var(--border)}
+  .htt-sharing-dialog :is(.htt-share-grid,.htt-share-result-actions){grid-template-columns:minmax(0,1fr)}
+  .htt-sharing-dialog .htt-share-preview-scroll{max-height:none;overflow:visible;padding:0}
+  .htt-sharing-dialog .htt-share-footer{position:static}
+  #htt-sharing-dialog :is(button,a,label,select,textarea,summary){font-size:1rem!important;max-width:100%;white-space:normal!important}
+  #htt-sharing-dialog label:has(input[type=checkbox]){min-height:44px;align-items:center}
+  #htt-sharing-dialog input[type=checkbox]{width:22px;height:22px;flex:none}
+  #htt-sharing-dialog :is(span,strong,p,li){font-size:max(15px,0.94rem)!important;line-height:1.45}
+  #htt-sharing-dialog #htt-share-title{font-size:1.18rem!important;line-height:1.2}
+  #app .htt-floating-sources{position:static;transform:none;margin:12px auto;flex-wrap:wrap}
+  #app .pv{padding-bottom:16px}
+  #app :is(.lcol,.rcol,.mswitch button,.htt-header-identity){min-width:0;max-width:100%}
+  #app :is(select,textarea,input:not([type=checkbox],[type=radio])){font-size:1rem!important;max-width:100%}
+  #sidecard :is(button,select){min-height:44px}
+  .tlscroll{scrollbar-width:auto;overscroll-behavior-x:contain}
+}
+@media(max-height:480px){#htt-sharing-dialog .htt-sharing-header{position:static}#htt-sharing-dialog{scroll-padding-top:12px}}
+@media(prefers-reduced-motion:reduce){
+  html,#app *,#app *::before,#app *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
+/* An optional hint, only when the timeline needs horizontal scrolling. */
+.timeline-rotation-tip {display:none}
+@media (max-width:620px) and (orientation:portrait) {
+  .pv[data-mtab="timeline"] .timeline-rotation-tip {
+    display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;
+    gap:4px 10px;padding:10px 14px 4px;border-radius:14px;
+    background:#e6f4f0;color:#0c4844;border:1px solid #acd3c9;
+    font-size:1rem;line-height:1.35;
+  }
+  .timeline-rotation-tip strong {font-size:1.05rem}
+  .timeline-rotation-tip span {grid-column:1/-1;color:#254641}
+  .timeline-rotation-tip button {
+    grid-column:1/-1;justify-self:start;font:inherit;font-weight:700;
+    min-height:44px;padding:4px 0;background:transparent;border:0;
+    color:#075951;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
+  }
+}

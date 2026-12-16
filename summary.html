@@ -35,6 +35,14 @@
     #medications span { display: inline-block; margin: .3rem .6rem .1rem 0; padding: .12rem .5rem; border-radius: .4rem; background: #eaf1f5; }
     #medications small { display: inline-block; color: #425965; font-size: .93rem; }
     .error { color: #8a2424; }
+    :focus-visible {outline:3px solid #075899;outline-offset:3px}
+    button,select,summary,#open-summary {min-height:44px;max-width:100%;white-space:normal}
+    #open-summary {display:flex;align-items:center;font-weight:bold}
+    #qr {width:224px;padding:18px}
+    #qr.large {width:min(100%,460px)}
+    #qr img,#qr canvas {width:100%;image-rendering:pixelated}
+    #qr[hidden]+button {display:none}
+    @media(max-width:760px){textarea,select,input{font-size:1rem}label:has(input[type=checkbox]){min-height:44px}}
   </style>
   <link rel="stylesheet" href="./assets/privacy.css?v=1">
   <link rel="stylesheet" href="./assets/link-controls.css?v=1">
@@ -123,7 +131,9 @@
         <div id="share-output" hidden>
           <label for="share-link">Shareable link</label>
           <textarea id="share-link" readonly></textarea>
+          <a id="open-summary" target="_blank" rel="noopener noreferrer">Open shared summary in a new tab</a>
           <div id="qr" role="img" aria-label="QR code for the SMART Health Link" hidden></div>
+          <button type="button" id="qr-size" aria-controls="qr">Enlarge QR code</button>
         </div>
       </section>
     </div>
@@ -457,7 +467,7 @@
       const output=node('share-output');
       const link=HTT_HEALTH_LINK.list().find(l=>l.id===output?.dataset.id);
       if(link && link.status!=='Active'){
-        output.hidden=true;node('share-link').value='';node('qr').replaceChildren();
+        output.hidden=true;node('share-link').value='';node('qr').replaceChildren();node('open-summary').removeAttribute('href');
         node('share-status').textContent=link.status;node('summary-date').textContent='Link '+link.number+' · '+link.status;
         delete output.dataset.id;
       }
@@ -486,7 +496,7 @@
         const chosen=selected();
         node('picked-results').textContent=chosen.length?'Selected items — '+chosen.map(i=>i.text).join(' / '):'Select an item to create a link.';
         node('share').disabled=!chosen.length;
-        node('share-output').hidden=true;node('share-link').value='';node('qr').replaceChildren();
+        node('share-output').hidden=true;node('share-link').value='';node('qr').replaceChildren();node('open-summary').removeAttribute('href');
         delete node('share-output').dataset.id;
         node('share-status').textContent='';
         showSummaryDate(null,data.retrievedAt);
@@ -527,6 +537,15 @@
       showSummaryDate(bundle.timestamp,data.retrievedAt);
       node('summary-date').textContent+=' Link '+link.number+' expires '+HTT_HEALTH_LINK.displayTime(link.exp*1000)+'.';
       box.value = viewer;
+      node('open-summary').href=viewer;
+      node('open-summary').focus();
+      node('qr').classList.remove('large');
+      node('qr-size').textContent='Enlarge QR code';
+      node('qr-size').onclick=()=>{
+        const large=node('qr').classList.toggle('large');
+        node('qr-size').textContent=large?'Reduce QR code':'Enlarge QR code';
+        node('qr').scrollIntoView({block:'center'});
+      };
       try {
         drawQr(viewer);
         status.textContent = "Scan this code, or copy the link.";
@@ -542,10 +561,11 @@
       holder.textContent = "";
       new QRCode(holder, {
         text: text,
-        width: 240,
-        height: 240,
+        width: 512,
+        height: 512,
         correctLevel: QRCode.CorrectLevel.L
       });
+      holder.removeAttribute("title");
     }
 
     function ipsBundle(data) {

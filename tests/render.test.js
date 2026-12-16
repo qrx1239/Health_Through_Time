@@ -1208,3 +1208,59 @@ test('refresh disconnects the second chart if its patient details change',async(
    assert.match(d.querySelector('#sidecard').textContent,/disconnected/);
  }finally{dom.window.close();}
 });
+
+test('Sharing supports keyboard navigation, QR resizing and restoring focus', async()=>{
+ const {dom,w,errors}=await open({});
+ try{
+  const d=w.document;
+  w.HTT_RECORD.shareIdentity={synthetic:true,name:'Demo patient'};
+  w.HTT_HEALTH_LINK.create=async()=> 'https://example.org/demo';
+  w.QRCode=function(el){el.title='private';el.append(d.createElement('canvas'));};
+  w.QRCode.CorrectLevel={M:0};
+  const trigger=button(w,'Share my health information');
+  trigger.focus(); trigger.click(); await settle();
+  const press=(key,shiftKey=false)=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key,shiftKey,bubbles:true,cancelable:true}));
+  assert.equal(d.activeElement.id,'htt-share-title');
+  assert(trigger.closest('[inert]'));
+  press('Tab');
+  assert(d.activeElement.closest('.htt-sharing-header'));
+  press('Tab',true);
+  assert(!d.activeElement.closest('.htt-sharing-header'));
+  press('Tab');
+  assert(d.activeElement.closest('.htt-sharing-header'));
+  button(w,'Jump to preview').click();
+  assert(d.activeElement.matches('.htt-share-preview'));
+  button(w,'Edit choices').click();
+  assert(d.activeElement.matches('.htt-share-options'));
+  button(w,'Create health link').click();await settle();
+  assert.equal(d.activeElement.id,'htt-share-title');
+  const qr=d.querySelector('#htt-health-qr'),image=qr.firstChild;
+  assert(image && !qr.hasAttribute('title'));
+  button(w,'Enlarge QR code').click();await settle();
+  assert(qr.matches('.large-qr'));
+  assert.equal(qr.firstChild,image);
+  assert.equal(d.querySelector('.htt-share-ready a').href,'https://example.org/demo');
+  press('Escape');await settle();
+  assert.equal(d.activeElement,trigger);
+  assert(!trigger.closest('[inert]'));
+  assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('Rotation tip belongs to the timeline and stays dismissed while navigating',async()=>{
+ const {dom,w,errors}=await open({});
+ try {
+  const d=w.document, tip=()=>d.querySelector('.timeline-rotation-tip');
+  const tabs=()=>d.querySelectorAll('.mswitch button');
+  const select=async el=>{el.click();await settle();};
+  assert.match(tip().textContent,/Turn your phone sideways/);
+  await select(tabs()[1]);assert(!tip());
+  await select(tabs()[0]);assert(tip());
+  await select(d.querySelector('.htt-header-share-button'));assert(!tip());
+  await select(d.querySelector('.htt-sharing-header button'));assert(tip());
+  await select(button(w,'Continue in portrait'));assert(!tip());
+  assert.equal(d.activeElement,tabs()[0]);
+  await select(tabs()[1]);await select(tabs()[0]);assert(!tip());
+  assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});

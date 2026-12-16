@@ -680,7 +680,7 @@ class Component extends DCLogic {
     const hv = st.hover, det = {}, refFirst = {};
     const BLANK = this.blank();
     const narrowNow = () => { try { return window.matchMedia('(max-width: 900px)').matches; } catch (e) { return false; } };
-    const showTop = (elId) => narrowNow() && setTimeout(() => { try { const el = document.getElementById(elId); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* ignore */ } }, 120);
+    const showTop = (elId) => narrowNow() && setTimeout(() => { try { const el = document.getElementById(elId); if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth', block: 'start' }); } catch (e) { /* ignore */ } }, 120);
     const pick = (id, hid) => () => { if (narrowNow() && this.state.picked !== id) { this.setState({ mTab: 'meds' }); showTop('rcol-top'); } this.setState({ ...(det[id]?.isEvent ? {sTopic:'visits'} : {}), picked: this.state.picked === id ? null : id, selectedGrouping: null, hover: hid || id, respSent: null, resp: { choice: '', comment: '' }, rTab: this.state.picked === id ? this.state.rTab : 'details' }); };
     const hover = (id, left, tip, aria) => ({ hovered: hv === id, tip, aria: aria || tip.replace(/\n/g, ', '),
       shift: left < 14 ? '0%' : left > 86 ? '-100%' : '-50%', enter: () => this.setState({ hover: id }), leave: () => this.setState({ hover: null }) });
@@ -702,7 +702,7 @@ class Component extends DCLogic {
       done: { text: '✓ Reviewed', style: 'background:var(--page-bg);color:var(--text-2);border:1px solid var(--border)', edge: 'var(--border)' } };
     const revFor = (ref) => { const rs = reviews.filter((r) => r.ref === ref); return rs.find((r) => r.status === 'open') || rs.find((r) => r.status === 'inrev') || rs[0] || null; };
     const openRev = (id) => { this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'all', revExp: id, rd: { response: '', outcome: 'Confirmed, no change needed' } });
-      setTimeout(() => { try { const el = document.getElementById('rvbox-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* ignore */ } }, 150); };
+      setTimeout(() => { try { const el = document.getElementById('rvbox-' + id); if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth', block: 'start' }); } catch (e) { /* ignore */ } }, 150); };
     const badgeFor = (ref, ctx) => { const r = revFor(ref); const key = (ctx || 'x') + '|' + ref; return r ? { show: true, text: RVS[r.status].text, style: RVS[r.status].style, aria: RVS[r.status].text.slice(2) + ': ' + r.title + '. Open the review here.',
       pick: () => this.setState({ revPop: this.state.revPop === key ? null : key, rd: { response: '', outcome: '' }, rdErr: '' }) } : { show: false, text: '', style: '', aria: '', pick: null }; };
     const CONF = st.conf[pid] || {};
@@ -922,7 +922,7 @@ class Component extends DCLogic {
       chooseCondition(key, true);
       const field = 'openPt';
       this.setState({ [field]: Object.assign({}, this.state[field], { [pid]: Object.assign({}, (this.state[field] || {})[pid], { [key]: true }) }), mode: 'cond', mTab: 'timeline' });
-      setTimeout(() => { document.getElementById('card-' + key)?.scrollIntoView({behavior:'smooth',block:'start'}); }, 50);
+      setTimeout(() => { document.getElementById('card-' + key)?.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth',block:'start'}); }, 50);
     };
     const condName = (k) => { const c = ALL.find((x) => x.key === k); return c ? c.name : k; };
     const FLG = (st.caFlags || {})[pid] || {}, CAN = (st.caNotes || {})[pid] || {};
@@ -1711,7 +1711,7 @@ class Component extends DCLogic {
             if (this.state.changed) patch.changed = false;
             this.setState(patch);
             const domId = 'row-' + s.key + '-' + n.replace(/[^A-Za-z0-9]/g, '');
-            setTimeout(() => { try { const el = document.getElementById(domId); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignore */ } }, 120);
+            setTimeout(() => { try { const el = document.getElementById(domId); if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth', block: 'center' }); } catch (e) { /* ignore */ } }, 120);
             setTimeout(() => { if (this.state.flash === flashKey) this.setState({ flash: null }); }, 2600);
           } };
       }).filter((h) => h.match).sort((a, b) => (a.present - b.present) || a.name.localeCompare(b.name));
@@ -2123,7 +2123,7 @@ class Component extends DCLogic {
           if (!ctx || !rowId) { this.setState({ picked: refFirst[ref] || null }); return; }
           patch.revPop = ctx + '|' + ref; patch.open = Object.assign({}, this.state.open, { [pid]: Object.assign({}, this.state.open[pid], { [ctx]: true }) });
           this.setState(patch);
-          setTimeout(() => { try { const el = document.getElementById(rowId); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignore */ } }, 150);
+          setTimeout(() => { try { const el = document.getElementById(rowId); if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth', block: 'center' }); } catch (e) { /* ignore */ } }, 150);
         },
         canStart: !P && r.status === 'open', canRecord: !P && r.status !== 'done', canReopen: !P && r.status === 'done',
         start: () => upd({ status: 'inrev' }, { who: byLabel, when: stamp(), act: 'start', text: 'Review started.' }),
@@ -2343,7 +2343,7 @@ class Component extends DCLogic {
     const openSD = (kind, id) => () => this.setState({ sDet: { kind, id }, rTab: 'meds' },()=>{
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
         const target=document.querySelector(kind==='allergy'?'.htt-allergy-review':'.htt-sidebar-record-detail');
-        if(target)target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
+        if(target)target.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth',block:'center',inline:'nearest'});
       }));
     });
     const labStatusInk = flag => ({High:'var(--alert-red)', Low:'var(--lab-low)'})[flag] || 'var(--text-muted)';
@@ -2921,6 +2921,11 @@ class Component extends DCLogic {
       healthLinkNotAllowed: !recordSource?.shareIdentity?.synthetic, healthLinkNoSelection: !shareSecs.length,
       healthLinkDisabled: !recordSource?.shareIdentity?.synthetic || !shareSecs.length || !!st.refreshing || !!st.healthLinkBusy,
       shareDate:window.HTT_HEALTH_LINK?.freshness?.(st.healthLink?st.generatedAt:null,sharedDate,shareSecs),
+      toPreview:()=>document.querySelector('.htt-share-preview')?.focus(),
+      toChoices:()=>document.querySelector('.htt-share-options')?.focus(),
+      qrClass:st.largeQr?'large-qr':'standard-qr',
+      qrButton:st.largeQr?'Reduce QR code':'Enlarge QR code',
+      resizeQr:()=>this.setState({largeQr:!st.largeQr},()=>document.getElementById('htt-health-qr')?.scrollIntoView?.({block:'center'})),
       healthLinkBusy: !!st.healthLinkBusy, healthLinkMessage:st.healthLinkMessage||'', healthLinkUrl:st.healthLink||'', hasHealthLink:!!st.healthLink, healthLinkChoosing:!st.healthLink, healthLinkShowManual:!!st.healthLinkManual, healthLinkTitle:st.healthLink?'Your health link is ready':'Share your health information', healthLinkStep:st.healthLink?'Step 2 of 2 · Share information':'Step 1 of 2 · Choose information', healthLinkProgress:st.healthLink?'100%':'50%', changeHealthLinkSelection:()=>this.setState({healthLink:'',healthLinkMessage:'',healthLinkManual:false}),
       createHealthLink: async () => {
         const identity=recordSource?.shareIdentity;
@@ -2952,8 +2957,8 @@ class Component extends DCLogic {
           const result=await window.HTT_HEALTH_LINK.create(identity,shareSecs,msg=>this.setState({healthLinkMessage:msg}),generatedAt,sharedDate,st.shareExp);
           if(window.HTT_PRIVACY.ended)return;
           const url=result.url||result;
-          this.setState({healthLink:url,linkId:result.id,linkNumber:result.number,expires:result.exp,generatedAt,healthLinkBusy:false,healthLinkMessage:'Scan the QR code or open the shared summary.'},()=>{
-            const holder=document.getElementById('htt-health-qr');const modal=document.getElementById('htt-sharing-dialog');if(modal)modal.scrollTop=0;if(holder&&window.QRCode){holder.textContent='';try{new QRCode(holder,{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});}catch(_){this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});}}else this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});
+          this.setState({largeQr:false,healthLink:url,linkId:result.id,linkNumber:result.number,expires:result.exp,generatedAt,healthLinkBusy:false,healthLinkMessage:'Scan the QR code or open the shared summary.'},()=>{
+            const holder=document.getElementById('htt-health-qr');const modal=document.getElementById('htt-sharing-dialog');if(modal)modal.scrollTop=0;if(holder&&window.QRCode){holder.textContent='';try{new QRCode(holder,{text:url,width:512,height:512,correctLevel:QRCode.CorrectLevel.M});holder.removeAttribute("title");}catch(_){this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});}}else this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});
           });
         }catch(e){this.setState({healthLinkBusy:false,healthLinkMessage:'Could not create the demo health link. Try again.'});}
       },
@@ -2987,6 +2992,11 @@ class Component extends DCLogic {
       viewNote: T('Codes, sources, grouping logic, and the review workflow are shown.', 'Plain language. Tap anything to see what it means or to tell your care team something.'),
       needsN: counts.open, needsAria: 'Needs review: ' + counts.open + ' items. Opens the review panel.',
       openNeeds: () => this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'open' }), toggleRev: () => this.setState({ revOpen: !this.state.revOpen }), revOpenStr: String(st.revOpen),
+      showRotationTip: st.mTab === 'timeline' && !st.shareOpen && !host.rotationTipDismissed,
+      dismissRotationTip: () => {
+        host.rotationTipDismissed = true;
+        this.setState({}, () => document.querySelector('.mswitch button')?.focus({preventScroll:true}));
+      },
       mTabAttr: st.mTab, mInfoLabel: T('Patient health information', 'My health info'), mMedsSel: String(st.mTab === 'meds'), mTlSel: String(st.mTab === 'timeline'),
       mMedsStyle: st.mTab === 'meds' ? 'background:var(--link);color:#fff;box-shadow:0 1px 3px rgba(15,59,58,0.18)' : 'background:transparent;color:var(--link)',
       mTlStyle: st.mTab === 'timeline' ? 'background:var(--link);color:#fff;box-shadow:0 1px 3px rgba(15,59,58,0.18)' : 'background:transparent;color:var(--link)',
@@ -3166,3 +3176,61 @@ class Component extends DCLogic {
 window.HTT_MOUNT = function(tree) {
   __dcMount(Component, tree, document.getElementById('app'));
 };
+
+// Keep keyboard navigation in the active sharing step, including after expiry.
+(() => {
+  const app = window.document?.getElementById?.('app');
+  if (!app || !window.MutationObserver) return;
+  let panel, opener, step, overflow;
+  const hidden = [];
+  function keyboard(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      panel.querySelector('.htt-sharing-header button').click();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const items = [...panel.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]')]
+      .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') &&
+        !el.closest('[hidden],[inert],details:not([open]) > :not(summary)') &&
+        getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
+    const index = items.indexOf(document.activeElement);
+    if (index < 0 || (event.shiftKey ? index === 0 : index === items.length - 1)) {
+      event.preventDefault();
+      items[event.shiftKey ? items.length - 1 : 0]?.focus();
+    }
+  }
+  new MutationObserver(() => {
+    if (!window.document) return;
+    const next = document.getElementById('htt-sharing-dialog');
+    if (panel && next !== panel) {
+      panel.removeEventListener('keydown', keyboard);
+      hidden.splice(0).forEach(el => el.removeAttribute('inert'));
+      document.body.style.overflow = overflow;
+      if (opener?.isConnected) opener.focus();
+      panel = step = null;
+    }
+    if (!next) return;
+    if (!panel) {
+      panel = next;
+      opener = document.activeElement === document.body ? app.querySelector('.htt-header-share-button') : document.activeElement;
+      overflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      for (let node = panel.parentElement; node && node !== document.body; node = node.parentElement) {
+        for (const el of node.parentElement.children) {
+          if (el !== node && !el.matches('script,style,dialog,[inert]')) {
+            hidden.push(el);
+            el.setAttribute('inert','');
+          }
+        }
+      }
+      panel.addEventListener('keydown', keyboard);
+    }
+    const title = panel.querySelector('#htt-share-title');
+    if (title && title.textContent !== step) {
+      step = title.textContent;
+      panel.scrollTop = 0;
+      title.focus({preventScroll:true});
+    }
+  }).observe(app,{childList:true,subtree:true,characterData:true});
+})();
