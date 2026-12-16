@@ -56,6 +56,18 @@ function relative(ref,source){
 }
 const narrative=html=>({status:'additional',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+html+'</div>'});
 
+function selectedRecords(section,row){
+ const records=row.sources?.()||[];
+ if(section.kind!=='conds' || records.length<2)return records;
+ // A diagnosis row groups milestone updates. Prefer dated records and keep
+ // source order for ties, without sorting or changing the timeline history.
+ const recorded=({resource})=>{
+   const time=Date.parse(resource.recordedDate);
+   return Number.isFinite(time)?time:-Infinity;
+ };
+ return [records.reduce((latest,next)=>recorded(next)>recorded(latest)?next:latest)];
+}
+
 // Two passes: allocate only selected entries, then resolve references in the
 // originating server's namespace. Never traverse into unselected chart data.
 function selectedEntries(sections,patient){
@@ -91,7 +103,7 @@ function selectedEntries(sections,patient){
    }
    for(const row of section.rows){
      const orders=[];
-     for(const {resource,component} of row.sources?.()||[]){
+     for(const {resource,component} of selectedRecords(section,row)){
        const item=include(resource,component);
        if(!item)continue;
        addRef(section,item);

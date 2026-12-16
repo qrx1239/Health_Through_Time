@@ -1738,3 +1738,22 @@ test('Eleanor and Riverbend have matching atorvastatin strengths with conflictin
    assert.equal(matches.get('Atorvastatin 40 MG Oral Tablet').size,2);
  }finally{w.close();}
 });
+
+test('a shared diagnosis includes and references only its most recent Condition update',async()=>{
+ const {w}=await open();
+ try{
+   const updates=['2025-01-02','2026-03-12','2024-05-01',undefined].map((recordedDate,i)=>({
+     resource:{...input.Condition[0],id:'update-'+i,recordedDate}
+   }));
+   const row={name:'Type 2 diabetes',sources:()=>updates};
+   const doc=w.HTT_HEALTH_LINK.bundle({name:'Demo'},[{kind:'conds',rows:[row]}]);
+   const conditions=doc.entry.filter(e=>e.resource.resourceType==='Condition');
+   assert.equal(conditions.length,1);
+   assert.equal(conditions[0].resource.recordedDate,'2026-03-12');
+   const problems=doc.entry[0].resource.section.find(s=>s.title==='Problems');
+   assert.equal(problems.entry.length,1);
+   assert.equal(problems.entry[0].reference,conditions[0].fullUrl);
+   assert.match(problems.text.div,/Type 2 diabetes/);
+   assert.equal(updates.length,4);
+ }finally{w.close();}
+});

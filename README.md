@@ -343,7 +343,7 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
     </tr>
     <tr>
       <td><strong>Visit draft</strong></td>
-      <td>Questions, concerns and selected records stay in this tab’s session storage. Use <strong>Clear visit draft</strong> and confirm to remove the draft, medication answers, patient-added medicines and allergy reviews sooner.</td>
+      <td>Questions, concerns and selected records stay in this tab's session storage. Use <strong>Clear visit draft</strong> and confirm to remove the draft sooner.</td>
     </tr>
   </tbody>
 </table>
@@ -387,7 +387,7 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 **Works now.** Patients can choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early.
 
-**What the recipient sees.** The summary includes copies of the selected FHIR records, unchanged from their source, along with the patient's own reported medication use kept separately. The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically.
+**What the recipient sees.** The summary includes copies of the selected FHIR records with their clinical values unchanged, along with the patient's own reported medication use kept separately. The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically.
 
 **Planned.**
 

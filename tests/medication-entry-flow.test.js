@@ -128,7 +128,7 @@ test('switching to a non-medication report removes the picker and retains the or
  }finally{p.close();}
 });
 
-test('allergy answers and medication reasons reload with the draft, clear together and tolerate blocked storage',async()=>{
+test('allergy answers and medication reasons survive reload and tolerate blocked storage',async()=>{
  const p=await openApp();
  try{
    const {app,w}=p;
@@ -139,13 +139,36 @@ test('allergy answers and medication reasons reload with the draft, clear togeth
    const restored=reload();
    assert.equal(restored.state.conf.dol['Example medicine A'].detail,'Changed after visit');
    assert.equal(Object.values(restored.state.allergyReviews.dol)[0].reaction,'unsure');
-   app.setState({confirmClearVisit:true});
-   app.renderVals().clearVisit();
-   assert.equal(w.sessionStorage.getItem(app.storageKey+':meds:dol'),null);
-   assert.equal(Object.keys(reload().state.conf.dol).length,0);
    Object.defineProperty(w,'sessionStorage',{configurable:true,get(){throw Error('blocked')}});
    const memory=reload();
    memory.setState({conf,allergyReviews});
    assert.equal(memory.state.conf.dol['Example medicine A'].status,'no');
+ }finally{p.close();}
+});
+
+test('clearing the visit draft keeps medication answers, edits, added medicines and allergy reviews after reload',async()=>{
+ const p=await openApp();
+ try{
+   const {app,w}=p;
+   const name='Example medicine A';
+   const reviews={
+     conf:{dol:{[name]:{status:'yes'}}},
+     pedit:{dol:{[name]:{status:'active',dose:'2 tablets daily'}}},
+     added:{dol:[{by:'Patient',name:'Added medicine',listStatus:'active',dose:'1 tablet daily'}]},
+     allergyReviews:{dol:{[app.state.allergies.dol[0].id]:{allergen:'yes',reaction:'unsure'}}}
+   };
+   app.setState(reviews);
+   app.renderVals().editVisitQuestion({target:{value:'What should I ask?'}});
+   const key=app.storageKey+':visit:dol';
+   assert(w.sessionStorage.getItem(key));
+   app.renderVals().askClearVisit();
+   assert.equal(app.renderVals().clearVisitQuestion,"Clear your note and selected records? This can't be undone.");
+   app.renderVals().clearVisit();
+   assert.equal(w.sessionStorage.getItem(key),null);
+   const restored=new app.constructor({record:w.HTT_RECORD});
+   for(const field of Object.keys(reviews)){
+     assert.deepEqual(app.state[field].dol,reviews[field].dol);
+     assert.deepEqual(JSON.parse(JSON.stringify(restored.state[field].dol)),reviews[field].dol);
+   }
  }finally{p.close();}
 });

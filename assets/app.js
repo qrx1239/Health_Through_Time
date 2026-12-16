@@ -2171,9 +2171,7 @@ class Component extends DCLogic {
     const focusClear = () => document.getElementById('htt-clear-visit')?.focus();
     const clearVisit = () => {
       if (this.state.healthLinkBusy || !this.state.confirmClearVisit) return;
-      this.setState({...persistVisit(null),conf:setPid('conf',{}),pedit:setPid('pedit',{}),
-        added:setPid('added',added.filter(a=>a.by!=='Patient'||a.link)),
-        allergyReviews:{...st.allergyReviews,[pid]:{}},allergyDraft:null,confirmClearVisit:false,respSent:null,healthLink:'',healthLinkMessage:''}, focusClear);
+      this.setState({...persistVisit(null),confirmClearVisit:false,respSent:null,healthLink:'',healthLinkMessage:''}, focusClear);
     };
     const sendResp = () => {
       const R0 = this.state.resp; if (!R0.choice && !R0.comment.trim()) return;
@@ -3109,10 +3107,7 @@ class Component extends DCLogic {
       showClearVisit:!st.confirmClearVisit, confirmClearVisit:!!st.confirmClearVisit,
       askClearVisit:() => this.setState({confirmClearVisit:true}, () => document.getElementById('htt-cancel-clear')?.focus()),
       cancelClearVisit:() => this.setState({confirmClearVisit:false}, focusClear),
-      clearVisitQuestion: Object.keys(CONF).length || Object.keys(st.pedit[pid]).length ||
-        Object.keys(allergyReviews).length || added.some(a=>a.by==='Patient'&&!a.link)
-        ? "Clear your note, selected records, medication answers, added medicines and allergy reviews? This can't be undone."
-        : "Clear your note and selected records? This can't be undone.",
+      clearVisitQuestion: "Clear your note and selected records? This can't be undone.",
       clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
       expirationText:st.expires?'Link '+st.linkNumber+' · Expires '+window.HTT_HEALTH_LINK.displayTime(st.expires*1000):'',
       expirationChoice:'This link will expire in '+st.shareExp+'. You can stop sharing earlier in this tab before signing out.',
