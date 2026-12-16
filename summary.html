@@ -141,9 +141,9 @@
       <a href="./" id="sign-out">Sign out</a>
     </p>
   </main>
-  <script src="./assets/privacy.js?v=tm1"></script>
-  <script src="./assets/fhir-data.js?v=orders2"></script>
-  <script src="./assets/health-link.js?v=tm1"></script>
+  <script src="./assets/privacy.js?v=med-reviews-ips1"></script>
+  <script src="./assets/fhir-data.js?v=med-reviews-ips1"></script>
+  <script src="./assets/health-link.js?v=med-reviews-ips1"></script>
   <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
     const loinc = "http://loinc.org";
@@ -336,7 +336,7 @@
         node("session-error").textContent = "We couldn’t load your patient identity. Try refreshing the page.";
         return;
       }
-      const [results,reports]=await Promise.all([
+      const [results,reports,problems,allergies,orders]=await Promise.all([
         loadResults(client, patient),loadUseReports(client,patient),
         loadSummarySection(client, "problems", "Condition"),
         loadSummarySection(client, "allergies", "AllergyIntolerance"),
@@ -345,7 +345,10 @@
         loadSummarySection(client, "other-observations", "Observation")
       ]);
       if(!window.HTT_PRIVACY.ended && window.HTT_PRIVACY.canShare(client,patient))
-        setUpSharing({patient,results:results||[],reports,authorized:true});
+        setUpSharing({patient,results:results||[],reports,authorized:true,
+          sourceUri:new URL(client.state.serverUrl).origin,sourceBase:client.state.serverUrl.replace(/\/$/,''),
+          emptyReasons:{conds:problems?'withheld':'unavailable',allergies:allergies?'withheld':'unavailable',
+            meds:orders||reports.length?'withheld':'unavailable'}});
     }
 
     async function loadUseReports(client,patient){
@@ -356,7 +359,9 @@
         let rows;
         try{rows=await read();}catch(_){q.delete('_include');rows=await read();}
         if(!Array.isArray(rows)||client.patient.id!==patient.id)throw Error('Reports unavailable');
-        const reports=HTT_FHIR.medicationStatements(patient,rows,rows.filter(r=>r.resourceType==='Medication'));
+        const medications=rows.filter(r=>r.resourceType==='Medication');
+        const reports=HTT_FHIR.medicationStatements(patient,rows,medications);
+        for(const report of reports)report.medications=()=>medications;
         status.textContent=reports.length?'Reports may differ from current use.':'No reports were returned. Current use is unknown.';
         for(const r of reports){
           const li=document.createElement('li');
@@ -431,7 +436,7 @@
           node(id).hidden=false;
           status.hidden=!mixed;
           if(mixed)status.textContent="Check allergy records. Review the recorded statements alongside the listed entries.";
-          return;
+          return entries.length;
         }
         if (!items.length) {
           status.textContent = id === "other-observations"
@@ -452,6 +457,7 @@
         } else {
           status.hidden = true;
         }
+        return items.length;
       } catch {
         status.textContent = "We couldn’t load this section. Try refreshing the page.";
         status.classList.add("error");
@@ -522,7 +528,7 @@
       });
     }
 
-    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
+    // SMART Health Link: encrypt the selected document, host it on the public SHL demo API,
     // then put that short manifest URL in the link. Spec:
     // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
     async function createHealthLink(data) {
@@ -575,61 +581,18 @@
     }
 
     function ipsBundle(data) {
-      var patient = data.patient;
-      var patientEntry = entry({resourceType:'Patient',name:[{text:formatName(patient)}],birthDate:patient.birthDate});
-      var entries = [patientEntry];
-      var results = data.results.map(resource => {
-        // Copy selected result fields, not the raw chart or its linked resources.
-        const resultFields=r=>({code:r.code,valueQuantity:r.valueQuantity,valueString:r.valueString,
-          valueCodeableConcept:r.valueCodeableConcept,dataAbsentReason:r.dataAbsentReason,interpretation:r.interpretation,referenceRange:r.referenceRange});
-        const copy={resourceType:'Observation',status:resource.status,...resultFields(resource),
-          effectiveDateTime:resource.effectiveDateTime,issued:resource.issued,component:resource.component?.map(resultFields),
-          subject:{reference:patientEntry.fullUrl}};
-        return entry(copy);
-      });
-      entries = entries.concat(results);
-
-      const generatedAt=new Date().toISOString();
-      var composition = {
-        resourceType: "Composition",
-        status: "final",
-        type: loincConcept("60591-5", "Patient summary Document"),
-        subject: { reference: patientEntry.fullUrl },
-        date: generatedAt,
-        title: "Selected health information",
-        author: [{ display: "Health Through Time™" }],
-        section: [
-          HTT_HEALTH_LINK.freshnessSection(generatedAt,data.retrievedAt),
-          ...(results.length?[section("Results", "30954-2", results)]:[]),
-          ...(data.reports?.length?[HTT_HEALTH_LINK.useSection(data.reports)]:[])
-        ]
-      };
-      entries.unshift(entry(composition));
-
-      return {
-        resourceType: "Bundle",
-        type: "document",
-        timestamp: generatedAt,
-        entry: entries
-      };
-    }
-
-    function entry(resource) {
-      return { fullUrl: "urn:uuid:" + crypto.randomUUID(), resource: resource };
-    }
-
-    function section(title, code, entries) {
-      var section = { title: title, code: loincConcept(code, title) };
-      if (entries.length) {
-        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
-      } else {
-        section.emptyReason = { text: "No information available" };
-      }
-      return section;
-    }
-
-    function loincConcept(code, display) {
-      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
+      const patient=data.patient;
+      const scope={uri:data.sourceUri,base:data.sourceBase,patientId:patient.id,medications:data.reports?.[0]?.medications?.()||[],
+        identifiers:[patient.id,...(patient.identifier||[]).map(i=>i.value)].filter(Boolean)};
+      const source=()=>scope;
+      const sections=[];
+      if(data.results.length)sections.push({kind:'tests',label:'Results',source,
+        rows:data.results.map(r=>({name:summaryItem(r),sub:displayDate(resultDate(r)),sources:()=>[{resource:r}]}))});
+      if(data.reports?.length)sections.push({kind:'medUse',label:'Reported medication use',source,
+        rows:data.reports.map(r=>({...r,sources:()=>[HTT_FHIR.origin(r)].filter(Boolean)}))});
+      sections.emptyReasons=data.emptyReasons;
+      return HTT_HEALTH_LINK.bundle({name:formatName(patient),birthDate:patient.birthDate},sections,
+        new Date().toISOString(),data.retrievedAt);
     }
 
     function base64url(value) {

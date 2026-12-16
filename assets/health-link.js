@@ -7,6 +7,11 @@ const base64url=value=>{const bytes=typeof value==='string'?new TextEncoder().en
 const escapeXml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const entry=resource=>({fullUrl:'urn:uuid:'+crypto.randomUUID(),resource});
 const codes={meds:'10160-0',conds:'11450-4',allergies:'48765-2',tests:'30954-2',procs:'47519-4',vax:'11369-6',visits:'46240-8'};
+// Viewer section navigation reads the first coding, including for custom sections.
+function sectionCode(kind,title){
+ return {coding:[codes[kind]?{system:'http://loinc.org',code:codes[kind]}:
+   {system:'https://qrx1239.github.io/Health_Through_Time/sections',code:kind,display:title}]};
+}
 const matchNotice='The name, birth date and shared sample ID matched across both records. The person using the app chose to connect the records.';
 const warning='This is a selection. Other health information may be missing. This summary does not update automatically. Check for changes with the patient or care team.';
 function displayTime(value){
@@ -32,12 +37,188 @@ function useSection(rows,sourceStamp){
  return {title,code:{text:title},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+source+
    '<p>These reports describe medication use at the time. They may differ from current use.</p><ul>'+lines.join('')+'</ul></div>'}};
 }
+const required={meds:'Medication Summary',allergies:'Allergies and Intolerances',conds:'Problems'};
+const emptyText={
+ unavailable:'Not available. These records could not be retrieved.',
+ withheld:'Not included in this summary.',
+ nilknown:'None recorded.'
+};
+const allowedTypes=new Set(['MedicationRequest','MedicationStatement','MedicationDispense','MedicationAdministration',
+ 'Medication','Condition','AllergyIntolerance','Observation','Immunization','Procedure','DiagnosticReport','Encounter']);
+const referenceTo=item=>({reference:item.fullUrl});
+const resourceKey=r=>r.resourceType+'/'+r.id;
+// Absolute references must have the same FHIR base, not just the same trailing ID.
+function relative(ref,source){
+ const path=ref.replace(/\/_history\/[^/]+$/,'');
+ const base=source.base || source.uri;
+ const local=base && path.startsWith(base+'/') ? path.slice(base.length+1) : path;
+ return /^[A-Za-z]+\/[A-Za-z0-9.-]+$/.test(local)?local:null;
+}
+const narrative=html=>({status:'additional',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+html+'</div>'});
+
+// Two passes: allocate only selected entries, then resolve references in the
+// originating server's namespace. Never traverse into unselected chart data.
+function selectedEntries(sections,patient){
+ const scopes=new Map(), entries=[], refs=new Map(), reports=[], identifiers=new Set();
+ const addRef=(section,item)=>{
+   if(!refs.has(section))refs.set(section,new Set());
+   refs.get(section).add(item);
+ };
+ for(const section of sections){
+   if(section.kind==='visitPrep')continue;
+   const source=section.source?.() || {};
+   for(const value of source.identifiers||[])identifiers.add(value);
+   if(!scopes.has(source))scopes.set(source,new Map());
+   const index=scopes.get(source);
+   const origin=source.uri||'urn:htt:smart-sandbox';
+   function include(resource,component,owner){
+     if(!resource || !allowedTypes.has(resource.resourceType))return;
+     const key=owner || (resource.id?resourceKey(resource):resource);
+     let item=index.get(key);
+     if(!item){
+       item={...entry({}),original:resource,parts:new Set(),origin};
+       index.set(key,item);
+       const ref=resource.medicationReference?.reference;
+       if(ref){
+         const contained=ref.startsWith('#');
+         const med=contained ? resource.contained?.find(r=>r.resourceType==='Medication'&&'#'+r.id===ref)
+           : source.medications?.find(r=>resourceKey(r)===relative(ref,source));
+         if(med)item.med=include(med,null,contained?med:null);
+       }
+     }
+     if(component)item.parts.add(component);
+     return item;
+   }
+   for(const row of section.rows){
+     const orders=[];
+     for(const {resource,component} of row.sources?.()||[]){
+       const item=include(resource,component);
+       if(!item)continue;
+       addRef(section,item);
+       if(resource.resourceType==='MedicationRequest')orders.push(item);
+     }
+     if(section.kind==='meds' && row.answer){
+       const statement=entry({resourceType:'MedicationStatement',meta:{source:'urn:htt:patient-report'},
+         status:row.answer.status,subject:referenceTo(patient),informationSource:referenceTo(patient),
+         medicationCodeableConcept:{text:row.name},
+         ...(row.answer.dose?{dosage:[{text:row.answer.dose}]}:{}),
+         ...(orders.length?{derivedFrom:orders.map(referenceTo)}:{})});
+       entries.push(statement);
+       addRef(section,statement);
+       reports.push({statement,row});
+     }
+   }
+ }
+ for(const [source,index] of scopes)for(const item of index.values()){
+   const {original,parts,origin}=item;
+   // Exclude source identifiers, generated XHTML, attachments, extensions
+   // and transport metadata. Dosage.text and CodeableConcept.text are clinical.
+   function copy(value,key){
+     if(Array.isArray(value)){
+       const values=value.map(v=>copy(v,key)).filter(v=>v!==undefined);
+       return values.length?values:undefined;
+     }
+     if(!value || typeof value!=='object')return value;
+     if(typeof value.reference==='string'){
+       const ref=relative(value.reference,source);
+       if(ref && ref==='Patient/'+source.patientId)return referenceTo(patient);
+       const target=key==='medicationReference'?item.med:index.get(ref);
+       return target?referenceTo(target):undefined;
+     }
+     // An identifier-only or display-only Reference has no selected target.
+     if(key!=='coding' && !value.resourceType && (value.identifier || value.display) &&
+        Object.keys(value).every(k=>['identifier','type','display','extension','id'].includes(k)))return;
+     if(value.resourceType && value!==original)return;
+     const out={};
+     for(const [k,v] of Object.entries(value)){
+       if(['id','identifier','contained','meta','extension','modifierExtension','implicitRules','presentedForm',
+           'photo','note','valueAttachment','access_token','accessToken','token','authorization'].includes(k) ||
+           /Identifier$/.test(k) || k.startsWith('_') || (value===original&&k==='text'))continue;
+       if(value===original && (k==='subject'||k==='patient')){out[k]=referenceTo(patient);continue;}
+       if(value===original && parts.size){
+         if(k==='component'){
+           const chosen=copy(v.filter(c=>parts.has(c)),k);
+           if(chosen)out[k]=chosen;
+           continue;
+         }
+         if(!parts.has(original) && (/^value[A-Z]/.test(k)||k==='dataAbsentReason'))continue;
+       }
+       const child=copy(v,k);
+       if(child!==undefined)out[k]=child;
+     }
+     return Object.keys(out).length?out:undefined;
+   }
+   const resource=copy(original);
+   resource.meta={source:origin};
+   entries.push({fullUrl:item.fullUrl,resource});
+ }
+ return {entries,refs,reports,identifiers};
+}
+function renderSection(sec){
+ const source=sec.sourceStamp?'<p><b>From '+escapeXml(sec.sourceStamp)+'</b></p>':'';
+ const note=sec.note?'<p><b>'+escapeXml(sec.note.title)+'</b><br/>'+escapeXml(sec.note.detail)+'</p>':'';
+ if(sec.kind==='medUse'&&sec.rows.length)return useSection(sec.rows,sec.sourceStamp).text.div
+   .replace(/^<div[^>]*>|<\/div>$/g,'');
+ const intro='<p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>';
+ const warning=sec.kind==='meds'&&sec.rows.length?'<p>'+escapeXml(medicationNote)+'</p>':'';
+ const items=sec.rows.map(r=>{
+   const details=[r.reviewReason,r.sub,r.right,r.extra].filter(Boolean)
+     .map(v=>escapeXml(v).replace(/\n/g,'<br/>'));
+   const separator=r.medicationLines?'<br/>':' — ';
+   return '<li>'+['<b>'+escapeXml(r.name)+'</b>',...details].join(separator)+'</li>';
+ });
+ return source+intro+note+warning+(items.length?'<ul>'+items.join('')+'</ul>':'');
+}
 function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  const patient=entry({resourceType:'Patient',name:[{text:identity.name}],...(identity.birthDate?{birthDate:identity.birthDate}:{})});
  const author=entry({resourceType:'Organization',name:'Health Through Time™ (synthetic demonstration)'});
- const composition=entry({resourceType:'Composition',status:'final',type:{coding:[{system:'http://loinc.org',code:'60591-5',display:'Patient summary Document'}]},subject:{reference:patient.fullUrl},date:now,author:[{reference:author.fullUrl}],title:'Selected health information — synthetic demonstration',section:sections.map(sec=>sec.kind==='medUse'&&sec.rows.length?useSection(sec.rows,sec.sourceStamp):({title:sec.label,code:codes[sec.kind]?{coding:[{system:'http://loinc.org',code:codes[sec.kind],display:sec.label}]}:{text:sec.label},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+(sec.sourceStamp?'<p><b>From '+escapeXml(sec.sourceStamp)+'</b></p>':'')+'<p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>'+(sec.note?'<p><b>'+escapeXml(sec.note.title)+'</b><br/>'+escapeXml(sec.note.detail)+'</p>':'')+(sec.kind==='meds'&&sec.rows.length?'<p>'+escapeXml(medicationNote)+'</p>':'')+(sec.rows.length?'<ul>'+sec.rows.map(r=>'<li><b>'+escapeXml(r.name)+'</b>'+[r.reviewReason,r.sub,r.right,r.extra].filter(Boolean).map(v=>' — '+escapeXml(v).replace(/\n/g,'<br/>')).join('')+'</li>').join('')+'</ul>':'')+'</div>'}}))});
- composition.resource.section.unshift(freshnessSection(now,retrievedAt,sections));
- return {resourceType:'Bundle',identifier:{system:'urn:ietf:rfc:3986',value:'urn:uuid:'+crypto.randomUUID()},type:'document',timestamp:now,entry:[composition,patient,author]};
+ const selected=selectedEntries(sections,patient);
+ const about=freshnessSection(now,retrievedAt,sections);
+ about.code=sectionCode('summary-info',about.title);
+ const content=[about];
+ // A required section occurs exactly once, even with two selected sources.
+ const groups=new Map();
+ for(const sec of sections){
+   if(!groups.has(sec.kind))groups.set(sec.kind,[]);
+   groups.get(sec.kind).push(sec);
+ }
+ for(const kind of Object.keys(required))if(!groups.has(kind))groups.set(kind,[]);
+ for(const [kind,group] of groups){
+   const title=required[kind]||group[0].label;
+   const sec={title,code:sectionCode(kind,title)};
+   const included=new Set(group.flatMap(s=>Array.from(selected.refs.get(s)||[])));
+   if(kind==='meds')for(const s of groups.get('medUse')||[])for(const item of selected.refs.get(s)||[])included.add(item);
+   if(included.size)sec.entry=Array.from(included,referenceTo);
+   let html=group.map(renderSection).join('');
+   if(required[kind]&&!included.size){
+     const reason=sections.emptyReasons?.[kind]||'withheld';
+     sec.emptyReason={coding:[{system:'http://terminology.hl7.org/CodeSystem/list-empty-reason',code:reason}]};
+     html='<p>'+emptyText[reason]+'</p>'+html;
+   }
+   if(kind==='meds'&&!group.length&&included.size)html='<p>See reported medication use.</p>';
+   sec.text=narrative(html);
+   content.push(sec);
+ }
+ if(selected.reports.length){
+   let sec=content.find(s=>s.title==='Reported medication use');
+   if(!sec){
+     sec={title:'Reported medication use',code:sectionCode('medUse','Reported medication use'),text:narrative('')};
+     content.push(sec);
+   }
+   sec.entry=(sec.entry||[]).concat(selected.reports.map(r=>referenceTo(r.statement)));
+   const lines=selected.reports.map(({row})=>'<li>'+escapeXml(row.name)+' — '+
+     escapeXml(row.answer.dose||({'not-taken':'Patient reports not taking',unknown:'Patient unsure',active:'Patient confirmed'})[row.answer.status])+'</li>');
+   sec.text.div=sec.text.div.replace('</div>','<p>Patient reported</p><ul>'+lines.join('')+'</ul></div>');
+ }
+ const composition=entry({resourceType:'Composition',status:'final',type:{coding:[{system:'http://loinc.org',code:'60591-5'}]},
+   subject:referenceTo(patient),date:now,author:[referenceTo(author)],title:'Selected health information — synthetic demonstration',section:content});
+ const document={resourceType:'Bundle',identifier:{system:'urn:ietf:rfc:3986',value:'urn:uuid:'+crypto.randomUUID()},
+   type:'document',timestamp:now,entry:[composition,patient,author,...selected.entries]};
+ // Never transmit source patient IDs embedded in narrative, URL or free text.
+ const serialized=JSON.stringify(document);
+ for(const id of selected.identifiers)if(id.length>=6 && serialized.includes(id))throw Error('Patient identifier in selected content');
+ if(/(?:access_token=|Bearer [A-Za-z0-9._~-]{12,})/i.test(serialized))throw Error('Credential in selected content');
+ return document;
 }
 // Keep only the host's management credential in this signed-in tab.
 // The recipient URL, its decryption key and the record are never stored here.
@@ -106,7 +287,8 @@ async function publish(documentBundle,duration,onProgress){
  onProgress('Encrypting selected information…');
  const jose=await import('https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm');
  const key=crypto.getRandomValues(new Uint8Array(32));
- const token=await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(documentBundle))).setProtectedHeader({alg:'dir',enc:'A256GCM',cty:'application/fhir+json'}).encrypt(key);
+ const bytes=new TextEncoder().encode(JSON.stringify(documentBundle));
+ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',enc:'A256GCM',cty:'application/fhir+json'}).encrypt(key);
  const valid=()=>session===storageKey && !root.HTT_PRIVACY?.ended && Date.now()<exp*1000;
  if(!valid())throw Error('Session ended');
  onProgress('Creating your demo health link…');
@@ -118,6 +300,7 @@ async function publish(documentBundle,duration,onProgress){
    const manifest=endpoint(id);
    if(!valid()||manifest.length>128)throw Error('Invalid link');
    const uploaded=await fetch(manifest+'/file',{method:'POST',headers:{'content-type':'application/fhir+json',authorization:'Bearer '+managementToken},body:token,redirect:'error'});
+   if(uploaded.status===413)throw Error('Summary too large');
    if(!uploaded.ok||!valid())throw Error('Could not host the summary');
    const url='https://viewer.tcpdev.org/shlink.html#shlink:/'+base64url(JSON.stringify({url:manifest,key:base64url(key),exp,label:'Health Through Time™ demo summary'}));
    const number=(links[0]?.number||0)+1;

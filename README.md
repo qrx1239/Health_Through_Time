@@ -296,6 +296,7 @@ Dates show the order of events. A test result near a medication change can give 
 An **Active** order tells the patient what was prescribed. It doesn’t confirm what they take at home. The app checks the care setting and order type before including an active order in the current list. Patients can compare the prescription with reported use and confirm any differences with their healthcare team.
 
 - **Order status and date.** The medication list, sharing preview and shared summary use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** or **Unknown**. Complete order dates appear as **MM/DD/YYYY**. Order details also show the original code when available, such as **Paused (on-hold)**. Missing or unfamiliar statuses never count as active. Reported use has its own wording, such as **Use unknown**.
+- **When records disagree.** With two sources connected, the app compares active orders with stopped, finished, cancelled or paused orders for the same medicine. A discrepancy counts once toward medications to confirm. Sharing the medicine includes a review warning. The other clinic’s records stay private unless selected.
 - **Which orders appear.** The app skips drafts, orders marked as entered in error and instructions not to perform an order. It groups orders by RxNorm code and strength when available. Otherwise it ignores capitalization and extra spaces in the name, keeping the first display name.
 - **What needs review.** Aspirin 81 mg and aspirin 325 mg stay on separate rows. The app flags multiple strengths, possible duplicates and conflicting directions for review. Patients can check the individual orders before sharing. The preview and shared summary carry review warnings with the selected information.
 
@@ -330,7 +331,11 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
   <tbody>
     <tr>
       <td><strong>Medi&shy;cation review</strong></td>
-      <td>Medication answers and dose edits stay in memory. Reloading the page clears them. Using the app’s <strong>Refresh</strong> control preserves reviews for unchanged medicines.</td>
+      <td>Medication answers and dose edits stay in this tab's session storage for the selected patient. They survive a reload and are cleared when you sign out. Using the app's <strong>Refresh</strong> control preserves reviews for unchanged medicines.</td>
+    </tr>
+    <tr>
+      <td><strong>Allergy review</strong></td>
+      <td>Allergy answers stay in this tab’s session storage for the selected patient until sign-out.</td>
     </tr>
     <tr>
       <td><strong>Timeline pref&shy;erences</strong></td>
@@ -338,7 +343,7 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
     </tr>
     <tr>
       <td><strong>Visit draft</strong></td>
-      <td>Questions, concerns and selected records stay in this tab’s session storage. Use <strong>Clear visit draft</strong> and confirm to remove the draft sooner.</td>
+      <td>Questions, concerns and selected records stay in this tab’s session storage. Use <strong>Clear visit draft</strong> and confirm to remove the draft, medication answers, patient-added medicines and allergy reviews sooner.</td>
     </tr>
   </tbody>
 </table>
@@ -348,7 +353,8 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
 ### What happens when patients share a summary
 
 - **Before sharing**, patients can check **Summary preview** for their questions, selected concerns and records. The summary includes the synthetic patient’s name and, when available, date of birth.
-- **When patients select Create health link**, the browser builds a FHIR document from the preview, encrypts it locally and uploads the encrypted snapshot to the public demo service at `api.vaxx.link`. The SMART access token stays out of the document and upload.
+- **When patients select Create health link**, the browser builds a FHIR document containing the selected records and the narrative summary, encrypts it locally and uploads the encrypted snapshot to the public demo service at `api.vaxx.link`. The SMART access token stays out of the document and upload.
+- **Inside the document**, the app preserves the selected clinical values, replaces references with document-local identifiers and omits links to unselected records. It excludes source patient identifiers, chart notes, attachments and extensions. Patient answers are separate medication statements. Visit questions appear only as text when selected.
 - **Anyone with the QR code or link** can open or forward the summary while the link is active. The link includes the decryption key. The summary warns readers that newer information may be missing. Refreshing the timeline doesn’t update an existing copy.
 - **To stop sharing early**, open **Manage links** in the same tab, choose **Stop sharing** for the link and confirm. Do this before signing out or closing the tab, which ends access to these controls. Signing out leaves active links valid until expiration. Stopping a link or letting it expire can’t erase copies someone already saved.
 
@@ -357,7 +363,8 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
 ### Limitations
 
 - Use only synthetic sandbox data. The launch page can restore a missing teaching patient. Changes made on the timeline stay out of the sandbox record.
-- Medication reviews last only while the page is open. Visit drafts and saved timeline views last only for the tab’s session.
+- Medication reviews, visit drafts and saved timeline views last only for the tab's session.
+- The summary includes the three required IPS sections. The sample documents still have validation errors against the IPS 2.0.1 profiles.
 - Riverbend Clinic uses a sample file. It has no live connection to a second health system.
 - Sharing uses a public demo service. Anyone with an active link can open the selected summary.
 - The app helps patients review information and prepare questions. It doesn’t give medical advice.
@@ -380,12 +387,12 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 **Works now.** Patients can choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early.
 
-**What the recipient sees.** The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically.
+**What the recipient sees.** The summary includes copies of the selected FHIR records, unchanged from their source, along with the patient's own reported medication use kept separately. The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically.
 
 **Planned.**
 
 - Add a passcode option for shared links.
-- Check shared summaries against the International Patient Summary format.
+- Validate shared summaries against the International Patient Summary (IPS) profiles.
 
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 

@@ -104,6 +104,26 @@
           "reference": "Patient/riverbend-884"
         }
       }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "rx-25",
+        "subject": {
+          "reference": "Patient/riverbend-884"
+        },
+        "status": "stopped",
+        "intent": "order",
+        "authoredOn": "2026-09-15",
+        "medicationCodeableConcept": {
+          "text": "Atorvastatin 40 MG Oral Tablet"
+        },
+        "dosageInstruction": [
+          {
+            "text": "Take 1 tablet daily"
+          }
+        ]
+      }
     }
   ]
 }

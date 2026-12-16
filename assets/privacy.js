@@ -3,7 +3,7 @@
   'use strict';
   const IDLE=15*60*1000, WARNING=60000, deadlineKey='htt:idle-until';
   let timer,deadline=0,active=false,ended=false,dialog,focusBefore,smartKey;
-  const message='Signing out clears visit drafts and saved views in this tab. It won’t sign you out of your health portal or turn off links you already shared.';
+  const message='Signing out clears medication and allergy reviews, visit drafts and saved views in this tab. It won’t sign you out of your health portal or turn off links you already shared.';
   function scoped(key,base){
     return key===base || key===base+':conditions' || key.startsWith(base+':visit:');
   }
@@ -19,7 +19,7 @@
   function clear(){
     try{
       for(const key of Object.keys(sessionStorage)){
-        if(key.startsWith('htt-views:') || scoped(key,'medstory-views-v1') || key===deadlineKey)sessionStorage.removeItem(key);
+        if(key.startsWith('htt-views:') || scoped(key,'medstory-views-v1') || key.startsWith('medstory-views-v1:meds:') || key===deadlineKey)sessionStorage.removeItem(key);
       }
       let pointer=sessionStorage.getItem('SMART_KEY');
       try {pointer=JSON.parse(pointer);} catch(_){}

@@ -24,6 +24,7 @@ test('manual sign-out clears app and SMART session data but retains unrelated ke
     assert.equal(s.getItem(base+':visit:dol'),'draft');
     assert.equal(w.localStorage.getItem(base+':visit:dol'),null);
     s.setItem(base+':conditions','prefs');
+    s.setItem(base+':meds:dol','answers');
     w.HTT_SIGN_OUT();
     assert.deepEqual(Object.keys(s),['other-app']);
     assert.equal(w.localStorage.getItem('unrelated'),'keep');
@@ -31,14 +32,16 @@ test('manual sign-out clears app and SMART session data but retains unrelated ke
   }finally{w.close()}
 });
 test('idle warning permits extension and enforces sign-out on late return',()=>{
-  const {w,d,client,advance}=setup();
+  const {w,d,client,base,advance}=setup();
   try{
     w.HTT_PRIVACY.begin(client);
+    w.sessionStorage.setItem(base+':meds:dol','answers');
     advance(839999);assert(!d.querySelector('dialog'));
     advance(1);assert.equal(d.querySelector('[role=timer]').textContent,'60 seconds');
     d.querySelector('dialog button').click();assert(!d.querySelector('dialog'));
     advance(850000);assert.equal(d.querySelector('[role=timer]').textContent,'50 seconds');
     advance(51000);assert(w.HTT_PRIVACY.ended);assert(w.location.search.includes('idle'));assert(!d.getElementById('app'));
+    assert.equal(w.sessionStorage.getItem(base+':meds:dol'),null);
   }finally{w.close()}
 });
 test('reload cannot renew expired session; fresh authorization clears stale draft',()=>{

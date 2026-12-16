@@ -56,6 +56,9 @@ test('sidebar medication addition keeps catalog identity, fractional use, and or
    p.button(form,'Save medication').click();await settle();
    assert.equal(p.w.document.querySelector('.htt-sidebar-med-form'),null);
    const added=p.app.state.added.dol.at(-1);
+   const reloaded=new p.app.constructor({record:p.w.HTT_RECORD});
+   assert.equal(reloaded.state.added.dol.at(-1).name,added.name);
+   assert.equal(reloaded.state.pedit.dol[added.name].dose,p.app.state.pedit.dol[added.name].dose);
    assert.equal(added.name,'Example catalog medicine (Oral Pill)');
    assert.equal(added.strength,'50 mg Tab');assert.equal(added.medicationCoding.code,'5678');
    assert.match(added.dose,/^0\.5 Tablet\(s\) · Twice daily/);
@@ -122,5 +125,27 @@ test('switching to a non-medication report removes the picker and retains the or
    assert.equal(p.app.state.f.name,'New symptom');
    assert.equal(form.querySelector('.medication-strength-select'),null);
    assert.deepEqual(p.errors,[]);
+ }finally{p.close();}
+});
+
+test('allergy answers and medication reasons reload with the draft, clear together and tolerate blocked storage',async()=>{
+ const p=await openApp();
+ try{
+   const {app,w}=p;
+   const conf={dol:{'Example medicine A':{status:'no',detail:'Changed after visit'}}};
+   const allergyReviews={dol:{[app.state.allergies.dol[0].id]:{allergen:'yes',reaction:'unsure'}}};
+   app.setState({conf,allergyReviews});
+   const reload=()=>new app.constructor({record:w.HTT_RECORD});
+   const restored=reload();
+   assert.equal(restored.state.conf.dol['Example medicine A'].detail,'Changed after visit');
+   assert.equal(Object.values(restored.state.allergyReviews.dol)[0].reaction,'unsure');
+   app.setState({confirmClearVisit:true});
+   app.renderVals().clearVisit();
+   assert.equal(w.sessionStorage.getItem(app.storageKey+':meds:dol'),null);
+   assert.equal(Object.keys(reload().state.conf.dol).length,0);
+   Object.defineProperty(w,'sessionStorage',{configurable:true,get(){throw Error('blocked')}});
+   const memory=reload();
+   memory.setState({conf,allergyReviews});
+   assert.equal(memory.state.conf.dol['Example medicine A'].status,'no');
  }finally{p.close();}
 });

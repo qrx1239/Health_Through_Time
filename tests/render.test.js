@@ -329,7 +329,7 @@ test('preview and QR document match sidebar order details without sharing past o
   // Build the real document locally without uploading a health link.
   w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
     const bundle=w.HTT_HEALTH_LINK.bundle(identity,sections);
-    documentText=bundle.entry[0].resource.section.find(s=>s.title==='Medications').text.div;
+    documentText=bundle.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
     return 'https://example.org/test-link';
   };
   button(w,'Share my health information').click();await settle();
@@ -347,7 +347,7 @@ test('preview and QR document match sidebar order details without sharing past o
   button(w,'Create health link').click();await settle();
   assert.equal(documentText.split(note).length,2);
   for(const text of [preview,documentText]){
-    for(const detail of sidebar) assert(text.includes(detail));
+    for(const detail of sidebar) assert(text.includes(detail.replace('Order: ','Order status — ')));
     assert.doesNotMatch(text,/Past medicine/);
   }
   assert.deepEqual(errors,[]);dom.window.close();
@@ -553,7 +553,7 @@ test('allergy history, verification, reaction severity and QR selection stay con
   const sidebar=panel.innerHTML;
   let qr;
   w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
-    qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title==='Allergies').text.div;
+    qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title==='Allergies and Intolerances').text.div;
     return 'https://example.org/test';
   };
   button(w,'Share my health information').click();await settle();
@@ -586,7 +586,7 @@ test('order review distinguishes different strengths, competing directions and p
     const sidebar=d.querySelector('#sidecard').textContent;
     let qr;
     w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
-      qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title==='Medications').text.div;
+      qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
       return 'https://example.org/test';
     };
     button(w,'Share my health information').click();await settle();
@@ -643,7 +643,7 @@ test('sidebar, opt-in sharing and QR document distinguish absent, unavailable, p
     assert(!d.querySelector('#sidecard').textContent.includes('No information available'));
     let qr;
     w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
-      qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title.startsWith(label)).text.div;
+      qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title.startsWith(({meds:'Medication Summary',conds:'Problems'})[key]||label)).text.div;
       return 'https://example.org/test';
     };
     button(w,'Share my health information').click();await settle();
@@ -764,7 +764,7 @@ test('secondary clinic stays separate, requires selection and carries provenance
  assert.match(side().textContent,/Listed by both sources/);
  let qr;
  w.HTT_HEALTH_LINK.create=async(identity,sections,progress,now,retrieved)=>{
-   qr=w.HTT_HEALTH_LINK.bundle(identity,sections,now,retrieved).entry[0].resource.section.filter(s=>s.title==='Medications').map(s=>s.text.div);
+   qr=w.HTT_HEALTH_LINK.bundle(identity,sections,now,retrieved).entry[0].resource.section.filter(s=>s.title==='Medication Summary').map(s=>s.text.div);
    return 'https://example.org/test';
  };
  button(w,'Share my health information').click();await settle();
@@ -778,11 +778,13 @@ test('secondary clinic stays separate, requires selection and carries provenance
  const both=preview();
  assert.equal(both.length,2);
  button(w,'Create health link').click();await settle();
- for(const sections of [both,qr]){
-   assert.match(sections[0],/SMART FHIR sandbox · Retrieved \d\d\/\d\d\/\d{4}/);
-   assert.match(sections[1],/Riverbend Clinic/);
-   assert(sections.every(s=>s.includes('Listed by both sources')));
- }
+ assert.equal(qr.length,1,'Both clinics share one IPS medication section');
+ assert.match(qr[0],/SMART FHIR sandbox · Retrieved/);
+ assert.match(qr[0],/Riverbend Clinic/);
+ assert.equal(qr[0].split('Listed by both sources').length,3);
+ assert.match(both[0],/SMART FHIR sandbox · Retrieved \d\d\/\d\d\/\d{4}/);
+ assert.match(both[1],/Riverbend Clinic/);
+ assert(both.every(s=>s.includes('Listed by both sources')));
  for(let i=0;i<2;i++){button(w,"Share my health information").click();await settle();}
  assert.equal(preview().length,1);
  button(w,'Share my health information').click();await settle();
@@ -1026,7 +1028,7 @@ test('original FHIR summary shares only chosen results and basic patient identit
  const dom=new JSDOM(fs.readFileSync(path.join(root,'summary.html'),'utf8'),{url:'https://example.org/summary.html',runScripts:'outside-only'});
  try{
    const w=dom.window,d=w.document;
-   w.HTT_HEALTH_LINK={freshness:()=>({}),freshnessSection:()=>({}),displayTime:()=>''};
+   w.eval(fs.readFileSync(path.join(root,'assets/health-link.js'),'utf8'));
    let doc;
    w.HTT_HEALTH_LINK.createOriginal=async(data,bundle)=>{doc=JSON.stringify(bundle);return {url:'test',number:1,id:'a',exp:12};};
    w.eval(d.querySelector('script:not([src])').textContent.replace('    start();','    window.setup=setUpSharing;'));
@@ -1092,9 +1094,9 @@ test('reported use is independently selectable and order comparisons never discl
   const choose=()=>d.querySelector('[data-pick="medUse"] input');
   await click(choose());
   assert.match(preview(),/Paused · Source: patient/);
-  assert.match(preview(),/Your prescription is still listed as active, but you reported that you paused this medicine\. Please confirm with your healthcare team whether you should be taking it\./);
+  assert.match(preview(),/Active prescription differs from reported medication use/);
   await action('Create health link');
-  assert.match(doc,/Your prescription is still listed as active, but you reported that you paused this medicine\. Please confirm with your healthcare team whether you should be taking it\./);
+  assert.match(doc,/Active prescription differs from reported medication use/);
   assert.match(doc,/Reported 12\/11\/2026/);
   assert.doesNotMatch(doc,/Vitamin D|Practitioner\/test/);
   await action('Share my health information');await action('Share my health information');
@@ -1548,4 +1550,191 @@ test('Clear visit draft requires in-page confirmation and Cancel preserves the n
     assert.equal(d.activeElement.id,'htt-clear-visit');
     assert.deepEqual(errors,[]);
   } finally { dom.window.close(); }
+});
+
+test('patient answers survive reload, stay scoped to the patient and export separately from the selected order',async()=>{
+ const data=structuredClone(input),rx=data.MedicationRequest[0];
+ rx.dosageInstruction=[{text:'1 tablet daily'}];
+ rx.identifier=[{value:'secret-identifier'}];
+ rx.requester={reference:'Practitioner/secret-prescriber'};
+ rx.meta={source:'https://example.org/?access_token=secret-token'};
+ const original=JSON.stringify(data);
+ let ctx=await open({data});
+ try{
+   const {w}=ctx;
+   w.document.querySelector('#sidecard .medication-card-button').click();await settle();
+   button(w,'Taking it differently? Tell us').click();await settle();
+   for(const [field,value] of [['amount','2'],['unit','tablet'],['frequency','daily']]){
+     const el=w.document.querySelector('.dose-'+field);
+     el.value=value;el.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
+   }
+   button(w,'Save & complete review').click();await settle();
+   const storedChoices={...w.sessionStorage};
+   const key=Object.keys(storedChoices).find(k=>k.endsWith(':meds:dol'));
+   assert.equal(JSON.parse(storedChoices[key]).conf['Example medicine A'].status,'yes');
+   w.close();
+   ctx=await open({data:JSON.parse(JSON.stringify(data).replaceAll('class-demo','other-demo')),
+     patientRecord:{...patient,id:'other-demo'},storedChoices});
+   assert.doesNotMatch(ctx.w.document.querySelector('#sidecard').textContent,/2 tablets/);
+   ctx.w.close();
+   ctx=await open({data,storedChoices});
+   const win=ctx.w,d=win.document;
+   assert.match(d.querySelector('#sidecard').textContent,/2 tablets/);
+   win.HTT_RECORD.shareIdentity={synthetic:true,name:'Teaching patient',birthDate:patient.birthDate};
+   let doc;
+   win.HTT_HEALTH_LINK.create=async(id,sections)=>{
+     doc=win.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
+   };
+   button(win,'Share my health information').click();await settle();
+   const preview=d.querySelector('[data-share-kind="meds"]').textContent;
+   button(win,'Create health link').click();await settle();
+   const get=t=>doc.entry.find(e=>e.resource.resourceType===t);
+   const order=get('MedicationRequest'),report=get('MedicationStatement').resource;
+   assert.equal(order.resource.status,'active');
+   assert.equal(order.resource.dosageInstruction[0].text,'1 tablet daily');
+   assert.equal(order.resource.subject.reference,get('Patient').fullUrl);
+   assert.equal(order.resource.reasonReference[0].reference,get('Condition').fullUrl);
+   assert.equal(report.informationSource.reference,get('Patient').fullUrl);
+   assert.equal(report.status,'active');assert.match(report.dosage[0].text,/2 tablets/);
+   assert.equal(report.derivedFrom[0].reference,order.fullUrl);
+   assert.doesNotMatch(JSON.stringify(doc),/secret-|class-demo|access_token|Undated example medicine|Example glucose|Patient\//);
+   const sections=get('Composition').resource.section;
+   const meds=sections.find(s=>s.title==='Medication Summary');
+   for(const text of [preview,meds.text.div]){
+     for(const line of ['Original prescription — 1 tablet daily','Order status — Active','Patient-reported use — 2 tablets','Review needed — Patient-reported dose differs from prescription.'])
+       assert(text.includes(line),line);
+   }
+   assert(sections.find(s=>s.title==='Reported medication use').entry.some(e=>e.reference===get('MedicationStatement').fullUrl));
+   for(const section of sections){
+     assert.equal(new win.DOMParser().parseFromString(section.text.div,'application/xhtml+xml').documentElement.localName,'div');
+     for(const e of section.entry||[])assert(doc.entry.some(item=>item.fullUrl===e.reference));
+   }
+   assert.equal(JSON.stringify(data),original);assert.deepEqual(ctx.errors,[]);
+ }finally{ctx.w.close();}
+});
+
+test('required IPS sections distinguish unavailable, withheld and explicitly absent records',async()=>{
+ const none={...input.AllergyIntolerance[0],reaction:[],code:{coding:[{system:'http://snomed.info/sct',code:'716186003'}]},
+   verificationStatus:{coding:[{code:'confirmed'}]},clinicalStatus:{coding:[{code:'active'}]}};
+ for(const [fail,records,reason,message] of [
+   [true,[],'unavailable','Not available. These records could not be retrieved.'],
+   [false,input.AllergyIntolerance,'withheld','Not included in this summary.'],
+   [false,[none],'nilknown','None recorded.']
+ ]){
+   const {w}=await open({data:{...input,AllergyIntolerance:records},fail:fail?['AllergyIntolerance']:[]});
+   try{
+     let sections;
+     w.HTT_RECORD.shareIdentity={synthetic:true,name:'Teaching patient'};
+     w.HTT_HEALTH_LINK.create=async(id,chosen)=>{
+       sections=w.HTT_HEALTH_LINK.bundle(id,chosen).entry[0].resource.section;return 'https://example.org/test';
+     };
+     button(w,'Share my health information').click();await settle();
+     const toggle=[...w.document.querySelectorAll('[role="checkbox"]')].find(el=>el.textContent.includes('Allergies'));
+     if((toggle.getAttribute('aria-checked')==='true')!==(reason==='nilknown')){toggle.click();await settle();}
+     button(w,'Create health link').click();await settle();
+     for(const code of ['10160-0','48765-2','11450-4'])assert.equal(sections.filter(s=>s.code.coding[0].code===code).length,1);
+     const sec=sections.find(s=>s.title==='Allergies and Intolerances');
+     assert.equal(sec.emptyReason.coding[0].code,reason);assert(!sec.entry);
+     assert(sec.text.div.includes(message));assert(!sec.text.div.includes(reason));
+   }finally{w.close();}
+ }
+});
+
+test('only conflicting sources flag active versus historical orders and warn when shared',async()=>{
+ const {w,d,click,sample,documents}=await identityScenario();
+ try{
+   const compare=w.HTT_SOURCES.medicationConflicts;
+   const source=(status,key='rx:123')=>({sourceName:'Clinic',patientData:{conds:[{meds:[
+     {name:'Metformin',sourceOrders:[{matchKey:key,resource:{status}}]}
+   ]}]}});
+   assert.equal(compare(source('active')).size,0);
+   assert.equal(compare(source('active'),source('active')).size,0);
+   assert.equal(compare(source('active'),source('stopped','rx:456')).size,0);
+   for(const status of ['stopped','cancelled','completed','on-hold'])
+     assert(compare(source('active'),source(status)).has('Metformin'));
+   const order=sample.entry.find(e=>e.resource.resourceType==='MedicationRequest').resource;
+   order.medicationCodeableConcept={text:'Metformin 500 mg'};order.status='stopped';
+   await click('Add Riverbend Clinic (sample)');await click('Connect Riverbend Clinic');
+   const select=d.querySelector('#sidecard select');
+   select.value='meds';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+   assert.match(d.querySelector('#sidecard').textContent,/Medication records differ[\s\S]*SMART FHIR sandbox — Active[\s\S]*Riverbend Clinic — Stopped/);
+   await click('Share my health information');
+   assert.match(d.querySelector('[data-share-kind="meds"]').textContent,/Medication records differ/);
+   await click('Create health link');
+   assert.match(JSON.stringify(documents[0]),/Medication records differ/);
+   assert(!documents[0].entry.some(e=>e.resource.status==='stopped'));
+   await click('Share my health information');
+   d.querySelector('#sidecard .medication-card-button').click();await settle();
+   await click('✕ No, not taking');
+   assert.match(d.body.textContent,/1 medication to confirm/);
+   await click('Share my health information');await click('Create health link');
+   const statement=documents[1].entry.find(e=>e.resource.resourceType==='MedicationStatement');
+   assert.equal(statement.resource.status,'not-taken');
+   assert.match(JSON.stringify(documents[1]),/Patient reports not taking/);
+ }finally{w.close();}
+});
+
+test('Refresh preserves unchanged answers, asks before discarding changed reviews and persists the result',async()=>{
+ const data=structuredClone(input),{w}=await open({data,serverUrl:'https://r4.smarthealthit.org',
+   patientRecord:{...patient,identifier:[{system:'https://health-through-time.example/synthetic',value:'test'}]}});
+ try{
+   w.document.querySelector('#sidecard .medication-card-button').click();await settle();
+   button(w,'✕ No, not taking').click();await settle();
+   const key=Object.keys(w.sessionStorage).find(k=>k.endsWith(':meds:dol'));
+   const saved=w.sessionStorage.getItem(key);
+   let prompts=0;
+   w.confirm=()=>++prompts===2;
+   const refresh=async()=>{button(w,'Refresh').click();await settle();};
+   await refresh();assert.equal(prompts,0);assert.equal(w.sessionStorage.getItem(key),saved);
+   data.MedicationRequest[0]={...data.MedicationRequest[0],dosageInstruction:[{text:'Changed directions'}]};
+   await refresh();assert.equal(prompts,1);assert.equal(w.sessionStorage.getItem(key),saved);
+   button(w,'Try again').click();await settle();assert.equal(prompts,2);assert.equal(w.sessionStorage.getItem(key),null);
+ }finally{w.close();}
+});
+
+test('selected FHIR graph keeps referenced products and chosen panel components in the originating clinic',async()=>{
+ const {w}=await open();
+ try{
+   const product={resourceType:'Medication',id:'product1',code:{text:'Original product'}};
+   const request={...input.MedicationRequest[0],medicationReference:{reference:'Medication/product1'}};
+   delete request.medicationCodeableConcept;
+   const panel={resourceType:'Observation',id:'panel',subject:request.subject,status:'final',component:[
+     {code:{text:'chosen'},valueQuantity:{value:14,unit:'mg'},referenceRange:[{low:{value:13}}]},
+     {code:{text:'unselected'}}]};
+   const source={uri:'https://example.org',medications:[product],identifiers:[patient.id]};
+   const rows=(resource,component)=>[{name:resource.resourceType,sources:()=>[{resource,component}]}];
+   const sections=[
+     {kind:'meds',source:()=>source,rows:rows(request)},
+     {kind:'tests',label:'Tests',source:()=>source,rows:rows(panel,panel.component[0])},
+     {kind:'conds',source:()=>({uri:'urn:htt:riverbend'}),rows:rows(input.Condition[0])},
+     {kind:'visitPrep',label:'Questions for my next visit',rows:[{name:'Question only',sources:()=>[{resource:input.Immunization[0]}]}]}
+   ];
+   const doc=w.HTT_HEALTH_LINK.bundle({name:'Demo'},sections);
+   const get=t=>doc.entry.find(e=>e.resource.resourceType===t);
+   const order=get('MedicationRequest').resource;
+   assert.equal(order.medicationReference.reference,get('Medication').fullUrl);
+   assert.equal(get('Medication').resource.code.text,'Original product');
+   assert.equal(get('Condition').resource.meta.source,'urn:htt:riverbend');
+   assert(!order.reasonReference);
+   assert(!get('Immunization'));assert.match(JSON.stringify(doc),/Question only/);
+   assert.deepEqual(JSON.parse(JSON.stringify(get('Observation').resource.component)),[panel.component[0]]);
+   assert.equal(panel.component.length,2);
+ }finally{w.close();}
+});
+
+test('Eleanor and Riverbend have matching atorvastatin strengths with conflicting statuses',async()=>{
+ const {w,sample}=await identityScenario();
+ try{
+   const snapshot=bundle=>{
+     const records=bundle.entry.map(e=>e.resource);
+     return w.HTT_FHIR.mapRecord(records.find(r=>r.resourceType==='Patient'),{
+       MedicationRequest:records.filter(r=>r.resourceType==='MedicationRequest')
+     },'https://example.org/fhir');
+   };
+   const primary=snapshot(require('../assets/cases/eleanor.json')),clinic=snapshot(sample);
+   primary.sourceName='SMART FHIR sandbox';clinic.sourceName='Riverbend Clinic (sample)';
+   const matches=w.HTT_SOURCES.medicationConflicts(primary,clinic);
+   assert(matches.has('Atorvastatin 40 MG Oral Tablet'));
+   assert.equal(matches.get('Atorvastatin 40 MG Oral Tablet').size,2);
+ }finally{w.close();}
 });

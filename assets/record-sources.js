@@ -100,7 +100,7 @@
   }
   async function example(primary) {
     if(!teachingCase(primary))throw Error('The sample clinic is only available for the teaching case.');
-    const response=await fetch('./assets/cases/riverbend.json?v=2',{cache:'no-store'});
+    const response=await fetch('./assets/cases/riverbend.json?v=3',{cache:'no-store'});
     if(!response.ok)throw Error('The sample clinic could not be loaded.');
     const bundle=await response.json();
     if(bundle?.resourceType!=='Bundle'||bundle.type!=='collection')throw Error('Invalid sample record.');
@@ -119,6 +119,29 @@
   function stamp(record){
     return record.sourceName+' · Retrieved '+root.HTT_HEALTH_LINK.displayTime(record.retrievedAt);
   }
+  // Compare source orders independently of the current list and patient answers.
+  function medicationConflicts(record,other) {
+    const conflicts=new Map();
+    if(!record || !other || record===other)return conflicts;
+    const orders=source=>source.patientData.conds.flatMap(c=>c.meds.filter(m=>!m.ref)
+      .flatMap(m=>(m.sourceOrders||[]).map(o=>({name:m.name,key:o.matchKey,status:o.resource.status}))));
+    const opposite=orders(other);
+    const relevant=new Set(['active','stopped','completed','cancelled','on-hold']);
+    const matches=(a,b)=>a.key?.startsWith('rx:') && b.key?.startsWith('rx:')
+      ? a.key===b.key : normalize(a.name)===normalize(b.name);
+    for(const a of orders(record)){
+      if(!relevant.has(a.status) || /^(?:medication|medication name not supplied|unknown)$/i.test(a.name))continue;
+      for(const b of opposite){
+        if(!relevant.has(b.status) || (a.status==='active')===(b.status==='active') || !matches(a,b))continue;
+        const label=(source,status)=>source.sourceName.replace(' (sample)','')+' — '+root.HTT_FHIR.orderStatusText(status);
+        const lines=conflicts.get(a.name)||new Set();
+        lines.add(label(record,a.status));
+        lines.add(label(other,b.status));
+        conflicts.set(a.name,lines);
+      }
+    }
+    return conflicts;
+  }
   function markOverlap(sections) {
     const medications=sections.filter(s=>s.kind==='meds');
     if(medications.length<2)return;
@@ -130,5 +153,5 @@
         row.reviewReason=[row.reviewReason,'Listed by both sources. Review the orders together.'].filter(Boolean).join(' ');
     }
   }
-  root.HTT_SOURCES={remember,paired,unchanged,checkCurrent,mismatch,read,example,teachingCase,matches,stamp,markOverlap};
+  root.HTT_SOURCES={remember,paired,unchanged,checkCurrent,mismatch,read,example,teachingCase,matches,stamp,markOverlap,medicationConflicts};
 })(window);

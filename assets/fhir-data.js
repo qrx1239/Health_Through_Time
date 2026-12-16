@@ -143,6 +143,13 @@
 
   // R4 MedicationStatement records describe reported use, independent of orders,
   // dispensing, administration and the patient's answers in this app.
+  // Retain the exact resource behind a displayed result, even when sorted or
+  // grouped. Weak keys keep source data out of drafts and serialized UI rows.
+  const origins=new WeakMap();
+  function linked(row,resource,component) {
+    origins.set(row,{resource,component});
+    return row;
+  }
   function medicationStatements(patient,resources,medications=[]) {
     const statuses={active:'Reported as taking',completed:'Finished',intended:'Planned',
       stopped:'Stopped', 'on-hold':'Paused',unknown:'Use unknown','not-taken':'Not taken'};
@@ -175,7 +182,7 @@
       const reported=r.dateAsserted?'Reported '+day(r.dateAsserted):'Report date not recorded';
       const sub=statuses[status]+' · '+source(r.informationSource);
       const extra=[reported,timing,dosage?'Recorded directions: '+dosage:''].filter(Boolean).join(' · ');
-      out.push({name,sub,extra,status,fromPatient:source(r.informationSource)==='Source: patient',asserted:r.dateAsserted||'',codes:(concept?.coding||[]).filter(c=>c.system&&c.code).map(c=>c.system+'|'+c.code)});
+      out.push(linked({name,sub,extra,status,fromPatient:source(r.informationSource)==='Source: patient',asserted:r.dateAsserted||'',codes:(concept?.coding||[]).filter(c=>c.system&&c.code).map(c=>c.system+'|'+c.code)},r));
     }
     return out.sort((a,b)=>b.asserted.localeCompare(a.asserted));
   }
@@ -325,7 +332,7 @@
       med.active ||= active;
       med.historyOnly &&= !context.routine;
       med.routineActive ||= active && context.currentEligible;
-      med.sourceOrders.push({resource:r,context,instructions,statusText:orderStatusText(r.status)});
+      med.sourceOrders.push({resource:r,matchKey:key,context,instructions,statusText:orderStatusText(r.status)});
       if(r.id) orderIndex.set(r.id,{med,resource:r,concept});
       if (segment) med.segs.push(segment); else unavailable('MedicationRequest', r);
       const linked = explicitConditions(r.reasonReference);
@@ -497,7 +504,7 @@
     }
     flagOrders(medications, medicationConcept);
     const labs = [], labMap = new Map(), dated = {tests: [], vax: [], procs: []};
-    const displayRow = (r, name, at, result = '', report = '') => ({id: r.resourceType + '/' + r.id, name, date: at || '', result, report, kind: r.resourceType, concept:r.code, sourceStatus:r.status});
+    const displayRow = (r, name, at, result = '', report = '') => linked({id: r.resourceType + '/' + r.id, name, date: at || '', result, report, kind: r.resourceType, concept:r.code, sourceStatus:r.status},r);
     for (const r of lists.Observation || []) {
       if (['entered-in-error', 'cancelled'].includes(r.status)) continue;
       const when = r.effectiveDateTime || r.effectivePeriod?.start || r.issued;
@@ -509,7 +516,7 @@
         const q = c.valueQuantity;
         if (!at || !Number.isFinite(q?.value) || q.comparator) {
           const value = q ? [q.comparator, q.value, q.unit || q.code].filter(x => x != null).join(' ') : c.valueString || label(c.valueCodeableConcept, typeof c.valueBoolean === 'boolean' ? String(c.valueBoolean) : 'Result not supplied');
-          dated.tests.push(Object.assign(displayRow(r, testPicker.shortName(name,c.code || r.code), when, value), {sourceName:name}));
+          dated.tests.push(linked(Object.assign(displayRow(r, testPicker.shortName(name,c.code || r.code), when, value), {sourceName:name}),r,c));
           continue;
         }
         // Never borrow the panel reference range for an individual component.
@@ -550,7 +557,7 @@
         }
         const interpretationCodes=(c.interpretation || (c===r?r.interpretation:[]) || []).flatMap(x=>x.coding||[]).filter(x=>x.system==='http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation'||x.system==='http://hl7.org/fhir/v3/ObservationInterpretation').map(x=>x.code);
         const flags=[...new Set(interpretationCodes.map(x=>['H','HH','HU','>'].includes(x)?'high':['L','LL','LU','<'].includes(x)?'low':x==='N'?'normal':null).filter(Boolean))];
-        lab.vals.push([at[0], at[1], q.value, flags.length===1?flags[0]:null,when,r.status || 'unknown']);
+        lab.vals.push(linked([at[0], at[1], q.value, flags.length===1?flags[0]:null,when,r.status || 'unknown'],r,c));
       }
     }
     testPicker.shortenSeries(labs);
@@ -630,15 +637,15 @@
       const period = [r.period?.start, r.period?.end].filter(Boolean).join(' to ');
       const place = r.location?.map(x => x.location?.display).filter(Boolean).join(', ') || r.serviceProvider?.display || '';
       if (!at || !type) {
-        otherVisits.push({...displayRow(r, name, when, cls, period), visitEnd:r.period?.end, place});
+        otherVisits.push(linked({...displayRow(r, name, when, cls, period), visitEnd:r.period?.end, place},r));
         continue;
       }
       const rel = {};
       for (const c of explicitConditions((r.diagnosis || []).map(d => d.condition))) rel[c.key] = ['doc', 'Encounter.diagnosis links to this condition.'];
-      acute.push({id: 'encounter-' + r.id, type, at, name, vitals:type === 'hosp' ? vitalsByVisit.get(r.id) || [] : [], visitStart:when, visitEnd:r.period?.end, place, code: code(r.type?.[0]), stay: period || 'Not recorded', more: 'Source: Encounter/' + r.id + ' · Status: ' + r.status, rel});
+      acute.push(linked({id: 'encounter-' + r.id, type, at, name, vitals:type === 'hosp' ? vitalsByVisit.get(r.id) || [] : [], visitStart:when, visitEnd:r.period?.end, place, code: code(r.type?.[0]), stay: period || 'Not recorded', more: 'Source: Encounter/' + r.id + ' · Status: ' + r.status, rel},r));
     }
     const readAllergy = typeof module !== 'undefined' && module.exports ? require('./allergy-record.js') : root.HTT_ALLERGY;
-    const allergies = (lists.AllergyIntolerance || []).map(r => readAllergy(r,label)).filter(Boolean);
+    const allergies = (lists.AllergyIntolerance || []).map(r => {const row=readAllergy(r,label);return row && linked(row,r);}).filter(Boolean);
     for (const r of lists.Immunization || []) {
       if (r.status !== 'completed') continue;
       const when = r.occurrenceDateTime || r.occurrenceString;
@@ -671,9 +678,16 @@
       chips: ['', '', dates.length ? 'Records back to ' + Math.floor(minMonth / 12) : 'No dated records returned'],
       conds: conditions, labs, labsBy, rel, acute, dated, otherVisits, reviews: [], reports: [], views: [], conf: {}, presc,
       q2: {meds: Array.from(medications.keys()).slice(0, 3), labs: labs.slice(0, 3).map(x => x.key), from: minMonth}};
-    return {patientData, medicationStatements:medicationStatements(patient,lists.MedicationStatement,medicationResources), allergies, minMonth, maxMonth, counts, warnings, storageId: encodeURIComponent(serverUrl + '|' + patient.id)};
+    const shareSource={
+      counts, medications:medicationResources, patientId:patient.id, base:serverUrl?.replace(/\/$/,''),
+      uri:serverUrl==='urn:htt:riverbend'?'urn:htt:riverbend':
+        (/^https?:\/\//.test(serverUrl)?new URL(serverUrl).origin:'urn:htt:smart-sandbox'),
+      identifiers:[patient.id,...(patient.identifier||[]).map(x=>x.value)].filter(Boolean),
+      origin:row=>origins.get(row)
+    };
+    return {patientData, shareSource, medicationStatements:medicationStatements(patient,lists.MedicationStatement,medicationResources), allergies, minMonth, maxMonth, counts, warnings, storageId: encodeURIComponent(serverUrl + '|' + patient.id)};
   }
-  const api = {mapRecord, orderStatusText, medicationStatements, belongs, date, patientName, dosageText};
+  const api = {mapRecord, origin:row=>origins.get(row), orderStatusText, medicationStatements, belongs, date, patientName, dosageText};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HTT_FHIR = api;
 })(typeof window === 'undefined' ? globalThis : window);
