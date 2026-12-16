@@ -794,6 +794,7 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .htt-share-categories:has(.share-pick){display:flex;flex-direction:column;gap:6px}
 .share-pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;position:relative}
 .share-pick:has(details[open]){display:block}
+.share-pick[data-pick="pastMeds"]{margin-left:16px}
 .share-pick>.chip{min-width:0;overflow-wrap:anywhere}
 .share-pick summary,.share-question summary{cursor:pointer;font-weight:650;color:#08665f;padding:7px 3px;font-size:13px}
 .share-pick details[open],.share-question[open]{padding:3px 9px;border-radius:10px;background:#f3f8f7}
@@ -907,5 +908,5 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .htt-visit-confirm span { width:100%; }
 
 .medication-card .order-review, .shared-section .order-review { white-space:pre-line; }
-.shared-section[data-share-kind="meds"] .shared-detail { display:block; white-space:pre-line; line-height:1.6; }
-.shared-section[data-share-kind="meds"] .shared-detail:before { content:none; }
+.shared-section:is([data-share-kind="meds"],[data-share-kind="pastMeds"]) .shared-detail { display:block; white-space:pre-line; line-height:1.6; }
+.shared-section:is([data-share-kind="meds"],[data-share-kind="pastMeds"]) .shared-detail:before { content:none; }

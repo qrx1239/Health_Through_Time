@@ -1,6 +1,7 @@
 /* Synthetic-only SMART Health Link document. No access token or raw patient identifiers leave the app. */
 (function(root){
 'use strict';
+const pastMedicationNote='Past medications can help explain differences between medication lists.';
 const medicationNote='Medication information is based on available health records and patient-reported updates. An active prescription does not necessarily indicate current use. Please review any discrepancies with your healthcare provider.';
 const API='https://api.vaxx.link/api/shl';
 const base64url=value=>{const bytes=typeof value==='string'?new TextEncoder().encode(value):value;let binary='';for(const b of bytes)binary+=String.fromCharCode(b);return btoa(binary).replace(/=+$/g,'').replace(/\+/g,'-').replace(/\//g,'_');};
@@ -107,6 +108,9 @@ function selectedEntries(sections,patient){
        const item=include(resource,component);
        if(!item)continue;
        addRef(section,item);
+       // Also make the redacted order readable outside the Composition.
+       if(section.kind==='pastMeds')item.text=narrative('<p><b>'+escapeXml(row.name)+'</b><br/>'+
+         escapeXml(row.sub).replace(/\n/g,'<br/>')+'</p>');
        if(resource.resourceType==='MedicationRequest')orders.push(item);
      }
      if(section.kind==='meds' && row.answer){
@@ -162,6 +166,7 @@ function selectedEntries(sections,patient){
    }
    const resource=copy(original);
    resource.meta={source:origin};
+   if(item.text)resource.text=item.text;
    entries.push({fullUrl:item.fullUrl,resource});
  }
  return {entries,refs,reports,identifiers};
@@ -179,6 +184,7 @@ function renderSection(sec){
    const separator=r.medicationLines?'<br/>':' — ';
    return '<li>'+['<b>'+escapeXml(r.name)+'</b>',...details].join(separator)+'</li>';
  });
+ if(sec.kind==='pastMeds')return source+'<ul>'+items.join('')+'</ul>';
  return source+intro+note+warning+(items.length?'<ul>'+items.join('')+'</ul>':'');
 }
 function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
@@ -191,8 +197,9 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  // A required section occurs exactly once, even with two selected sources.
  const groups=new Map();
  for(const sec of sections){
-   if(!groups.has(sec.kind))groups.set(sec.kind,[]);
-   groups.get(sec.kind).push(sec);
+   const kind=sec.kind==='pastMeds'?'meds':sec.kind;
+   if(!groups.has(kind))groups.set(kind,[]);
+   groups.get(kind).push(sec);
  }
  for(const kind of Object.keys(required))if(!groups.has(kind))groups.set(kind,[]);
  for(const [kind,group] of groups){
@@ -201,7 +208,12 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
    const included=new Set(group.flatMap(s=>Array.from(selected.refs.get(s)||[])));
    if(kind==='meds')for(const s of groups.get('medUse')||[])for(const item of selected.refs.get(s)||[])included.add(item);
    if(included.size)sec.entry=Array.from(included,referenceTo);
-   let html=group.map(renderSection).join('');
+   let html=group.filter(s=>s.kind!=='pastMeds').map(renderSection).join('');
+   const history=group.filter(s=>s.kind==='pastMeds');
+   if(history.length){
+     html+='<h3>Past medications</h3><p>'+escapeXml(pastMedicationNote)+'</p>'+
+       history.map(renderSection).join('');
+   }
    if(required[kind]&&!included.size){
      const reason=sections.emptyReasons?.[kind]||'withheld';
      sec.emptyReason={coding:[{system:'http://terminology.hl7.org/CodeSystem/list-empty-reason',code:reason}]};
@@ -331,7 +343,7 @@ function createOriginal(data,documentBundle,duration,onProgress){
 }
 root.addEventListener('focus',check);
 document.addEventListener('visibilitychange',check);
-root.HTT_HEALTH_LINK={matchNotice,displayTime,useSection,create,createOriginal,bundle,medicationNote,freshness,freshnessSection,begin,clear,list,stop};
+root.HTT_HEALTH_LINK={matchNotice,displayTime,useSection,create,createOriginal,bundle,medicationNote,pastMedicationNote,freshness,freshnessSection,begin,clear,list,stop};
 if(root.customElements)customElements.define('htt-link-manager',class extends HTMLElement{
  connectedCallback(){
    this.update=()=>this.draw();

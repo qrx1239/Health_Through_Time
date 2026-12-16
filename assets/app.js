@@ -2503,6 +2503,23 @@ class Component extends DCLogic {
         sources:()=>orders.map(o=>({resource:o.resource})),
         answer:status?{status,dose}:null};
     });
+    // Keep each historical prescription independently selectable, including
+    // repeat orders for the same product. An order date is not a stop date.
+    const pastItems=pastNames.flatMap(name=>(MEDS[name].sourceOrders||[])
+      .filter(o=>['stopped','completed','cancelled'].includes(o.resource.status))
+      .map(({resource,statusText,instructions})=>{
+        const ends=(resource.dosageInstruction||[]).map(d=>d.timing?.repeat?.boundsPeriod?.end).filter(Boolean);
+        const validityEnd=resource.dispenseRequest?.validityPeriod?.end;
+        const lines=[
+          'Order status — '+statusText,
+          resource.authoredOn && 'Written — '+resource.authoredOn.split('T')[0],
+          ...Array.from(new Set(ends),end=>'Scheduled end — '+end.split('T')[0]),
+          validityEnd && 'Prescription valid until — '+validityEnd.split('T')[0],
+          instructions!=='Directions not supplied' && 'Original prescription — '+instructions
+        ].filter(Boolean);
+        return {name,sub:lines.join('\n'),medicationLines:true,conflict:conflicts.has(name),
+          sources:()=>[{resource}]};
+      }));
     // ---- sidebar topics
     const TOPICS = [['meds', 'Medications'], ['allergies', 'Allergies'], ['conds', T('Diagnoses / problem list','Health conditions')], ['vax', T('Immunizations','Vaccinations')], ['tests', T('Laboratory and diagnostic results','Lab results')], ['procs', 'Procedures and devices'], ['visits', T('Encounters','Hospitalizations and urgent care visits')], ['story', T('Condition summaries','Read the story')], ['changed', T('Clinical updates','What changed')], ['done', 'Completed reviews']].concat(P ? [['patientNotes', 'What I added']] : [], [['sources', P ? 'Connected records' : 'Data sources']]);
     const TOPIC_INFO = ['meds', 'allergies', 'conds', 'vax', 'tests', 'procs', 'visits'];
@@ -2826,7 +2843,8 @@ class Component extends DCLogic {
       ];
     });
     if(events.length) SHARE_CATS.push(['medEvents','Dispensing and administration',events]);
-    const sharingOrder=['meds','medUse','medEvents',...TOPIC_INFO.slice(1)];
+    if(pastItems.length) SHARE_CATS.push(['pastMeds','Past medications',pastItems]);
+    const sharingOrder=['meds','pastMeds','medUse','medEvents',...TOPIC_INFO.slice(1)];
     SHARE_CATS.sort((a,b)=>sharingOrder.indexOf(a[0])-sharingOrder.indexOf(b[0]));
     // Keep query failures, empty searches and filtered results distinct. Do not turn
     // a missing resource into a clinical assertion or an item in visit preparation.
@@ -2865,7 +2883,7 @@ class Component extends DCLogic {
         return null;
       }
       if(key==='allergies' && ALG.some(a=>a.past))return note('History only','Only past allergies or intolerances are listed. History is excluded from sharing.');
-      if(key==='meds' && pastNames.length && !curNames.length)return note('History only','No current orders are shown. Past entries are excluded from sharing.');
+      if(key==='meds' && pastNames.length && !curNames.length)return note('History only','No current orders are shown.');
       if(found)return note(sharing?'No matching entries to share':'No matching entries','Records were returned, but none match this section.');
       if(key==='meds'&&useReports.length)return note('No medication orders returned','Reported use is listed separately.');
       return note('No records returned',key==='allergies'?'The search returned no allergy entries. Allergy status is unknown.':
@@ -2892,7 +2910,7 @@ class Component extends DCLogic {
     ]);
     const discussionGroups = [
       ['Saved concerns',Object.values(visitDraft.notes || {})],
-      ...SHARE_CATS.filter(([kind])=>!['tests','medEvents'].includes(kind)).map(([kind,label,rows])=>
+      ...SHARE_CATS.filter(([kind])=>!['tests','medEvents','pastMeds'].includes(kind)).map(([kind,label,rows])=>
         [label,kind==='meds'?curNames.map(name=>({name,sub:doseOf(name)})):rows]),
       ['Lab readings',LABS.flatMap(lab=>lab.vals.map(point=>({
         name:lab.name, sub:[point[2],lab.unit,'·',resultDay(point)].join(' '),reviewReason:lab.comparisonNote,extra:labContext(lab,point)
@@ -2983,9 +3001,17 @@ class Component extends DCLogic {
     }
     for(const section of shareSecs)for(const row of section.rows){
       // The warning travels with the selected medicine, never the unselected clinic's details.
-      if(row.conflict && section.kind==='meds')row.reviewReason=[
+      if(row.conflict && (section.kind==='meds'||section.kind==='pastMeds'))row.reviewReason=[
         'Medication records differ', 'These records disagree. Please confirm what you currently take with your care team.',
         row.reviewReason].filter(Boolean).join('\n');
+    }
+    // Keep both clinics' current prescriptions above the history in the preview.
+    const previewSections=shareSecs.filter(sec=>sec.kind!=='pastMeds');
+    const historySections=shareSecs.filter(sec=>sec.kind==='pastMeds');
+    if(historySections.length){
+      historySections[0].note={title:window.HTT_HEALTH_LINK.pastMedicationNote,detail:'',tone:'neutral'};
+      const lastCurrent=previewSections.map(sec=>sec.kind).lastIndexOf('meds');
+      previewSections.splice(lastCurrent+1,0,...historySections);
     }
     const requiredTypes={meds:['MedicationRequest','MedicationStatement','MedicationDispense','MedicationAdministration'],allergies:['AllergyIntolerance'],conds:['Condition']};
     const emptyReasons={};
@@ -3126,7 +3152,7 @@ class Component extends DCLogic {
       askClearVisit:() => this.setState({confirmClearVisit:true}, () => document.getElementById('htt-cancel-clear')?.focus()),
       cancelClearVisit:() => this.setState({confirmClearVisit:false}, focusClear),
       clearVisitQuestion: "Clear your note and selected records? This can't be undone.",
-      clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
+      clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs:previewSections, shareNone: shareSecs.length === 0,
       expirationText:st.expires?'Link '+st.linkNumber+' · Expires '+window.HTT_HEALTH_LINK.displayTime(st.expires*1000):'',
       expirationChoice:'This link will expire in '+st.shareExp+'. You can stop sharing earlier in this tab before signing out.',
       sharingLocked:!!(st.healthLinkBusy||st.refreshing),

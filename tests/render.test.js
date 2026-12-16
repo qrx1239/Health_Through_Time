@@ -1819,3 +1819,89 @@ test('Riverbend is scoped to the selected patient and rechecks identity before r
    }finally{w.close();}
  }
 });
+
+test('past prescriptions are opt-in and only selected orders and dates appear in Medication Summary',async()=>{
+ const rx=input.MedicationRequest[0];
+ const past=(id,name,status)=>({...rx,id,status,medicationCodeableConcept:{text:name},
+   dosageInstruction:[{text:'1 tablet daily',timing:{repeat:{boundsPeriod:{end:'2024-06-01'}}}}]});
+ const records=[rx,past('rx-old','Older medicine 20 mg','completed'),past('rx-private','Private medicine 5 mg','cancelled')];
+ const before=JSON.stringify(records);
+ const {w,errors}=await open({data:{MedicationRequest:records}});
+ try{
+   const d=w.document,click=async el=>{assert(el);el.click();await settle();};
+   const docs=[];
+   w.HTT_RECORD.shareIdentity={synthetic:true,name:'Example'};
+   w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+     docs.push(w.HTT_HEALTH_LINK.bundle(id,sections));
+     return 'https://example.org/preview';
+   };
+   await click(button(w,'Share my health information'));
+   const history=()=>d.querySelector('[data-pick="pastMeds"]');
+   assert.equal(history().previousElementSibling.dataset.pick,'meds');
+   assert.equal(history().querySelector('button').getAttribute('aria-checked'),'false');
+   assert.equal(history().querySelectorAll('input:checked').length,0);
+   assert(!d.querySelector('[data-share-kind="pastMeds"]'));
+   await click(button(w,'Create health link'));
+   assert.doesNotMatch(JSON.stringify(docs[0]),/Older medicine|Private medicine|Past medications|2024-06-01/);
+   await click(button(w,'Close ✕'));
+   await click(button(w,'Share my health information'));
+   await click(button(w,'Clear selections'));
+   await click(history().querySelector('summary'));
+   await click([...history().querySelectorAll('label')].find(l=>l.textContent.includes('Older medicine')).querySelector('input'));
+   assert.equal(history().querySelector('button').getAttribute('aria-checked'),'mixed');
+   const preview=d.querySelector('.htt-share-preview').textContent;
+   await click(button(w,'Create health link'));
+   const doc=docs[1],section=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary');
+   assert.equal(section.entry.length,1);
+   const order=doc.entry.find(e=>e.fullUrl===section.entry[0].reference).resource;
+   assert.equal(order.resourceType,'MedicationRequest');
+   assert.equal(order.status,'completed');
+   assert.match(order.text.div,/Older medicine 20 mg.*Finished.*2024-06-01/);
+   assert.equal(order.authoredOn,rx.authoredOn);
+   assert.equal(order.dosageInstruction[0].timing.repeat.boundsPeriod.end,'2024-06-01');
+   assert.match(section.text.div,/<h3>Past medications<\/h3>/);
+   for(const text of [preview,section.text.div]){
+     assert.match(text,/Past medications can help explain differences between medication lists\.[\s\S]*Older medicine 20 mg[\s\S]*Finished[\s\S]*2024-06-01/);
+   }
+   assert.doesNotMatch(JSON.stringify(doc),/Private medicine|Example medicine A|class-demo|rx-private|rx-old|access_token/);
+   assert.equal(JSON.stringify(records),before);assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+test('Riverbend stopped order and matching current order both show the discrepancy, with source and status',async()=>{
+ const patientRecord=require('../assets/cases/eleanor.json').entry[0].resource;
+ const rx={...input.MedicationRequest[0],subject:{reference:'Patient/'+patientRecord.id},
+   medicationCodeableConcept:{text:'Atorvastatin 40 MG Oral Tablet'}};
+ const readRiverbend=()=>structuredClone(require('../assets/cases/riverbend.json'));
+ const {w,errors}=await open({patientRecord,serverUrl:'https://r4.smarthealthit.org',data:{MedicationRequest:[rx]},readRiverbend});
+ try{
+   const d=w.document,click=async el=>{assert(el);el.click();await settle();};
+   const select=d.querySelector('#sidecard select');
+   select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+   await click(button(w,'Add Riverbend Clinic (sample)'));await click(button(w,'Connect Riverbend Clinic'));
+   let doc;
+   w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+     doc=w.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
+   };
+   await click(button(w,'Share my health information'));
+   const other=d.querySelector('[aria-label="Optional second source"] [data-pick="pastMeds"] button');
+   assert.equal(other.getAttribute('aria-checked'),'false');
+   await click(other);
+   const preview=d.querySelector('.htt-share-preview').textContent;
+   await click(button(w,'Create health link'));
+   const sections=doc.entry[0].resource.section.filter(s=>s.title==='Medication Summary');
+   assert.equal(sections.length,1);
+   for(const text of [preview,sections[0].text.div]){
+     const [active]=text.split('Past medications',2);
+     assert.match(active,/SMART FHIR sandbox[\s\S]*Atorvastatin[\s\S]*Medication records differ[\s\S]*Active/);
+     assert.match(text.slice(text.indexOf('Past medications')),/Riverbend Clinic[\s\S]*Atorvastatin[\s\S]*Medication records differ[\s\S]*Stopped/);
+   }
+   const meds=doc.entry.filter(e=>e.resource.resourceType==='MedicationRequest');
+   assert.equal(meds.length,2);
+   assert(meds.every(e=>sections[0].entry.some(ref=>ref.reference===e.fullUrl)));
+   const stopped=meds.find(e=>e.resource.status==='stopped').resource;
+   assert.equal(stopped.meta.source,'urn:htt:riverbend');assert.equal(stopped.authoredOn,'2026-09-15');
+   assert.doesNotMatch(JSON.stringify(doc),/Metformin|riverbend-884|eds-complex-care-patient|access_token/);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
