@@ -855,6 +855,11 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .htt-share-ready #htt-health-qr {width:min(224px,100%);padding:18px!important;box-sizing:border-box}
 .htt-share-ready #htt-health-qr.large-qr {width:100%}
 .htt-share-ready #htt-health-qr :is(canvas,img,svg){width:100%;height:auto;image-rendering:pixelated}
+@media screen and (orientation:landscape) and (max-height:500px) {
+  /* The holder includes 18px of white space on each side of the code. */
+  .htt-share-ready #htt-health-qr {width:clamp(196px,55vh,224px)}
+  .htt-share-ready #htt-health-qr.large-qr {width:max(196px,calc(60vh + 36px))}
+}
 #htt-health-qr:empty,#htt-health-qr:empty + .qr-size{display:none}
 @media(max-width:760px){
   #app .htt-share-overlay{padding:0!important}

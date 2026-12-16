@@ -32,7 +32,7 @@ This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone 
 4. Choose a condition. Select a visit, medication bar or test result to see the details behind it. The timeline opens to the last five years. Choose **All time** to see earlier records.
 5. Open **Questions for my next visit** to jot down a question and select a record to go with it. Select **Save note** to keep it in this tab during the session. Saving it doesn't send it to anyone.
 
-**After the nightly reset.** The open sandbox clears custom patients each night. The launch page checks whether the patient you chose is still there. If the record is missing, the page restores only that patient from the saved sample file. This can take about a minute.
+**After the nightly reset.** The open sandbox clears custom patients each night. The launch page checks whether the patient you chose is still there. If the record is missing, the page restores only that patient from the saved sample file. This can take about a minute. A scheduled GitHub Action also checks every few hours and restores any missing teaching patient, so the wait is rare.
 
 **To use another patient**, select **Choose a different sandbox patient**. The SMART patient browser opens in a popup. Select a patient and submit your choice. If the popup is blocked, allow popups for this site and try again.
 
@@ -422,6 +422,7 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 - Shared summaries for all three teaching patients, including past medications, passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
 - An automated WCAG 2.1 AA accessibility scan found no issues on the welcome page, launch page, timeline and sharing screen.
 - A manual check with the VoiceOver screen reader on a Mac confirmed that sign-in, the timeline and the sharing screen can be used with only a keyboard and spoken labels.
+- The app was also tested in WebKit, the engine behind Safari, using Playwright with iPhone 13 emulation in portrait and landscape and a desktop window. All three teaching patients completed sign-in, medication review, visit questions, sharing, printing and the expired sign-in flow. Emulation approximates an iPhone but isn't the same as testing on a physical device.
 - Beyond the teaching patients, the app was tested with regular SMART sandbox patients, including a 9-week-old baby, a patient whose record shows they died, a patient over 100 years old and a record with more than 600 lab results and vital signs.
 - Testing also covered a failed record request, an expired sign-in, dates in a US time zone, phone screens and 200% zoom.
 
@@ -436,6 +437,7 @@ This app is a classroom demonstration using fictional patients. Using it with re
 - **Spanish and plain language.** The app is in English only. Many patients would need Spanish and other languages, with wording at a plain reading level.
 - **Longer sign-in and newer SMART scopes.** Patients sign in each session. A real version could request longer-lived access with the patient's permission and use SMART App Launch 2.0 scopes, which newer certified EHRs expect.
 - **Complex directions.** Cycles, tapers and sliding-scale doses are hard to compare with what a patient reports taking. These still need review with the care team.
+- **A mobile-friendly recipient view.** The public SMART Health Link viewer used for this demo is wider than a phone screen, so recipients on a phone may need to rotate it or zoom out. A production version could use a viewer designed for phones.
 
 ## Sequence diagram
 

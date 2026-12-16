@@ -75,6 +75,7 @@ class Component extends DCLogic {
   // Called by the template runtime after mounting/updating the actual DOM.
   // Identify the visible medication prompt, not the card that opened it.
   componentWillUnmount(){
+    this.shortLandscape?.removeEventListener?.('change',this.onQrRotation);
     window.removeEventListener('beforeprint',this.beforePrint);
     window.removeEventListener('htt-links-changed',this.onLinks);
     document.getElementById('app')?.removeEventListener('click',this.onDisclosure,true);
@@ -89,6 +90,12 @@ class Component extends DCLogic {
       host.setState({});
   }
   componentDidMount() {
+    this.shortLandscape=window.matchMedia?.('screen and (orientation:landscape) and (max-height:500px)');
+    this.onQrRotation=()=>{
+      if(document.getElementById('htt-health-qr')?.firstChild)
+        requestAnimationFrame(()=>this.reveal(document.getElementById('htt-health-qr')));
+    };
+    this.shortLandscape?.addEventListener?.('change',this.onQrRotation);
     this.beforePrint=()=>{
       const page=this.showOther ? this.peer : this;
       if(!this.printing && page?.state.shareOpen)page.renderVals().preparePrint();

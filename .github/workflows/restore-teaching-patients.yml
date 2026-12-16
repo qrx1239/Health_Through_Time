@@ -1,0 +1,53 @@
+name: Restore teaching patients
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: restore-teaching-patients
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check and restore teaching patients
+        shell: bash
+        run: |
+          sandbox=https://r4.smarthealthit.org
+          check_patient() {
+            local file=$1 id=$2 status
+            status=$(curl --silent --show-error --max-time 30 --output /dev/null \
+              --write-out '%{http_code}' "$sandbox/Patient/$id") || return 1
+            case "$status" in
+              200) echo "$file ($id) already present" ;;
+              404|410)
+                echo "$file ($id) missing (HTTP $status), restoring"
+                status=$(curl --silent --show-error --max-time 180 --output /dev/null \
+                  --write-out '%{http_code}' --header 'Content-Type: application/fhir+json' \
+                  --data-binary "@assets/cases/$file" "$sandbox") || return 1
+                if [[ $status != 2?? ]]; then
+                  echo "::error::$file restore failed (HTTP $status)"
+                  return 1
+                fi
+                echo "$file ($id) restored (HTTP $status)"
+                ;;
+              *)
+                echo "::error::$file check failed (HTTP $status), skipping upload"
+                return 1
+                ;;
+            esac
+          }
+
+          failed=0
+          check_patient eleanor.json eds-complex-care-patient || failed=1
+          check_patient specialty-ra.json htt-specialty-ra-patient || failed=1
+          check_patient oncology-crc.json htt-onc-crc-patient || failed=1
+          exit "$failed"

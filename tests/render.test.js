@@ -1256,8 +1256,27 @@ test('refresh disconnects the second chart if its patient details change',async(
  }finally{dom.window.close();}
 });
 
+test('Short landscape screens limit QR size while keeping 160px plus the white border',()=>{
+ const css=fs.readFileSync(path.join(root,'assets/app.css'),'utf8');
+ const dom=new JSDOM('<style>'+css+'</style>');
+ try{
+  const rules=[...dom.window.document.styleSheets[0].cssRules];
+  const landscape=rules.find(rule=>rule.conditionText==='screen and (orientation:landscape) and (max-height:500px)');
+  assert(landscape);
+  const width=selector=>[...landscape.cssRules].find(rule=>rule.selectorText===selector)?.style.width;
+  assert.equal(width('.htt-share-ready #htt-health-qr'),'clamp(196px,55vh,224px)');
+  assert.equal(width('.htt-share-ready #htt-health-qr.large-qr'),'max(196px,calc(60vh + 36px))');
+ }finally{dom.window.close();}
+});
+
 test('Sharing supports keyboard navigation, QR resizing and restoring focus', async()=>{
- const {dom,w,errors}=await open({});
+ let rotate;
+ const {dom,w,errors}=await open({beforeStart(win){
+   const match=win.matchMedia;
+   win.matchMedia=query=>query.includes('orientation:landscape')
+     ? {addEventListener(type,listener){if(type==='change')rotate=listener;}}
+     : match(query);
+ }});
  try{
   const d=w.document;
   w.HTT_RECORD.shareIdentity={synthetic:true,name:'Demo patient'};
@@ -1285,6 +1304,14 @@ test('Sharing supports keyboard navigation, QR resizing and restoring focus', as
   assert(image && !qr.hasAttribute('title'));
   button(w,'Enlarge QR code').click();await settle();
   assert(qr.matches('.large-qr'));
+  assert.equal(qr.firstChild,image);
+  const scrolls=[];
+  qr.getClientRects=()=>[{}];
+  qr.scrollIntoView=opts=>scrolls.push(opts.behavior);
+  rotate();await settle();
+  w.matchMedia=query=>({matches:query.includes('prefers-reduced-motion')});
+  rotate();await settle();
+  assert.deepEqual(scrolls,['smooth','instant']);
   assert.equal(qr.firstChild,image);
   assert.equal(d.querySelector('.htt-share-ready a').href,'https://example.org/demo');
   press('Escape');await settle();
