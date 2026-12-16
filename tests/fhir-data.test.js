@@ -144,3 +144,108 @@ test('MedicationStatement distinguishes reported use from orders, preserves date
  assert.match(rows[2].extra,/Use date 04\/2025/);
  assert(!result.patientData.conds.some(c=>c.meds.length));
 });
+
+const aspirinName = 'Aspirin 81 MG Oral Tablet';
+function aspirinOrder(id, status, text = aspirinName, rxCode) {
+  const coding = rxCode ? [{system:'http://www.nlm.nih.gov/research/umls/rxnorm', code:rxCode}] : [];
+  return {...input.MedicationRequest[0], id, status, medicationCodeableConcept:{text, coding}};
+}
+const medicationRows = data => data.conds.flatMap(c => c.meds).filter(m => !m.ref);
+
+test('paused and finished orders use plain words and keep the codes in details', () => {
+  const orders = [aspirinOrder('a','on-hold'), aspirinOrder('b','completed')];
+  for (const inpatient of [false,true]) {
+    const MedicationRequest = inpatient ? orders.map(r => ({...r,category:[{coding:[
+      {system:'http://terminology.hl7.org/CodeSystem/medicationrequest-category',code:'inpatient'}
+    ]}]})) : orders;
+    const [med] = medicationRows(convert({MedicationRequest}).patientData);
+    assert.equal(med.historyOnly,inpatient);
+    assert.equal(med.routineActive,false);
+    for (const display of [med.sub,med.recordText]) {
+      assert.match(display,/Order status: Paused, Finished/);
+      assert.doesNotMatch(display,/on-hold|completed|source status/);
+    }
+    assert.deepEqual(med.segs.map(s => s[5].l.find(([k]) => k==='Order status')[1]),
+      ['Paused (on-hold)','Finished (completed)']);
+    assert.deepEqual(med.segs.map(s => s[5].orderStatus),['on-hold','completed']);
+  }
+});
+
+test('draft orders create no medication, prescriber, timeline entry or counted order', () => {
+  const draft = aspirinOrder('draft','draft');
+  const {patientData,counts} = convert({MedicationRequest:[draft]});
+  assert.equal(counts.MedicationRequest,0);
+  assert.deepEqual(medicationRows(patientData),[]);
+  assert.deepEqual(patientData.presc,{});
+  assert.deepEqual(patientData.q2.meds,[]);
+  const [med] = medicationRows(convert({MedicationRequest:[draft,aspirinOrder('signed','active')]}).patientData);
+  assert.deepEqual(med.sourceOrders.map(x => x.resource.id),['signed']);
+  assert.equal(med.reviewReason,undefined);
+});
+
+test('RxNorm groups spelling variants under the first display name and preserves lookups', () => {
+  const a = aspirinOrder('a','active',aspirinName,'243670');
+  const b = aspirinOrder('b','active',aspirinName.toLowerCase(),'243670');
+  b.requester = {display:'Example prescriber'};
+  const alias = aspirinOrder('c','completed','ASA 81 mg tablet','243670');
+  const data = convert({MedicationRequest:[a,b,alias],Condition:input.Condition}).patientData;
+  const rows = medicationRows(data);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].name,aspirinName);
+  assert.equal(rows[0].sourceOrders.length,3);
+  assert.equal(rows[0].routineActive,true);
+  assert.equal(data.presc[aspirinName],'Example prescriber');
+  assert.deepEqual(data.q2.meds,[aspirinName]);
+  assert.match(rows[0].reviewReason,/Possible duplicate/);
+});
+
+test('different aspirin strengths stay separate even with a shared ingredient code', () => {
+  for (const code of [undefined,'1191']) {
+    const orders = [aspirinOrder('a','active',aspirinName,code),
+      aspirinOrder('b','active','Aspirin 325 mg Oral Tablet',code)];
+    const rows = medicationRows(convert({MedicationRequest:orders}).patientData);
+    assert.deepEqual(rows.map(m => m.name),[aspirinName,'Aspirin 325 mg Oral Tablet']);
+    for (const med of rows) assert.match(med.reviewReason,/Multiple strengths/);
+  }
+});
+
+test('without RxNorm the grouping key ignores capitalization and extra spaces', () => {
+  const orders = [aspirinOrder('a','active'),aspirinOrder('b','completed','  aspirin  81 mg oral   tablet ')];
+  const rows = medicationRows(convert({MedicationRequest:orders}).patientData);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].name,aspirinName);
+  assert.equal(rows[0].sourceOrders.length,2);
+});
+
+test('unrecognized and missing order statuses are unknown, never active', () => {
+  for (const status of ['unknown',undefined,'other','constructor']) {
+    const [med] = medicationRows(convert({MedicationRequest:[aspirinOrder('a',status)]}).patientData);
+    assert.match(med.sub,/Order status: Status unknown/);
+    assert.equal(med.active,false);
+    assert.equal(med.routineActive,false);
+  }
+});
+
+test('cancelled, stopped and active orders retain the original status only in details and source data', () => {
+  for (const [status,words] of [['cancelled','Cancelled before starting'],['stopped','Stopped'],['active','Active']]) {
+    const [med] = medicationRows(convert({MedicationRequest:[aspirinOrder('a',status)]}).patientData);
+    assert(med.sub.endsWith('Order status: '+words));
+    assert.equal(med.segs[0][5].l.find(([k]) => k==='Order status')[1],words+' ('+status+')');
+    assert.equal(med.sourceOrders[0].resource.status,status);
+    assert.equal(med.routineActive,status==='active');
+  }
+});
+
+test('fills and administrations still find a grouped prescription under a second spelling', () => {
+  const a=aspirinOrder('a','on-hold',aspirinName,'243670');
+  const b=aspirinOrder('b','completed','ASA 81 mg tablet','243670');
+  const record={subject,status:'completed',medicationCodeableConcept:{text:'ASA 81 mg tablet'}};
+  const rows=medicationRows(convert({
+    MedicationRequest:[a,b],
+    MedicationDispense:[{...record,id:'fill',whenHandedOver:'2026-02-01'}],
+    MedicationAdministration:[{...record,id:'dose',effectiveDateTime:'2026-02-02'}]
+  }).patientData);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].sourceDispenses.length,1);
+  assert.equal(rows[0].administrationSegments.length,1);
+});

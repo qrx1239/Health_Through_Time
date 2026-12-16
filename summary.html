@@ -142,7 +142,7 @@
     </p>
   </main>
   <script src="./assets/privacy.js?v=tm1"></script>
-  <script src="./assets/fhir-data.js?v=reports1"></script>
+  <script src="./assets/fhir-data.js?v=orders2"></script>
   <script src="./assets/health-link.js?v=tm1"></script>
   <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
@@ -383,8 +383,7 @@
       title.textContent = name === missing ? ref?.display || "Medication name not recorded" : name;
 
       const status = document.createElement("span");
-      const code = order.status?.trim().replace(/-/g, " ");
-      status.textContent = "Order status: " + (code ? code[0].toUpperCase() + code.slice(1) : missing);
+      status.textContent = "Order status: " + HTT_FHIR.orderStatusText(order.status);
 
       // Keep the written calendar date and preserve year-only or month-only precision.
       const date = document.createElement("small");
@@ -414,6 +413,7 @@
         const resources = await client.request(resourceType + "?" + query, { flat: true });
         if (!Array.isArray(resources)) throw new Error("Unexpected search response");
         const items = resources.filter(item => item?.resourceType === resourceType
+          && (resourceType !== "MedicationRequest" || item.status !== "draft")
           && (resourceType !== "Observation" || !Object.values(codes).some(code => hasCode(item, code))));
         if (resourceType === "AllergyIntolerance") {
           const entries = items.map(r => HTT_ALLERGY(r, summaryLabel)).filter(Boolean);

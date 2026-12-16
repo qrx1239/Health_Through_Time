@@ -1774,7 +1774,7 @@ class Component extends DCLogic {
       const histItems = !histOn ? [] : MEDORDER.slice().sort(alphabeticMedicines).map((n) => {
         const M = MEDS[n], segsM = M.segs.filter((g2) => g2[4] !== 'gap');
         const first = segsM.length ? MI(segsM[0][1][0], segsM[0][1][1]) : null, lastSeg = segsM[segsM.length - 1];
-        const status = recordSource ? (M.historyOnly ? M.sub : 'Source order status: ' + [...new Set((M.sourceOrders || []).map(x=>x.resource.status || 'unknown'))].join(', ')) + (first !== null ? ' · first recorded ' + ML(first) : '') : M.active ? 'Active' + (first !== null ? ' · since ' + ML(first) : '') : 'Stopped' + (lastSeg && lastSeg[2] ? ' ' + ML(MI(lastSeg[2][0], lastSeg[2][1])) : '') + (first !== null ? ' · started ' + ML(first) : '');
+        const status = recordSource ? (M.historyOnly ? M.sub : 'Order status: ' + [...new Set((M.sourceOrders || []).map(x=>x.statusText))].join(', ')) + (first !== null ? ' · first recorded ' + ML(first) : '') : M.active ? 'Active' + (first !== null ? ' · since ' + ML(first) : '') : 'Stopped' + (lastSeg && lastSeg[2] ? ' ' + ML(MI(lastSeg[2][0], lastSeg[2][1])) : '') + (first !== null ? ' · started ' + ML(first) : '');
         const under = M.links.length ? 'Under: ' + M.links.map((l) => condName(l.key)).join(', ') : 'Not assigned to a condition';
         const assigned = linkedHere.indexOf(n) >= 0 || extHere.indexOf(n) >= 0;
         const present=assigned && !hid.includes('med:'+n);
@@ -2299,12 +2299,11 @@ class Component extends DCLogic {
       const current = orders.filter(x => x.resource.status === 'active' && x.context.currentEligible);
       const candidates = current.length ? current : orders;
       if (!candidates.length) return '';
-      const order = candidates.map(x => x.resource).sort((a,b) =>
-        String(a.authoredOn || '').localeCompare(String(b.authoredOn || ''))).pop();
-      const status = (order.status || 'unknown').replace(/-/g, ' ');
+      const {resource:order, statusText:status} = candidates.slice().sort((a,b) =>
+        String(a.resource.authoredOn || '').localeCompare(String(b.resource.authoredOn || ''))).pop();
       const [year, month, day] = (order.authoredOn || '').split('T')[0].split('-');
       const date = [month, day, year].filter(Boolean).join('/');
-      return 'Order: ' + status[0].toUpperCase() + status.slice(1) + ' · ' +
+      return 'Order: ' + status + ' · ' +
         (date ? 'Written ' + date : 'Date not recorded');
     };
     const mkItem = (n) => {
@@ -2465,8 +2464,8 @@ class Component extends DCLogic {
             const key=directions+'|'+r.status;
             if(key===previous)continue;
             previous=key;
-            const action=r.status==='stopped'?'A prescription was marked stopped for ':r.status==='cancelled'?'A prescription was marked cancelled for ':'Your records show a prescription for ';
-            events.push({when:r.authoredOn||'',body:whenText(r.authoredOn)+': '+action+product.name+' ('+directions+').'+(link.rel==='sug'?' (Possible connection.)':'')});
+            const action='Your records show a prescription for ';
+            events.push({when:r.authoredOn||'',body:whenText(r.authoredOn)+': '+action+product.name+' ('+directions+'). Order status: '+x.statusText+'.'+(link.rel==='sug'?' (Possible connection.)':'')});
           }
           const PE0=(st.pedit[pid]||{})[n];if(PE0)events.push({when:'9999',body:'You reported '+product.name+': '+(PE0.status==='stopped'?'not taking':PE0.dose||'directions not supplied')+'.'});
         }

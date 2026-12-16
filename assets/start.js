@@ -40,8 +40,9 @@
       .map(key => data.conds.find(c => c.key === key)).filter(Boolean);
     record.conditionOrder = preferred.map(c => c.key);
     record.featuredCondition = record.conditionOrder[0];
-    const firstOrder = med => (records.MedicationRequest || []).filter(order => order.medicationCodeableConcept?.text === med.name)
-      .map(order => order.authoredOn).filter(Boolean).sort()[0] || '9999';
+    const ordersByName = new Map(data.conds.flatMap(c => c.meds).filter(m => !m.ref).map(m => [m.name, m.sourceOrders]));
+    const firstOrder = med => (ordersByName.get(med.name) || [])
+      .map(order => order.resource.authoredOn).filter(Boolean).sort()[0] || '9999';
     for (const condition of preferred) condition.meds.sort((a,b) => firstOrder(a).localeCompare(firstOrder(b)));
     const heart = preferred.find(c => c.key === data.conditionAliases['condition-' + prefix + '3']);
     if (!heart) return;
@@ -70,7 +71,8 @@
         try { result=await client.request(type+'?'+query,{flat:true,pageLimit:0}); }
         catch(error){if(!query.has('_include'))throw error;query.delete('_include');result=await client.request(type+'?'+query,{flat:true,pageLimit:0});}
         if (!Array.isArray(result)) throw new Error('Unexpected search response');
-        records[type] = result.filter(r => r.resourceType === type && HTT_FHIR.belongs(r, patient.id));
+        records[type] = result.filter(r => r.resourceType === type && HTT_FHIR.belongs(r, patient.id)
+          && (type !== 'MedicationRequest' || r.status !== 'draft'));
         if (type === 'MedicationRequest' || type === 'MedicationStatement' || type === 'MedicationDispense' || type === 'MedicationAdministration') for(const m of result.filter(r=>r.resourceType==='Medication'&&r.id)) medicationIncludes.set(m.id,m);
         return records[type].length;
       }));

@@ -277,7 +277,7 @@ test('hospital medicines stay out of default tables, current list and share whil
   assert(history);history.click();await settle();
   assert.match(w.document.getElementById('sidecard').textContent,/Bivalirudin/);assert.match(w.document.getElementById('sidecard').textContent,/Acute or procedure medication/);
   // Excluding hospital orders from current use must not change their source status.
-  assert.match(w.document.getElementById('sidecard').textContent,/source status: active/);
+  assert.match(w.document.getElementById('sidecard').textContent,/Order status: Active/);
   assert.deepEqual(errors,[]);dom.window.close();
 });
 test('preview and QR document match sidebar order details without sharing past orders',async()=>{
@@ -329,7 +329,7 @@ test('sidebar displays the active order date separately from review and past ord
   const summaries=()=>[...w.document.querySelectorAll('#sidecard .medication-order-summary')].map(el=>el.textContent);
   assert.deepEqual(summaries(),['Order: Active · Written 04/09/2026']);
   [...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Show treatment and medication history')).click();await settle();
-  assert(summaries().includes('Order: Completed · Date not recorded'));
+  assert(summaries().includes('Order: Finished · Date not recorded'));
   assert.deepEqual(errors,[]);dom.window.close();
 });
 test('condition medication rows, sidebar cards and share preview sort by name rather than release-duration prefixes',async()=>{
