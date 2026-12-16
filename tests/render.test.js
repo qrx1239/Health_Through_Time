@@ -1437,13 +1437,16 @@ test('step 6 opens one private visit note, keeps edits and supports the header s
     assert.equal(d.querySelector('#htt-visit-privacy').textContent,
       'Saved in this tab until you sign out. Nothing is sent automatically. To show your care team, choose "For my next visit" when you select Share my health information.');
     assert.match(d.querySelector('#htt-visit-step').previousElementSibling.textContent,/Think a health condition is missing/);
-    assert([...d.querySelectorAll('summary')].some(el=>el.textContent.trim()==='Where your notes are saved'));
+    assert([...d.querySelectorAll('summary')].some(el=>el.textContent.trim()==='How items are linked to your conditions'));
     let scroll;
     w.scrollTo=options=>{scroll=options;};
-    const status=d.querySelector('.htt-visit-actions [aria-live="polite"]');
+    const status=d.querySelector('.htt-header-share-button + [aria-live="polite"]');
     assert.equal(status.textContent,'');
     button(w,'Save note').click(); await settle();
-    assert.equal(status.textContent,'Saved');
+    assert.equal(status.textContent,'Note saved');
+    assert.equal(step.getAttribute('aria-expanded'),'false');
+    assert.equal(button(w,'Save note'),undefined);
+    assert.equal(d.querySelector('#htt-visit-step .htt-visit-status'),null);
     assert(status.isConnected);
     assert.equal(d.activeElement,button(w,'Share my health information'));
     assert.equal(scroll.top,0);
@@ -1473,6 +1476,10 @@ test('Save note returns to Share without animation for reduced motion',async()=>
     button(w,'Save note').click(); await settle();
     assert.equal(scroll.top,0);
     assert.equal(scroll.behavior,'instant');
+    const status=w.document.querySelector('.htt-visit-status');
+    assert.equal(status.textContent,'Note saved');
+    await new Promise(resolve=>setTimeout(resolve,3100));
+    assert.equal(status.textContent,'');
     assert.equal(w.document.activeElement,button(w,'Share my health information'));
     assert.deepEqual(errors,[]);
   } finally { dom.window.close(); }

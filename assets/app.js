@@ -2134,7 +2134,7 @@ class Component extends DCLogic {
         document.querySelector('.htt-header-share-button')?.focus({preventScroll:true});
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         window.scrollTo({top:0, behavior:reduced ? 'instant' : 'smooth'});
-        this.visitSavedTimer = setTimeout(() => this.setState({visitSaved:false}), 2500);
+        this.visitSavedTimer = setTimeout(() => this.setState({visitSaved:false}), 3000);
       });
     };
     const focusClear = () => document.getElementById('htt-clear-visit')?.focus();
@@ -2994,8 +2994,7 @@ class Component extends DCLogic {
         this.sidebarOrigin=null;
         this.setState({sDet:null});
       } else this.setState({ revOpen: false }); },
-      saveVisitNote, visitSaved:!!st.visitSaved, visitStatus:st.visitSaved ? 'Saved' : '',
-      showVisitSave:(st.visitDraftOpen || st.visitSaved) && !st.shareOpen,
+      saveVisitNote, visitStatus:st.visitSaved ? 'Note saved' : '',
       showClearVisit:!st.confirmClearVisit, confirmClearVisit:!!st.confirmClearVisit,
       askClearVisit:() => this.setState({confirmClearVisit:true}, () => document.getElementById('htt-cancel-clear')?.focus()),
       cancelClearVisit:() => this.setState({confirmClearVisit:false}, focusClear),
@@ -3158,7 +3157,7 @@ class Component extends DCLogic {
       quickLabel: T('Start from:', 'Questions to explore:'), quickBtns, selCount: sel.length, selEmpty: sel.length === 0, selChips, canClear: sel.length > 0, clearSel: () => this.setState({ sel: setPid('sel', []), bAdded: setPid('bAdded', []), savedOn: null }),
       searchLabel: T('Search items', 'Search'), searchPh: T('e.g. LVEF, Zometa, echo, hospital', 'e.g. heart, sugar, scan'), bSearch: st.bSearch, onSearch: (e) => this.setState({ bSearch: e.target.value }),
       pickGroups, hasSavedTimelines:savedBtns.length>0, saveTimelineOpen:!!st.saveTimelineOpen, toggleSaveTimeline:()=>this.setState({saveTimelineOpen:!this.state.saveTimelineOpen}), canAddRelated: selConds.length > 0, addRelated, savedBtns, saveName: st.saveName, onSaveName: (e) => this.setState({ saveName: e.target.value }), saveView,
-      logicHead: T('How items are grouped under conditions', 'Where your notes are saved'), logicLines,
+      logicHead: T('How items are grouped under conditions', 'How items are linked to your conditions'), logicLines,
       onsetVal: st.onsetVal, onOnsetVal: (e) => this.setState({ onsetVal: e.target.value }),
       pe: st.pe, onPeStart: (e) => this.setState({ pe: Object.assign({}, this.state.pe, { start: e.target.value }) }), onPeStop: (e) => this.setState({ pe: Object.assign({}, this.state.pe, { stop: e.target.value }) }),
       onCfReason: (e) => this.setState({ cf: Object.assign({}, this.state.cf, { reason: e.target.value }), cfErr: '' }), onCfDetail: (e) => this.setState({ cf: Object.assign({}, this.state.cf, { detail: e.target.value }) }), cf: st.cf,
