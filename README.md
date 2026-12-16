@@ -4,7 +4,7 @@
 
 It's built for anyone whose health story is spread across different visits and doctors, whether they're managing a long-term condition, recovering from a hospital stay, keeping track of a new diagnosis or helping a family member.
 
-Patients can select a condition to see medication changes side by side with test results and visits. They can open the original records, read their care team's notes to understand why a change was made and record how they actually take a medicine at home. As they review their timeline, patients can use **For my next visit** to save questions and concerns alongside relevant records. Keeping these details together helps them remember what to bring up with their provider and feel more prepared for their appointment.
+Patients can compare a prescription with what they take at home, see how test results changed around a visit and open the care team’s notes for context. **For my next visit** keeps questions alongside the records that prompted them. Patients can preview exactly what they’ve selected and share a dated summary by QR code or link.
 
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
 
@@ -15,7 +15,9 @@ This classroom demo uses fictional patient records in the SMART Health IT sandbo
 1. [Open Health Through Time™](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**.
 2. On the [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html), select **Browse patients**, choose a synthetic patient and approve access to the record.
 3. Choose a condition. Select a visit, medication bar or test result to see the details behind it. The timeline opens to the last five years. Choose **All time** to see earlier records.
-4. Open **For my next visit** to jot down a question and select a record to go with it. You can return to the draft in the same browser without sharing it.
+4. Open **For my next visit** to jot down a question and select a record to go with it. The draft stays in this tab during the session. Saving it doesn’t send it to anyone.
+
+**On a phone**, rotate the screen to see more dates at once or choose **Continue in portrait**. Selecting an item brings its details into view. The app respects the device’s reduced motion setting.
 
 ## Requirement 1 — Purpose and patient workflow
 
@@ -48,7 +50,7 @@ Patients can start with a question about their health, explore the records that 
     </tr>
     <tr>
       <td><strong>“Can I come back<br>to this view?”</strong></td>
-      <td>Choose conditions, narrow the date range and hide rows to focus on a particular concern. Use <strong>Save my timeline</strong> to name the view and reopen it later for the same patient in the same browser.</td>
+      <td>Choose conditions, narrow the date range and hide rows to focus on a particular concern. Use <strong>Save my timeline</strong> to name the view and reopen it for the same patient in this tab during the session.</td>
     </tr>
     <tr>
       <td><strong>“What do I want to<br>bring up at my appoint&shy;ment?”</strong></td>
@@ -80,7 +82,11 @@ The timeline brings together several kinds of records from the same patient’s 
     </tr>
     <tr>
       <td><code>Medi&#8203;cation&#8203;Request</code></td>
-      <td>Shows prescription orders, directions and dates.</td>
+      <td>Shows what was prescribed, the order status, directions and dates.</td>
+    </tr>
+    <tr>
+      <td><code>Medi&#8203;cation&#8203;Statement</code></td>
+      <td>Shows what someone reported taking, when available, separately from the prescription.</td>
     </tr>
     <tr>
       <td><code>Medi&#8203;cation&#8203;Dispense</code></td>
@@ -125,6 +131,7 @@ All requests below use `GET`. `{id}` is the patient ID from the authorized SMART
 GET Patient/{id}
 GET Condition?patient={id}&_count=100
 GET MedicationRequest?patient={id}&_count=100&_include=MedicationRequest:medication
+GET MedicationStatement?patient={id}&_count=100&_include=MedicationStatement:medication
 GET MedicationDispense?patient={id}&_count=100&_include=MedicationDispense:medication
 GET MedicationAdministration?patient={id}&_count=100&_include=MedicationAdministration:medication
 GET AllergyIntolerance?patient={id}&_count=100
@@ -135,7 +142,7 @@ GET Procedure?patient={id}&_count=100
 GET DiagnosticReport?patient={id}&_count=100
 ```
 
-The three medication searches use `_include=...:medication` to retrieve linked `Medication` records in the same call, when the server supports the include. If that search fails, the app retries the patient search without `_include`.
+The four medication searches use `_include=...:medication` to retrieve linked `Medication` records in the same call, when the server supports the include. If that search fails, the app retries the patient search without `_include`.
 
 ## Requirement 3 — SMART workflow and settings
 
@@ -184,6 +191,7 @@ patient/Patient.read
 patient/AllergyIntolerance.read
 patient/Condition.read
 patient/MedicationRequest.read
+patient/MedicationStatement.read
 patient/MedicationDispense.read
 patient/MedicationAdministration.read
 patient/Immunization.read
@@ -199,6 +207,12 @@ patient/DiagnosticReport.read
 2. **Return to the app.** After authorization, the sandbox redirects the browser to `index.html` with a short-lived authorization code and a `state` value that ties the response to the launch. The startup script calls `FHIR.oauth2.ready()` to complete the code exchange and obtain an authorized client.
 3. **Verify the record.** The app requires a patient ID in the authorized session. It calls `client.patient.read()` and checks that the returned ID matches. A missing or mismatched ID stops the timeline from loading.
 4. **Load the timeline.** The app uses `client.request()` for the patient-scoped searches in Requirement 2. If a resource search fails, **Record availability** identifies the missing resource type and the timeline uses the records that loaded.
+
+### Connecting and refreshing records
+
+The Eleanor Smith teaching case includes a second fictional record from **Riverbend Clinic (sample)**. The app checks the shared synthetic identifier, official name and date of birth before asking the patient whether to connect it. Patients can switch between the two timelines and select information from each for one summary. The second record comes from a [sample file](assets/cases/riverbend.json), so this demonstration needs only one live SMART sign-in.
+
+**Refresh records** checks the selected source for updates. If a reviewed medicine or allergy has changed, the app asks before clearing answers for that item. If the update fails, the earlier records stay visible with a warning. The retrieval time tells patients when the app last got the records. The summary date tells them when the shared copy was made.
 
 [Launch configuration](launch.html) · [Session initialization](assets/start.js) · [Sequence diagram](#sequence-diagram)
 
@@ -229,7 +243,7 @@ Read a condition’s timeline from left to right. To see what was happening arou
     </tr>
     <tr>
       <td><strong>Lab or vital sign</strong></td>
-      <td>An upward triangle means above range, a downward triangle means below range, and a filled circle means within range. An open circle means <strong>Range varies</strong>. Select a point for its date, value and units. The detail panel identifies a lab interpretation, a lab-supplied range or, for supported tests, a general adult range used for comparison. The connecting line shows the sequence of readings.</td>
+      <td>A red upward triangle means above range, a green circle means within range and a white downward triangle on blue means below range. An open circle means <strong>Range varies</strong>. A line connects comparable readings. Select a point to see its date, value, units and available range information.</td>
     </tr>
     <tr>
       <td><strong>Test or procedure</strong></td>
@@ -246,9 +260,23 @@ Read a condition’s timeline from left to right. To see what was happening arou
 
 Dates show the order of events. A test result near a medication change can give a patient a useful question to ask, but timing alone cannot explain why the care team changed the prescription. Look for a documented reason in the original note. Treat a **Possible match · review** label as a suggestion to check with the care team.
 
+### Reading prescriptions and reported use
+
+An **Active** order tells the patient what was prescribed. It doesn’t confirm what they take at home. The app checks the care setting and order type before including an active order in the current list. Patients can compare the prescription with reported use and confirm any differences with their healthcare team.
+
+- **Order status and date.** The medication list, sharing preview and shared summary use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** or **Unknown**. Complete order dates appear as **MM/DD/YYYY**. Order details also show the original code when available, such as **Paused (on-hold)**. Missing or unfamiliar statuses never count as active. Reported use has its own wording, such as **Use unknown**.
+- **Which orders appear.** The app skips drafts, orders marked as entered in error and instructions not to perform an order. It groups orders by RxNorm code and strength when available. Otherwise it ignores capitalization and extra spaces in the name, keeping the first display name.
+- **What needs review.** Aspirin 81 mg and aspirin 325 mg stay on separate rows. The app flags multiple strengths, possible duplicates and conflicting directions for review. Patients can check the individual orders before sharing. The preview and shared summary carry review warnings with the selected information.
+
+### Comparing lab results
+
+The app checks details such as units, reference ranges, methods and sources before connecting readings. If a result is missing its unit or may still change, patients can see the value and an explanation of why it’s shown separately. The preview and shared summary preserve that context for selected results.
+
 ### When something seems to be missing
 
 Choose **All time** to include older events and check which rows are visible. Then open **Record availability** to see which requests succeeded or failed. An empty row or a missing report doesn’t necessarily mean a visit or test never happened.
+
+For example, **no known allergies** means the record explicitly says so. An empty search means no entries came back. If the app couldn’t retrieve the records, it can’t say what’s in them. The allergy view, preview and shared summary distinguish these situations and flag incomplete or conflicting information. A statement about drug allergies alone doesn’t rule out food or other allergies.
 
 ## Requirement 5 — Responsible handling of information
 
@@ -261,48 +289,49 @@ The app has read-only access to the sandbox record. Patients can compare their o
   <tbody>
     <tr>
       <td><strong>Medi&shy;cation review</strong></td>
-      <td>Details patients enter about how they take a medicine stay in the open app session. Refreshing or closing the page clears those session edits.</td>
+      <td>Medication answers and dose edits stay in memory. Reloading the page clears them. Using the app’s <strong>Refresh</strong> control preserves reviews for unchanged medicines.</td>
     </tr>
     <tr>
       <td><strong>Timeline pref&shy;erences</strong></td>
-      <td>Named timeline views and condition display preferences are saved for the patient in the browser’s local storage. Patients can reopen them in the same browser on the same device.</td>
+      <td>The app keeps named views and condition preferences in this tab’s session storage for the selected patient.</td>
     </tr>
     <tr>
       <td><strong>Visit draft</strong></td>
-      <td><strong>Save for my visit</strong> adds a concern to the draft. <strong>For my next visit</strong> saves questions, concerns and record selections in the same browser’s local storage. They remain after the app closes. Saving a draft does not notify the care team.</td>
+      <td>Questions, concerns and selected records stay in this tab’s session storage. Use <strong>Clear visit draft</strong> and confirm to remove the draft sooner.</td>
     </tr>
   </tbody>
 </table>
 
-**On a shared device**, anyone using the same browser profile with access to that patient’s view could see the visit draft. Signing out clears the tab’s session storage and returns to the welcome page. Drafts and preferences remain in the browser. Select **Clear visit draft** and confirm to remove the draft. Clearing the site’s browser data removes both drafts and preferences.
+**On a shared device**, stop any links you want to withdraw before signing out. Signing out clears this tab’s session, including drafts and saved views. The app warns patients before signing them out after **15 minutes of inactivity**. Choose **Stay signed in** to continue. The health portal may still be open, so sign out there too.
 
 ### What happens when patients share a summary
 
 - **Before sharing**, patients can check **Summary preview** for their questions, selected concerns and records. The summary includes the synthetic patient’s name and, when available, date of birth.
 - **When patients select Create health link**, the browser builds a FHIR document from the preview, encrypts it locally and uploads the encrypted snapshot to the public demo service at `api.vaxx.link`. The SMART access token stays out of the document and upload.
-- **Anyone with the QR code or link** can read or forward the snapshot. The link contains the information needed to decrypt it. Clearing a draft or creating another link does not revoke an earlier link. The demo does not verify expiration or revocation.
+- **Anyone with the QR code or link** can open or forward the summary while the link is active. The link includes the decryption key. The summary warns readers that newer information may be missing. Refreshing the timeline doesn’t update an existing copy.
+- **To stop sharing early**, open **Manage links** in the same tab, choose **Stop sharing** for the link and confirm. Do this before signing out or closing the tab, which ends access to these controls. Signing out leaves active links valid until expiration. Stopping a link or letting it expire can’t erase copies someone already saved.
 
-[Browser storage and preview](assets/app.js) · [Health link creation](assets/health-link.js)
+[Browser storage and preview](assets/app.js) · [Health link creation](assets/health-link.js) · [Sign-out and inactivity](assets/privacy.js)
 
 ## Requirement 6 — Kill the Clipboard
 
 Patients can use a SMART Health Link to bring a summary to check-in. They can review their medicines, conditions and questions with a provider without having to reconstruct their history from memory.
 
-**To try QR sharing**, sign in through SMART and choose a sandbox patient with an identifier whose system is `https://health-through-time.example/synthetic`. Creating a link requires both that marker and a supported SMART Health IT server.
+**To try QR sharing**, sign in through SMART and choose **Eleanor Smith**, a synthetic sandbox patient set up for sharing. Creating a link requires a supported SMART Health IT server and a patient identifier with the system `https://health-through-time.example/synthetic`.
 
-1. **Choose the information to share.** Open **Share my health information** on the timeline. Under **Include in summary**, medications and chronic diagnoses start selected when available. Adjust the categories for this visit.
-2. **Bring in the visit draft.** Under **For my next visit**, add or review questions and select saved concerns or individual records to include.
-3. **Check the summary.** In **Summary preview**, make sure each question appears with the information that will help the provider answer it. Adjust the selections as needed.
-4. **Create a QR code.** Select **Create health link**. The app displays a QR code once the encrypted summary is ready.
-5. **Review the summary together.** The recipient can scan the code with a phone camera. Patients can select **Open shared summary** to see the recipient’s view or **Copy link** to share the same snapshot.
+1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics.
+2. **Add questions if helpful.** Under **For my next visit**, choose which questions, concerns and related records to include.
+3. **Check the summary.** Select **Jump to preview**. Review the patient details, record sources, dates and any warnings. Use **Edit choices** to make changes.
+4. **Set an expiration and create a QR code.** Choose **24 hours** (the default), **7 days** or **30 days**, then select **Create health link**.
+5. **Review it together.** Use **Enlarge QR code** for easier scanning, **Open shared summary** to see the recipient’s view or **Copy link** to share the same snapshot.
 
-To make a correction, select **Change selected information**, review the updated preview and create a new link. The earlier link still opens the original version.
+To correct a shared summary, stop the earlier link in **Manage links**, review the corrected preview and create a new link. Creating a replacement alone leaves the earlier link active until it expires.
 
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 
 ## Sequence diagram
 
-Follow the diagram from top to bottom to see how SMART sign-in leads to a patient’s timeline. Patients can stop after saving a visit draft in their browser. The remaining steps show optional sharing, from previewing the summary to creating a link and scanning the QR code.
+The diagram follows a patient from SMART sign-in to visit preparation. Patients can keep their draft in the current tab or continue through the optional steps to preview a summary, choose an expiration and share a QR code.
 
 ![Sequence diagram from SMART sign-in through patient record retrieval, visit preparation, summary preview, QR code creation and recipient scan](health-through-time-sequence.svg)
 
@@ -326,6 +355,10 @@ Follow the diagram from top to bottom to see how SMART sign-in leads to a patien
       <td>Maps FHIR resources into condition histories and timeline entries</td>
     </tr>
     <tr>
+      <td><strong><a href="assets/record-sources.js">Record sources</a> · <a href="assets/allergy-record.js">Allergy review</a></strong></td>
+      <td>Check patient identity across sample records and interpret allergy information</td>
+    </tr>
+    <tr>
       <td><strong><a href="assets/app.js">app.js</a> · <a href="assets/app-template.json">template</a></strong></td>
       <td>Build the patient views, visit draft and sharing preview</td>
     </tr>
@@ -335,7 +368,7 @@ Follow the diagram from top to bottom to see how SMART sign-in leads to a patien
     </tr>
     <tr>
       <td><strong><a href="assets/health-link.js">Health link</a></strong></td>
-      <td>Builds and encrypts the selected synthetic summary</td>
+      <td>Builds and encrypts the selected summary and manages link expiration and early withdrawal</td>
     </tr>
   </tbody>
 </table>
