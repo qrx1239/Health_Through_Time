@@ -420,6 +420,7 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 - More than 200 automated tests cover the FHIR mapping, medication review, sharing, privacy and sign-in behavior.
 - Shared summaries for all three teaching patients, including past medications, passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
 - An automated WCAG 2.1 AA accessibility scan found no issues on the welcome page, launch page, timeline and sharing screen.
+- A manual check with the VoiceOver screen reader on a Mac confirmed that sign-in, the timeline and the sharing screen can be used with only a keyboard and spoken labels.
 - Beyond the teaching patients, the app was tested with regular SMART sandbox patients, including a 9-week-old baby, a patient whose record shows they died, a patient over 100 years old and a record with more than 600 lab results and vital signs.
 - Testing also covered a failed record request, an expired sign-in, dates in a US time zone, phone screens and 200% zoom.
 
