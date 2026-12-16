@@ -364,7 +364,7 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
 
 - Use only synthetic sandbox data. The launch page can restore a missing teaching patient. Changes made on the timeline stay out of the sandbox record.
 - Medication reviews, visit drafts and saved timeline views last only for the tab's session.
-- The summary includes the three required IPS sections. The sample documents still have validation errors against the IPS 2.0.1 profiles.
+- The summary includes the three required IPS sections. In testing, shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles with no errors.
 - Riverbend Clinic uses a sample file. It has no live connection to a second health system.
 - Sharing uses a public demo service. Anyone with an active link can open the selected summary.
 - The app helps patients review information and prepare questions. It doesn’t give medical advice.

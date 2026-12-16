@@ -6,14 +6,15 @@ const {JSDOM} = require('jsdom');
 const {patient, input} = require('./fixtures.js');
 const root = path.join(__dirname, '..');
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
-async function open({simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
+async function open({readRiverbend,simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
   const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
   const w=dom.window, errors=[], requests=[];
   for(const [key,value] of Object.entries(storedChoices)) w.sessionStorage.setItem(key,value);
   w.addEventListener('error',e => errors.push(e.error || e.message));
   w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
   w.HTMLElement.prototype.scrollIntoView=function(){};
-  w.fetch=async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8'))});
+  w.fetch=async url=>({ok:true,json:async()=>readRiverbend && String(url).includes('cases/riverbend.json')
+    ? readRiverbend() : JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8'))});
   w.FHIR={oauth2:{ready:async()=>{
     if (!signedIn || fixtureOnly) throw Error('No session');
     return {patient:{id:missingPatient?null:patientRecord.id,read:async()=>patientRecord},state:{serverUrl},request:async(url,opts)=>{
@@ -1756,4 +1757,65 @@ test('a shared diagnosis includes and references only its most recent Condition 
    assert.match(problems.text.div,/Type 2 diabetes/);
    assert.equal(updates.length,4);
  }finally{w.close();}
+});
+
+test('Riverbend reconnects from a fresh read on reload, restores the warning and stays removed after removal',async()=>{
+ const resources=require('../assets/cases/eleanor.json').entry.map(e=>e.resource);
+ const patientRecord=resources[0],data={MedicationRequest:resources.filter(r=>r.resourceType==='MedicationRequest')};
+ let reads=0;
+ const readRiverbend=()=>{reads++;return structuredClone(require('../assets/cases/riverbend.json'));};
+ const reload=storedChoices=>open({patientRecord,data,serverUrl:'https://r4.smarthealthit.org',readRiverbend,storedChoices});
+ let {w}=await reload();
+ const sources=async()=>{
+   const el=w.document.querySelector('#sidecard select');
+   el.value='sources';el.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+ };
+ try{
+   const key='htt-views:'+w.HTT_RECORD.storageId+':riverbend';
+   await sources();
+   button(w,'Add Riverbend Clinic (sample)').click();await settle();
+   assert.equal(w.sessionStorage.getItem(key),null);
+   button(w,'Connect Riverbend Clinic').click();await settle();
+   assert.equal(w.sessionStorage.getItem(key),'1');
+   const saved={...w.sessionStorage};
+   assert.doesNotMatch(JSON.stringify(saved),/riverbend-884|Atorvastatin|MedicationRequest/);
+   const before=reads;
+   w.close();({w}=await reload(saved));
+   assert.equal(reads,before+1);
+   assert.match(w.document.querySelector('#sidecard').textContent,/Medication records differ[\s\S]*Riverbend Clinic — Stopped/);
+   await sources();
+   button(w,'Remove Riverbend Clinic').click();await settle();
+   assert.equal(w.sessionStorage.getItem(key),null);
+   const removed={...w.sessionStorage};
+   w.close();({w}=await reload(removed));
+   assert.equal(reads,before+1);
+   await sources();assert(button(w,'Add Riverbend Clinic (sample)'));
+ }finally{w.close();}
+});
+
+test('Riverbend is scoped to the selected patient and rechecks identity before restoring',async()=>{
+ const patientRecord=require('../assets/cases/eleanor.json').entry[0].resource;
+ const serverUrl='https://r4.smarthealthit.org';
+ const key='htt-views:'+encodeURIComponent(serverUrl+'|'+patientRecord.id)+':riverbend';
+ const storedChoices={[key]:'1'};
+ let reads=0;
+ const readRiverbend=()=>{
+   reads++;
+   const clinic=structuredClone(require('../assets/cases/riverbend.json'));
+   clinic.entry[0].resource.birthDate='1958-01-01';
+   return clinic;
+ };
+ for(const same of [false,true]){
+   const record=same?patientRecord:{...patientRecord,id:'htt-complex-care-patient'};
+   const {w}=await open({data:{},patientRecord:record,serverUrl,storedChoices,readRiverbend});
+   try{
+     assert(w.HTT_RECORD.loadExample);
+     assert.equal(reads,same?1:0);
+     assert.equal(w.sessionStorage.getItem(key),same?null:'1');
+     const el=w.document.querySelector('#sidecard select');
+     el.value='sources';el.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+     assert(!button(w,'View Riverbend Clinic (sample)'));
+     if(same)assert.match(w.document.querySelector('#sidecard').textContent,/don’t match/);
+   }finally{w.close();}
+ }
 });

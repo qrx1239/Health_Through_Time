@@ -98,6 +98,11 @@ class Component extends DCLogic {
       }
     };
     window.addEventListener('htt-links-changed',this.onLinks);
+    if(this.record?.loadExample){
+      try{
+        if(window.sessionStorage.getItem(this.storageKey+':riverbend')==='1')this.connectExample('restore');
+      }catch(_){ /* The clinic can still be connected manually. */ }
+    }
     this.scrollToReviewPrompt(); this.scrollToAddMedication(); this.scrollSidebarSelection(); this.scrollOpenedPanel(); }
   componentDidUpdate() {
     if(this.showOther)return this.peer.componentDidUpdate();
@@ -656,8 +661,45 @@ class Component extends DCLogic {
     return { dol, bc, mm, pc };
   }
 
+  rememberRiverbend(connected){
+    const key=this.storageKey+':riverbend';
+    try{
+      if(connected)window.sessionStorage.setItem(key,'1');
+      else window.sessionStorage.removeItem(key);
+    }catch(_){ /* Keep the current connection usable if storage is blocked. */ }
+  }
+  async connectExample(action){
+    const record=this.record;
+    if(action==='confirm'&&!this.pendingSample)return;
+    if(this.state.refreshing || this.state.sourceBusy || this.peer || !record?.loadExample)return;
+    this.setState({sourceBusy:true,sourceError:''});
+    try{
+      // A saved choice still requires a fresh read and a matching patient.
+      const sample=await record.loadExample();
+      if(window.HTT_PRIVACY.ended || this.record!==record)return;
+      if(!window.HTT_SOURCES.paired(record,sample))throw window.HTT_SOURCES.mismatch();
+      if(action==='preview'){
+        this.pendingSample=sample;
+        this.setState({sourceBusy:false});
+        return;
+      }
+      if(action==='confirm'&&!window.HTT_SOURCES.unchanged(this.pendingSample,sample))throw window.HTT_SOURCES.mismatch();
+      this.pendingSample=null;
+      this.peer=new Component({record:sample});
+      this.peer.owner=this;
+      this.peer.peer=this;
+      this.peer.__host=this.__host;
+      this.rememberRiverbend(true);
+      this.setState({sourceBusy:false,otherSel:{}});
+    }catch(e){
+      this.pendingSample=null;
+      if(e.identityMismatch)this.rememberRiverbend(false);
+      if(!window.HTT_PRIVACY.ended)this.setState({sourceBusy:false,sourceError:(e.identityMismatch?e.message:'We couldn’t check the clinic’s records. Please try again.')+' Riverbend Clinic was not connected.'});
+    }
+  }
   unlinkForIdentity(message){
     const host=this.owner||this;
+    host.rememberRiverbend(false);
     host.peer=null;
     host.showOther=false;
     host.pendingSample=null;
@@ -728,31 +770,6 @@ class Component extends DCLogic {
     const host=this.owner || this, peer=this.peer;
     const sourceInfo=host.pendingSample?'You can choose which records to connect to Health Through Time™.':peer?'Each timeline shows one source. Switch to see the other record. Both are fictional.':'';
     const resetSource={spanChoice:null,sDet:null,shareOpen:false,otherSel:{},healthLink:'',healthLinkMessage:'',visitDraftOpen:false,confirmClearVisit:false,visitSaved:false,revOpen:false};
-    const connectExample=async(confirming=false)=>{
-      if(confirming&&!host.pendingSample)return;
-      if(this.state.refreshing || this.state.sourceBusy || peer || !recordSource?.loadExample)return;
-      this.setState({sourceBusy:true,sourceError:''});
-      try{
-        const sample=await recordSource.loadExample();
-        if(window.HTT_PRIVACY.ended)return;
-        if(!window.HTT_SOURCES.paired(recordSource,sample))throw window.HTT_SOURCES.mismatch();
-        if(!confirming){
-          host.pendingSample=sample;
-          host.setState({sourceBusy:false});
-          return;
-        }
-        if(!window.HTT_SOURCES.unchanged(host.pendingSample,sample))throw window.HTT_SOURCES.mismatch();
-        host.pendingSample=null;
-        host.peer=new Component({record:sample});
-        host.peer.owner=host;
-        host.peer.peer=host;
-        host.peer.__host=host.__host;
-        host.setState({sourceBusy:false,otherSel:{}});
-      }catch(e){
-        host.pendingSample=null;
-        if(!window.HTT_PRIVACY.ended)this.setState({sourceBusy:false,sourceError:(e.identityMismatch?e.message:'We couldn’t check the clinic’s records. Please try again.')+' Riverbend Clinic was not connected.'});
-      }
-    };
     const st = this.state, pid = st.pid, PT = this.D[pid];
     const P = true, T = (c, p) => (P ? p : c);
     const MI = (y, m) => y * 12 + (m - 1);
@@ -3032,7 +3049,7 @@ class Component extends DCLogic {
       refreshProgress:st.refreshing?'Checking for updates…':st.refreshMessage||'',
       refreshStyle:recordSource?.refreshWarning?'refresh-status refresh-error':'refresh-status',
       linked:!!peer,canConnect:!!recordSource?.loadExample&&!peer&&!host.pendingSample,
-      connectExample:()=>connectExample(false),confirmSource:()=>connectExample(true),
+      connectExample:()=>host.connectExample('preview'),confirmSource:()=>host.connectExample('confirm'),
       cancelSource:()=>{if(!this.state.sourceBusy){host.pendingSample=null;this.setState({sourceError:'Riverbend Clinic was not connected.'});}},
       checkingSource:!!st.sourceBusy,reviewSource:!!host.pendingSample,
       sharingBoth,matchNotice:window.HTT_HEALTH_LINK?.matchNotice,
@@ -3050,6 +3067,7 @@ class Component extends DCLogic {
       removeSample:()=>{
         if(st.healthLinkBusy||this.state.refreshing)return;
         host.showOther=false;
+        host.rememberRiverbend(false);
         host.peer=null;
         host.setState({...resetSource,sTopic:'sources'});
       },
