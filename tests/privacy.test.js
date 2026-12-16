@@ -67,3 +67,59 @@ test('both sharing paths require a matching synthetic patient and sandbox server
     client.state.serverUrl='https://example.org';assert(!w.HTT_PRIVACY.canShare(client,p));
   }finally{w.close()}
 });
+
+test('SMART expiry warns five minutes ahead and never extends inactivity',()=>{
+  const {w,d,client,base,advance}=setup();
+  try{
+    const notice=d.createElement('div');
+    notice.id='htt-expiry-notice';d.body.prepend(notice);
+    client.state.expiresAt=w.Date.now()/1000+600;
+    client.state.tokenResponse={expires_in:3600};
+    w.HTT_PRIVACY.begin(client);
+    const deadline=w.sessionStorage.getItem('htt:idle-until');
+    for(const suffix of ['',':meds:dol',':visit:dol',':riverbend'])w.sessionStorage.setItem(base+suffix,'saved');
+    advance(299999);assert(notice.hidden);
+    advance(1);assert(!notice.hidden);
+    assert.equal(notice.textContent,'Your sign-in will expire soon. Your work stays saved in this tab.');
+    advance(300000);
+    assert(notice.hidden);
+    assert.equal(d.querySelector('dialog h2').textContent,'Your sign-in expired');
+    assert.equal(w.sessionStorage.getItem('htt:idle-until'),deadline);
+    assert.equal(w.sessionStorage.getItem(base+':meds:dol'),'saved');
+    advance(240000);
+    assert.equal(d.querySelectorAll('dialog').length,1);
+    assert.equal(d.querySelector('dialog h2').textContent,'Still here?');
+    advance(60000);
+    assert(w.HTT_PRIVACY.ended);
+    assert.equal(w.location.search,'?signedout=idle');
+    assert.equal(w.sessionStorage.length,0);
+  }finally{w.close();}
+});
+
+test('extending inactivity cannot bypass expiry, and Sign out and clear removes saved work',()=>{
+  const {w,d,client,base,advance}=setup();
+  try{
+    client.state.tokenResponse={expires_in:850};
+    w.HTT_PRIVACY.begin(client);
+    w.sessionStorage.setItem(base+':visit:dol','draft');
+    advance(850000);
+    d.querySelector('dialog button').click();
+    assert.equal(d.querySelector('dialog h2').textContent,'Your sign-in expired');
+    d.querySelector('dialog button:last-child').click();
+    assert.equal(w.sessionStorage.length,0);
+    assert.equal(w.location.search,'?signedout=expired');
+    assert.equal(d.querySelector('.htt-reason').textContent,'Your sign-in expired.');
+  }finally{w.close();}
+});
+
+test('a late SMART callback cannot revive work after the inactivity deadline',()=>{
+  const {w,client,base}=setup('?code=retry&state=retry');
+  try{
+    w.sessionStorage.setItem('htt:reauth',JSON.stringify({id:client.patient.id,patientKey:base,retrying:true}));
+    w.sessionStorage.setItem('htt:idle-until',String(w.Date.now()-1));
+    w.sessionStorage.setItem(base+':meds:dol','answers');
+    assert.equal(w.HTT_PRIVACY.begin(client),false);
+    assert.equal(w.location.search,'?signedout=idle');
+    assert.equal(w.sessionStorage.length,0);
+  }finally{w.close();}
+});

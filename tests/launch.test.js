@@ -26,6 +26,7 @@ function launch(t, respond) {
     return respond(url, options);
   };
   window.FHIR = { oauth2: { authorize: async settings => { authorizations.push(settings); } } };
+  window.eval(read('assets/authorize.js'));
   window.eval(document.querySelector('script:not([src])').textContent);
   const buttons = [...document.querySelectorAll('button')];
   return {

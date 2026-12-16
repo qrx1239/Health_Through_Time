@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="./assets/welcome.css?v=compact-welcome">
   <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js" integrity="sha384-KCMFUEhPpmBodyBFJ/fdPsY5TQrayEi08dDvK6gTHSvz4BVSRtn8fpbMBFg2nmCJ" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="./assets/privacy.css?v=1">
-  <script defer src="./assets/privacy.js?v=med-reviews-ips1"></script>
+  <script defer src="./assets/authorize.js?v=1"></script>
+  <script defer src="./assets/privacy.js?v=reauth1"></script>
   <script defer src="./assets/preact.js"></script>
   <script defer src="./assets/template-runtime.js?v=calendar-scroll-and-checkbox"></script>
   <script defer src="./assets/condition-display.js?v=oncology-conditions-20261210"></script>
@@ -27,7 +28,7 @@
   <script defer src="./assets/patient-test-education.js?v=education-ejection-fraction-studies"></script>
   <script defer src="./assets/record-sources.js?v=rxnav1"></script>
   <script defer src="./assets/app.js?v=record-gaps1"></script>
-  <script defer src="./assets/start.js?v=record-gaps1"></script>
+  <script defer src="./assets/start.js?v=reauth1"></script>
   <link rel="stylesheet" href="./assets/link-controls.css?v=1">
 </head>
 <body>
@@ -73,6 +74,7 @@
     <button id="record-signout" type="button">Sign out</button>
     <details id="load-details"><summary>Record availability</summary><ul id="load-status"></ul></details>
   </div>
+  <div id="htt-expiry-notice" role="status" style="background:var(--review-bg);color:var(--review-ink);padding:8px 12px;font-size:14px;text-align:center" hidden></div>
   <div id="app" hidden></div>
 </body>
 </html>

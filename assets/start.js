@@ -9,7 +9,7 @@
     const response = await fetch('./assets/app-template.json?v=record-gaps1');
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
-    if(window.HTT_PRIVACY.ended)return;
+    if(window.HTT_PRIVACY.ended || window.HTT_PRIVACY.expired)return;
     window.HTT_MOUNT(tree);
     node('app').hidden = false;
     node('welcome').hidden = true;
@@ -67,17 +67,35 @@
       }
     }
   }
+  // Handle authorization failures before optional includes or partial searches can mask them.
+  async function fhirRead(request) {
+    const privacy=window.HTT_PRIVACY;
+    if(privacy.ended || privacy.expired)throw Error('Session unavailable');
+    try {
+      const result=await request();
+      if(privacy.ended || privacy.expired)throw Error('Session changed');
+      return result;
+    } catch(error) {
+      if(Number(error?.status ?? error?.response?.status)===401)privacy.expire();
+      throw error;
+    }
+  }
   async function readSnapshot(client,expectedId,server) {
-      const patient = await client.patient.read();
+      const patient = await fhirRead(()=>client.patient.read());
       if (!patient?.id || patient.id !== client.patient.id) throw new Error('The patient record did not match the selected patient. Please sign in again.');
       if(patient.id!==expectedId || client.state?.serverUrl!==server)throw Error('Record context changed');
       const records = {}, messages = [], medicationIncludes = new Map();
       const results = await Promise.allSettled(types.map(async type => {
         const query = new URLSearchParams({patient: client.patient.id, _count: '100'});
         if (type === 'MedicationRequest' || type === 'MedicationStatement' || type === 'MedicationDispense' || type === 'MedicationAdministration') query.set('_include', type+':medication');
+        const search=()=>fhirRead(()=>client.request(type+'?'+query,{flat:true,pageLimit:0}));
         let result;
-        try { result=await client.request(type+'?'+query,{flat:true,pageLimit:0}); }
-        catch(error){if(!query.has('_include'))throw error;query.delete('_include');result=await client.request(type+'?'+query,{flat:true,pageLimit:0});}
+        try { result=await search(); }
+        catch(error){
+          if(window.HTT_PRIVACY.expired || !query.has('_include'))throw error;
+          query.delete('_include');
+          result=await search();
+        }
         if (!Array.isArray(result)) throw new Error('Unexpected search response');
         records[type] = result.filter(r => r.resourceType === type && HTT_FHIR.belongs(r, patient.id)
           && (type !== 'MedicationRequest' || r.status !== 'draft'));
@@ -88,7 +106,7 @@
         if (r.status === 'fulfilled') messages.push(types[i] + ': ' + r.value + ' records returned.');
         else { records[types[i]] = []; messages.push(types[i] + ': unavailable or access not granted.'); }
       });
-      if(window.HTT_PRIVACY.ended || client.patient.id!==expectedId || server!==client.state?.serverUrl)throw Error("Session changed");
+      if(window.HTT_PRIVACY.ended || window.HTT_PRIVACY.expired || client.patient.id!==expectedId || server!==client.state?.serverUrl)throw Error("Session changed");
       records.Medication=[...medicationIncludes.values()];
       const snapshot = HTT_FHIR.mapRecord(patient, records, client.state?.serverUrl || 'sandbox');
       addTeachingLabGuides(snapshot.patientData, patient);
@@ -99,7 +117,7 @@
         const sources=window.HTT_SOURCES;
         sources.remember(snapshot,patient);
         snapshot.verifyPatient=async()=>{
-          const current=await client.patient.read();
+          const current=await fhirRead(()=>client.patient.read());
           if(window.HTT_PRIVACY.ended)throw Error('Session ended');
           try{
             if(client.state?.serverUrl!==server||!window.HTT_PRIVACY.canShare(client,current))throw sources.mismatch();
@@ -137,6 +155,8 @@
       let client;
       try { client = await FHIR.oauth2.ready(); }
       catch (error) {
+        window.HTT_PRIVACY.begin(null);
+        if(window.HTT_PRIVACY.expired || window.HTT_PRIVACY.ended)return;
         if (['code','error','state'].some(key => params.has(key))) throw new Error('Sign-in could not be completed. Please select Sign in to try again.');
         status('');
         return;
@@ -145,7 +165,7 @@
       if(!window.HTT_PRIVACY.begin(client))return;
       status('Loading your sandbox records…');
       const snapshot=await readSnapshot(client,client.patient.id,client.state?.serverUrl);
-      if(window.HTT_PRIVACY.ended)return;
+      if(window.HTT_PRIVACY.ended || window.HTT_PRIVACY.expired)return;
       window.HTT_RECORD=snapshot;
       if(snapshot.unavailable.length)node('load-details').open=true;
       const messages=snapshot.availabilityMessages;
@@ -154,7 +174,7 @@
       if (params.has('code') || params.has('state')) history.replaceState(null, '', location.pathname);
       await mount();
     } catch (error) {
-      if(window.HTT_PRIVACY.ended)return;
+      if(window.HTT_PRIVACY.ended || window.HTT_PRIVACY.expired)return;
       status('');
       node('session-error').textContent = error.message || 'The timeline could not be loaded.';
       node('session-error').hidden = false;

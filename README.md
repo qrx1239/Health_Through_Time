@@ -356,6 +356,8 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
 
 **On a shared device**, stop any links you want to withdraw before signing out. Signing out clears this tab's session, including drafts, saved views, medication and allergy answers and connected records. The app warns patients before signing them out after **15 minutes of inactivity**. Choose **Stay signed in** to continue. The health portal may still be open, so sign out there too.
 
+If the sign-in expires while someone is using the app, it asks them to sign in again and keeps their work in this tab. Inactivity sign-out still clears everything.
+
 ### What happens when patients share a summary
 
 - **Before sharing**, patients can check **Summary preview** for their questions, selected concerns and records. The summary includes the synthetic patient’s name and, when available, date of birth.

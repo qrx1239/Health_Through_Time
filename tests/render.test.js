@@ -20,9 +20,10 @@ async function open({readRxNav,readRiverbend,simulateHosting=false,virtualConsol
     w.fetch=async url=>String(url).startsWith('https://rxnav.nlm.nih.gov/')
       ? {ok:true,json:()=>readRxNav(url)} : fetch(url);
   }
+  let smartClient;
   w.FHIR={oauth2:{ready:async()=>{
     if (!signedIn || fixtureOnly) throw Error('No session');
-    return {patient:{id:missingPatient?null:patientRecord.id,read:async()=>patientRecord},state:{serverUrl},request:async(url,opts)=>{
+    return smartClient ??= {patient:{id:missingPatient?null:patientRecord.id,read:async()=>patientRecord},state:{serverUrl},request:async(url,opts)=>{
       requests.push({url,opts});const type=url.split('?')[0];if(fail.includes(type)) throw Error('Access denied');return data[type]||[];
     }};
   }}};
@@ -52,11 +53,12 @@ test('signed-out landing keeps the supplied title, statement, logo and sign-in l
   assert.equal(w.document.querySelector('.welcome-signin').getAttribute('href'),'./launch.html');
   assert.equal(w.document.getElementById('app').hidden,true);assert.deepEqual(errors,[]);dom.window.close();
 });
-for (const reason of ['manual','idle']) {
+for (const reason of ['manual','idle','expired']) {
   test('welcome privacy reminder stays hidden after '+reason+' sign-out',async()=>{
     const {dom,w,errors}=await open({signedIn:false,query:'?signedout='+reason});
     try {
       assert.equal(w.document.querySelector('#welcome-title').textContent,'You’re signed out');
+      if(reason==='expired')assert.match(w.document.querySelector('.welcome-lead').textContent,/^Your sign-in expired\./);
       assert.equal(w.document.querySelector('.welcome-note').textContent,'Previously shared links may still work.');
       assert.equal(w.document.querySelector('#welcome-privacy').hidden,true);
       assert.deepEqual(errors,[]);
@@ -2128,4 +2130,99 @@ test('timeline label ends today for the current month and at month end otherwise
       assert.ok(period.trim().split(' – ')[1].startsWith(end.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})));
     } finally {w.close();}
   }
+});
+
+test('401 during Refresh offers same-tab SMART sign-in and restores work only for the matching patient and server',async()=>{
+  const base='htt-views:'+encodeURIComponent('https://example.org/fhir|'+patient.id);
+  const {w,errors}=await open();
+  let storedChoices;
+  try{
+    const work={
+      [base]:JSON.stringify({dol:[{id:'saved',name:'My saved view',sel:['cond:condition-diabetes'],from:2020*12,to:2026*12}]}),
+      [base+':visit:dol']:JSON.stringify({question:'Question before expiry'}),
+      [base+':meds:dol']:JSON.stringify({version:1,conf:{'Example medicine A':{status:'yes'}},
+        pedit:{'Example medicine A':{dose:'2 tablets daily',status:'active'}},added:[],
+        allergyReviews:{[w.HTT_RECORD.allergies[0].id]:{allergen:'yes',reaction:'yes'}}})
+    };
+    for(const [key,value] of Object.entries(work))w.sessionStorage.setItem(key,value);
+    const client=await w.FHIR.oauth2.ready();
+    // Use the client that backs the mounted snapshot.
+    const request=client.request;
+    let attempts=0;
+    client.request=async(url,opts)=>{
+      if(url.startsWith('MedicationRequest?')){
+        attempts++;
+        throw Object.assign(Error('Unauthorized'),{status:401});
+      }
+      return request(url,opts);
+    };
+    let settings;
+    w.FHIR.oauth2.authorize=async options=>{settings=options;};
+    button(w,'Refresh').click();await settle();
+    assert.equal(attempts,1);
+    const dialog=w.document.querySelector('dialog');
+    assert.equal(dialog.querySelector('h2').textContent,'Your sign-in expired');
+    assert.equal(dialog.querySelector('p').textContent,'For your security, sign-ins last a limited time. Your answers and questions are still saved in this tab.');
+    assert.deepEqual([...dialog.querySelectorAll('button')].map(b=>b.textContent),['Sign in again','Sign out and clear']);
+    assert.equal(w.HTT_PRIVACY.ended,false);
+    for(const [key,value] of Object.entries(work))assert.equal(w.sessionStorage.getItem(key),value);
+    dialog.querySelector('button').click();await settle();
+    assert.equal(settings.redirectUri,'index.html');
+    assert.equal(JSON.parse(Buffer.from(settings.iss.split('/sim/')[1].split('/')[0],'base64url'))[1],patient.id);
+    storedChoices={...w.sessionStorage};
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+  const callback={query:'?code=again&state=return',storedChoices};
+  const same=await open(callback);
+  try{
+    const win=same.w,d=win.document;
+    assert.equal(win.sessionStorage.getItem('htt:reauth'),null);
+    assert.match(d.querySelector('#sidecard').textContent,/2 tablets/);
+    const select=d.querySelector('#sidecard select');
+    select.value='allergies';select.dispatchEvent(new win.Event('change',{bubbles:true}));await settle();
+    assert.match(d.querySelector('#sidecard').textContent,/Confirmed by you/);
+    button(win,'Questions for my next visit').click();await settle();
+    assert.equal(d.querySelector('#htt-visit-note').value,'Question before expiry');
+    button(win,'Build my own timeline').click();await settle();
+    assert.match(d.body.textContent,/My saved view/);
+    assert.deepEqual(same.errors,[]);
+  }finally{same.w.close();}
+  for(const change of [{patientRecord:{...patient,id:'other'}},{serverUrl:'https://other.example.org/fhir'}]){
+    const other=await open({...callback,...change,data:{}});
+    try{
+      assert(other.w.HTT_RECORD);
+      assert(!Object.keys(other.w.sessionStorage).some(k=>k.startsWith(base)));
+      assert.doesNotMatch(other.w.document.body.textContent,/Question before expiry|My saved view|2 tablets/);
+    }finally{other.w.close();}
+  }
+});
+
+test('401 reading the patient keeps the Riverbend choice through loss of SMART state and reauthorization',async()=>{
+  const resources=require('../assets/cases/eleanor.json').entry.map(e=>e.resource);
+  const patientRecord=resources[0],serverUrl='https://r4.smarthealthit.org';
+  const base='htt-views:'+encodeURIComponent(serverUrl+'|'+patientRecord.id);
+  let reads=0;
+  const opts={patientRecord,serverUrl,data:{MedicationRequest:resources.filter(r=>r.resourceType==='MedicationRequest')},
+    readRiverbend:()=>{reads++;return structuredClone(require('../assets/cases/riverbend.json'));}};
+  let state=await open({...opts,storedChoices:{[base+':riverbend']:'1'}});
+  try{
+    assert.equal(reads,1);
+    const client=await state.w.FHIR.oauth2.ready();
+    client.patient.read=async()=>{throw Object.assign(Error('Unauthorized'),{response:{status:401}});};
+    button(state.w,'Refresh').click();await settle();
+    assert(state.w.document.querySelector('#htt-expiry-title'));
+    let saved={...state.w.sessionStorage};
+    state.w.close();
+    state=await open({signedIn:false,storedChoices:saved});
+    assert(state.w.document.querySelector('#htt-expiry-title'));
+    assert.equal(state.w.document.querySelector('#app').hidden,true);
+    state.w.FHIR.oauth2.authorize=async()=>{};
+    state.w.document.querySelector('dialog button').click();await settle();
+    saved={...state.w.sessionStorage};
+    state.w.close();
+    state=await open({...opts,storedChoices:saved,query:'?code=again&state=return'});
+    assert.equal(reads,2);
+    assert.match(state.w.document.querySelector('#sidecard').textContent,/Medication records differ[\s\S]*Riverbend Clinic — Stopped/);
+    assert.deepEqual(state.errors,[]);
+  }finally{state.w.close();}
 });
