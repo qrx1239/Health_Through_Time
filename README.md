@@ -19,7 +19,7 @@ This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone 
    - **Many conditions, complex care** — choose this patient to try connecting the Riverbend Clinic sample record.
 3. Sign-in starts automatically once the patient is ready. Approve access if prompted.
 4. Choose a condition. Select a visit, medication bar or test result to see the details behind it. The timeline opens to the last five years. Choose **All time** to see earlier records.
-5. Open **Questions for my next visit** to jot down a question and select a record to go with it. The draft stays in this tab during the session. Saving it doesn’t send it to anyone.
+5. Open **Questions for my next visit** to jot down a question and select a record to go with it. Select **Save note** to keep it in this tab during the session. Saving it doesn't send it to anyone.
 
 **After the nightly reset.** The open sandbox clears custom patients each night. The launch page checks whether the patient you chose is still there. If the record is missing, the page restores only that patient from the saved sample file. This can take about a minute.
 
@@ -79,6 +79,8 @@ The [starter app](prompts/observations-and-ui.md) let patients sign in and see t
 
 - Follow visits, medications and results together on a condition timeline or choose **Read my story** for a written account.
 - Compare prescriptions with how they take medicines at home.
+- Flag medicines whose status differs between connected records, such as active at one clinic and stopped at another.
+- Build the shared summary as an International Patient Summary (IPS) FHIR document that passed HL7 validation.
 - Follow changes in lab results and vital signs over time.
 - Save timeline views and collect questions and records in **Questions for my next visit**.
 - Connect the Riverbend Clinic sample record for the complex care sample patient.
@@ -241,7 +243,7 @@ patient/DiagnosticReport.read
 
 ### Connecting and refreshing records
 
-The complex care sample patient has a second fictional record from **Riverbend Clinic (sample)**. The app checks the shared synthetic identifier, official name and date of birth before asking the patient whether to connect it. Patients can switch between the two timelines and select information from each for one summary. The second record comes from a [sample file](assets/cases/riverbend.json), so this demonstration needs only one live SMART sign-in.
+The complex care sample patient has a second fictional record from **Riverbend Clinic (sample)**. The app checks the shared synthetic identifier, official name and date of birth before asking the patient whether to connect it. Patients can switch between the two timelines and select information from each for one summary. The second record comes from a [sample file](assets/cases/riverbend.json), so this demonstration needs only one live SMART sign-in. The connection stays in place after a reload and is cleared when the patient removes Riverbend Clinic or signs out.
 
 **Refresh records** checks the selected source for updates. If a reviewed medicine or allergy has changed, the app asks before clearing answers for that item. If the update fails, the earlier records stay visible with a warning. The retrieval time tells patients when the app last got the records. The summary date tells them when the shared copy was made.
 
@@ -296,7 +298,7 @@ Dates show the order of events. A test result near a medication change can give 
 An **Active** order tells the patient what was prescribed. It doesn’t confirm what they take at home. The app checks the care setting and order type before including an active order in the current list. Patients can compare the prescription with reported use and confirm any differences with their healthcare team.
 
 - **Order status and date.** The medication list, sharing preview and shared summary use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** or **Unknown**. Complete order dates appear as **MM/DD/YYYY**. Order details also show the original code when available, such as **Paused (on-hold)**. Missing or unfamiliar statuses never count as active. Reported use has its own wording, such as **Use unknown**.
-- **When records disagree.** With two sources connected, the app compares active orders with stopped, finished, cancelled or paused orders for the same medicine. A discrepancy counts once toward medications to confirm. Sharing the medicine includes a review warning. The other clinic’s records stay private unless selected.
+- **When records disagree.** With two sources connected, the app compares active orders with stopped, finished, cancelled or paused orders for the same medicine. The medicine shows **Medication records differ** with each source's status and asks the patient to confirm what they take with their care team. A discrepancy counts once toward medications to confirm. Sharing the medicine includes a review warning. The other clinic’s records stay private unless selected.
 - **Which orders appear.** The app skips drafts, orders marked as entered in error and instructions not to perform an order. It groups orders by RxNorm code and strength when available. Otherwise it ignores capitalization and extra spaces in the name, keeping the first display name.
 - **What needs review.** Aspirin 81 mg and aspirin 325 mg stay on separate rows. The app flags multiple strengths, possible duplicates and conflicting directions for review. Patients can check the individual orders before sharing. The preview and shared summary carry review warnings with the selected information.
 
@@ -314,7 +316,7 @@ For example, **no known allergies** means the record explicitly says so. An empt
 
 ### Synthetic data
 
-The demo uses fictional patients from the SMART Health IT R4 sandbox and a [sample Riverbend Clinic file](assets/cases/riverbend.json). Enter only fictional information, including questions and notes.
+The demo uses three fictional teaching patients that the launch page restores to the SMART Health IT R4 sandbox, plus a [sample Riverbend Clinic file](assets/cases/riverbend.json). Enter only fictional information, including questions and notes.
 
 ### Secret protection
 
@@ -338,6 +340,10 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
       <td>Allergy answers stay in this tab’s session storage for the selected patient until sign-out.</td>
     </tr>
     <tr>
+      <td><strong>Connected records</strong></td>
+      <td>The app remembers only that Riverbend Clinic (sample) is connected for the selected patient and reloads its records from the sample file. It's cleared when the patient removes the connection or signs out.</td>
+    </tr>
+    <tr>
       <td><strong>Timeline pref&shy;erences</strong></td>
       <td>The app keeps named views and condition preferences in this tab’s session storage for the selected patient.</td>
     </tr>
@@ -348,13 +354,13 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
   </tbody>
 </table>
 
-**On a shared device**, stop any links you want to withdraw before signing out. Signing out clears this tab’s session, including drafts and saved views. The app warns patients before signing them out after **15 minutes of inactivity**. Choose **Stay signed in** to continue. The health portal may still be open, so sign out there too.
+**On a shared device**, stop any links you want to withdraw before signing out. Signing out clears this tab's session, including drafts, saved views, medication and allergy answers and connected records. The app warns patients before signing them out after **15 minutes of inactivity**. Choose **Stay signed in** to continue. The health portal may still be open, so sign out there too.
 
 ### What happens when patients share a summary
 
 - **Before sharing**, patients can check **Summary preview** for their questions, selected concerns and records. The summary includes the synthetic patient’s name and, when available, date of birth.
 - **When patients select Create health link**, the browser builds a FHIR document containing the selected records and the narrative summary, encrypts it locally and uploads the encrypted snapshot to the public demo service at `api.vaxx.link`. The SMART access token stays out of the document and upload.
-- **Inside the document**, the app preserves the selected clinical values, replaces references with document-local identifiers and omits links to unselected records. It excludes source patient identifiers, chart notes, attachments and extensions. Patient answers are separate medication statements. Visit questions appear only as text when selected.
+- **Inside the document**, the app preserves the selected clinical values, replaces references with document-local identifiers and omits links to unselected records. It excludes source patient identifiers, chart notes, attachments and extensions. Patient answers are separate medication statements. Visit questions appear only as text when selected. The Problems section includes the most recent record for each selected diagnosis.
 - **Anyone with the QR code or link** can open or forward the summary while the link is active. The link includes the decryption key. The summary warns readers that newer information may be missing. Refreshing the timeline doesn’t update an existing copy.
 - **To stop sharing early**, open **Manage links** in the same tab, choose **Stop sharing** for the link and confirm. Do this before signing out or closing the tab, which ends access to these controls. Signing out leaves active links valid until expiration. Stopping a link or letting it expire can’t erase copies someone already saved.
 
@@ -363,8 +369,7 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
 ### Limitations
 
 - Use only synthetic sandbox data. The launch page can restore a missing teaching patient. Changes made on the timeline stay out of the sandbox record.
-- Medication reviews, visit drafts and saved timeline views last only for the tab's session.
-- The summary includes the three required IPS sections. In testing, shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles with no errors.
+- Medication and allergy reviews, visit drafts, saved timeline views and connected records last only for the tab's session.
 - Riverbend Clinic uses a sample file. It has no live connection to a second health system.
 - Sharing uses a public demo service. Anyone with an active link can open the selected summary.
 - The app helps patients review information and prepare questions. It doesn’t give medical advice.
@@ -385,14 +390,14 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 ### What works now and what's planned
 
-**Works now.** Patients can choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early.
+**Works now.** Patients can choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early. The shared summary is an International Patient Summary (IPS) FHIR document with the three required sections: Medication Summary, Allergies and Intolerances, and Problems. In testing, shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles, with terminology checking on, with no errors.
 
-**What the recipient sees.** The summary includes copies of the selected FHIR records with their clinical values unchanged, along with the patient's own reported medication use kept separately. The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically.
+**What the recipient sees.** The summary includes copies of the selected FHIR records with their clinical values unchanged, along with the patient's own reported medication use kept separately. The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically. Each shared medicine shows the original prescription and order status, then the patient-reported use and a review note when they differ. A required section with nothing shared explains why: **Not included in this summary**, **Not available** or **None recorded**.
 
 **Planned.**
 
 - Add a passcode option for shared links.
-- Validate shared summaries against the International Patient Summary (IPS) profiles.
+- Replace the Riverbend Clinic sample file with a live connection to a second FHIR server.
 
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 
@@ -411,7 +416,11 @@ The diagram follows a patient from SMART sign-in to visit preparation. Patients 
   <tbody>
     <tr>
       <td><strong><a href="launch.html">Launch page</a></strong></td>
-      <td>Selects the synthetic patient and starts SMART authorization</td>
+      <td>Lists the teaching patients, restores a missing one to the sandbox and starts SMART authorization</td>
+    </tr>
+    <tr>
+      <td><strong><a href="assets/cases">Teaching patients</a></strong></td>
+      <td>FHIR bundles for the three teaching patients and the Riverbend Clinic sample record</td>
     </tr>
     <tr>
       <td><strong><a href="index.html">App page</a> · <a href="assets/start.js">start.js</a></strong></td>
