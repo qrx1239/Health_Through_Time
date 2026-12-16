@@ -46,6 +46,7 @@ class Component extends DCLogic {
   componentWillUnmount(){
     window.removeEventListener('htt-links-changed',this.onLinks);
     document.getElementById('app')?.removeEventListener('click',this.onDisclosure,true);
+    clearTimeout(this.visitSavedTimer);
     clearTimeout(this.reviewGuideScrollTimer);
   }
   componentDidMount() {
@@ -695,7 +696,7 @@ class Component extends DCLogic {
     const recordSource=this.record;
     const host=this.owner || this, peer=this.peer;
     const sourceInfo=host.pendingSample?'You can choose which records to connect to Health Through Time™.':peer?'Each timeline shows one source. Switch to see the other record. Both are fictional.':'';
-    const resetSource={sDet:null,shareOpen:false,otherSel:{},healthLink:'',healthLinkMessage:'',visitDraftOpen:false,revOpen:false};
+    const resetSource={sDet:null,shareOpen:false,otherSel:{},healthLink:'',healthLinkMessage:'',visitDraftOpen:false,confirmClearVisit:false,visitSaved:false,revOpen:false};
     const connectExample=async(confirming=false)=>{
       if(confirming&&!host.pendingSample)return;
       if(this.state.refreshing || this.state.sourceBusy || peer || !recordSource?.loadExample)return;
@@ -2097,6 +2098,13 @@ class Component extends DCLogic {
     const respOpts = RESP.map((r) => ({ label: r, pressed: String(st.resp.choice === r), mark: st.resp.choice === r ? '●' : '○', style: st.resp.choice === r ? 'background:var(--selected-bg);color:var(--link);border-color:var(--link)' : 'background:#fff;color:var(--text)', pick: () => this.setState({ resp: Object.assign({}, this.state.resp, { choice: r }), respSent: null }) }));
     const condsWithRef = (ref) => { if (ref.indexOf('med:') === 0) { const M = MEDS[ref.slice(4)]; return M ? M.links.map((l) => l.key) : []; } if (ref.indexOf('dx:') === 0) return [ref.slice(3)]; if (ref.indexOf('ev:') === 0) { const e = ACUTE.find((x) => 'ev:' + x.id === ref); return e ? Object.keys(e.rel || {}) : []; } return []; };
     const visitDraft = st.visitDrafts?.[pid] || {};
+    const showVisitDraft = opening => {
+      this.setState({visitDraftOpen:opening, confirmClearVisit:false, visitSaved:false, mTab:'timeline'}, () => {
+        const target = document.getElementById(opening ? 'htt-visit-note' : 'htt-visit-trigger');
+        target?.focus({preventScroll:true});
+        this.reveal(opening ? document.getElementById('htt-visit-step') : target);
+      });
+    };
     const persistVisit = draft => {
       let error = '';
       const key = this.storageKey + ':visit:' + pid;
@@ -2118,9 +2126,21 @@ class Component extends DCLogic {
       const notes = {...draft.notes,[JSON.stringify([key,text])]:{name,sub:text}};
       return persistVisit({...draft,notes});
     };
+    // Edits already persist on input. Closing the editor never selects a note for sharing.
+    const saveVisitNote = () => {
+      if (this.state.visitErrors[pid] || this.state.healthLinkBusy) return;
+      clearTimeout(this.visitSavedTimer);
+      this.setState({visitDraftOpen:false, confirmClearVisit:false, visitSaved:true}, () => {
+        document.querySelector('.htt-header-share-button')?.focus({preventScroll:true});
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        window.scrollTo({top:0, behavior:reduced ? 'instant' : 'smooth'});
+        this.visitSavedTimer = setTimeout(() => this.setState({visitSaved:false}), 2500);
+      });
+    };
+    const focusClear = () => document.getElementById('htt-clear-visit')?.focus();
     const clearVisit = () => {
-      if (this.state.healthLinkBusy || !window.confirm('Clear your visit questions, saved concerns and discussion selections from this tab?')) return;
-      this.setState({...persistVisit(null),respSent:null,healthLink:'',healthLinkMessage:''});
+      if (this.state.healthLinkBusy || !this.state.confirmClearVisit) return;
+      this.setState({...persistVisit(null),confirmClearVisit:false,respSent:null,healthLink:'',healthLinkMessage:''}, focusClear);
     };
     const sendResp = () => {
       const R0 = this.state.resp; if (!R0.choice && !R0.comment.trim()) return;
@@ -2772,7 +2792,7 @@ class Component extends DCLogic {
       ['Office visits',(PT.otherVisits || []).map(e=>({name:visitReason(e.name),sub:visitDates(e.date,e.visitEnd)}))]
     ];
     const visitRows = [];
-    if (visitDraft.question?.trim()) visitRows.push({name:'My questions',sub:visitDraft.question.trim(),hasSub:true});
+    if (visitDraft.question?.trim()) visitRows.push({name:'My changes and questions',sub:visitDraft.question.trim(),hasSub:true});
     const visitGroups = discussionGroups.filter(([,rows])=>rows.length).map(([label,rows])=>({
       label, items:rows.map(row=>{
         const key=JSON.stringify([label,row.name,row.sub || '']);
@@ -2974,6 +2994,11 @@ class Component extends DCLogic {
         this.sidebarOrigin=null;
         this.setState({sDet:null});
       } else this.setState({ revOpen: false }); },
+      saveVisitNote, visitSaved:!!st.visitSaved, visitStatus:st.visitSaved ? 'Saved' : '',
+      showVisitSave:(st.visitDraftOpen || st.visitSaved) && !st.shareOpen,
+      showClearVisit:!st.confirmClearVisit, confirmClearVisit:!!st.confirmClearVisit,
+      askClearVisit:() => this.setState({confirmClearVisit:true}, () => document.getElementById('htt-cancel-clear')?.focus()),
+      cancelClearVisit:() => this.setState({confirmClearVisit:false}, focusClear),
       clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
       expirationText:st.expires?'Link '+st.linkNumber+' · Expires '+window.HTT_HEALTH_LINK.displayTime(st.expires*1000):'',
       expirationChoice:'This link will expire in '+st.shareExp+'. You can stop sharing earlier in this tab before signing out.',
@@ -3044,15 +3069,9 @@ class Component extends DCLogic {
         this.setState({showPast:!this.state.showPast},()=>this.reveal(trigger));
       }, pastStr: String(st.showPast), pastLabel: recordSource ? (st.showPast ? '▾ Hide treatment and medication history' : '▸ Show treatment and medication history (' + pastNames.length + ')') : (st.showPast ? '▾ Hide past medications' : '▸ Show past medications (' + pastNames.length + ')'),
       visitDraftOpen:P && st.visitDraftOpen && !st.shareOpen, visitOpenStr:String(!!st.visitDraftOpen && !st.shareOpen),
-      toggleVisitDraft:() => {
-        const opening = !this.state.visitDraftOpen;
-        this.setState({visitDraftOpen:opening}, () => {
-          const target = opening ? document.querySelector('#htt-timeline-visit textarea') : document.getElementById('htt-visit-trigger');
-          target?.focus({preventScroll:true});
-          this.reveal(opening?document.getElementById('htt-timeline-visit'):target);
-        });
-      },
-      shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false, otherSel:{},shareOpen: !this.state.shareOpen,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
+      openVisitDraft:() => showVisitDraft(true),
+      toggleVisitDraft:() => showVisitDraft(!this.state.visitDraftOpen),
+      shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareOpen: !this.state.shareOpen,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
       signedInAs: recordSource ? pname + (recordSource?.isClassroomFile ? ' (fictional case)' : ' (sandbox patient)') : P ? pname : byLabel, signOutNote: false, signOut: () => window.HTT_SIGN_OUT(),
       viewBarBg: P ? 'var(--link)' : 'var(--text)', viewBarFill: '#FFFFFF', viewTitle: P ? 'Patient view' : 'Clinician view', viewIcon: P ? '' : '🩺',
       pidBtns, viewBtns, showRecordViewSwitch:false, modeTabs, ptName: PT.name, ptShort: PT.name.split(' · ')[0], ptInitials: PT.name.split(' · ')[0].trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>Array.from(n)[0].toLocaleUpperCase()).join('') || '—', ptAge: 'Age ' + (PT.name.split(' · ')[1] || ''), syntheticDemoPatient: !recordSource || !!PT.syntheticDemo, chips: [ALL.filter((c) => !c.unassigned && c.key !== 'ua').length + ' conditions', curNames.length + ' current meds · ' + pastNames.length + ' past', PT.chips[2]],
@@ -3139,7 +3158,7 @@ class Component extends DCLogic {
       quickLabel: T('Start from:', 'Questions to explore:'), quickBtns, selCount: sel.length, selEmpty: sel.length === 0, selChips, canClear: sel.length > 0, clearSel: () => this.setState({ sel: setPid('sel', []), bAdded: setPid('bAdded', []), savedOn: null }),
       searchLabel: T('Search items', 'Search'), searchPh: T('e.g. LVEF, Zometa, echo, hospital', 'e.g. heart, sugar, scan'), bSearch: st.bSearch, onSearch: (e) => this.setState({ bSearch: e.target.value }),
       pickGroups, hasSavedTimelines:savedBtns.length>0, saveTimelineOpen:!!st.saveTimelineOpen, toggleSaveTimeline:()=>this.setState({saveTimelineOpen:!this.state.saveTimelineOpen}), canAddRelated: selConds.length > 0, addRelated, savedBtns, saveName: st.saveName, onSaveName: (e) => this.setState({ saveName: e.target.value }), saveView,
-      logicHead: T('How items are grouped under conditions', 'How this page decides where things go'), logicLines,
+      logicHead: T('How items are grouped under conditions', 'Where your notes are saved'), logicLines,
       onsetVal: st.onsetVal, onOnsetVal: (e) => this.setState({ onsetVal: e.target.value }),
       pe: st.pe, onPeStart: (e) => this.setState({ pe: Object.assign({}, this.state.pe, { start: e.target.value }) }), onPeStop: (e) => this.setState({ pe: Object.assign({}, this.state.pe, { stop: e.target.value }) }),
       onCfReason: (e) => this.setState({ cf: Object.assign({}, this.state.cf, { reason: e.target.value }), cfErr: '' }), onCfDetail: (e) => this.setState({ cf: Object.assign({}, this.state.cf, { detail: e.target.value }) }), cf: st.cf,

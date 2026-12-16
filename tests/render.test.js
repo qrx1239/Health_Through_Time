@@ -1417,3 +1417,94 @@ test('Returning from a sidebar result restores the selected row and focus',async
   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });
+
+test('step 6 opens one private visit note, keeps edits and supports the header shortcut', async () => {
+  const {w,dom,errors}=await open({});
+  try {
+    const d=w.document;
+    const step=d.querySelector('#htt-visit-trigger');
+    assert.equal(d.querySelectorAll('#htt-visit-step').length,1);
+    assert.equal(step.querySelector('.htt-prompt-number').textContent,'6');
+    assert.match(step.textContent,/Write down changes or questions/);
+    assert.equal(step.getAttribute('aria-expanded'),'false');
+    assert(d.querySelector('.tblmin').compareDocumentPosition(step) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+    step.click(); await settle();
+    const field=d.querySelector('#htt-visit-note');
+    assert.equal(d.activeElement,field);
+    assert.equal(step.getAttribute('aria-expanded'),'true');
+    field.value='My hands feel stiff in the morning.';
+    field.dispatchEvent(new w.Event('input',{bubbles:true})); await settle();
+    assert.equal(d.querySelector('#htt-visit-privacy').textContent,
+      'Saved in this tab until you sign out. Nothing is sent automatically. To show your care team, choose "For my next visit" when you select Share my health information.');
+    assert.match(d.querySelector('#htt-visit-step').previousElementSibling.textContent,/Think a health condition is missing/);
+    assert([...d.querySelectorAll('summary')].some(el=>el.textContent.trim()==='Where your notes are saved'));
+    let scroll;
+    w.scrollTo=options=>{scroll=options;};
+    const status=d.querySelector('.htt-visit-actions [aria-live="polite"]');
+    assert.equal(status.textContent,'');
+    button(w,'Save note').click(); await settle();
+    assert.equal(status.textContent,'Saved');
+    assert(status.isConnected);
+    assert.equal(d.activeElement,button(w,'Share my health information'));
+    assert.equal(scroll.top,0);
+    assert.equal(scroll.behavior,'smooth');
+    assert.equal(d.querySelector('#htt-visit-note'),null);
+    d.querySelectorAll('.mswitch button')[1].click(); await settle();
+    button(w,'Write a visit note').click(); await settle();
+    assert.equal(d.querySelector('.pv').dataset.mtab,'timeline');
+    assert.equal(d.querySelector('#htt-visit-note').value,field.value);
+    button(w,'Share my health information').click(); await settle();
+    const preview=d.querySelector('.htt-share-preview');
+    assert(!preview.textContent.includes(field.value));
+    d.querySelector('[data-pick="visitPrep"] input').click(); await settle();
+    assert(preview.textContent.includes('My changes and questions'));
+    assert(preview.textContent.includes(field.value));
+    assert.deepEqual(errors,[]);
+  } finally { dom.window.close(); }
+});
+
+test('Save note returns to Share without animation for reduced motion',async()=>{
+  const {w,dom,errors}=await open({});
+  try {
+    w.matchMedia=query=>({matches:query==='(prefers-reduced-motion: reduce)'});
+    let scroll;
+    w.scrollTo=options=>{scroll=options;};
+    w.document.querySelector('#htt-visit-trigger').click(); await settle();
+    button(w,'Save note').click(); await settle();
+    assert.equal(scroll.top,0);
+    assert.equal(scroll.behavior,'instant');
+    assert.equal(w.document.activeElement,button(w,'Share my health information'));
+    assert.deepEqual(errors,[]);
+  } finally { dom.window.close(); }
+});
+
+test('Clear visit draft requires in-page confirmation and Cancel preserves the note and selections',async()=>{
+  const {w,dom,errors}=await open({});
+  try {
+    const d=w.document;
+    const click=async selector=>{d.querySelector(selector).click();await settle();};
+    await click('#htt-visit-trigger');
+    const note=d.querySelector('#htt-visit-note');
+    note.value='Ask about my results';
+    note.dispatchEvent(new w.Event('input',{bubbles:true})); await settle();
+    await click('.htt-visit-records input');
+    const key='htt-views:'+encodeURIComponent('https://example.org/fhir|'+patient.id)+':visit:dol';
+    const saved=w.sessionStorage.getItem(key);
+    assert.equal(JSON.parse(saved).question,note.value);
+    await click('#htt-clear-visit');
+    assert.equal(d.querySelector('#htt-clear-question').textContent,"Clear your note and selected records? This can't be undone.");
+    assert.equal(d.activeElement.textContent,'Cancel');
+    await click('#htt-cancel-clear');
+    assert.equal(d.querySelector('#htt-clear-question'),null);
+    assert.equal(d.querySelector('#htt-visit-note').value,'Ask about my results');
+    assert(d.querySelector('.htt-visit-records input').checked);
+    assert.equal(w.sessionStorage.getItem(key),saved);
+    await click('#htt-clear-visit');
+    await click('#htt-confirm-clear');
+    assert.equal(d.querySelector('#htt-visit-note').value,'');
+    assert.equal(d.querySelector('.htt-visit-records input:checked'),null);
+    assert.equal(w.sessionStorage.getItem(key),null);
+    assert.equal(d.activeElement.id,'htt-clear-visit');
+    assert.deepEqual(errors,[]);
+  } finally { dom.window.close(); }
+});

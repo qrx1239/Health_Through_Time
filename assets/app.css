@@ -613,6 +613,41 @@ button{font-family:inherit}
   line-height: 1;
 }
 .htt-side-hint { border-left-color: white; }
+
+/* One visit note for the timeline, even when several conditions are open. */
+.htt-visit-shortcut { margin:4px; white-space:normal; }
+#htt-visit-step {
+  min-width:0; border:1px solid #9bbfba; border-radius:14px; background:white;
+  scroll-margin-block:16px;
+}
+.htt-visit-prompt {
+  width:100%; gap:10px; padding:13px 16px; border:0; cursor:pointer;
+  border-radius:13px; text-align:left; background:#e7f3f1; color:var(--text);
+  font-size:14px; line-height:1.4; font-weight:700;
+}
+.htt-visit-prompt:hover { background:#dcefeb; }
+.htt-visit-prompt[aria-expanded=true] { border-radius:13px 13px 0 0; }
+.htt-visit-heading { display:grid; gap:2px; flex:1; }
+.htt-visit-heading strong { color:var(--banner); font-size:16px; }
+.htt-visit-hint { font-size:14px; font-weight:450; color:var(--text-2); }
+.htt-visit-chevron {
+  width:8px; height:8px; margin:0 5px; border:solid var(--primary); border-width:0 2px 2px 0;
+  transform:rotate(45deg); flex:none;
+}
+.htt-visit-prompt[aria-expanded=true] .htt-visit-chevron { transform:rotate(225deg); }
+#htt-timeline-visit:has(button) { padding:16px; }
+#htt-timeline-visit .fld { gap:7px; font-size:15px; }
+#htt-visit-note { width:100%; box-sizing:border-box; padding:10px 12px; line-height:1.5; font-size:16px; border:1px solid #819d98; }
+#htt-visit-privacy { font-size:13px; line-height:1.5; color:var(--text-2); margin:8px 0 12px; }
+.htt-visit-records { border-block:1px solid var(--border); font-size:14px; }
+.htt-visit-records summary { color:var(--link); padding:12px 0; font-weight:650; cursor:pointer; }
+.htt-visit-records details { margin-left:14px; }
+.htt-visit-records label { min-height:36px; align-items:center; overflow-wrap:anywhere; }
+.htt-visit-records input { flex:none; width:18px; height:18px; accent-color:var(--primary); }
+.htt-visit-actions { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; font-size:14px; }
+.htt-visit-actions button { min-height:44px; }
+.htt-visit-done { padding:8px 24px; color:white; background:var(--primary); font-size:15px; font-weight:700; border:0; border-radius:10px; cursor:pointer; }
+.htt-visit-done:hover { background:var(--banner); }
 .htt-timeline-card .add-medication-inline { color: var(--link); background: var(--meds-tint); border-color: var(--meds); }
 .htt-timeline-card .add-medication-inline:hover { background: var(--med-bar); }
 .htt-timeline-card .row-remove-view { color: var(--text-muted); border-color: var(--med-stopped-border); }
@@ -854,3 +889,8 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
     color:#075951;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
   }
 }
+.htt-visit-actions:has(button) { margin-top:12px; }
+.htt-visit-status { margin-left:auto; color:var(--text-2); }
+#htt-clear-visit { font-size:13px; color:var(--text-2); margin-right:24px; }
+.htt-visit-confirm { display:flex; align-items:center; flex-wrap:wrap; gap:0 20px; }
+.htt-visit-confirm span { width:100%; }
