@@ -1602,7 +1602,7 @@ class Component extends DCLogic {
           index===2 && !bars.some(bar=>bar.needConf) ? {...entry,style:circle('var(--card-bg)','var(--text-muted)')+';color:var(--text-muted);font-weight:800'} : entry
         );
       };
-      const labLegend = [item('Above normal','display:inline-block;width:11px;height:10px;background:var(--alert-red);clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('var(--lab-normal)','var(--lab-normal)')),item('Below normal','display:inline-block;width:11px;height:10px;background:var(--lab-low);clip-path:polygon(0 0,100% 0,50% 100%)'),item('Range varies',circle('#FFFFFF','var(--lab-neutral)')),item('Results over time','width:22px;height:2px;background:var(--lab-neutral)')];
+      const labLegend = [item('Above normal','display:inline-block;width:11px;height:10px;background:var(--alert-red);clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('var(--lab-normal)','var(--lab-normal)')),item('Below normal','display:inline-block;width:10px;height:10px;background:var(--lab-low-icon) center / contain no-repeat'),item('Range varies',circle('#FFFFFF','var(--lab-neutral)')),item('Results over time','width:22px;height:2px;background:var(--lab-neutral)')];
       const studyLegend = [
         {...item('Test with a report','width:22px;height:22px'),kind:'test-report'},
         {...item('Test done, no report found','width:22px;height:22px'),kind:'test-no-report'},
