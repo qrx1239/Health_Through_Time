@@ -907,7 +907,7 @@ class Component extends DCLogic {
       for (let y = Math.ceil(rFrom / 12); y * 12 <= rTo; y++) {
         if (big && y % 5 !== 0) continue;
         // Use the label's centered position for its guide in every chart row.
-        const left = Math.max(2.5, pos(y * 12));
+        const left = pos(y * 12);
         axisLabels.push({ left, label: String(y) });
         axisLines.push({ left, bg: 'var(--grid-line)' });
       }
@@ -1310,7 +1310,9 @@ class Component extends DCLogic {
       if (!nums.length) nums.push(last);
       let lo = Math.min.apply(null, nums), hi = Math.max.apply(null, nums);
       if (hi === lo) { hi += 1; lo -= 1; }
-      const H = 40, TOP = 24, BOT = 7, yOf = (v) => Math.round((TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOT)) * 10) / 10;
+      // Center the range in each row, with room above the highest point for its value.
+      const H = 56, halfRange = 6;
+      const yOf = v => Math.round((H / 2 + halfRange * (1 - 2 * (v - lo) / (hi - lo))) * 10) / 10;
       const lipidGuidance = window.HTT_CLINICAL_REFERENCE.lipidGuidance(l);
       const education = P && window.HTT_TEST_EDUCATION ? window.HTT_TEST_EDUCATION.lookup({...l,displayName:shortLabName}) : null;
       const unit = String(l.unit || '').replace(/\{1\.73_m2\}/g, '1.73 m²');
@@ -1359,13 +1361,13 @@ class Component extends DCLogic {
         putDet(id, {t:shortLabName, c:resultColor === '#FFFFFF' ? 'var(--text)' : resultColor,
           isLabPoint:true, l:rows, n:''}, 'lab:' + k);
         return Object.assign(dotBase(id, left, 14, resultColor, v + (l.unit ? ' '+String(l.unit).replace(/\{1\.73_m2\}/g,'1.73 m²') : '') + '\n' + ML(mm)),
-          { size: 8, top: cy - 5.5, ml: -5.5, cy, tipTop: cy - 8, valTop: cy - 23, v: String(v), showVal: i === vis.length - 1, labFlag:resultFlag, aria:[shortLabName,withUnit(v),resultDay(vis[i]),flagText,guide?'general reference for this example':''].filter(Boolean).join(', '), radius:'50%', rot:'0deg', border:resultFlag==='unknown'?'1.5px solid var(--lab-neutral)':'1.5px solid #fff' });
+          { size: 8, top: cy, ml: 0, cy, tipTop: cy - 8, valTop: cy - 20, v: String(v), showVal: i === vis.length - 1, labFlag:resultFlag, aria:[shortLabName,withUnit(v),resultDay(vis[i]),flagText,guide?'general reference for this example':''].filter(Boolean).join(', '), radius:'50%', rot:'0deg', border:resultFlag==='unknown'?'1.5px solid var(--lab-neutral)':'1.5px solid #fff' });
       });
 
       const summaryId = 'lab-summary:' + ctx + ':' + k;
       const lastDate = l.vals[l.vals.length - 1];
       putDet(summaryId, {t:l.name,c:'var(--records)',l:[['Latest result',last+(l.unit?' '+l.unit:'')],['Latest recorded',resultDay(lastDate)],['Result details',labContext(l,lastDate)],...(lineNote?[['Comparison',lineNote]]:[]),['Reference range',l.ref || 'Not supplied'],...lipidGuidance].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
-      return R(Object.assign({ isLab: true, h: 40, bg: '#FFFFFF', label: shortLabName+(l.seriesLabel?' · '+l.seriesLabel:''), fullLabel: l.name === fullLabName ? fullLabName : l.name + ' — ' + fullLabName, labNamePick:pick(summaryId), labNameAria:'View test details for '+(l.sourceName || l.name), hasEducation:!!education, educationText:education?.text||'', educationId:'education-'+ctx+'-'+k, educationSource:education?.source||'', color: 'var(--text)',
+      return R(Object.assign({ isLab: true, h: H, bg: '#FFFFFF', label: shortLabName+(l.seriesLabel?' · '+l.seriesLabel:''), fullLabel: l.name === fullLabName ? fullLabName : l.name + ' — ' + fullLabName, labNamePick:pick(summaryId), labNameAria:'View test details for '+(l.sourceName || l.name), hasEducation:!!education, educationText:education?.text||'', educationId:'education-'+ctx+'-'+k, educationSource:education?.source||'', color: 'var(--text)',
         dots, pts: dots.length<2 || (l.noTrend && !l.demoLine)?'':dots.map((d) => d.left + ',' + d.cy).join(' '), refLines: [], encLines: ACUTE.filter((e) => inR(e.m)).map((e) => ({ left: pos(e.m), color: ENC[e.type][1] })), badge: badgeFor('lab:' + k, ctx), pop: popFor('lab:' + k, ctx), domId: 'row-' + ctx + '-lab-' + k }, rel || {}));
     };
     const TAG = { off: ['Off-label', 'background:var(--selected-bg);color:var(--link)'], hand: ['Added by hand', 'background:var(--page-bg);color:var(--text-2)'], linked: ['Linked here', 'background:var(--selected-bg);color:var(--link)'], pat: ['Patient-reported', 'background:var(--selected-bg);color:var(--link)'] };

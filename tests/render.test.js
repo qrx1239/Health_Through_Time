@@ -1290,6 +1290,60 @@ test('Teaching timeline draws matching lab symbols and connects each visible sam
  }finally{dom.window.close();}
 });
 
+for (const [sample, expected] of [
+  ['specialty-ra', ['C-reactive protein', 'Erythrocyte sedimentation rate', 'ALT', 'Hemoglobin', 'White blood cell count']],
+  ['oncology-crc', ['Carcinoembryonic antigen']]
+]) {
+  test(sample + ' connects each visible teaching result without enabling clinical comparisons', async () => {
+    const data = {};
+    for (const {resource} of require('../assets/cases/' + sample + '.json').entry) {
+      (data[resource.resourceType] ??= []).push(resource);
+    }
+    const {dom, w, errors} = await open({data, patientRecord: data.Patient[0]});
+    try {
+      const rows = [...w.document.querySelectorAll('.tlrow')].filter(row => row.querySelector('.dot[data-lab-flag]'));
+      for (const name of expected) {
+        const row = rows.find(row => row.textContent.trim().startsWith(name));
+        assert(row, name);
+        const dots = row.querySelectorAll('.dot[data-lab-flag]');
+        const points = row.querySelector('polyline').getAttribute('points').trim().split(/\s+/);
+        assert(dots.length > 1);
+        assert.equal(points.length, dots.length, name);
+        const line = row.querySelector('polyline');
+        const height = parseFloat(line.closest('svg').parentElement.style.height);
+        assert.equal(line.closest('svg').getAttribute('viewBox'), '0 0 100 ' + height);
+        const coords = points.map(point => point.split(',').map(Number));
+        const ys = coords.map(([, y]) => y);
+        assert.equal(Math.min(...ys) + Math.max(...ys), height, name);
+        dots.forEach((dot, i) => {
+          assert.deepEqual([parseFloat(dot.style.left), parseFloat(dot.style.top)], coords[i]);
+        });
+        const latest = row.querySelector('.lab-latest-value');
+        assert.equal(latest.style.left, dots[dots.length - 1].style.left);
+        assert.equal(parseFloat(latest.style.top), ys[ys.length - 1] - 20);
+        const lab = w.HTT_RECORD.patientData.labs.find(l => l.name.startsWith(name));
+        assert(lab.noTrend && lab.demoLine);
+        assert(!lab.demoGuide);
+      }
+      assert.deepEqual(errors, []);
+    } finally { dom.window.close(); }
+  });
+}
+
+test('sample lines require the matching teaching identifier', async () => {
+  const data = {};
+  for (const {resource} of require('../assets/cases/specialty-ra.json').entry) {
+    (data[resource.resourceType] ??= []).push(resource);
+  }
+  const patientRecord = {...data.Patient[0], identifier: [{...data.Patient[0].identifier[0], value:'different-case'}]};
+  const {dom, w} = await open({data, patientRecord});
+  try {
+    const labs = w.HTT_RECORD.patientData.labs;
+    assert(labs.some(l => l.noTrend && l.vals.length > 1));
+    assert(!labs.some(l => l.demoLine));
+  } finally { dom.window.close(); }
+});
+
 test('Clicking consecutive timeline results reveals each detail and keeps tall headings visible',async()=>{
  const data={};
  for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);

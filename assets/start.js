@@ -6,7 +6,7 @@
   const status = text => { node('session-status').hidden = false; node('session-status').textContent = text; };
   node('record-signout').addEventListener('click', window.HTT_SIGN_OUT);
   async function mount() {
-    const response = await fetch('./assets/app-template.json?v=tm1');
+    const response = await fetch('./assets/app-template.json?v=center-labs1');
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
     if(window.HTT_PRIVACY.ended)return;
@@ -15,27 +15,35 @@
     node('welcome').hidden = true;
     node('record-tools').hidden = true;
   }
-  function featureEleanorConditions(record, patient, records) {
+  function addTeachingLabGuides(data, patient) {
+    if (!data.syntheticDemo) return;
+    const complexCare = window.HTT_SOURCES?.teachingCase(patient);
+    const sample = patient.identifier.some(id =>
+      id.system === 'https://health-through-time.example/synthetic' &&
+      ((id.value === 'specialty-ra' && patient.id === 'htt-specialty-ra-patient') ||
+       (id.value === 'oncology-crc' && patient.id === 'htt-onc-crc-patient')));
+    if (!complexCare && !sample) return;
+
+    // Connect only final points within an existing series. Missing method or
+    // performer still rules out clinical comparisons and trend summaries.
+    for (const lab of data.labs) {
+      if (lab.isolated || !lab.unit || !lab.vals.every(v => v[5] === 'final')) continue;
+      lab.demoLine = lab.noTrend && lab.missingContext && lab.vals.length > 1;
+      if (!complexCare || lab.suppressFallback || lab.lo != null || lab.hi != null ||
+          !lab.vals.every(v => v[0] - data.birthYear > 18 && v[0] - data.birthYear < 75)) continue;
+      // This fixture has a mislabeled LOINC code. Never map that code to EF globally.
+      if (lab.code==='33878-0' && lab.concept?.text==='Left ventricular ejection fraction' && lab.unit==='%')
+        lab.demoGuide = 'ef';
+      if (lab.code==='33762-6' && lab.concept?.text==='NT-proBNP' && lab.unit==='pg/mL')
+        lab.demoGuide = 'nt';
+    }
+  }
+  function featureEleanorConditions(record, patient) {
     if (!record.patientData.syntheticDemo) return;
     const prefixes = {'eds-complex-care-patient':'eds-complex-care-', 'htt-complex-care-patient':'htt-complex-care-'};
     const prefix = prefixes[patient.id];
     if (!prefix) return;
     const data = record.patientData;
-    // The authored classroom series omit method and performer. Keep the
-    // visual guide separate from clinical comparisons and the source record.
-    if (window.HTT_SOURCES?.teachingCase(patient)) {
-      for (const lab of data.labs) {
-        if (lab.isolated || !lab.unit || !lab.vals.every(v=>v[5]==='final')) continue;
-        lab.demoLine = lab.noTrend && lab.missingContext && lab.vals.length>1;
-        if (lab.suppressFallback || lab.lo!=null || lab.hi!=null ||
-            !lab.vals.every(v=>v[0]-data.birthYear>18 && v[0]-data.birthYear<75)) continue;
-        // This fixture has a mislabeled LOINC code. Never map that code to EF globally.
-        if (lab.code==='33878-0' && lab.concept?.text==='Left ventricular ejection fraction' && lab.unit==='%')
-          lab.demoGuide = 'ef';
-        if (lab.code==='33762-6' && lab.concept?.text==='NT-proBNP' && lab.unit==='pg/mL')
-          lab.demoGuide = 'nt';
-      }
-    }
     const preferred = [3,4].map(id => data.conditionAliases['condition-' + prefix + id])
       .map(key => data.conds.find(c => c.key === key)).filter(Boolean);
     record.conditionOrder = preferred.map(c => c.key);
@@ -83,7 +91,8 @@
       if(window.HTT_PRIVACY.ended || client.patient.id!==expectedId || server!==client.state?.serverUrl)throw Error("Session changed");
       records.Medication=[...medicationIncludes.values()];
       const snapshot = HTT_FHIR.mapRecord(patient, records, client.state?.serverUrl || 'sandbox');
-      featureEleanorConditions(snapshot, patient, records);
+      addTeachingLabGuides(snapshot.patientData, patient);
+      featureEleanorConditions(snapshot, patient);
       snapshot.shareIdentity = {name: snapshot.patientData.label, birthDate: patient.birthDate || '', synthetic: window.HTT_PRIVACY.canShare(client,patient)};
       snapshot.sourceName='SMART FHIR sandbox';
       if(snapshot.shareIdentity.synthetic && window.HTT_SOURCES?.teachingCase(patient)){

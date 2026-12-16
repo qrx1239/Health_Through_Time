@@ -187,11 +187,19 @@ button{font-family:inherit}
 .grouping-note{font-size:12px;color:var(--text-2);margin:6px 16px;line-height:1.4}
 .grouping-reason{flex-direction:column;gap:4px!important}.grouping-reason>span:first-child{max-width:none!important}.grouping-reason>span:last-child{font-weight:400!important;text-align:left!important;line-height:1.45}
 
-/* Two-line lab labels: a single name line with a fixed info control, then one result line.
-   Longer source labels and results remain accessible through the name button and tooltip. */
-.rowlbl.compact-lab{gap:2px;padding-top:4px;padding-bottom:4px;justify-content:flex-start;min-width:0}
-.compact-lab .row-title{display:flex;align-items:center;gap:2px;min-width:0;max-width:100%;height:24px;line-height:24px}
-.compact-lab .lab-name-button{display:block;flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:0;border:0;background:transparent;color:inherit;font:inherit;line-height:20px;cursor:pointer}
+/* Use the same inset for the date axis and every plot so dates stay aligned. */
+.dated-section-years, .axlbl + div, .tlrow > .rowlbl + div { margin-inline: 24px; }
+.rowlbl.compact-lab{gap:2px;padding-top:4px;padding-bottom:4px;justify-content:center;min-width:0}
+.compact-lab .row-remove-view { align-self: center; }
+/* The marker's own box includes any border, which differs by symbol. */
+.dot[data-lab-flag] { translate: -50% -50%; }
+.compact-lab .row-title{display:flex;align-items:center;gap:2px;min-width:0;max-width:100%;min-height:24px;line-height:24px}
+.compact-lab .lab-name-button {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden;
+  text-align: left; padding: 0; border: 0; background: transparent;
+  color: inherit; font: inherit; line-height: 18px; cursor: pointer;
+}
 .compact-lab .lab-name-button:hover{text-decoration:underline;text-underline-offset:2px}
 .compact-lab .lab-name-button:focus-visible{outline:2px solid var(--link);outline-offset:1px;border-radius:2px}
 .compact-lab .grouping-info{flex:0 0 24px;width:24px;height:24px;min-width:24px;margin:0;padding:0}
@@ -500,7 +508,7 @@ button{font-family:inherit}
 .htt-event-hint + .dated-section-heading,.htt-med-hint + .dated-section-heading,.htt-test-hint + .dated-section-heading { margin-top: 0 !important; }
 
 /* One quiet value per lab row, with result details still available on each dot. */
-.lab-latest-value { color: var(--text-2); font-size: 11px; line-height: 13px; padding: 0 2px; background: #fff; }
+.lab-latest-value { color: var(--text-2); font-size: 11px; line-height: 13px; font-variant-numeric: tabular-nums; padding: 0 2px; background: #fff; }
 @media(max-width:760px) { .lab-latest-value { display: none; } }
 
 /* Label milestone markers only where there is room in the chart. */
