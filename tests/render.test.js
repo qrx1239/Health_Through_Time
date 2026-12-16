@@ -1905,3 +1905,40 @@ test('Riverbend stopped order and matching current order both show the discrepan
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });
+
+test('past order preview and summary show the written date and only the order status reason',async()=>{
+ const reason='Stopped after cycle 4 for grade 2 peripheral neuropathy';
+ const rx={...input.MedicationRequest[0],status:'stopped',authoredOn:'2022-01-10T23:30:00-07:00',
+   note:[{text:'Private chart note'}]};
+ const orders=[{...rx,statusReason:{text:reason}},
+   {...rx,id:'another',medicationCodeableConcept:{text:'Medicine without a reason'},authoredOn:'2023-06-18'}];
+ const before=JSON.stringify(orders);
+ const {w,errors}=await open({data:{MedicationRequest:orders}});
+ try{
+   w.HTT_RECORD.shareIdentity={synthetic:true,name:'Example'};
+   let doc;
+   w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+     doc=w.HTT_HEALTH_LINK.bundle(id,sections);
+     return 'https://example.org/preview';
+   };
+   button(w,'Share my health information').click();await settle();
+   w.document.querySelector('[data-pick="pastMeds"] button').click();await settle();
+   const preview=w.document.querySelector('[data-share-kind="pastMeds"]').textContent;
+   button(w,'Create health link').click();await settle();
+   const html=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
+   for(const [text,breakText] of [[preview,'\n'],[html,'<br/>']]){
+     assert(text.includes('Order status — Stopped · Written 01/10/2022'+breakText+'Reason stopped — '+reason));
+     assert(text.includes('Order status — Stopped · Written 06/18/2023'));
+     assert.equal(text.split('Reason stopped —').length,2);
+     assert.doesNotMatch(text,/Written —|Private chart note/);
+   }
+   const order=doc.entry.find(e=>e.resource.statusReason).resource;
+   assert.equal(order.authoredOn,rx.authoredOn);
+   assert.equal(order.statusReason.text,reason);
+   assert.match(order.text.div,/Stopped<br\/>Written — 2022-01-10/);
+   assert.doesNotMatch(order.text.div,/Reason stopped/);
+   assert.doesNotMatch(JSON.stringify(doc),/Private chart note/);
+   assert.equal(JSON.stringify(orders),before);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});

@@ -2368,6 +2368,10 @@ class Component extends DCLogic {
       return {displayName:(at>0 ? name.slice(0,at) : name).trim() || source,
         productText:[at>0 ? name.slice(at).trim() : '',duration ? duration[0].trim() : ''].filter(Boolean).join(' · ')};
     };
+    const writtenDate = order => {
+      const [year, month, day] = (order.authoredOn || '').split('T')[0].split('-');
+      return [month, day, year].filter(Boolean).join('/');
+    };
     const orderSummary = med => {
       // Match the order used for current directions, even when a later order was stopped.
       if (med.orderList) return med.sourceOrders.filter(x=>x.resource.status==='active' && x.context.currentEligible).length+' active orders';
@@ -2377,8 +2381,7 @@ class Component extends DCLogic {
       if (!candidates.length) return '';
       const {resource:order, statusText:status} = candidates.slice().sort((a,b) =>
         String(a.resource.authoredOn || '').localeCompare(String(b.resource.authoredOn || ''))).pop();
-      const [year, month, day] = (order.authoredOn || '').split('T')[0].split('-');
-      const date = [month, day, year].filter(Boolean).join('/');
+      const date = writtenDate(order);
       return 'Order: ' + status + ' · ' +
         (date ? 'Written ' + date : 'Date not recorded');
     };
@@ -2510,14 +2513,19 @@ class Component extends DCLogic {
       .map(({resource,statusText,instructions})=>{
         const ends=(resource.dosageInstruction||[]).map(d=>d.timing?.repeat?.boundsPeriod?.end).filter(Boolean);
         const validityEnd=resource.dispenseRequest?.validityPeriod?.end;
-        const lines=[
-          'Order status — '+statusText,
-          resource.authoredOn && 'Written — '+resource.authoredOn.split('T')[0],
+        const status='Order status — '+statusText;
+        const reason=resource.statusReason?.text?.trim() || resource.statusReason?.coding?.find(c=>c.display?.trim())?.display;
+        const details=[
           ...Array.from(new Set(ends),end=>'Scheduled end — '+end.split('T')[0]),
           validityEnd && 'Prescription valid until — '+validityEnd.split('T')[0],
           instructions!=='Directions not supplied' && 'Original prescription — '+instructions
         ].filter(Boolean);
-        return {name,sub:lines.join('\n'),medicationLines:true,conflict:conflicts.has(name),
+        const sub=[status+(resource.authoredOn?' · Written '+writtenDate(resource):''),
+          reason && 'Reason stopped — '+reason,...details].filter(Boolean).join('\n');
+        // Keep the MedicationRequest narrative independent of the sharing display.
+        const resourceText=[status,resource.authoredOn && 'Written — '+resource.authoredOn.split('T')[0],
+          ...details].filter(Boolean).join('\n');
+        return {name,sub,resourceText,medicationLines:true,conflict:conflicts.has(name),
           sources:()=>[{resource}]};
       }));
     // ---- sidebar topics

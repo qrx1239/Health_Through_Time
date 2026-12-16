@@ -110,7 +110,7 @@ function selectedEntries(sections,patient){
        addRef(section,item);
        // Also make the redacted order readable outside the Composition.
        if(section.kind==='pastMeds')item.text=narrative('<p><b>'+escapeXml(row.name)+'</b><br/>'+
-         escapeXml(row.sub).replace(/\n/g,'<br/>')+'</p>');
+         escapeXml(row.resourceText ?? row.sub).replace(/\n/g,'<br/>')+'</p>');
        if(resource.resourceType==='MedicationRequest')orders.push(item);
      }
      if(section.kind==='meds' && row.answer){
