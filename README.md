@@ -401,6 +401,18 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 
+## Real-world next steps
+
+This app is a classroom demonstration using fictional patients. Using it with real patients would take the following steps.
+
+- **More than one health system.** Real patients often have records in several portals. Each EHR vendor, such as Epic or Oracle Health, requires the app to be registered before patients can connect. Riverbend Clinic shows how two sources could work together, but it uses a sample file.
+- **Saving work between visits.** Today, medication reviews, questions and saved views last only for the browser tab's session. Keeping them longer would need patient accounts, encryption and a privacy policy. Consumer health apps that aren't covered by HIPAA can fall under the FTC's Health Breach Notification Rule.
+- **Getting patient reports into the chart.** Patient-reported medication use reaches the care team only when the patient shares a summary. Most EHRs can't import a SMART Health Link or an International Patient Summary yet, so a clinician may need to view it in a browser and update the chart by hand.
+- **A production sharing service.** Sharing uses a public demo service. A real version would need a production SMART Health Link host, a passcode option and a record of when a link is opened.
+- **Spanish and plain language.** The app is in English only. Many patients would need Spanish and other languages, with wording at a plain reading level.
+- **Longer sign-in and newer SMART scopes.** Patients sign in each session. A real version could request longer-lived access with the patient's permission and use SMART App Launch 2.0 scopes, which newer certified EHRs expect.
+- **Complex directions.** Cycles, tapers and sliding-scale doses are hard to compare with what a patient reports taking. These still need review with the care team.
+
 ## Sequence diagram
 
 The diagram follows a patient from choosing a teaching patient, through SMART sign-in, to visit preparation. Patients can keep their draft in the current tab or continue through the optional steps to preview a summary, choose an expiration and share a QR code.
