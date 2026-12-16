@@ -41,6 +41,7 @@
     append(paper, 'h1', 'Health Through Time™ – Selected health information');
     const birth = identity.birthDate?.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2/$3/$1');
     append(paper, 'p', [identity.name, birth && 'Date of birth: ' + birth].filter(Boolean).join(' · '));
+    if (expires && expires * 1000 > Date.now()) addCode(paper, expires);
     const content = linked || window.HTT_HEALTH_LINK.bundle(identity, sections, new Date().toISOString(), retrievedAt)
       .entry[0].resource.section;
     for (const section of content) {
@@ -49,7 +50,6 @@
       const body = append(paper, 'div');
       body.innerHTML = section.text.div;
     }
-    if (expires && expires * 1000 > Date.now()) addCode(paper, expires);
     append(paper, 'footer', "Printed copies can't be withdrawn. Synthetic demonstration only.");
     document.body.append(paper);
     return true;
