@@ -228,6 +228,23 @@ test('existing medicine suggestions are labeled on each table and can be removed
   [...card.querySelectorAll('button')].find(b=>b.textContent==='Restore hidden medications').click();await settle();assert.match(card.querySelector('.bar').getAttribute('aria-label'),/Suggested connection/);
   assert.deepEqual(errors,[]);dom.window.close();
 });
+test('matching five-year and all-time dates highlight only the chosen preset',async()=>{
+  // End in December so both ranges start in January, regardless of the current month.
+  const year=new Date().getFullYear()+1;
+  const data={Condition:[{...input.Condition[0],recordedDate:(year-4)+'-01-01'}],
+    Observation:[{...input.Observation[0],effectiveDateTime:year+'-12-01'}]};
+  const {dom,w,errors}=await open({data});
+  try {
+    const presets=['Last year','Last 5 years','Last 10 years','All time'];
+    const selected=()=>presets.filter(label=>button(w,label).getAttribute('aria-pressed')==='true');
+    assert.deepEqual(selected(),['Last 5 years']);
+    for(const label of ['All time','Last 5 years']){
+      button(w,label).click(); await settle();
+      assert.deepEqual(selected(),[label]);
+    }
+    assert.deepEqual(errors,[]);
+  } finally { dom.window.close(); }
+});
 test('connected app opens on the Last 5 years preset while older records stay available',async()=>{
   const {dom,w,errors}=await open();
   const pressedFive=[...w.document.querySelectorAll('button')].find(b=>/Last 5 years|Last 5 yrs/.test(b.textContent)&&b.getAttribute('aria-pressed')==='true');

@@ -696,7 +696,7 @@ class Component extends DCLogic {
     const recordSource=this.record;
     const host=this.owner || this, peer=this.peer;
     const sourceInfo=host.pendingSample?'You can choose which records to connect to Health Through Time™.':peer?'Each timeline shows one source. Switch to see the other record. Both are fictional.':'';
-    const resetSource={sDet:null,shareOpen:false,otherSel:{},healthLink:'',healthLinkMessage:'',visitDraftOpen:false,confirmClearVisit:false,visitSaved:false,revOpen:false};
+    const resetSource={spanChoice:null,sDet:null,shareOpen:false,otherSel:{},healthLink:'',healthLinkMessage:'',visitDraftOpen:false,confirmClearVisit:false,visitSaved:false,revOpen:false};
     const connectExample=async(confirming=false)=>{
       if(confirming&&!host.pendingSample)return;
       if(this.state.refreshing || this.state.sourceBusy || peer || !recordSource?.loadExample)return;
@@ -2241,8 +2241,14 @@ class Component extends DCLogic {
     const CHGK = { add: [T('Started', 'Started'), 'var(--confirmed-text)', 'var(--confirmed-bg)'], restart: [T('Restarted', 'Restarted'), 'var(--confirmed-text)', 'var(--confirmed-bg)'], dose: [T('Dose changed', 'Dose changed'), 'var(--link)', 'var(--selected-bg)'], stop: [T('Stopped (DC)', 'Stopped'), 'var(--text-2)', 'var(--med-stopped)'], pt: [T('Patient update', 'Your update'), 'var(--link)', 'var(--selected-bg)'] };
     const chgItems = (recordSource ? [] : chgList).sort((a, b) => b.m - a.m).map((c) => ({ name: c.n, text: c.text, when: c.kind === 'pt' ? '' : ML(c.m), tag: CHGK[c.kind][0], tagStyle: 'color:' + CHGK[c.kind][1] + ';background:' + CHGK[c.kind][2], edge: CHGK[c.kind][1],
       under: MEDS[c.n].links.length ? MEDS[c.n].links.map((l) => condName(l.key)).join(', ') : T('Not assigned', 'Not tied to a condition'), pick: () => this.setState({ picked: c.id, hover: c.id, rTab: 'details', sDet: null }) }));
-    const spanIs = (from) => rFrom === from && rTo === NOWM && !st.focus;
-    const spanBtns = [[NOWM - 11, 'Last 1 yr'], [NOWM - 59, 'Last 5 yrs'], [NOWM - 119, 'Last 10 yrs'], [MI(PT.since, 1), 'All (since ' + PT.since + ')']].map(([v, label]) => ({ label, pressed: String(spanIs(v)), style: spanIs(v) ? on : off, pick: () => this.setState({ rFrom: v, rTo: NOWM, focus: null }) }));
+    const spans = [[NOWM - 11, 'Last 1 yr'], [NOWM - 59, 'Last 5 yrs'], [NOWM - 119, 'Last 10 yrs'], [MI(PT.since, 1), 'All (since ' + PT.since + ')']];
+    // All time can match a fixed range. Prefer the clicked preset, then the first matching range.
+    const activeSpan = st.focus || rTo !== NOWM ? -1 :
+      spans[st.spanChoice]?.[0] === rFrom ? st.spanChoice : spans.findIndex(([from]) => from === rFrom);
+    const spanBtns = spans.map(([from, label], index) => ({
+      label, pressed: String(index === activeSpan), style: index === activeSpan ? on : off,
+      pick: () => this.setState({ spanChoice:index, rFrom:from, rTo:NOWM, focus:null })
+    }));
     const condTables = tablesCond.filter(t => {
       const condition = ALL.find(c => c.key === t.ckey);
       return !!condition && !condition.unassigned && (st.conditionMode === 'all' || chosenCondition(condition));
@@ -2273,7 +2279,7 @@ class Component extends DCLogic {
       }); });
     const allOpen = condTables.length > 0 && condTables.every(t => open[t.ckey]);
     const pidBtns = Object.keys(this.D).map((k) => ({ label: this.D[k].label, pressed: String(pid === k), style: pid === k ? 'background:var(--link);color:#fff;border:1.5px solid var(--link);font-weight:700' : 'background:#fff;color:var(--link);border:1.5px solid var(--border)',
-      pick: () => this.setState({ pid: k, medReviewGuide:false, picked: null, hover: null, formFor: null, revExp: null, respSent: null, cust: null, savedOn: null, focus: null, rFrom: NOWM - 59, rTo: NOWM }) }));
+      pick: () => this.setState({ pid: k, medReviewGuide:false, picked: null, hover: null, formFor: null, revExp: null, respSent: null, cust: null, savedOn: null, focus: null, spanChoice:null, rFrom: NOWM - 59, rTo: NOWM }) }));
     const viewBtns = [];
     const modeTabs = [['cond', 'Auto-built by condition'], ['build', 'Build my view']].map(([v, label]) => ({ label, pressed: String(st.mode === v), style: st.mode === v ? 'background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,0.15)' : 'background:transparent;color:var(--text-2)', pick: () => this.setState({ mode: v }) }));
     const focusEv = ACUTE.find((e) => e.id === st.focus);
@@ -3107,7 +3113,7 @@ class Component extends DCLogic {
       onTo: (e) => { const p2 = parseM(e.target.value); if (p2) this.setState({ rTo: Math.max(MI(p2[0], p2[1]), this.state.rFrom), focus: null }); },
       isFocused: !!focusEv, focusLabel: focusEv ? ENC[focusEv.type][0].toLowerCase() + ' · ' + focusEv.name + ' (' + ML(focusEv.m) + ')' : '',
       focusNote: T('Showing 3 months before and after. Nearby med changes are outlined; nearby items are timing only, not cause.', 'Showing 3 months before and after. Things nearby happened around the same time; that doesn’t mean one caused the other.'),
-      clearFocus: () => this.setState({ focus: null, rFrom: NOWM - 59, rTo: NOWM }),
+      clearFocus: () => this.setState({ focus: null, spanChoice:null, rFrom: NOWM - 59, rTo: NOWM }),
       isByCond: !isBuild, isBuild, byCondNote: T('You’re viewing tables the app built automatically from the record, one per condition. Use Build my view to make your own.', 'These tables were built automatically from your records, one per health condition. Use Build my view to make your own.'),
       mlPressed: String(topic === 'meds'), mlStyle: topic === 'meds' ? on : off, openMedList: () => { this.setState({ sTopic: 'meds', sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }); },
       chgPressed: String(topic === 'changed'), chgStyle: topic === 'changed' ? on : off, toggleChanged: () => { this.setState({ sTopic: 'changed', sDet: null, rTab: 'meds', revOpen: false, changed: true, mTab: 'meds' }); }, chgItems, chgEmpty: chgItems.length === 0, chgOpen: !!st.changed, chgClose: () => this.setState({ changed: false }), chgNote: T('Based on pharmacy and medical claims, plus anything added or updated in this app. Lined-up dates don’t prove cause.', 'Based on your records and anything you updated. Tap one to see details.'),
