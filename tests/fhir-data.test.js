@@ -220,7 +220,7 @@ test('without RxNorm the grouping key ignores capitalization and extra spaces', 
 test('unrecognized and missing order statuses are unknown, never active', () => {
   for (const status of ['unknown',undefined,'other','constructor']) {
     const [med] = medicationRows(convert({MedicationRequest:[aspirinOrder('a',status)]}).patientData);
-    assert.match(med.sub,/Order status: Status unknown/);
+    assert.match(med.sub,/Order status: Unknown/);
     assert.equal(med.active,false);
     assert.equal(med.routineActive,false);
   }

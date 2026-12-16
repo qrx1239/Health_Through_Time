@@ -80,7 +80,7 @@
       active: 'Active', 'on-hold': 'Paused', completed: 'Finished',
       stopped: 'Stopped', cancelled: 'Cancelled before starting'
     };
-    const text = Object.hasOwn(labels, status) ? labels[status] : 'Status unknown';
+    const text = Object.hasOwn(labels, status) ? labels[status] : 'Unknown';
     return includeCode && status ? text + ' (' + status + ')' : text;
   }
 
