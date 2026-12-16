@@ -249,3 +249,15 @@ test('fills and administrations still find a grouped prescription under a second
   assert.equal(rows[0].sourceDispenses.length,1);
   assert.equal(rows[0].administrationSegments.length,1);
 });
+
+test('age uses local calendar days, weeks and completed months until the second birthday',()=>{
+  const age=(birthDate,y,m,d)=>mapRecord({...patient,birthDate},{},'https://example.org',new Date(y,m-1,d,0,5)).patientData.ageLabel;
+  assert.equal(age('2026-03-07',2026,3,8),'1 day old');
+  assert.equal(age('2026-03-07',2026,4,3),'27 days old');
+  assert.equal(age('2026-03-07',2026,4,4),'4 weeks old');
+  assert.equal(age('2026-10-13',2026,12,16),'9 weeks old');
+  assert.equal(age('2026-10-13',2027,1,13),'3 months old');
+  assert.equal(age('2024-08-31',2025,2,28),'6 months old');
+  assert.equal(age('2024-10-13',2026,10,12),'23 months old');
+  assert.equal(age('2024-10-13',2026,10,13),'Age 2');
+});

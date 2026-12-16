@@ -1102,7 +1102,7 @@ class Component extends DCLogic {
     });
     NOTES.forEach((x) => putDet(x.id, x.d, 'med:' + x.med));
     IMGORDER.forEach((id) => { const I = IMGS[id]; putDet(id, { t: I.name, c: 'var(--text-2)', isStudyDetail:true, l: [['Date', ML(I.m)], ['What the report says', patientReport(I.plain || I.res) || 'No result is listed in this record.']], n: '' }, 'img:' + id); });
-    REPS.forEach((r) => { const mm = MI(r.at[0], r.at[1]); putDet(r.id, { t: 'Patient report · ' + r.kind, c: 'var(--link)', l: [['About when', (r.approx ? 'About ' : '') + ML(mm)], ['Type', r.kind], ['Added by', 'Patient']].concat(r.when ? [['Added', r.when]] : []).concat([['Under', condName(r.sec)]]), n: 'Patient says: “' + r.text + '”', rm: r.rm }, 'rep:' + r.id); });
+    REPS.forEach((r) => { const mm = MI(r.at[0], r.at[1]); putDet(r.id, { t: 'Patient report · ' + r.kind, c: 'var(--link)', l: [['About when', (r.approx ? 'About ' : '') + ML(mm)], ['Type', r.kind], ['Added by', 'Patient']].concat(r.when ? [['Added', r.when]] : []).concat(r.sec ? [['Under', condName(r.sec)]] : []), n: 'Patient says: “' + r.text + '”', rm: r.rm }, 'rep:' + r.id); });
 
     // row builders
     const relInfo = (type, why, also, ctx, ref) => {
@@ -1750,10 +1750,10 @@ class Component extends DCLogic {
       return {legendRow,eventLegend,medicationLegend,labLegend,studyLegend,contributionLegend};
     })();
     // Group legends with their own Health Records rows, even when those rows have no dated markers.
-    const withRecordLegends = records => {
+    const withRecordLegends = (records, conditionCard=false) => {
       const groups = [
-        ['Labs and vitals','labs',records.filter(r=>r.isLab),labLegend],
-        ['Tests and procedures','procedures',records.filter(r=>r.isStudy),studyLegend],
+        ['Labs and vitals','labs',records.filter(r=>r.isLab).concat(conditionCard ? loadErrors(['Observation']) : []),labLegend],
+        ['Tests and procedures','procedures',records.filter(r=>r.isStudy).concat(conditionCard ? loadErrors(['DiagnosticReport','Procedure']) : []),studyLegend],
         ['Patient contributions','contributions',records.filter(r=>r.isContribution),contributionLegend]
       ];
       const assigned = new Set(groups.flatMap(group=>group[2]));
@@ -1787,13 +1787,26 @@ class Component extends DCLogic {
           milestoneLabel, labelSize: compactHeartLabel ? 'heart' : milestoneLabel?.length <= 8 ? 'short' : milestoneLabel?.length <= 15 ? 'medium' : 'long', labelLeft,labelWidth:labelRight-labelLeft, labelAnchor:labelRight > labelLeft ? 100 * (d.left-labelLeft)/(labelRight-labelLeft) : 50};
       })
     });
+    const noCardKey = '__no_condition__';
+    const openContribution = key => this.setState({ formFor: key, histOpen:null, fErr: '', f: Object.assign({}, BLANK, key===noCardKey ? {kind:'Missing condition'} : {}) }, () => { requestAnimationFrame(() => { const card = document.getElementById(key===noCardKey ? 'standalone-note' : 'card-'+key); const form = card && card.querySelector('.htt-contribution-form, .form'); if (!form) return; const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; const rect = form.getBoundingClientRect(); const banner = document.querySelector('.htt-floating-sources'); const viewport = window.visualViewport; const top = viewport ? viewport.offsetTop : 0; const bottom = top + (viewport ? viewport.height : window.innerHeight); const bannerRect = banner && banner.getBoundingClientRect(); const visibleBottom = bannerRect && bannerRect.height > 0 && bannerRect.top < bottom ? Math.max(top, bannerRect.top) : bottom; const safeTop = top + 12; const safeBottom = visibleBottom - 16; const available = Math.max(0, safeBottom - safeTop); if (P) form.style.setProperty('--contribution-height', Math.max(220, available) + 'px'); const targetTop = safeTop + Math.max(0, (available - form.getBoundingClientRect().height) / 2); window.scrollBy({top:rect.top-targetTop,behavior:reduced?'auto':'smooth'}); if (P) form.focus({preventScroll:true}); }); });
+    const unavailable = recordSource?.unavailable || [];
+    const typeLabels = {
+      Condition:'health conditions', MedicationRequest:'prescription orders',
+      MedicationStatement:'reported medication use', MedicationDispense:'pharmacy fills',
+      MedicationAdministration:'medication doses given', AllergyIntolerance:'allergies',
+      Observation:'lab results and vital signs', Encounter:'visits', Immunization:'vaccinations',
+      Procedure:'procedures', DiagnosticReport:'test reports'
+    };
+    const missingNames = types => new Intl.ListFormat('en').format(types.map(type => typeLabels[type]));
+    const loadErrors = types => types.filter(type => unavailable.includes(type))
+      .map(type => ({loadError:typeLabels[type], isLine:false}));
     const tablesCond = ALL.map((s) => {
       const hid = hiddenAll[s.key] || [], ext = extraAll[s.key] || [];
       const custOn = st.cust === s.key && !P;
       const canHide = custOn;
       const hideFn = (ref) => () => { const current=this.state.hidden[pid] || {}; this.setState({hidden:setPid('hidden',Object.assign({},current,{[s.key]:[...new Set((current[s.key]||[]).concat(ref))]}))}); };
       const removable=(ref,label)=>({canRemoveView:true,removeView:hideFn(ref),removeAria:'Remove '+label+' from this view',canHide:false});
-      const eventRows=[R({isEventSec:true,isLine:false,label:'Key health events'}),eventRow(encRow(s.key,['hosp','er','uc'],true))];
+      const eventRows=[R({isEventSec:true,isLine:false,label:'Key health events'}),...(unavailable.includes('Encounter') ? loadErrors(['Encounter']) : [eventRow(encRow(s.key,['hosp','er','uc'],true))])];
       if (s.dx.length || (recordSource && !s.custom && !s.unassigned)) eventRows.push(eventRow(dxRow(s)));
       const rows = [R({ isAxis: true, isLine: false, label: 'Timeline', axRec: false })];
       const ownImg = (s.img || []).map((x) => x[0]);
@@ -1941,12 +1954,19 @@ class Component extends DCLogic {
       }
       const eventEnd=displayRows.findIndex(r=>r.isSec||r.isMedicationEnd||r.isRecSec);
       if(eventEnd>=0)displayRows.splice(eventEnd,0,legendRow(eventLegend));
+      const missingMeds = loadErrors(['MedicationRequest','MedicationDispense','MedicationAdministration']);
+      if (missingMeds.length) {
+        const index = displayRows.findIndex(row=>row.isSec);
+        if (index >= 0) displayRows.splice(index+1,0,...missingMeds);
+        else displayRows.splice(displayRows.findIndex(row=>row.isMedicationEnd),0,
+          R({isSec:true,isLine:false,label:'Medications'}),...missingMeds);
+      }
       const medEnd=displayRows.findIndex(r=>r.isMedicationEnd);
       if(medEnd>=0&&displayRows.some(r=>r.isSec))displayRows.splice(medEnd+1,0,legendRow(medicationLegend(displayRows)));
       const recStart=displayRows.findIndex(r=>r.isRecSec);
-      if(recStart>=0)displayRows.push(...withRecordLegends(displayRows.splice(recStart+1)));
+      if(recStart>=0)displayRows.push(...withRecordLegends(displayRows.splice(recStart+1),true));
       const medHeader=displayRows.find(r=>r.isSec);
-      if(medHeader && recordSource)medHeader.label='Medications (' + grouped.size + ')';
+      if(medHeader && recordSource && !missingMeds.length)medHeader.label='Medications (' + grouped.size + ')';
       return {
         isCond: true, isBuildCard: false, name: s.name, code: '',
         hasMedicineSummary: !s.unassigned && shownLinkedHere.length>0, medicineSummary: [shownLinkedHere.filter(n=>MEDS[n].links.some(l=>l.key===s.key && l.rel!=='sug')).length+' medications linked in your record',shownLinkedHere.filter(n=>MEDS[n].links.some(l=>l.key===s.key && l.rel==='sug')).length+' suggested associations'].filter(x=>!x.startsWith('0 ')).join(' · '),
@@ -1987,7 +2007,7 @@ class Component extends DCLogic {
         histLabel: '+ Add medication',
         toggleHist: () => this.setState({ histOpen: histOn ? null : s.key, histQ: '', [openKey]:Object.assign({},this.state[openKey],{[pid]:Object.assign({},open,{[s.key]:true})}) }),
         addLabel: P ? '+ Add missing item' : '+ Add a med to ' + s.name,
-        openForm: () => this.setState({ formFor: s.key, histOpen:null, fErr: '', f: Object.assign({}, BLANK) }, () => { requestAnimationFrame(() => { const card = document.getElementById('card-'+s.key); const form = card && card.querySelector('.htt-contribution-form, .form'); if (!form) return; const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; const rect = form.getBoundingClientRect(); const banner = document.querySelector('.htt-floating-sources'); const viewport = window.visualViewport; const top = viewport ? viewport.offsetTop : 0; const bottom = top + (viewport ? viewport.height : window.innerHeight); const bannerRect = banner && banner.getBoundingClientRect(); const visibleBottom = bannerRect && bannerRect.height > 0 && bannerRect.top < bottom ? Math.max(top, bannerRect.top) : bottom; const safeTop = top + 12; const safeBottom = visibleBottom - 16; const available = Math.max(0, safeBottom - safeTop); if (P) form.style.setProperty('--contribution-height', Math.max(220, available) + 'px'); const targetTop = safeTop + Math.max(0, (available - form.getBoundingClientRect().height) / 2); window.scrollBy({top:rect.top-targetTop,behavior:reduced?'auto':'smooth'}); if (P) form.focus({preventScroll:true}); }); }),
+        openForm: () => openContribution(s.key),
         remove: () => this.setState({ conds: setPid('conds', conds.filter((c) => c.key !== s.key)), added: setPid('added', added.filter((a) => a.sec !== s.key)), formFor: null })
       };
     });
@@ -2074,7 +2094,7 @@ class Component extends DCLogic {
 
     // forms
     const setF = (k, chk) => (e) => this.setState({ f: Object.assign({}, this.state.f, k === 'name' ? {medicineProduct:null,strength:'',strengthMode:'',medicationCoding:null} : {}, { [k]: chk ? e.target.checked : e.target.value }), fErr: '' });
-    const f = st.f, secKey = formFor;
+    const f = st.f, secKey = formFor === noCardKey ? '' : formFor;
     const inSec = secKey ? MEDORDER.filter((n) => MEDS[n].links.some((l) => l.key === secKey)) : [];
     const linkOpts = [{ v: '', label: 'No, it’s not in the claims (enter it by hand)' }].concat(MEDORDER.filter((n) => inSec.indexOf(n) < 0).map((n) => ({ v: n, label: 'Yes: ' + n + (MEDS[n].links.length ? ' (now under ' + MEDS[n].links.map((l) => condName(l.key)).join(', ') + ')' : '') })));
     const stopOpts = [{ v: '', label: 'Choose a medication' }].concat(inSec.map((n) => ({ v: n, label: n })));
@@ -2156,7 +2176,7 @@ class Component extends DCLogic {
         kind:'',date:noteDate(entry.at,entry.approx),addedDate:entry.when || '',note:entry.text,details:''
       }))
     ].sort((a,b)=>Number(b.id.slice(2))-Number(a.id.slice(2)));
-    const kindLbl = { 'Missing medicine': ['Medication name', 'e.g. Turmeric, ibuprofen'], 'Samples': ['Medication name', 'e.g. Ozempic samples'], 'Outside care': ['Where and what care', 'e.g. Foot doctor, Dr. Lin, for nerve pain'], 'Symptom': ['What you noticed', 'e.g. Dizzy when standing'], 'Why I stopped': ['Why did you stop?', 'e.g. Made me dizzy / too expensive'] };
+    const kindLbl = { 'Missing condition':['Condition name','Enter the missing health condition'], 'Missing medicine': ['Medication name', 'e.g. Turmeric, ibuprofen'], 'Samples': ['Medication name', 'e.g. Ozempic samples'], 'Outside care': ['Where and what care', 'e.g. Foot doctor, Dr. Lin, for nerve pain'], 'Symptom': ['What you noticed', 'e.g. Dizzy when standing'], 'Why I stopped': ['Why did you stop?', 'e.g. Made me dizzy / too expensive'] };
 
     // details
     const selectedDetail = det[st.picked] || { t: 'Nothing selected', c: 'var(--text-2)', l: [], n: T('Click, tap, or press Enter on any dot, bar, or tick to see its details here. Click a hospital or ER visit to focus on the period around it.', 'Tap any dot or bar to see what it means. You can tell your care team if something looks wrong or is missing.') };
@@ -3276,7 +3296,7 @@ class Component extends DCLogic {
       shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareOpen: !this.state.shareOpen,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
       signedInAs: recordSource ? pname + (recordSource?.isClassroomFile ? ' (fictional case)' : ' (sandbox patient)') : P ? pname : byLabel, signOutNote: false, signOut: () => window.HTT_SIGN_OUT(),
       viewBarBg: P ? 'var(--link)' : 'var(--text)', viewBarFill: '#FFFFFF', viewTitle: P ? 'Patient view' : 'Clinician view', viewIcon: P ? '' : '🩺',
-      pidBtns, viewBtns, showRecordViewSwitch:false, modeTabs, ptName: PT.name, ptShort: PT.name.split(' · ')[0], ptInitials: PT.name.split(' · ')[0].trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>Array.from(n)[0].toLocaleUpperCase()).join('') || '—', ptAge: PT.death || 'Age ' + (PT.name.split(' · ')[1] || ''), syntheticDemoPatient: !recordSource || !!PT.syntheticDemo, chips: [ALL.filter((c) => !c.unassigned && c.key !== 'ua').length + ' conditions', deceased ? (curNames.length + pastNames.length) + ' medication records' : curNames.length + ' current meds · ' + pastNames.length + ' past', PT.chips[2]],
+      pidBtns, viewBtns, showRecordViewSwitch:false, modeTabs, ptName: PT.name, ptShort: PT.name.split(' · ')[0], ptInitials: PT.name.split(' · ')[0].trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>Array.from(n)[0].toLocaleUpperCase()).join('') || '—', ptAge: PT.ageLabel || 'Age ' + (PT.name.split(' · ')[1] || ''), syntheticDemoPatient: !recordSource || !!PT.syntheticDemo, chips: [ALL.filter((c) => !c.unassigned && c.key !== 'ua').length + ' conditions', deceased ? (curNames.length + pastNames.length) + ' medication records' : curNames.length + ' current meds · ' + pastNames.length + ' past', PT.chips[2]],
       eyebrow: T('Longitudinal clinical history · Synthetic patient', 'Your health timeline · Sample patient (synthetic data)'),
       recordExplanationOpen:!!st.recordExplanationOpen, recordExplanationExpanded:String(!!st.recordExplanationOpen), recordExplanationLabel:(st.recordExplanationOpen?'▾ ':'▸ ')+'About your records', toggleRecordExplanation:()=>this.setState({recordExplanationOpen:!this.state.recordExplanationOpen}),
       aboutHead: T('About this data.', 'About this page.'),
@@ -3331,6 +3351,10 @@ class Component extends DCLogic {
       onConditionQuery: e => this.setState({conditionQuery:e.target.value}), conditionSearchEmpty: !conditionGroups.length,
       resetConditionChoices: () => { const prefs=Object.assign({},this.state.conditionPrefs,{[pid]:{}}); persistConditionPrefs(prefs); this.setState({conditionPrefs:prefs,conditionMode:'main'}); },
       conditionEmpty: visibleConditions.length === 0,
+      hasConditionCards: visibleConditions.length > 0,
+      canAddStandaloneNote: !visibleConditions.length && formFor !== noCardKey,
+      openStandaloneNote: () => openContribution(noCardKey),
+      standaloneNotes: !visibleConditions.length && formFor === noCardKey ? [{name:'Missing health condition'}] : [],
       conditionEmptyText: conditionOptions.length ? 'No ongoing conditions are selected. You can choose conditions to display or use Show all recorded conditions to see other source entries.' : 'No condition records were returned. Check Record availability for details.',
       tables: displayedTables, yearBackground, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose what to show'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
           howBars: recordSource ? 'Colored bars estimate medication supply. Green: active order; red: stopped or cancelled order; gray: other or unknown order status. Markers without supply duration show dates only.' : 'Medication dates recorded in your history.', howDots: 'Visits and test results over time.', howTapK: 'Tap an item:', howTap: 'See its details.', chipHint: 'Tap a test to show or hide it. This only changes your view.', dotHint: 'Select a dot or medication for details.',
@@ -3348,7 +3372,14 @@ class Component extends DCLogic {
       medQ: st.medQ || '', onMedQ: (e) => this.setState({ medQ: e.target.value }), medMoreShow: false, medMoreLbl: st.medAll ? 'Show fewer' : 'View all ' + curNames.length + (P ? ' medications →' : ' medications →'), medMore: () => this.setState({ medAll: !this.state.medAll }), medNoMatch: !!(st.medQ || '').trim() && curHit.length === 0,
       ptSpanBtns: spanBtns.map((b) => ({ label: ({ 'Last 1 yr': 'Last year', 'Last 5 yrs': 'Last 5 years', 'Last 10 yrs': 'Last 10 years' })[b.label] || (b.label.indexOf('All') === 0 ? 'All time' : b.label), pressed: b.pressed, pick: b.pick, style: b.pressed === 'true' ? 'background:var(--selected-bg);color:var(--selected-text);border-color:var(--primary);font-weight:700' : 'background:#fff;color:var(--text-2);border-color:var(--border)' })),
       custOpen: !!st.custDates, custStr: String(!!st.custDates), toggleCust: () => this.setState({ custDates: !this.state.custDates }), custStyle: st.custDates ? 'background:var(--selected-bg);color:var(--selected-text);border-color:var(--primary)' : 'background:#fff;color:var(--text-2);border-color:var(--border)',
-      ptRange: (() => { const fm = (v) => { const d = new Date(toStr(v) + '-01T00:00:00'); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }; return fm(rFrom) + ' – ' + fm(rTo); })(), tabsStyle: P ? 'display:none' : '', ptModeLbl: st.mode === 'build' ? (P ? 'Back to my conditions' : 'Back to conditions') : (P ? 'Build my own timeline' : 'Build custom view'), ptModeToggle: () => {
+      ptRange: (() => {
+        const today = new Date();
+        const start = new Date(Math.floor(rFrom/12), rFrom%12, 1);
+        const end = rTo === MI(today.getFullYear(), today.getMonth()+1) ? today :
+          new Date(Math.floor(rTo/12), rTo%12+1, 0);
+        const format = date => date.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+        return format(start) + ' – ' + format(end);
+      })(), tabsStyle: P ? 'display:none' : '', ptModeLbl: st.mode === 'build' ? (P ? 'Back to my conditions' : 'Back to conditions') : (P ? 'Build my own timeline' : 'Build custom view'), ptModeToggle: () => {
         const opening = this.state.mode !== 'build';
         this.setState({ mode: opening ? 'build' : 'cond', bPanel: false }, () => {
           if (!opening || !P) return;
@@ -3403,13 +3434,14 @@ class Component extends DCLogic {
       contributionDoseSuggestions: ['Once daily','Twice daily','Three times daily','Four times daily','Once weekly','Every other day','As needed','At bedtime','Every morning','With meals'],
       contributionNoteOptions: (({'Missing medicine':[],'Samples':['Received samples from my doctor','Not filled at a pharmacy'],'Outside care':['Seen outside my usual health system','Results not available yet'],'Symptom':['Comes and goes','Getting worse','Getting better','Started after a medication change'],'Why I stopped':['Discussed with my doctor','Have not discussed with my doctor yet']})[f.kind] || []).map(label=>({label,pick:()=>this.setState({f:Object.assign({},this.state.f,{note:[this.state.f.note,label].filter(Boolean).join('. ')})})})),
       contributionCategories: [
+        ...(formFor===noCardKey ? [['Missing condition','Health condition','care','+']] : []),
         ['Missing medicine','Missing medication','medicine','💊'],
         ['Samples','Doctor samples','samples','🎁'],
         ['Outside care','Outside care','care','🏥'],
         ['Symptom','A symptom','symptom','♥'],
         ['Why I stopped','Stopped medication','stopped','⏸']
       ].map(([value,label,theme,icon])=>({label,icon,theme,selected:String(f.kind===value),pick:()=>this.setState({f:Object.assign({},this.state.f,{kind:value})})})),
-      contributionTheme:({'Missing medicine':'medicine','Samples':'samples','Outside care':'care','Symptom':'symptom','Why I stopped':'stopped'})[f.kind]||'medicine',
+      contributionTheme:({'Missing condition':'care','Missing medicine':'medicine','Samples':'samples','Outside care':'care','Symptom':'symptom','Why I stopped':'stopped'})[f.kind]||'medicine',
       fStopKind: f.kind === 'Why I stopped', fMedKind: f.kind === 'Missing medicine' || f.kind === 'Samples', fWhatLabel: kindLbl[f.kind][0], fWhatPh: kindLbl[f.kind][1],
       onLink: setF('link'), onName: setF('name'), onDose: setF('dose'), onSource: setF('source'), onStart: setF('start'), onStop: setF('stop'),
       onOff: setF('off', true), onNote: setF('note'), onCode: setF('code'), onKind: setF('kind'), onStopMed: setF('stopMed'), onApprox: setF('approx', true),
@@ -3451,7 +3483,8 @@ class Component extends DCLogic {
       srcExpTxt: (() => { const n = CONN0.filter((c) => connOf(c) === 'expired').length; return n ? n + (n === 1 ? ' needs' : ' need') + ' you to sign in again' : ''; })(),
       floatingSourcesCount: peer?'2 connected sources':recordSource ? '1 connected source' : CONN0.length + (CONN0.length===1?' sample source':' sample sources'),
       floatingSourcesNote: peer?'Viewing '+recordSource.sourceName:recordSource?.loadExample?'Add a sample clinic in Connected records.':recordSource ? 'More connected records could give a fuller picture. Additional connections are not yet supported.' : 'Sample sources only. Connecting more records is a demonstration feature.',
-      floatingSourcesUnavailable: recordSource ? (recordSource.unavailable?.length || 0) : 0,
+      floatingSourcesUnavailable: unavailable.length + (unavailable.length === 1 ? ' record type unavailable' : ' record types unavailable'),
+      loadNotice: unavailable.length ? "We couldn't load your " + missingNames(unavailable) + ". What you see may be incomplete. Select Refresh to try again." : '',
       floatingSourcesHasUnavailable: !!(recordSource?.unavailable?.length),
       floatingSourcesOpen: () => this.setState({sTopic:'sources',sDet:null,rTab:'meds',revOpen:false,mTab:'meds',medReviewGuide:false},()=>{
         const panel=document.getElementById('sidecard');
@@ -3467,6 +3500,16 @@ class Component extends DCLogic {
 }
 
 window.HTT_MOUNT = function(tree) {
+  // Reuse the card's contribution fields and actions when there is no card to attach them to.
+  const findTemplate = (nodes, value) => {
+    for (const node of nodes) {
+      if (node.a?.value === value || node.a?.list === value) return node;
+      const match = node.c && findTemplate(node.c, value);
+      if (match) return match;
+    }
+  };
+  const standalone = findTemplate(tree, '{{standaloneNotes}}');
+  if (standalone) standalone.c = findTemplate(tree, '{{sec.patFormOpen}}').c;
   __dcMount(Component, tree, document.getElementById('app'));
 };
 

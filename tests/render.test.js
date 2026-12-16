@@ -2063,3 +2063,69 @@ test('deceasedBoolean false keeps the usual medication review',async()=>{
     assert.doesNotMatch(w.document.body.textContent,/Deceased|shows they have died/);
   } finally { w.close(); }
 });
+
+test('failed searches name missing data above the timeline, on the cards and in the source pill',async()=>{
+  const fail=['Observation'];
+  const {w,errors}=await open({fail});
+  try {
+    const d=w.document;
+    assert.equal(d.querySelector('.htt-load-notice').textContent,"We couldn't load your lab results and vital signs. What you see may be incomplete. Select Refresh to try again.");
+    assert.equal(d.querySelector('.htt-floating-sources-warning').textContent,'1 record type unavailable');
+    assert.equal(d.querySelector('[id^="card-"] .htt-load-error').textContent,"Couldn't load lab results and vital signs");
+    assert.match(d.body.textContent,/medication to confirm/);
+    assert.match(d.body.textContent,/Add a note under any card/);
+    fail.length=0;
+    button(w,'Refresh').click();await settle();
+    assert.equal(d.querySelector('.htt-load-notice,.htt-floating-sources-warning,.htt-load-error'),null);
+    assert.deepEqual(errors,[]);
+  } finally {w.close();}
+});
+
+test('multiple failed searches use a plural count and successful empty searches have no warning',async()=>{
+  for(const fail of [['Observation','Encounter'],[]]){
+    const {w,errors}=await open({data:{Condition:input.Condition},fail});
+    try{
+      const d=w.document;
+      if(fail.length){
+        assert.equal(d.querySelector('.htt-floating-sources-warning').textContent,'2 record types unavailable');
+        assert.match(d.querySelector('.htt-load-notice').textContent,/visits/);
+        assert.equal(d.querySelectorAll('.htt-load-error').length,2);
+      }else assert.equal(d.querySelector('.htt-load-notice,.htt-floating-sources-warning,.htt-load-error'),null);
+      assert.deepEqual(errors,[]);
+    } finally {w.close();}
+  }
+});
+
+test('no condition cards offers the existing note form and saves an unassigned note',async()=>{
+  const {w,errors}=await open({data:{}});
+  try{
+    const d=w.document;
+    w.scrollBy=()=>{};
+    assert.match(d.body.textContent,/Think a health condition is missing\? Add it here so your care team can review it\./);
+    assert.doesNotMatch(d.body.textContent,/Add a note under any card/);
+    button(w,'Add a note').click();await settle();
+    const form=d.querySelector('#standalone-note .htt-contribution-form');
+    const name=form.querySelector('input[type=text]');
+    name.value='Example missing condition';
+    name.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
+    form.querySelector('.htt-date-trigger').click();await settle();
+    form.querySelector('.htt-date-calendar button[aria-pressed]').click();await settle();
+    button(w,'Save information').click();await settle();
+    assert.equal(d.querySelector('.htt-contribution-form'),null);
+    const select=d.querySelector('option[value=patientNotes]').parentElement;
+    select.value='patientNotes';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+    assert.match(d.querySelector('#sidecard').textContent,/Example missing condition/);
+    assert.deepEqual(errors,[]);
+  } finally {w.close();}
+});
+
+test('timeline label ends today for the current month and at month end otherwise',async()=>{
+  const today=new Date(), year=today.getFullYear()+1;
+  for(const [data,end] of [[{},today],[{Observation:[{...input.Observation[0],effectiveDateTime:year+'-12-01'}]},new Date(year,11,31)]]){
+    const {w}=await open({data});
+    try{
+      const period=w.document.querySelector('#app').textContent.split('Timeline period:')[1];
+      assert.ok(period.trim().split(' – ')[1].startsWith(end.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})));
+    } finally {w.close();}
+  }
+});

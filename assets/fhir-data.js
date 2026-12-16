@@ -68,7 +68,15 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.birthDate || '')) return 'not recorded';
     const [y, m, d] = p.birthDate.split('-').map(Number);
     const age = today.getFullYear() - y - Number(today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d));
-    return age >= 0 ? String(age) : 'not recorded';
+    if (age < 0) return 'not recorded';
+    if (age >= 2) return String(age);
+    const year = today.getFullYear(), month = today.getMonth(), day = today.getDate();
+    // Subtract local calendar dates on a uniform scale, independent of daylight saving.
+    const days = (Date.UTC(year, month, day) - Date.UTC(y, m-1, d)) / 86400000;
+    const anniversary = Math.min(d, new Date(year, month+1, 0).getDate());
+    const months = (year-y)*12 + month-(m-1) - Number(day < anniversary);
+    const [count, unit] = days < 28 ? [days,'day'] : months < 3 ? [Math.floor(days/7),'week'] : [months,'month'];
+    return count + ' ' + unit + (count === 1 ? '' : 's') + ' old';
   }
   function deathLabel(patient) {
     const date = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(patient.deceasedDateTime || '');
@@ -76,7 +84,7 @@
     // Use the recorded calendar day even if the timestamp includes a time zone.
     const [, year, month, day] = date;
     const age = patientAge(patient, new Date(Number(year), Number(month)-1, Number(day)));
-    return 'Died ' + month + '/' + day + '/' + year + (age === 'not recorded' ? '' : ' · age ' + age);
+    return 'Died ' + month + '/' + day + '/' + year + (age === 'not recorded' ? '' : ' · ' + (age.endsWith(' old') ? age : 'age ' + age));
   }
   function belongs(resource, patientId) {
     const ref = resource.subject?.reference || resource.patient?.reference;
@@ -683,7 +691,9 @@
       if (r.resource.id) conditionAliases['condition-' + r.resource.id] = c.key;
     }
     const death = deathLabel(patient);
-    const patientData = {death, birthYear:/^\d{4}-\d{2}-\d{2}$/.test(patient.birthDate||'')?Number(patient.birthDate.slice(0,4)):null,syntheticDemo: (patient.identifier || []).some(i => i.system === 'https://health-through-time.example/synthetic'), name: patientName(patient) + ' · ' + (death || patientAge(patient, now)), label: patientName(patient), since: Math.floor(minMonth / 12), conditionAliases,
+    const age = death || patientAge(patient, now);
+    const ageLabel = death || (age.endsWith(' old') ? age : 'Age ' + age);
+    const patientData = {death, ageLabel, birthYear:/^\d{4}-\d{2}-\d{2}$/.test(patient.birthDate||'')?Number(patient.birthDate.slice(0,4)):null,syntheticDemo: (patient.identifier || []).some(i => i.system === 'https://health-through-time.example/synthetic'), name: patientName(patient) + ' · ' + age, label: patientName(patient), since: Math.floor(minMonth / 12), conditionAliases,
       chips: ['', '', dates.length ? 'Records back to ' + Math.floor(minMonth / 12) : 'No dated records returned'],
       conds: conditions, labs, labsBy, rel, acute, dated, otherVisits, reviews: [], reports: [], views: [], conf: {}, presc,
       q2: {meds: Array.from(medications.keys()).slice(0, 3), labs: labs.slice(0, 3).map(x => x.key), from: minMonth}};
