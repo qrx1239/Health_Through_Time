@@ -6,7 +6,7 @@ const {JSDOM} = require('jsdom');
 const {patient, input} = require('./fixtures.js');
 const root = path.join(__dirname, '..');
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
-async function open({readRiverbend,simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
+async function open({readRxNav,readRiverbend,simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
   const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
   const w=dom.window, errors=[], requests=[];
   for(const [key,value] of Object.entries(storedChoices)) w.sessionStorage.setItem(key,value);
@@ -15,6 +15,11 @@ async function open({readRiverbend,simulateHosting=false,virtualConsole,serverUr
   w.HTMLElement.prototype.scrollIntoView=function(){};
   w.fetch=async url=>({ok:true,json:async()=>readRiverbend && String(url).includes('cases/riverbend.json')
     ? readRiverbend() : JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8'))});
+  if(readRxNav){
+    const fetch=w.fetch;
+    w.fetch=async url=>String(url).startsWith('https://rxnav.nlm.nih.gov/')
+      ? {ok:true,json:()=>readRxNav(url)} : fetch(url);
+  }
   w.FHIR={oauth2:{ready:async()=>{
     if (!signedIn || fixtureOnly) throw Error('No session');
     return {patient:{id:missingPatient?null:patientRecord.id,read:async()=>patientRecord},state:{serverUrl},request:async(url,opts)=>{
@@ -1939,6 +1944,53 @@ test('past order preview and summary show the written date and only the order st
    assert.doesNotMatch(order.text.div,/Reason stopped/);
    assert.doesNotMatch(JSON.stringify(doc),/Private chart note/);
    assert.equal(JSON.stringify(orders),before);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+test('brand and generic review stays visible and counted after medication answers, with offline fallback',async()=>{
+ const {generic,brand,order,rxnav}=require('./rxnav-fixture.js');
+ for(const online of [true,false]){
+   const data={MedicationRequest:[order(generic),order(brand)]};
+   const {w,errors}=await open({data,readRxNav:url=>{if(!online)throw Error('offline');return rxnav(url);}});
+   try{
+     const d=w.document;
+     const cards=()=>[...d.querySelectorAll('#sidecard .medication-card')];
+     assert.equal(cards().length,2);
+     for(const card of cards())assert.equal(card.textContent.includes('Possibly the same medicine (brand and generic)'),online);
+     cards()[0].querySelector('.medication-card-button').click();await settle();
+     button(w,'✕ No, not taking').click();await settle();
+     assert(d.body.textContent.includes(online?'2 medications to confirm':'1 medication to confirm'));
+     assert.deepEqual(errors,[]);
+   }finally{w.close();}
+ }
+});
+
+test('a connected clinic with stopped Lipitor flags active atorvastatin on the sidebar and preview',async()=>{
+ const {generic,brand,order,rxnav}=require('./rxnav-fixture.js');
+ const patientRecord=require('../assets/cases/eleanor.json').entry[0].resource;
+ const data={MedicationRequest:[{...order(generic),subject:{reference:'Patient/'+patientRecord.id}}]};
+ const readRiverbend=()=>{
+   const sample=structuredClone(require('../assets/cases/riverbend.json'));
+   const stopped=sample.entry.find(e=>e.resource.resourceType==='MedicationRequest'&&e.resource.status==='stopped');
+   stopped.resource.medicationCodeableConcept=order(brand).medicationCodeableConcept;
+   return sample;
+ };
+ const {w,errors}=await open({data,patientRecord,serverUrl:'https://r4.smarthealthit.org',readRiverbend,readRxNav:rxnav});
+ try{
+   const d=w.document,click=async name=>{button(w,name).click();await settle();};
+   const topic=async value=>{
+     const select=d.querySelector('#sidecard select');
+     select.value=value;select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+   };
+   await topic('sources');await click('Add Riverbend Clinic (sample)');await click('Connect Riverbend Clinic');
+   await topic('meds');
+   const side=d.querySelector('#sidecard').textContent;
+   assert.match(side,/Medication records differ[\s\S]*SMART FHIR sandbox — Active[\s\S]*Riverbend Clinic — Stopped/);
+   assert(side.includes('Possibly the same medicine (brand and generic)'));
+   await click('Share my health information');
+   const preview=d.querySelector('.htt-share-preview').textContent;
+   assert.match(preview,/Medication records differ/);assert.doesNotMatch(preview,/Lipitor/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });

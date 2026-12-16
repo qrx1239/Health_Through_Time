@@ -119,20 +119,75 @@
   function stamp(record){
     return record.sourceName+' · Retrieved '+root.HTT_HEALTH_LINK.displayTime(record.retrievedAt);
   }
+  // Cache only public drug metadata. No patient context, free text or SMART client
+  // is involved in a lookup. The existing sign-out path clears htt-views: keys.
+  const products=new Map(), pending=new Map();
+  const rxCode=order=>/^rx:(\d+)\|/.exec(order.matchKey)?.[1];
+  const brandWarning='Possibly the same medicine (brand and generic)';
+  function product(history,code){
+    const attrs=history?.attributes, parts=history?.definitionalFeatures?.ingredientAndStrength;
+    if(attrs?.rxcui!==code || !['SBD','SCD'].includes(attrs.tty) ||
+       history.metaData?.status!=='Active' || !Array.isArray(parts) || !parts.length)return;
+    // Compare the entire set, including the denominator for concentrations.
+    const strengths=[];
+    for(const part of parts){
+      const {baseRxcui,bossRxcui,numeratorValue,numeratorUnit,denominatorValue,denominatorUnit}=part;
+      if(!/^\d+$/.test(baseRxcui) || !/^\d+$/.test(bossRxcui) ||
+         !numeratorUnit || !denominatorUnit ||
+         ![+numeratorValue,+denominatorValue].every(n=>Number.isFinite(n)&&n>0))return;
+      strengths.push(JSON.stringify([baseRxcui,bossRxcui,+numeratorValue,numeratorUnit,+denominatorValue,denominatorUnit]));
+    }
+    return {type:attrs.tty,key:JSON.stringify(strengths.sort())};
+  }
+  async function lookup(code){
+    const key='htt-views:rxnav:v1:'+code;
+    try{
+      const cached=JSON.parse(root.sessionStorage.getItem(key));
+      if(['SBD','SCD'].includes(cached?.type) && typeof cached.key==='string' && cached.key)return cached;
+    }catch(_){ /* Storage may be blocked. */ }
+    try{
+      const response=await root.fetch('https://rxnav.nlm.nih.gov/REST/rxcui/'+code+'/historystatus.json',{
+        credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:root.AbortSignal.timeout(5000)
+      });
+      if(!response.ok)return;
+      const value=product((await response.json()).rxcuiStatusHistory,code);
+      if(!value || root.HTT_PRIVACY?.ended)return;
+      try{root.sessionStorage.setItem(key,JSON.stringify(value));}catch(_){}
+      return value;
+    }catch(_){ /* Keep the existing code and name comparisons available offline. */ }
+  }
+  const orders=source=>source.patientData.conds.flatMap(c=>c.meds.filter(m=>!m.ref)
+    .flatMap(m=>(m.sourceOrders||[]).map(o=>({name:m.name,key:o.matchKey,status:o.resource.status,code:rxCode(o)}))));
+  async function resolveProducts(record){
+    const codes=new Set(orders(record).map(o=>o.code).filter(Boolean));
+    await Promise.all([...codes].map(async code=>{
+      if(products.has(code))return;
+      if(!pending.has(code))pending.set(code,lookup(code).finally(()=>pending.delete(code)));
+      const value=await pending.get(code);
+      if(value && !root.HTT_PRIVACY?.ended)products.set(code,value);
+    }));
+    return codes.size>0;
+  }
+  function brandPair(a,b){
+    const x=products.get(a.code),y=products.get(b.code);
+    return !!x && !!y && x.type!==y.type && x.key===y.key;
+  }
   // Compare source orders independently of the current list and patient answers.
-  function medicationConflicts(record,other) {
-    const conflicts=new Map();
-    if(!record || !other || record===other)return conflicts;
-    const orders=source=>source.patientData.conds.flatMap(c=>c.meds.filter(m=>!m.ref)
-      .flatMap(m=>(m.sourceOrders||[]).map(o=>({name:m.name,key:o.matchKey,status:o.resource.status}))));
-    const opposite=orders(other);
+  function medicationReview(record,other){
+    const conflicts=new Map(),brands=new Map();
+    const local=orders(record),opposite=other && other!==record?orders(other):[];
     const relevant=new Set(['active','stopped','completed','cancelled','on-hold']);
     const matches=(a,b)=>a.key?.startsWith('rx:') && b.key?.startsWith('rx:')
       ? a.key===b.key : normalize(a.name)===normalize(b.name);
-    for(const a of orders(record)){
+    for(const a of local){
       if(!relevant.has(a.status) || /^(?:medication|medication name not supplied|unknown)$/i.test(a.name))continue;
+      if(products.has(a.code) && local.some(b=>b.name!==a.name && relevant.has(b.status) && brandPair(a,b)))
+        brands.set(a.name,brandWarning);
       for(const b of opposite){
-        if(!relevant.has(b.status) || (a.status==='active')===(b.status==='active') || !matches(a,b))continue;
+        if(!relevant.has(b.status))continue;
+        const pair=brandPair(a,b);
+        if(pair)brands.set(a.name,brandWarning);
+        if((a.status==='active')===(b.status==='active') || !(pair||matches(a,b)))continue;
         const label=(source,status)=>source.sourceName.replace(' (sample)','')+' — '+root.HTT_FHIR.orderStatusText(status);
         const lines=conflicts.get(a.name)||new Set();
         lines.add(label(record,a.status));
@@ -140,8 +195,9 @@
         conflicts.set(a.name,lines);
       }
     }
-    return conflicts;
+    return {conflicts,brands};
   }
+  const medicationConflicts=(record,other)=>medicationReview(record,other).conflicts;
   function markOverlap(sections) {
     const medications=sections.filter(s=>s.kind==='meds');
     if(medications.length<2)return;
@@ -153,5 +209,5 @@
         row.reviewReason=[row.reviewReason,'Listed by both sources. Review the orders together.'].filter(Boolean).join(' ');
     }
   }
-  root.HTT_SOURCES={remember,paired,unchanged,checkCurrent,mismatch,read,example,teachingCase,matches,stamp,markOverlap,medicationConflicts};
+  root.HTT_SOURCES={remember,paired,unchanged,checkCurrent,mismatch,read,example,teachingCase,matches,stamp,markOverlap,medicationConflicts,medicationReview,resolveProducts};
 })(window);

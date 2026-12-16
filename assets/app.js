@@ -80,7 +80,15 @@ class Component extends DCLogic {
     clearTimeout(this.visitSavedTimer);
     clearTimeout(this.reviewGuideScrollTimer);
   }
+  async checkProducts(){
+    const record=this.record,host=this.owner||this;
+    if(!record || !window.HTT_SOURCES?.resolveProducts)return;
+    const checked=await window.HTT_SOURCES.resolveProducts(record);
+    if(checked && !window.HTT_PRIVACY?.ended && this.record===record && (!this.owner||host.peer===this))
+      host.setState({});
+  }
   componentDidMount() {
+    this.checkProducts();
     // Only expand a disclosure in response to its own trigger. Programmatic
     // changes to an open attribute while editing must not move the page.
     this.onDisclosure=({target})=>{
@@ -689,6 +697,7 @@ class Component extends DCLogic {
       this.peer.owner=this;
       this.peer.peer=this;
       this.peer.__host=this.__host;
+      this.peer.checkProducts();
       this.rememberRiverbend(true);
       this.setState({sourceBusy:false,otherSel:{}});
     }catch(e){
@@ -754,6 +763,7 @@ class Component extends DCLogic {
       this.D=fresh.D;
       if(!this.owner)window.HTT_RECORD=next;
       this.setState(patch);
+      this.checkProducts();
     }catch(error){
       if(window.HTT_PRIVACY.ended || this.record!==previous)return;
       if(error.identityMismatch){
@@ -2385,10 +2395,12 @@ class Component extends DCLogic {
       return 'Order: ' + status + ' · ' +
         (date ? 'Written ' + date : 'Date not recorded');
     };
-    const conflicts=peer ? window.HTT_SOURCES.medicationConflicts(recordSource,peer.record) : new Map();
+    const {conflicts,brands}=recordSource && window.HTT_SOURCES?.medicationReview
+      ? window.HTT_SOURCES.medicationReview(recordSource,peer?.record)
+      : {conflicts:new Map(),brands:new Map()};
     const conflictText=name=>conflicts.has(name) ? ['Medication records differ',name,...conflicts.get(name),
       'These records disagree. Please confirm what you currently take with your care team.'].join('\n') : '';
-    const reviewReason=name=>[conflictText(name),MEDS[name].reviewReason].filter(Boolean).join('\n');
+    const reviewReason=name=>[conflictText(name),brands.get(name),MEDS[name].reviewReason].filter(Boolean).join('\n');
     const mkItem = (n) => {
       const open = st.confPop === 'list|' + n, stx = statusOf2(n);
       const cp = open ? confPopFor(n, 'list') : null, editing = st.editPop === 'list|' + n, ep = editing ? editPopFor(n, 'list') : null;
@@ -2464,7 +2476,7 @@ class Component extends DCLogic {
     const visibleReports=useReports.filter(r=>!MQ||r.name.toLowerCase().includes(MQ)).map(r=>({
       ...r,reviewReason:reportMismatch(r,curNames)?reportCaution(r):''
     }));
-    const needsConfirmation=n=>conflicts.has(n) || (!isPatientEnteredMed(n) && isCurrent(n) &&
+    const needsConfirmation=n=>conflicts.has(n) || brands.has(n) || (!isPatientEnteredMed(n) && isCurrent(n) &&
       (!CONF[n] || CONF[n].status==='unsure' || (CONF[n].status==='yes' && !hasCompleteDose(n))));
     const confirmCount=MEDORDER.filter(n=>inMedicationHistory(n)&&needsConfirmation(n)).length;
     const pastHit=MQ?pastNames.filter(n=>n.toLowerCase().includes(MQ)):pastNames;
@@ -2502,7 +2514,7 @@ class Component extends DCLogic {
       const right=status==='active' ? (edit?'Patient reported'+(edit.when?' · '+edit.when.split(' · ')[0]:''):'Patient confirmed') :
         status?'':'Needs review';
       return {name,sub:lines.join('\n'),right,medicationLines:true,color:statusOf2(name).color,
-        reviewReason:med.reviewReason, conflict:conflicts.has(name),
+        reviewReason:med.reviewReason, brandWarning:brands.get(name),conflict:conflicts.has(name),
         sources:()=>orders.map(o=>({resource:o.resource})),
         answer:status?{status,dose}:null};
     });
@@ -2525,7 +2537,7 @@ class Component extends DCLogic {
         // Keep the MedicationRequest narrative independent of the sharing display.
         const resourceText=[status,resource.authoredOn && 'Written — '+resource.authoredOn.split('T')[0],
           ...details].filter(Boolean).join('\n');
-        return {name,sub,resourceText,medicationLines:true,conflict:conflicts.has(name),
+        return {name,sub,resourceText,medicationLines:true,brandWarning:brands.get(name),conflict:conflicts.has(name),
           sources:()=>[{resource}]};
       }));
     // ---- sidebar topics
@@ -3008,6 +3020,9 @@ class Component extends DCLogic {
       window.HTT_SOURCES.markOverlap(shareSecs);
     }
     for(const section of shareSecs)for(const row of section.rows){
+      // Resolve review labels after item selection so asynchronous lookups
+      // cannot change the selection keys or disclose the other clinic's row.
+      if(row.brandWarning)row.reviewReason=[row.brandWarning,row.reviewReason].filter(Boolean).join('\n');
       // The warning travels with the selected medicine, never the unselected clinic's details.
       if(row.conflict && (section.kind==='meds'||section.kind==='pastMeds'))row.reviewReason=[
         'Medication records differ', 'These records disagree. Please confirm what you currently take with your care team.',

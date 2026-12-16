@@ -1,0 +1,67 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const fhir=require('../assets/fhir-data.js');
+const {patient}=require('./fixtures.js');
+
+const {generic,brand,order,rxnav}=require('./rxnav-fixture.js');
+function record(sourceName,...orders){
+ return {...fhir.mapRecord(patient,{MedicationRequest:orders},'https://example.org/fhir'),sourceName};
+}
+function setup(fetch=async url=>({ok:true,json:()=>rxnav(url)}),sessionStorage){
+ const window={HTT_FHIR:fhir,AbortSignal,fetch,sessionStorage};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../assets/record-sources.js'),'utf8'),{window});
+ return window.HTT_SOURCES;
+}
+const meds=r=>r.patientData.conds.flatMap(c=>c.meds.filter(m=>!m.ref));
+test('two active orders for atorvastatin and Lipitor stay separate and prompt duplicate review',async()=>{
+ const sources=setup(),local=record('Sandbox',order(generic),order(brand));
+ assert.equal(meds(local).length,2);
+ await sources.resolveProducts(local);
+ const {brands}=sources.medicationReview(local);
+ for(const med of meds(local))assert.equal(brands.get(med.name),'Possibly the same medicine (brand and generic)');
+ assert.equal(meds(local).length,2);
+});
+test('active atorvastatin and stopped Lipitor trigger Medication records differ across sources',async()=>{
+ const sources=setup(),local=record('Sandbox',order(generic)),other=record('Riverbend Clinic',order(brand,'stopped'));
+ await Promise.all([sources.resolveProducts(local),sources.resolveProducts(other)]);
+ const conflicts=sources.medicationConflicts(local,other);
+ assert.equal(conflicts.has(generic),true);
+ assert.deepEqual([...conflicts.get(generic)],['Sandbox — Active','Riverbend Clinic — Stopped']);
+});
+test('a different strength does not trigger a brand match or cross-clinic conflict',async()=>{
+ const lower=order(generic);
+ lower.medicationCodeableConcept.text='atorvastatin 20 MG Oral Tablet';
+ lower.medicationCodeableConcept.coding[0].code='617310';
+ const sources=setup(),local=record('Sandbox',lower),other=record('Riverbend Clinic',order(brand,'stopped'));
+ await Promise.all([sources.resolveProducts(local),sources.resolveProducts(other)]);
+ const {brands,conflicts}=sources.medicationReview(local,other);
+ assert.equal(brands.size,0);assert.equal(conflicts.size,0);
+});
+test('unavailable RxNav leaves original code matching intact and does not guess brand matches',async()=>{
+ const sources=setup(async()=>{throw Error('Offline')});
+ const local=record('Sandbox',order(generic)),other=record('Clinic',order(brand,'stopped'),order(generic,'stopped'));
+ await Promise.all([sources.resolveProducts(local),sources.resolveProducts(other)]);
+ const {brands,conflicts}=sources.medicationReview(local,other);
+ assert.equal(brands.size,0);assert(conflicts.has(generic));
+});
+test('only RxCUIs are sent and a session cache avoids duplicate requests across reloads',async()=>{
+ const values=new Map(),calls=[];
+ const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+ const fetch=async(url,options)=>{calls.push({url,options});return {ok:true,json:()=>rxnav(url)};};
+ const local=record('Sandbox',order(generic),order(brand)),before=JSON.stringify(local);
+ const sources=setup(fetch,storage);
+ await Promise.all([sources.resolveProducts(local),sources.resolveProducts(local)]);
+ const reloaded=setup(fetch,storage);
+ await reloaded.resolveProducts(local);
+ assert.equal(reloaded.medicationReview(local).brands.size,2);
+ assert.equal(calls.length,2);
+ for(const {url,options} of calls){
+   assert.match(url,/^https:\/\/rxnav\.nlm\.nih\.gov\/REST\/rxcui\/(617311|617320)\/historystatus\.json$/);
+   assert.equal(options.credentials,'omit');assert.equal(options.referrerPolicy,'no-referrer');
+   assert(!options.body && !options.headers);
+ }
+ assert.doesNotMatch(JSON.stringify([...values]),/class-demo|Patient|atorvastatin|Lipitor/);
+ assert.equal(JSON.stringify(local),before);
+});
