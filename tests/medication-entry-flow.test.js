@@ -14,7 +14,7 @@ async function openApp(){
  w.addEventListener('error',event=>errors.push(event.error||event.message));
  w.matchMedia=()=>({matches:false});w.scrollBy=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
  w.fetch=async(url,options)=>{requests.push({url:String(url),options});return {ok:true,json:async()=>String(url).includes('clinicaltables.nlm.nih.gov')?reply:JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8'))};};
- w.FHIR={oauth2:{ready:async()=>({patient:{id:patient.id,read:async()=>patient},state:{serverUrl:'https://example.org/fhir'},request:async url=>input[url.split('?')[0]]||[]})}};
+ w.FHIR={oauth2:{ready:async()=>({patient:{id:patient.id,read:async()=>patient},state:{serverUrl:'https://example.org/fhir'},request:async url=>input[url.url.split('?')[0]]||[]})}};
  for(const script of w.document.querySelectorAll('script[src^="./assets/"]')){
    const file=script.getAttribute('src').split('?')[0];
    if(file.endsWith('/app.js')){const mount=w.__dcMount;w.__dcMount=(Comp,tree,el)=>{class Capture extends Comp{constructor(props){super(props);app=this}};return mount(Capture,tree,el);};}

@@ -335,7 +335,11 @@ async function publish(documentBundle,duration,onProgress){
 }
 async function create(identity,sections,onProgress=()=>{},generatedAt=new Date().toISOString(),retrievedAt,duration='24 hours'){
  if(!identity?.synthetic||!Array.isArray(sections)||!sections.length)throw Error('Sharing requires a synthetic patient and selected records.');
- return publish(bundle(identity,sections,generatedAt,retrievedAt),duration,onProgress);
+ const document=bundle(identity,sections,generatedAt,retrievedAt);
+ // Keep the exact selected narrative in memory. Print expiry separately next to the QR.
+ const printSections=document.entry[0].resource.section.map(({title,text})=>({title,text:{div:text.div}}));
+ const result=await publish(document,duration,onProgress);
+ return {...result,printSections};
 }
 function createOriginal(data,documentBundle,duration,onProgress){
  if(!data.authorized || !data.patient?.id || !(data.patient.identifier||[]).some(i=>i.system==='https://health-through-time.example/synthetic'))throw Error('Sample patients only');

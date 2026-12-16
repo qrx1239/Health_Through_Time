@@ -75,6 +75,7 @@ class Component extends DCLogic {
   // Called by the template runtime after mounting/updating the actual DOM.
   // Identify the visible medication prompt, not the card that opened it.
   componentWillUnmount(){
+    window.removeEventListener('beforeprint',this.beforePrint);
     window.removeEventListener('htt-links-changed',this.onLinks);
     document.getElementById('app')?.removeEventListener('click',this.onDisclosure,true);
     clearTimeout(this.visitSavedTimer);
@@ -88,6 +89,11 @@ class Component extends DCLogic {
       host.setState({});
   }
   componentDidMount() {
+    this.beforePrint=()=>{
+      const page=this.showOther ? this.peer : this;
+      if(!this.printing && page?.state.shareOpen)page.renderVals().preparePrint();
+    };
+    window.addEventListener('beforeprint',this.beforePrint);
     this.checkProducts();
     // Only expand a disclosure in response to its own trigger. Programmatic
     // changes to an open attribute while editing must not move the page.
@@ -3135,7 +3141,27 @@ class Component extends DCLogic {
     })) : recordSource?.isClassroomFile ? [{id:'h1',name:'Eleanor’s classroom case',type:'Fictional FHIR record',gives:'Sample history',upd:'This session'}] : recordSource ? [{ id: 'h1', name: 'SMART FHIR sandbox', type: 'FHIR test server', gives: 'Authorized patient records', upd: 'This session' }] : (CONN[pid] || CONN.dol), CST = (st.connSt || {})[pid] || {};
     const connOf = (c) => CST[c.id] || (c.expired ? 'expired' : 'ok');
 
+    const printDisabled=!shareSecs.length || !!st.refreshing || !!st.healthLinkBusy;
+    const preparePrint=()=>{
+      if(!st.shareOpen || printDisabled)return false;
+      try{
+        return window.HTT_PRINT_SUMMARY(recordSource.shareIdentity,shareSecs,sharedDate,
+          st.healthLink && st.printSections,st.healthLink && st.expires);
+      }catch(error){
+        this.setState({healthLinkMessage:error.message==='QR code unavailable'
+          ? 'The QR code is unavailable. Please try again.'
+          : 'Could not prepare the selected information for printing. Please check your selection.'});
+        return false;
+      }
+    };
     return Object.assign(caOut, {
+      preparePrint, printDisabled, printSummary:()=>{
+        if(preparePrint()){
+          // The button already prepared the page. Native Ctrl/Cmd+P uses beforeprint.
+          host.printing=true;
+          try{window.print();}finally{host.printing=false;}
+        }
+      },
       canRefresh:!!recordSource?.reload,refresh:()=>this.refreshRecords(),
       refreshLabel:st.refreshing?'Checking…':recordSource?.refreshWarning?'Try again':'Refresh',
       refreshSourceLabel:st.refreshing?'Checking…':peer?'Refresh '+recordSource.sourceName:'Refresh records',
@@ -3271,7 +3297,7 @@ class Component extends DCLogic {
           const result=await window.HTT_HEALTH_LINK.create(identity,shareSecs,msg=>this.setState({healthLinkMessage:msg}),generatedAt,sharedDate,st.shareExp);
           if(window.HTT_PRIVACY.ended)return;
           const url=result.url||result;
-          this.setState({largeQr:false,healthLink:url,linkId:result.id,linkNumber:result.number,expires:result.exp,generatedAt,healthLinkBusy:false,healthLinkMessage:'Scan the QR code or open the shared summary.'},()=>{
+          this.setState({largeQr:false,healthLink:url,printSections:result.printSections,linkId:result.id,linkNumber:result.number,expires:result.exp,generatedAt,healthLinkBusy:false,healthLinkMessage:'Scan the QR code or open the shared summary.'},()=>{
             const holder=document.getElementById('htt-health-qr');const modal=document.getElementById('htt-sharing-dialog');if(modal)modal.scrollTop=0;if(holder&&window.QRCode){holder.textContent='';try{new QRCode(holder,{text:url,width:512,height:512,correctLevel:QRCode.CorrectLevel.M});holder.removeAttribute("title");
               // The dialog first moves focus to the new step heading.
               window.requestAnimationFrame?.(()=>this.reveal(holder));}catch(_){this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});}}else this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});
@@ -3293,7 +3319,7 @@ class Component extends DCLogic {
       visitDraftOpen:P && st.visitDraftOpen && !st.shareOpen, visitOpenStr:String(!!st.visitDraftOpen && !st.shareOpen),
       openVisitDraft:() => showVisitDraft(true),
       toggleVisitDraft:() => showVisitDraft(!this.state.visitDraftOpen),
-      shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareOpen: !this.state.shareOpen,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
+      shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareOpen: !this.state.shareOpen,printSections:null,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
       signedInAs: recordSource ? pname + (recordSource?.isClassroomFile ? ' (fictional case)' : ' (sandbox patient)') : P ? pname : byLabel, signOutNote: false, signOut: () => window.HTT_SIGN_OUT(),
       viewBarBg: P ? 'var(--link)' : 'var(--text)', viewBarFill: '#FFFFFF', viewTitle: P ? 'Patient view' : 'Clinician view', viewIcon: P ? '' : '🩺',
       pidBtns, viewBtns, showRecordViewSwitch:false, modeTabs, ptName: PT.name, ptShort: PT.name.split(' · ')[0], ptInitials: PT.name.split(' · ')[0].trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>Array.from(n)[0].toLocaleUpperCase()).join('') || '—', ptAge: PT.ageLabel || 'Age ' + (PT.name.split(' · ')[1] || ''), syntheticDemoPatient: !recordSource || !!PT.syntheticDemo, chips: [ALL.filter((c) => !c.unassigned && c.key !== 'ua').length + ' conditions', deceased ? (curNames.length + pastNames.length) + ' medication records' : curNames.length + ' current meds · ' + pastNames.length + ' past', PT.chips[2]],

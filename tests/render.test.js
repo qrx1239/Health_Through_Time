@@ -6,7 +6,7 @@ const {JSDOM} = require('jsdom');
 const {patient, input} = require('./fixtures.js');
 const root = path.join(__dirname, '..');
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
-async function open({readRxNav,readRiverbend,simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
+async function open({beforeStart,readRxNav,readRiverbend,simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
   const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
   const w=dom.window, errors=[], requests=[];
   for(const [key,value] of Object.entries(storedChoices)) w.sessionStorage.setItem(key,value);
@@ -23,10 +23,11 @@ async function open({readRxNav,readRiverbend,simulateHosting=false,virtualConsol
   let smartClient;
   w.FHIR={oauth2:{ready:async()=>{
     if (!signedIn || fixtureOnly) throw Error('No session');
-    return smartClient ??= {patient:{id:missingPatient?null:patientRecord.id,read:async()=>patientRecord},state:{serverUrl},request:async(url,opts)=>{
-      requests.push({url,opts});const type=url.split('?')[0];if(fail.includes(type)) throw Error('Access denied');return data[type]||[];
+    return smartClient ??= {patient:{id:missingPatient?null:patientRecord.id,read:async()=>patientRecord},state:{serverUrl},request:async({url,signal},opts)=>{
+      requests.push({url,opts,signal});const type=url.split('?')[0];if(fail.includes(type)) throw Error('Access denied');return data[type]||[];
     }};
   }}};
+  beforeStart?.(w);
   for (const script of w.document.querySelectorAll('script[src^="./assets/"]')) {
     let source=fs.readFileSync(path.join(root, script.getAttribute('src').split('?')[0]), 'utf8');
     if(simulateHosting && script.src.includes('health-link.js')){
@@ -2149,12 +2150,12 @@ test('401 during Refresh offers same-tab SMART sign-in and restores work only fo
     // Use the client that backs the mounted snapshot.
     const request=client.request;
     let attempts=0;
-    client.request=async(url,opts)=>{
-      if(url.startsWith('MedicationRequest?')){
+    client.request=async(options,opts)=>{
+      if(options.url.startsWith('MedicationRequest?')){
         attempts++;
         throw Object.assign(Error('Unauthorized'),{status:401});
       }
-      return request(url,opts);
+      return request(options,opts);
     };
     let settings;
     w.FHIR.oauth2.authorize=async options=>{settings=options;};
@@ -2225,4 +2226,183 @@ test('401 reading the patient keeps the Riverbend choice through loss of SMART s
     assert.match(state.w.document.querySelector('#sidecard').textContent,/Medication records differ[\s\S]*Riverbend Clinic — Stopped/);
     assert.deepEqual(state.errors,[]);
   }finally{state.w.close();}
+});
+
+test('SMART return hides the welcome link while authorization and individual record searches finish',async()=>{
+  let resume,finish;
+  const waiting=new Promise(resolve=>{resume=resolve;});
+  const observation=new Promise(resolve=>{finish=resolve;});
+  const {w,errors}=await open({query:'?code=demo&state=test',beforeStart(win){
+    const ready=win.FHIR.oauth2.ready;
+    win.FHIR.oauth2.ready=async()=>{
+      await waiting;
+      const client=await ready(),request=client.request;
+      client.request=(options,opts)=>options.url.startsWith('Observation?')?observation:request(options,opts);
+      return client;
+    };
+  }});
+  try{
+    const d=w.document,loading=d.querySelector('#htt-loading');
+    assert(d.querySelector('.welcome-signin').closest('[hidden]'));
+    assert(!loading.hidden);
+    assert.match(loading.querySelector('[aria-live="polite"]').textContent,/Loading your health records…/);
+    resume();await settle();
+    assert.match(loading.textContent,/Medications ✓/);
+    assert.match(loading.textContent,/Lab results and vital signs…/);
+    assert.match(loading.textContent,/This can take up to a minute on a slow connection./);
+    assert(d.querySelector('#htt-retry').hidden);
+    finish(input.Observation);await settle();
+    assert(!loading.isConnected && d.querySelector('#welcome').hidden);
+    assert(!d.querySelector('#app').hidden);
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
+test('slow load retries records with the same SMART client and ignores late results',async()=>{
+  let signIns=0,reads=0,timeout,release,firstSignal;
+  const slow=new Promise(resolve=>{release=resolve;});
+  const {w,errors}=await open({beforeStart(win){
+    const schedule=win.setTimeout.bind(win);
+    win.setTimeout=(fn,ms,...args)=>{
+      if(ms===60000)timeout=fn;
+      return schedule(fn,ms,...args);
+    };
+    const ready=win.FHIR.oauth2.ready;
+    win.FHIR.oauth2.ready=async()=>{
+      signIns++;
+      const client=await ready();
+      client.patient.read=({signal})=>{
+        if(++reads===1){firstSignal=signal;return slow;}
+        return patient;
+      };
+      return client;
+    };
+  }});
+  try{
+    const d=w.document;
+    assert(d.querySelector('#htt-slow-load').hidden);
+    timeout();
+    assert.equal(d.querySelector('#htt-slow-load').textContent,'Still loading. Check your connection.');
+    const retry=d.querySelector('#htt-retry');
+    assert(!retry.hidden);
+    retry.click();await settle();
+    assert(firstSignal.aborted);
+    assert.equal(reads,2);
+    assert.equal(signIns,1);
+    assert(!d.querySelector('#app').hidden);
+    const snapshot=w.HTT_RECORD;
+    release({...patient,name:[{text:'Obsolete result'}]});await settle();
+    assert.equal(w.HTT_RECORD,snapshot);
+    assert.doesNotMatch(d.body.textContent,/Obsolete result/);
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
+test('print uses only selected IPS narratives, adding the actual QR and expiry only after publishing',async()=>{
+  const patientRecord={...patient,identifier:[{system:'https://health-through-time.example/synthetic',value:'demo'}]};
+  const serverUrl='https://r4.smarthealthit.org';
+  const base='htt-views:'+encodeURIComponent(serverUrl+'|'+patient.id);
+  const storedChoices={
+    [base+':visit:dol']:JSON.stringify({question:'Ask about <test> results'}),
+    [base+':meds:dol']:JSON.stringify({version:1,conf:{'Example medicine A':{status:'yes'}},
+      pedit:{'Example medicine A':{dose:'2 tablets daily',status:'active'}},added:[],allergyReviews:{}})
+  };
+  const order=input.MedicationRequest[0];
+  const past={...order,id:'past',status:'stopped',statusReason:{text:'Changed directions'},
+    medicationCodeableConcept:{text:'Past product'},note:[{text:'Private chart note'}]};
+  const data={...input,MedicationRequest:[order,past,{...past,id:'other',medicationCodeableConcept:{text:'Private product'}}]};
+  const {w,errors}=await open({data,patientRecord,storedChoices,serverUrl,simulateHosting:true});
+  try{
+    const d=w.document,click=async el=>{assert(el);el.click();await settle();};
+    let paper,doc,exp,uploads=0;
+    w.print=()=>{
+      w.dispatchEvent(new w.Event('beforeprint'));
+      paper=d.querySelector('#htt-print-summary');
+      assert.equal(d.querySelectorAll('#htt-print-summary').length,1);
+      w.dispatchEvent(new w.Event('afterprint'));
+    };
+    w.mockJose={CompactEncrypt:class{
+      constructor(bytes){doc=JSON.parse(new TextDecoder().decode(bytes));}
+      setProtectedHeader(){return this;}
+      async encrypt(){return 'opaque';}
+    }};
+    w.fetch=async(url,opts)=>{
+      uploads++;
+      if(url.endsWith('/file'))return {ok:true};
+      exp=JSON.parse(opts.body).exp;
+      return {ok:true,json:async()=>({id:'demo',managementToken:'private-credential'})};
+    };
+    w.QRCode=function(holder){
+      const image=d.createElement('img');
+      image.src='data:image/png;base64,QUJD';
+      holder.append(image);
+    };
+    w.QRCode.CorrectLevel={M:0};
+    await click(button(w,'Share my health information'));
+    const print=()=>button(w,'Print summary');
+    assert.equal(button(w,'Jump to preview').nextElementSibling,print());
+    await click(d.querySelector('[data-pick=allergies] button'));
+    await click(d.querySelector('[data-pick=pastMeds] summary'));
+    await click([...d.querySelectorAll('[data-pick=pastMeds] label')].find(el=>el.textContent.includes('Past product')).querySelector('input'));
+    await click(print());
+    assert.equal(uploads,0);
+    assert.equal(paper.querySelector('h1').textContent,'Health Through Time™ – Selected health information');
+    assert.match(paper.textContent,/Class Demo · Date of birth: 03\/15\/1960/);
+    assert.match(paper.textContent,/Generated .*Records retrieved .*This is a selection/);
+    assert.match(paper.textContent,/Example medicine A.*Review needed.*Past medications.*Past product.*Reason stopped — Changed directions/s);
+    assert.match(paper.textContent,/Reported medication use.*2 tablets daily/s);
+    assert.match(paper.textContent,/Example allergy/);
+    assert.match(paper.textContent,/Type 2 diabetes/);
+    assert.doesNotMatch(paper.textContent,/Ask about|Private product|Private chart note|Scan to view|Link expires/);
+    assert(!paper.querySelector('button,dialog,.chip,figure,canvas,img'));
+    assert(!d.querySelector('#htt-print-summary'));
+    await click(d.querySelector('[data-pick=visitPrep] input'));
+    await click(button(w,'Create health link'));
+    assert(print().closest('.htt-share-ready'));
+    await click(print());
+    assert.equal(uploads,2);
+    assert.equal(paper.querySelector('figure img').src,d.querySelector('#htt-health-qr img').src);
+    assert.match(paper.textContent,/Scan to view this summary/);
+    assert(paper.textContent.includes('Link expires '+w.HTT_HEALTH_LINK.displayTime(exp*1000)));
+    assert.equal(paper.lastChild.textContent,"Printed copies can't be withdrawn. Synthetic demonstration only.");
+    assert(paper.textContent.includes('Ask about <test> results'));
+    assert(!paper.querySelector('test'));
+    assert.doesNotMatch(paper.textContent,/private-credential|Private product|Private chart note/);
+    for(const section of doc.entry[0].resource.section.slice(1)){
+      const el=d.createElement('div');el.innerHTML=section.text.div;
+      assert(paper.textContent.includes(section.title+el.textContent),section.title);
+    }
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
+test('browser print uses one selected summary and hides the repeated timeline controls',async()=>{
+  const {w,errors}=await open();
+  try{
+    const d=w.document;
+    // jsdom has no print media mode. Apply the same media rules directly.
+    const css=fs.readFileSync(path.join(root,'assets/print.css'),'utf8');
+    const style=d.createElement('style');
+    style.textContent=css.replace('@media print {','').trim().slice(0,-1);
+    d.head.append(style);
+    const display=selector=>w.getComputedStyle(d.querySelector(selector)).display;
+    assert.equal(display('.htt-floating-sources'),'none');
+    assert.equal(display('.htt-compact-share-cell:has(.htt-header-share-button)'),'none');
+    assert.notEqual(display('.tlrow .bar'),'none');
+    assert.notEqual(display('#app'),'none');
+    button(w,'Share my health information').click();await settle();
+    w.dispatchEvent(new w.Event('beforeprint'));
+    assert.equal(display('#app'),'none');
+    assert.equal(display('#htt-print-summary'),'block');
+    assert.equal(d.querySelectorAll('#htt-print-summary h1').length,1);
+    assert.equal(w.getComputedStyle(d.querySelector('#htt-print-summary li')).breakInside,'avoid');
+    w.dispatchEvent(new w.Event('afterprint'));
+    assert(!d.querySelector('#htt-print-summary'));
+    button(w,'Clear selections').click();await settle();
+    assert(button(w,'Print summary').disabled);
+    w.dispatchEvent(new w.Event('beforeprint'));
+    assert(!d.querySelector('#htt-print-summary'));
+    assert.equal(display('#app'),'none');
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
 });

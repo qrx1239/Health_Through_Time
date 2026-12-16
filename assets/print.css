@@ -1,0 +1,55 @@
+#htt-print-summary { display:none; }
+.htt-print-actions { display:flex;flex-wrap:wrap;gap:6px; }
+#app .htt-sharing-dialog .htt-print-actions button {
+  flex:1 1 115px;min-width:0;padding:7px 5px;font-size:14px;min-height:44px;
+}
+.htt-share-result-actions .share-jump { grid-column:1/-1; }
+.htt-print-actions button:disabled { opacity:.6;cursor:default; }
+
+@media print {
+  @page { margin: 18mm; }
+  html, body { height:auto!important;overflow:visible!important;margin:0!important; }
+  body, body * {
+    color:black!important;background-color:white!important;box-shadow:none!important;
+    text-shadow:none!important;
+  }
+  /* Never fall back to printing the full chart from the sharing dialog. */
+  body:has(#htt-sharing-dialog) > :not(#htt-print-summary),
+  body:has(dialog[open]) > *, #htt-expiry-notice,
+  #app .htt-floating-sources, #app .htt-share-overlay, #app [role=dialog],
+  #app .chip, #app button:not(.dot,.bar,.tick,.condition-title-toggle,.dated-section-heading,.lab-name-button), #app select, #app input, #app textarea,
+  #app .timeline-rotation-tip, #app .mswitch, #app .htt-action-hint,
+  #app .htt-review-attention-banner, #app .add-medication-row,
+  #app .htt-compact-share-cell, #app #htt-visit-step { display:none!important; }
+
+  /* Retain the text of interactive timeline headings as plain labels. */
+  #app button:is(.condition-title-toggle,.dated-section-heading,.lab-name-button) {
+    border:0!important;padding:0!important;text-align:left;
+  }
+  #app div:has(> .lcol) {display:block!important}
+  #app .pv, #app .lcol, #app .tlscroll, #app .tblmin {
+    display:block!important;min-width:0!important;max-width:100%!important;
+    overflow:visible!important;height:auto!important;max-height:none!important;padding-bottom:0!important;
+  }
+  #app .rcol {display:none!important}
+  #app .tlrow { break-inside:avoid;min-width:0!important; }
+  #app .bar, #app .dot, #app .tick { outline:1px solid black; }
+  #app .tlrow * { background-color:transparent!important; }
+  #app .rowlbl, #app .axlbl { position:static!important; }
+
+  body:has(#htt-sharing-dialog) > #htt-print-summary {
+    display:block;font:11pt/1.4 system-ui,sans-serif;overflow-wrap:anywhere;
+  }
+  #htt-print-summary h1 {font-size:18pt;margin:0 0 6pt}
+  #htt-print-summary h2 {font-size:14pt;border-bottom:1px solid;padding-bottom:3pt;margin:14pt 0 5pt}
+  #htt-print-summary h3 {font-size:12pt;margin:10pt 0 4pt}
+  #htt-print-summary :is(h1,h2,h3) {break-after:avoid}
+  #htt-print-summary :is(p,ul) {margin:4pt 0}
+  #htt-print-summary ul {padding-left:16pt}
+  #htt-print-summary :is(li,p,figure,footer) {break-inside:avoid;page-break-inside:avoid}
+  #htt-print-summary li {margin:0 0 7pt}
+  #htt-print-summary figure {text-align:center;margin:10pt 0}
+  #htt-print-summary figure :is(img,canvas) {width:48mm;height:48mm;padding:4mm;image-rendering:pixelated}
+  #htt-print-summary figcaption {font-weight:700}
+  #htt-print-summary footer {border-top:1px solid;margin-top:14pt;padding-top:6pt;font-size:10pt}
+}

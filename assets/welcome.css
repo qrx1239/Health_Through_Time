@@ -197,3 +197,21 @@ body { margin: 0; background: #f5f5fc; }
 #load-details { margin-top: 12px; }
 #load-details summary { cursor: pointer; }
 #load-status { max-height: 180px; overflow: auto; }
+
+html.htt-loading #welcome, html:not(.htt-loading) #htt-loading { display:none; }
+#htt-loading {
+  display:grid;place-items:center;min-height:100svh;box-sizing:border-box;padding:24px 16px;
+  background:var(--page-bg);color:var(--text);font:16px/1.5 Inter,system-ui,sans-serif;
+}
+#htt-loading section {
+  box-sizing:border-box;width:min(100%,460px);padding:clamp(20px,5vw,36px);
+  background:white;border:1px solid var(--border);border-radius:18px;text-align:center;
+}
+#htt-loading h1 {font-size:clamp(21px,4vw,26px);line-height:1.2;margin:12px 0 20px}
+#htt-loading ul {padding:0;text-align:left;list-style:none;margin:0}
+#htt-loading li {padding:6px 0;border-bottom:1px solid var(--border);color:var(--text-2)}
+#htt-loading li[data-state=done] {color:var(--link);font-weight:600}
+#htt-loading li[data-state=missing] {color:var(--review-ink)}
+#htt-loading p {font-size:14px;margin:16px 0 0;color:var(--text-2)}
+#htt-loading button {border:0;border-radius:9px;background:var(--link);color:white;min-height:44px;padding:8px 18px;margin-top:12px;cursor:pointer;font:inherit;font-weight:600}
+#htt-loading button:focus-visible {outline:3px solid #075899;outline-offset:3px}
