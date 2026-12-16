@@ -10,6 +10,7 @@ Patients can compare a prescription with what they take at home, see how test re
 
 ## Highlights
 
+- **Your health history, told as a story.** Each condition gets its own timeline that lines up visits, milestones, medication changes and test results, so patients can see what changed and when. **Read my story** turns it into a plain-language written account, and **Questions for my next visit** keeps questions next to the records that raised them.
 - **The patient is the final voice on their medication list.** Patients can say whether they take each medicine, how they actually take it, or that they stopped. The original chart never changes, and the care team sees the prescription and the patient's answer side by side.
 - **It catches the medication problems pharmacists look for.** The app flags a medicine that is active at one clinic and stopped at another, possible duplicates, brand and generic versions of the same medicine, multiple strengths and conflicting directions. Combination medicines show every ingredient.
 - **It kills the clipboard with a validated health summary.** Patients choose exactly what to share, including past medications and the reason each one stopped. The summary is an International Patient Summary (IPS) FHIR document that passed the HL7 FHIR Validator, shared by QR code, link or a printed page.
@@ -18,6 +19,14 @@ Patients can compare a prescription with what they take at home, see how test re
 - **Privacy comes first.** The app only reads records. Nothing is shared unless the patient selects it, shared summaries contain no patient IDs or sign-in tokens, outside scripts are integrity-checked, and the app signs out after 15 minutes without activity.
 - **Everyone can use it.** It works with a keyboard and screen readers, respects reduced motion, and adjusts for phones and 200% zoom.
 - **Designed by a pharmacist** with more than 15 years in retail, hospital, infusion, and specialty pharmacy.
+
+## Try it in 3 minutes
+
+1. **See a medication conflict.** Choose **Many conditions, complex care**. Select **See where my records come from**, then **Add Riverbend Clinic (sample)** and **Connect Riverbend Clinic**. In **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**: Active in the sandbox and Stopped at Riverbend.
+2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. The chart doesn't change.
+3. **See what the care team gets.** Select **Share my health information**, include **Past medications** from Riverbend, then **Jump to preview**. Atorvastatin shows the Active prescription next to "Patient reports not taking," with a review note, and Riverbend's stopped order is listed under past medications.
+4. **Follow a cancer story.** Sign out and choose **Colon cancer, chemo dose changes**. The colon cancer timeline shows the stage changing as the cancer spreads, chemotherapy dose reductions and the CEA trend. In the share preview, include **Past medications** to see each chemotherapy medicine with its **Reason stopped**.
+5. **Kill the clipboard.** Select **Create health link** to get a QR code, then **Print summary** for a one-page start with the QR code at the top.
 
 ## Launch instructions
 
@@ -36,7 +45,7 @@ This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone 
 
 **To use another patient**, select **Choose a different sandbox patient**. The SMART patient browser opens in a popup. Select a patient and submit your choice. If the popup is blocked, allow popups for this site and try again.
 
-**What a successful launch looks like.** The selected patient’s name and age appear in the header. Select a condition to see visits, medications and results on the timeline. For a baby, the age shows in weeks or months. When the record shows the patient has died, the header shows the date of death and age at death.
+**What a successful launch looks like.** While records load, a progress card checks off each record type. On a slow connection this can take up to a minute. The selected patient’s name and age appear in the header. Select a condition to see visits, medications and results on the timeline. For a baby, the age shows in weeks or months. When the record shows the patient has died, the header shows the date of death and age at death.
 
 **On a phone**, rotate the screen to see more dates at once or choose **Continue in portrait**. Selecting an item brings its details into view. The app respects the device’s reduced motion setting.
 
@@ -79,7 +88,7 @@ Patients can start with a question about their health, explore the records that 
     </tr>
     <tr>
       <td><strong>“What would help my pro&shy;vider<br>under&shy;stand my history?”</strong></td>
-      <td>Open <strong>Share my health information</strong> to choose which details to include and preview the summary. With an eligible synthetic record, patients can share it by QR code or link.</td>
+      <td>Open <strong>Share my health information</strong> to choose which details to include and preview the summary. With an eligible synthetic record, patients can share it by QR code, link or a printed page, and can include past medications to explain why lists differ.</td>
     </tr>
   </tbody>
 </table>
@@ -96,6 +105,8 @@ The [starter app](prompts/observations-and-ui.md) let patients sign in and see t
 - Save timeline views and collect questions and records in **Questions for my next visit**.
 - Connect the Riverbend Clinic sample record for the complex care sample patient.
 - Preview selected information and share it by QR code or SMART Health Link.
+- Flag brand and generic versions of the same medicine, combination products and possible duplicates for review.
+- Print a clean summary with the QR code on the first page.
 
 ## Requirement 2 — FHIR data retrieval and use
 
@@ -275,7 +286,7 @@ Read a condition’s timeline from left to right. To see what was happening arou
     </tr>
     <tr>
       <td><strong>Milestone flag</strong></td>
-      <td>Select a flag to see what changed and when it was recorded. For a change in heart failure symptom class, <strong>Improved</strong>, <strong>Worse</strong> or <strong>No change</strong> appears alongside an explanation of how symptoms affect activity. Patients can also read the care team’s original note.</td>
+      <td>Select a flag to see what changed and when it was recorded. For a change such as a cancer's stage, rheumatoid arthritis activity or heart failure symptom class, <strong>Improved</strong>, <strong>Worse</strong> or <strong>No change</strong> appears alongside an explanation of how symptoms affect activity. Patients can also read the care team’s original note.</td>
     </tr>
     <tr>
       <td><strong>Medi&shy;cation bar</strong></td>
@@ -395,17 +406,22 @@ Patients can use a SMART Health Link to bring a summary to check-in. Showing the
 
 **To try QR sharing**, choose any of the three teaching patients and sign in through SMART. Creating a link requires a supported SMART Health IT server and a patient identifier with the system `https://health-through-time.example/synthetic`.
 
-1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics.
+1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Include **Past medications** to show stopped orders and the reason each one stopped.
 2. **Add questions if helpful.** Under **Questions for my next visit**, choose which questions, concerns and related records to include.
 3. **Check the summary.** Select **Jump to preview**. Review the patient details, record sources, dates and any warnings. Use **Edit choices** to make changes.
 4. **Set an expiration and create a QR code.** Choose **24 hours** (the default), **7 days** or **30 days**, then select **Create health link**.
 5. **Review it together.** Use **Enlarge QR code** for easier scanning, **Open shared summary** to see the recipient’s view or **Copy link** to share the same snapshot.
+6. **Print if needed.** Select **Print summary** for a clean printout. When a link exists, the QR code and expiration print at the top of page 1.
 
 To correct a shared summary, stop the earlier link in **Manage links**, review the corrected preview and create a new link. Creating a replacement alone leaves the earlier link active until it expires.
 
 ### What works now and what's planned
 
-**Works now.** Patients can choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early. The shared summary is an International Patient Summary (IPS) FHIR document with the three required sections: Medication Summary, Allergies and Intolerances, and Problems. In testing, shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles, with terminology checking on, with no errors. Patients can also add relevant past medications, with the reason each one stopped when the record includes it, which can help explain why medication lists differ. Patients can also print a clean summary, including the QR code when a link has been created, for a check-in desk or a patient without a smartphone.
+**Works now.**
+- Patients choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early.
+- The shared summary is an International Patient Summary (IPS) FHIR document with the three required sections: Medication Summary, Allergies and Intolerances, and Problems. In testing, shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles, with terminology checking on, with no errors.
+- Patients can add relevant past medications, with the reason each one stopped when the record includes it, to help explain why medication lists differ.
+- Patients can print a clean summary, with the QR code on page 1 when a link has been created, for a check-in desk or a patient without a smartphone.
 
 **What the recipient sees.** The summary includes copies of the selected FHIR records with their clinical values unchanged, along with the patient's own reported medication use kept separately. The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically. Each shared medicine shows the original prescription and order status, then the patient-reported use and a review note when they differ. A required section with nothing shared explains why: **Not included in this summary**, **Not available** or **None recorded**.
 
@@ -479,6 +495,18 @@ The diagram follows a patient from choosing a teaching patient, through SMART si
     <tr>
       <td><strong><a href="assets/app.css">app.css</a></strong></td>
       <td>Defines timeline, panel and responsive layout styles</td>
+    </tr>
+    <tr>
+      <td><strong><a href="assets/print.js">print.js</a> · <a href="assets/print.css">print.css</a></strong></td>
+      <td>Build the printed summary and print layouts</td>
+    </tr>
+    <tr>
+      <td><strong><a href="assets/privacy.js">privacy.js</a></strong></td>
+      <td>Handle sign-out, inactivity, expired sign-ins and clearing saved work</td>
+    </tr>
+    <tr>
+      <td><strong><a href=".github/workflows/restore-teaching-patients.yml">Restore workflow</a></strong></td>
+      <td>Checks every 3 hours and restores any missing teaching patient to the sandbox</td>
     </tr>
     <tr>
       <td><strong><a href="assets/health-link.js">Health link</a></strong></td>
