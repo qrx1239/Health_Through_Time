@@ -65,7 +65,7 @@ Patients can start with a question about their health, explore the records that 
 
 <table>
   <thead>
-    <tr><th align="left" width="256">Patient question</th><th align="left" width="54%">What patients can do</th></tr>
+    <tr><th align="left" width="256">Patient question</th><th align="left" width="60%">What patients can do</th></tr>
   </thead>
   <tbody>
     <tr>
