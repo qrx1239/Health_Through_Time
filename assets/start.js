@@ -159,7 +159,7 @@
       }));
       if(signal?.aborted)return;
       results.forEach((r, i) => {
-        if (r.status === 'fulfilled') messages.push(types[i] + ': ' + r.value + ' records returned.');
+        if (r.status === 'fulfilled') messages.push(types[i] + ': ' + r.value + (r.value === 1 ? ' record returned.' : ' records returned.'));
         else {
           records[types[i]] = [];
           messages.push(types[i] + (r.reason === notGranted

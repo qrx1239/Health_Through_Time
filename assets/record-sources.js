@@ -88,7 +88,11 @@
     record.sourceName=name;
     record.retrievedAt=new Date().toISOString();
     record.unavailable=unavailable;
-    record.availabilityMessages=types.map(type=>unavailable.includes(type)?type+': unavailable.':type+': '+(records[type]?.length||0)+' records returned.');
+    record.availabilityMessages=types.map(type=>{
+      if(unavailable.includes(type))return type+': unavailable.';
+      const count=records[type]?.length||0;
+      return type+': '+count+(count===1?' record returned.':' records returned.');
+    });
     record.shareIdentity={name:record.patientData.label,birthDate:patient.birthDate,synthetic:true};
     remember(record,patient);
     return record;

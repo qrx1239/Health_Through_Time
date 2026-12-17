@@ -329,6 +329,16 @@ An **Active** order tells the patient what was prescribed. It doesn’t confirm 
 - **What needs review.** Aspirin 81 mg and aspirin 325 mg stay on separate rows. The app flags multiple strengths, possible duplicates and conflicting directions for review. Patients can check the individual orders before sharing. The preview and shared summary carry review warnings with the selected information. When RxNorm ingredient and strength information is available, the app flags matching brand and generic medicines for review. It also uses RxNorm base ingredients to flag current orders that share an ingredient, even at different strengths or in a combination product. The patient's confirmed answer is saved privately in the tab, shown on both medication cards, and included in the shared summary and the IPS MedicationStatement note. The original orders never change.
 - **When a patient has died.** The app shows the medicines as records on file and doesn't ask whether they're being taken.
 
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/records-differ.png" alt="Atorvastatin card showing Medication records differ: Active in the SMART sandbox, Stopped at Riverbend Clinic, with the Do you take this medicine? question open" width="100%"><br><sub><b>Records that disagree.</b> The app shows both clinics and asks the patient. The chart never changes.</sub></td>
+    <td width="50%" valign="top"><img src="docs/record-availability.png" alt="Record availability listing how many records each FHIR resource type returned, including zero immunizations" width="100%"><br><sub><b>Honest about gaps.</b> Zero records means none came back, not that none exist.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top"><img src="docs/same-ingredient.png" alt="Same ingredient in more than one medicine: macitentan and Opsynvi side by side, the patient's answer, and a note that Opsynvi also contained tadalafil" width="100%"><br><sub><b>Same ingredient, one question.</b> The patient picks which medicine they take and confirms it. Shown with the app's fictional test records.</sub></td>
+  </tr>
+</table>
+
 ### Comparing lab results
 
 The app checks details such as units, reference ranges, methods and sources before connecting readings. If a result is missing its unit or may still change, patients can see the value and an explanation of why it’s shown separately. The preview and shared summary preserve that context for selected results.

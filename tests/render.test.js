@@ -2148,6 +2148,7 @@ test('Record availability separates skipped searches, failed requests and empty 
     assert(!snapshot.unavailable.includes('Immunization'));
     assert(snapshot.availabilityMessages.includes("Observation: not shared with this app. Access wasn't granted at sign-in."));
     assert(snapshot.availabilityMessages.includes("Encounter: couldn't load. The request failed. Try Refresh."));
+    assert(snapshot.availabilityMessages.includes('Condition: 1 record returned.'));
     assert(snapshot.availabilityMessages.includes('Immunization: 0 records returned.'));
     button(w,'Refresh').click();await settle();
     assert.deepEqual(requests.slice(3).map(r=>r.url.split('?')[0]).sort(),expected);
