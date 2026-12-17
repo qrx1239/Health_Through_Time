@@ -706,7 +706,14 @@
     };
     return {patientData, shareSource, medicationStatements:medicationStatements(patient,lists.MedicationStatement,medicationResources), allergies, minMonth, maxMonth, counts, warnings, storageId: encodeURIComponent(serverUrl + '|' + patient.id)};
   }
-  const api = {mapRecord, origin:row=>origins.get(row), orderStatusText, medicationStatements, belongs, date, patientName, dosageText};
+  function scopeGranted(scope, resourceType) {
+    if (!scope?.trim()) return true;
+    return scope.split(/\s+/).some(grant => {
+      const match = /^(?:patient|user)\/(\*|[A-Za-z0-9]+)\.(?:read|\*|c?ru?d?s?)(?:\?.*)?$/.exec(grant);
+      return !!match && (match[1] === '*' || match[1] === resourceType);
+    });
+  }
+  const api = {scopeGranted, mapRecord, origin:row=>origins.get(row), orderStatusText, medicationStatements, belongs, date, patientName, dosageText};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HTT_FHIR = api;
 })(typeof window === 'undefined' ? globalThis : window);

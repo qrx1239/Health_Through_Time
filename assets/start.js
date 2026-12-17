@@ -127,7 +127,10 @@
       if (!patient?.id || patient.id !== client.patient.id) throw new Error('The patient record did not match the selected patient. Please sign in again.');
       if(patient.id!==expectedId || client.state?.serverUrl!==server)throw Error('Record context changed');
       const records = {}, messages = [], medicationIncludes = new Map();
+      const grantedScope = client.state?.tokenResponse?.scope;
+      const notGranted = new Error('Scope not granted');
       const searchType = async type => {
+        if (!HTT_FHIR.scopeGranted(grantedScope, type)) throw notGranted;
         const query = new URLSearchParams({patient: client.patient.id, _count: '100'});
         if (type === 'MedicationRequest' || type === 'MedicationStatement' || type === 'MedicationDispense' || type === 'MedicationAdministration') query.set('_include', type+':medication');
         const search=()=>fhirRead(()=>client.request({url:type+'?'+query,signal},{flat:true,pageLimit:0}));
@@ -157,7 +160,12 @@
       if(signal?.aborted)return;
       results.forEach((r, i) => {
         if (r.status === 'fulfilled') messages.push(types[i] + ': ' + r.value + ' records returned.');
-        else { records[types[i]] = []; messages.push(types[i] + ': unavailable or access not granted.'); }
+        else {
+          records[types[i]] = [];
+          messages.push(types[i] + (r.reason === notGranted
+            ? ": not shared with this app. Access wasn't granted at sign-in."
+            : ": couldn't load. The request failed. Try Refresh."));
+        }
       });
       if(window.HTT_PRIVACY.ended || window.HTT_PRIVACY.expired || client.patient.id!==expectedId || server!==client.state?.serverUrl)throw Error("Session changed");
       records.Medication=[...medicationIncludes.values()];

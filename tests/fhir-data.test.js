@@ -1,9 +1,27 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {mapRecord, dosageText} = require('../assets/fhir-data.js');
+const {mapRecord, dosageText, scopeGranted} = require('../assets/fhir-data.js');
 const {patient, input, subject, concept} = require('./fixtures.js');
 const now = new Date('2026-12-08T12:00:00Z');
 const convert = data => mapRecord(patient, data, 'https://example.org/fhir', now);
+test('scopeGranted recognizes SMART v1 and v2 read grants for a type or wildcard', () => {
+  for (const prefix of ['patient', 'user']) {
+    for (const grant of ['Observation.read', '*.read', 'Observation.r', 'Observation.rs', '*.rs', 'Observation.*', '*.*', 'Observation.cruds']) {
+      assert.equal(scopeGranted('openid '+prefix+'/'+grant+' fhirUser', 'Observation'), true, grant);
+    }
+  }
+});
+
+test('scopeGranted rejects missing types and grants without read access', () => {
+  for (const scope of ['patient/Condition.read', 'patient/Observation.write', 'user/Observation.s', 'openid fhirUser']) {
+    assert.equal(scopeGranted(scope, 'Observation'), false, scope);
+  }
+});
+
+test('scopeGranted preserves searches when no scope list is returned', () => {
+  for (const scope of [undefined, null, '', '  ']) assert.equal(scopeGranted(scope, 'Observation'), true);
+});
+
 test('uses sandbox identity and only documented medication-condition links', () => {
   const {patientData: d} = convert(input);
   assert.equal(d.name, 'Class Demo · 66');

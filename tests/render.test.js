@@ -92,7 +92,7 @@ test('empty or partly unavailable records render without falling back to demo da
     const {dom,w,errors}=await open(options);
     assert.equal(w.document.getElementById('app').hidden,false);
     assert.doesNotMatch(w.document.getElementById('app').textContent,/Dolores M\./);
-    if(options.fail) assert.match(w.document.getElementById('load-status').textContent,/Observation: unavailable/);
+    if(options.fail) assert.match(w.document.getElementById('load-status').textContent,/Observation: couldn't load\. The request failed\. Try Refresh\./);
     assert.deepEqual(errors,[]);dom.window.close();
   }
 });
@@ -2128,6 +2128,31 @@ test('deceasedBoolean false keeps the usual medication review',async()=>{
     assert.match(w.document.body.textContent,/1 medication to confirm/);
     assert.doesNotMatch(w.document.body.textContent,/Deceased|shows they have died/);
   } finally { w.close(); }
+});
+
+test('Record availability separates skipped searches, failed requests and empty results',async()=>{
+  const {w,requests,errors}=await open({data:{Condition:input.Condition},fail:['Encounter'],beforeStart(win){
+    const ready=win.FHIR.oauth2.ready;
+    win.FHIR.oauth2.ready=async()=>{
+      const client=await ready();
+      client.state.tokenResponse={scope:'launch/patient patient/Patient.read patient/Condition.read user/Encounter.rs patient/Immunization.r'};
+      return client;
+    };
+  }});
+  try {
+    const expected=['Condition','Encounter','Immunization'];
+    assert.deepEqual(requests.map(r=>r.url.split('?')[0]).sort(),expected);
+    const snapshot=w.HTT_RECORD;
+    assert(snapshot.unavailable.includes('Observation'));
+    assert(snapshot.unavailable.includes('Encounter'));
+    assert(!snapshot.unavailable.includes('Immunization'));
+    assert(snapshot.availabilityMessages.includes("Observation: not shared with this app. Access wasn't granted at sign-in."));
+    assert(snapshot.availabilityMessages.includes("Encounter: couldn't load. The request failed. Try Refresh."));
+    assert(snapshot.availabilityMessages.includes('Immunization: 0 records returned.'));
+    button(w,'Refresh').click();await settle();
+    assert.deepEqual(requests.slice(3).map(r=>r.url.split('?')[0]).sort(),expected);
+    assert.deepEqual(errors,[]);
+  } finally {w.close();}
 });
 
 test('failed searches name missing data above the timeline, on the cards and in the source pill',async()=>{

@@ -255,7 +255,7 @@ patient/Procedure.read
 patient/DiagnosticReport.read
 ```
 
-**Granted permissions can differ from the request.** The sandbox or the person signing in may allow fewer scopes. If a search fails, **Record availability** marks that record type as unavailable or access not granted. A successful search with no matches shows zero records. The timeline can still show the records that loaded.
+**Granted permissions can differ from the request.** The sandbox or the person signing in may allow fewer scopes. The app checks the scopes the sandbox actually granted. **Record availability** says when a record type wasn't shared with the app, and separately when a request failed. A successful search with no matches shows zero records. The timeline can still show the records that loaded.
 
 ### From sign-in to timeline
 
