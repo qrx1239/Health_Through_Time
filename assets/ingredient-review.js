@@ -90,6 +90,7 @@
         else if(group.choice==='unsure')note='Patient is not sure whether they take this medicine. Review with the care team.';
         else continue;
         row.reviewReason=[row.reviewReason,'Review note — '+note].filter(Boolean).join('\n');
+        if(group.choice==='both'||group.choice==='unsure')row.clinicianReview=true;
         row.answer={...row.answer,note};
       }
     }

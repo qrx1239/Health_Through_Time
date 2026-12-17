@@ -31,9 +31,14 @@ function freshnessSection(generatedAt,retrievedAt,sections) {
  const info=freshness(generatedAt,retrievedAt,sections);
  return {title:'About this summary',text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml"><p><b>'+escapeXml(info.generated)+'</b><br/>'+escapeXml(info.records)+'</p><p>'+escapeXml(info.warning)+'</p>'+(sections?.some(s=>s.matchedSources)?'<p>'+escapeXml(matchNotice)+'</p>':'')+'</div>'}};
 }
+function reviewHtml(row){
+ const lines=escapeXml(row.reviewReason||'').split('\n');
+ if(row.clinicianReview)lines[0]='<b>'+lines[0]+'</b>';
+ return lines.join('<br/>');
+}
 function useSection(rows,sourceStamp){
  const title='Reported medication use';
- const lines=rows.map(r=>'<li><b>'+escapeXml(r.heading || r.name)+'</b> — '+[r.sub,r.extra,r.reviewReason].filter(Boolean).map(escapeXml).join(' — ')+'</li>');
+ const lines=rows.map(r=>'<li><b>'+escapeXml(r.heading || r.name)+'</b> — '+[reviewHtml(r),escapeXml(r.sub||''),escapeXml(r.extra||'')].filter(Boolean).join(' — ')+'</li>');
  const source=sourceStamp?'<p><b>From '+escapeXml(sourceStamp)+'</b></p>':'';
  return {title,code:{text:title},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+source+
    '<p>These reports describe medication use at the time. They may differ from current use.</p><ul>'+lines.join('')+'</ul></div>'}};
@@ -182,9 +187,10 @@ function renderSection(sec){
  const items=sec.rows.map(r=>{
    const fields=sec.kind==='tests' && r.ipsLabContext!=null
      ? [r.sub,r.ipsLabContext]
-     : [r.reviewReason,r.sub,r.right,r.extra];
+     : [r.sub,r.right,r.extra];
    const details=fields.filter(Boolean)
      .map(v=>escapeXml(v).replace(/\n/g,'<br/>'));
+   if(r.reviewReason && r.ipsLabContext==null)details.unshift(reviewHtml(r));
    const separator=r.medicationLines?'<br/>':' — ';
    return '<li>'+['<b>'+escapeXml(r.heading || r.name)+'</b>',...details].join(separator)+'</li>';
  });

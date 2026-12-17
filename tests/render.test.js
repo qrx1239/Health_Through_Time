@@ -1681,7 +1681,7 @@ test('patient answers survive reload, stay scoped to the patient and export sepa
    const sections=get('Composition').resource.section;
    const meds=sections.find(s=>s.title==='Medication Summary');
    for(const text of [preview,meds.text.div]){
-     for(const line of ['Original prescription — 1 tablet daily','Order status — Active','Patient-reported use — 2 tablets','Review needed — Patient-reported dose differs from prescription.'])
+     for(const line of ['Original prescription — 1 tablet daily','Order status — Active','Patient-reported use — 2 tablets','Needs review by clinician','Patient-reported dose differs from prescription.'])
        assert(text.includes(line),line);
    }
    assert(sections.find(s=>s.title==='Reported medication use').entry.some(e=>e.reference===get('MedicationStatement').fullUrl));
@@ -1741,6 +1741,8 @@ test('only conflicting sources flag active versus historical orders and warn whe
    await click('Share my health information');
    assert.match(d.querySelector('[data-share-kind="meds"]').textContent,/Another record lists a different prescription status for this medicine/);
    await click('Create health link');
+   assert.match(JSON.stringify(documents[0]),/<b>Needs review by clinician<\/b>/);
+   assert.match(JSON.stringify(documents[0]),/Needs review by patient/);
    assert.match(JSON.stringify(documents[0]),/Another record lists a different prescription status for this medicine/);
    assert.doesNotMatch(JSON.stringify(documents[0]),/Riverbend Clinic .* — Stopped|Medication records differ/);
    assert(!documents[0].entry.some(e=>e.resource.status==='stopped'));
@@ -2447,7 +2449,7 @@ test('print uses only selected IPS narratives, adding the actual QR and expiry o
     assert.equal(paper.querySelector('h1').textContent,'Health Through Time™ – Selected health information');
     assert.match(paper.textContent,/Class Demo · Date of birth: 03\/15\/1960/);
     assert.match(paper.textContent,/Generated .*Records retrieved .*This is a selection/);
-    assert.match(paper.textContent,/Example medicine A.*Review needed.*Past medications.*Past product.*Reason stopped — Changed directions/s);
+    assert.match(paper.textContent,/Example medicine A.*Needs review by clinician.*Past medications.*Past product.*Reason stopped — Changed directions/s);
     assert.match(paper.textContent,/Reported medication use.*2 tablets daily/s);
     assert.match(paper.textContent,/Example allergy/);
     assert.match(paper.textContent,/Type 2 diabetes/);
@@ -2589,6 +2591,9 @@ for(const [choice,expected,review,report] of [
    assert(paper.includes(report));
    await groupClick(button(w,'Create health link'));
    const statements=bundle.entry.map(e=>e.resource).filter(r=>r.resourceType==='MedicationStatement');
+   const narrative=bundle.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
+   assert.equal((narrative.match(/<b>Needs review by clinician<\/b>/g)||[]).length,choice==='Both'||choice==='Not sure'?2:expected.filter(x=>x==='no').length);
+   assert.doesNotMatch(narrative,/Needs review by patient/);
    assert.equal(statements.length,2);
    for(const [i,name] of [opsynvi,macitentan].entries()){
      const statement=statements.find(s=>s.medicationCodeableConcept.text===name);

@@ -2662,15 +2662,15 @@ class Component extends DCLogic {
       const lines=[
         original && 'Original prescription — '+original,
         orders.length && orderSummary(med).replace(/^Order: /,'Order status — ').replace(/^(\d+ active orders)/,'Order status — $1'),
-        reported && 'Patient-reported use — '+reported,
-        different && 'Review needed — Patient-reported dose differs from prescription.',
-        status==='not-taken' && orders.length && 'Review needed — Active prescription, patient reports not taking.',
-        status==='unknown' && 'Review needed — Patient unsure.'
+        reported && 'Patient-reported use — '+reported
       ].filter(Boolean);
+      const discrepancy=different ? 'Patient-reported dose differs from prescription.' :
+        status==='not-taken' && orders.length ? 'Active prescription, patient reports not taking.' :
+        status==='unknown' ? 'Patient is unsure whether they take this medicine.' : '';
       const right=status==='active' ? (edit?'Patient reported'+(edit.when?' · '+edit.when.split(' · ')[0]:''):'Patient confirmed') :
         status || deceased?'':'Needs review';
       return {name,sub:lines.join('\n'),right,medicationLines:true,color:statusOf2(name).color,
-        reviewReason:med.reviewReason, brandWarning:brands.get(name),
+        reviewReason:med.reviewReason, discrepancy, brandWarning:brands.get(name),
         sources:()=>orders.map(o=>({resource:o.resource})),
         answer:status?{status,dose}:null};
     });
@@ -3083,7 +3083,7 @@ class Component extends DCLogic {
     // Keep the comparison function out of the document and the saved choices.
     const reportCategory=sharing.find(c=>c.k==='medUse');
     if(reportCategory)reportCategory.compare=(i,names)=>reportMismatch(useReports[i],names)
-      ? 'Review needed — Active prescription differs from reported medication use.' : '';
+      ? 'Active prescription differs from reported medication use.' : '';
     if(sourceOnly)return sharing;
     const secondary=peer ? peer.renderVals(true) : [];
     if(peer)window.HTT_SOURCES.markOverlap([
@@ -3209,7 +3209,21 @@ class Component extends DCLogic {
     for(const [row,notes] of statusNotes){
       row.reviewReason=[...notes,'Please confirm what you currently take with your care team.',row.reviewReason].filter(Boolean).join('\n');
     }
+    // Label selected discrepancies before adding informational replacement notes.
+    for(const section of shareSecs){
+      if(!['meds','pastMeds','medUse'].includes(section.kind))continue;
+      for(const row of section.rows){
+        if(row.right==='Needs review')row.right='Needs review by patient';
+        if(row.discrepancy||row.reviewReason){
+          row.reviewReason=[row.discrepancy,row.reviewReason].filter(Boolean).join('\n');
+          row.clinicianReview=true;
+        }
+      }
+    }
     if(ingredientGroups.length)window.HTT_IngredientReview.addReports(ingredientGroups,shareSecs);
+    for(const section of shareSecs)for(const row of section.rows){
+      if(row.clinicianReview)row.reviewReason='Needs review by clinician\n'+row.reviewReason;
+    }
     // Keep both clinics' current prescriptions above the history in the preview.
     const previewSections=shareSecs.filter(sec=>sec.kind!=='pastMeds');
     const historySections=shareSecs.filter(sec=>sec.kind==='pastMeds');
