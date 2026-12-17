@@ -16,3 +16,24 @@ function rxnav(url){
    metaData:{status:'Active'},definitionalFeatures:{ingredientAndStrength:[part]}}};
 }
 module.exports={generic,brand,order,rxnav};
+
+// Fictional orders. Product and base ingredient IDs from RxNav history status.
+const opsynvi='Opsynvi 10 MG / 40 MG Oral Tablet', macitentan='macitentan 10 MG Oral Tablet';
+function overlapOrders(){
+  return [opsynvi,macitentan].map((text,i)=>{
+    const med=order(text);
+    med.id='test-'+i;
+    med.medicationCodeableConcept.coding[0].code=i?'1442137':'2677775';
+    return med;
+  });
+}
+function overlapRxnav(url){
+  const code=url.split('/').at(-2),combo=code==='2677775';
+  const part=(id,name,n)=>({baseRxcui:id,baseName:name,bossRxcui:id,numeratorValue:n,
+    numeratorUnit:'MG',denominatorValue:'1',denominatorUnit:'EACH'});
+  const parts=[part('1442132','macitentan','10')];
+  if(combo)parts.push(part('358263','tadalafil','40'));
+  return {rxcuiStatusHistory:{attributes:{rxcui:code,tty:combo?'SBD':'SCD'},
+    metaData:{status:'Active'},definitionalFeatures:{ingredientAndStrength:parts}}};
+}
+Object.assign(module.exports,{opsynvi,macitentan,overlapOrders,overlapRxnav});

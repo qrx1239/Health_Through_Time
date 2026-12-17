@@ -65,3 +65,29 @@ test('only RxCUIs are sent and a session cache avoids duplicate requests across 
  assert.doesNotMatch(JSON.stringify([...values]),/class-demo|Patient|atorvastatin|Lipitor/);
  assert.equal(JSON.stringify(local),before);
 });
+
+test('Opsynvi and macitentan overlap across clinics only when both orders are current',async()=>{
+ const {opsynvi,macitentan,overlapOrders,overlapRxnav}=require('./rxnav-fixture.js');
+ const [combo,single]=overlapOrders();
+ const sources=setup(async url=>({ok:true,json:()=>overlapRxnav(url)}));
+ const a=record('Sandbox',combo),b=record('Second',single);
+ await Promise.all([sources.resolveProducts(a),sources.resolveProducts(b)]);
+ assert.match(sources.medicationReview(a,b).overlaps.get(opsynvi),/macitentan/);
+ assert.match(sources.medicationReview(b,a).overlaps.get(macitentan),/Opsynvi/);
+ assert.equal(sources.medicationReview(a,b).brands.size,0);
+ assert.equal(sources.medicationReview(a,record('Second',{...single,status:'stopped'})).overlaps.size,0);
+ assert.equal(sources.medicationReview(a).overlaps.size,0);
+});
+
+test('an unrelated active order and offline lookups do not produce ingredient warnings',async()=>{
+ const {overlapOrders,overlapRxnav}=require('./rxnav-fixture.js');
+ const [combo,single]=overlapOrders();
+ const unrelated=record('Sandbox',combo,order(generic));
+ const sources=setup(async url=>({ok:true,json:()=>url.includes('2677775')?overlapRxnav(url):rxnav(url)}));
+ await sources.resolveProducts(unrelated);
+ assert.equal(sources.medicationReview(unrelated).overlaps.size,0);
+ const offline=setup(async()=>{throw Error('offline')});
+ const local=record('Sandbox',combo,single);
+ await offline.resolveProducts(local);
+ assert.equal(offline.medicationReview(local).overlaps.size,0);
+});

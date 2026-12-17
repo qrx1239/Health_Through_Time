@@ -757,7 +757,14 @@ class Component extends DCLogic {
       const reviews=Object.entries(state.allergyReviews?.dol||{});
       const keptReviews=reviews.filter(([id])=>allergies.some(a=>a.id===id &&
         state.allergies.dol.some(old=>old.id===id && JSON.stringify(old)===JSON.stringify(a))));
-      const changed=Object.keys(conf).length!==Object.keys(state.conf.dol).length ||
+      let replacementChanged=false;
+      for(const [name,answer] of Object.entries(conf)){
+        if(answer.replacedBy && !unchanged(answer.replacedBy)){
+          conf[name]={...answer,replacedBy:''};
+          replacementChanged=true;
+        }
+      }
+      const changed=replacementChanged || Object.keys(conf).length!==Object.keys(state.conf.dol).length ||
         Object.keys(pedit).length!==Object.keys(state.pedit.dol).length || keptReviews.length!==reviews.length;
       if(changed && !window.confirm('Some reviewed medications or allergies changed. Refreshing will clear your answers and dose edits for those changed entries. Keep a copy of anything you need first. Continue?')){
         previous.refreshWarning='Refresh canceled. Showing earlier records. Newer changes may be missing.';
@@ -852,12 +859,14 @@ class Component extends DCLogic {
       if (c.status === 'unsure') return T('Patient not sure', 'You said you’re not sure') + ' · ' + (c.by || pname) + ' · ' + c.when;
       if (c.status === 'no') return T('Patient says not taking', 'You said you’re not taking this') + (c.detail ? ' (“' + c.detail + '”)' : '') + ' · ' + (c.by || pname) + ' · ' + c.when;
       return /\(verified at med rec\)/.test(c.by||'') ? T('Verified in clinician preview', 'Verified in clinician preview') + ' · ' + c.when : c.via === 'shl' ? T('Confirmed by patient-shared record', 'On the list you shared') + ' (' + c.src + ') · ' + c.when : T('Patient confirmed', 'You confirmed') + ' · ' + c.by + ' · ' + c.when; };
+    const reviewDraft = name => ({ans:'',reason:'',detail:CONF[name]?.detail || '',replacedBy:CONF[name]?.replacedBy || ''});
     const confPopFor = (name, ctx) => {
       if (st.confPop !== ctx + '|' + name || (P && isPatientEnteredMed(name))) return { show: false };
       const who = P ? pname : byLabel + ' (verified at med rec)';
       const M = MEDS[name], c = CONF[name];
       const setC = (entry, closeIt) => this.setState(Object.assign({ conf: Object.assign({}, this.state.conf, { [pid]: Object.assign({}, this.state.conf[pid], { [name]: entry }) }) }, closeIt ? { confPop: null } : {}));
       const cur = c && !(c.status === 'yes' && !hasCompleteDose(name)) ? c.status : '';
+      const replacements=P && cur==='no' ? MEDORDER.filter(n=>n!==name && inMedicationHistory(n)).sort() : [];
       const answers = (P ? [['yes', '✓ Yes, taking'], ['no', '✕ No, not taking'], ['unsure', '? Not sure']] : [['yes', '✓ Verified, taking'], ['no', '✕ Not taking'], ['unsure', '? Unable to verify']]).map(([v, label]) => ({ label, pressed: String(cur === v),
         style: cur === v ? (v === 'yes' ? 'background:var(--confirmed-text);color:#fff;border-color:var(--confirmed-text)' : v === 'no' ? 'background:var(--text-2);color:#fff;border-color:var(--text-2)' : 'background:var(--review-ink);color:#fff;border-color:var(--review-ink)') : (v === 'yes' ? 'background:#fff;color:var(--confirmed-text);border-color:var(--confirmed-text)' : v === 'no' ? 'background:#fff;color:var(--text-2);border-color:var(--med-stopped-border)' : 'background:#fff;color:var(--review-ink);border-color:var(--review-text)'),
         pick: () => { if (v === 'unsure') setC({ status: 'unsure', by: who, when: stamp(), via: 'tap' }, true); else if (v === 'yes') {
@@ -866,11 +875,18 @@ class Component extends DCLogic {
             return;
           }
           setC({ status: 'yes', by: who, when: stamp(), via: 'tap' }, true);
-        } else { setC({ status: 'no', by: who, when: stamp(), via: 'tap', reason: '', detail: '' }, false); this.setState({ cf: { ans: 'no', reason: '', detail: '' } }); } } }));
+        } else if(cur!=='no') {
+          setC({status:'no',by:who,when:stamp(),via:'tap',reason:'',detail:''},false);
+          this.setState({cf:{ans:'no',reason:'',detail:'',replacedBy:''}});
+        } } }));
       return { show: true, scrollKey:'confirm|'+pid+'|'+ctx+'|'+name+(cur==='no'?'|reason':''), aria: 'Confirm ' + name, name, q: P ? 'Do you take ' + name + '?' : 'Med rec: is the patient taking ' + name + '? Verify with the patient, caregiver, or fill history.', pname: who, editLbl: P ? 'Taking it differently? Tell us' : 'Different dose or dates? Update med history', recLbl: T('From the record:', 'From your records:'), recordSays: origOf(M), presLbl: 'Prescribed by:', presSays: presNow(name), ...(() => { const pi = peInfo(name); return { peHas: pi.has && pi.differs, peLbl: T('Patient reported', 'You reported') + (pi.when ? ' (' + pi.when + ')' : '') + ':', peSays: pi.has ? pi.youFull : '' }; })(), hasPrev: !!c, prev: c ? 'Last answer: ' + confText(name) : '',
+        showReplacements:replacements.length>0, replacements,
+        replacedBy:replacements.includes(st.cf.replacedBy)?st.cf.replacedBy:'',
+        chooseReplacement:e=>this.setState({cf:{...this.state.cf,replacedBy:e.target.value}}),
         answers, askReason: cur === 'no', openEdit: () => this.setState({ editPop: ctx + '|' + name, confPop: null, peErr: '', pe: peInit(name) }),
         close: () => this.setState({ confPop: null }),
-        saveWhy: () => { const d = this.state.cf.detail.trim(); setC(Object.assign({}, this.state.conf[pid][name], { detail: d }), true); } };
+        saveWhy: () => { const {detail,replacedBy}=this.state.cf;
+          setC({...this.state.conf[pid][name],detail:detail.trim(),replacedBy:replacements.includes(replacedBy)?replacedBy:''},true); } };
     };
     const pfd = (x) => { if (!P || !x) return x;
       let t = x.replace(/\bBID\b/g, 'twice a day').replace(/\bTID\b/g, 'three times a day').replace(/\bQID\b/g, 'four times a day').replace(/\bQHS\b/gi, 'at bedtime').replace(/\bPRN\b/g, 'as needed')
@@ -1565,7 +1581,7 @@ class Component extends DCLogic {
         const supplyInk = stoppedSupply ? 'var(--text-muted)' : 'var(--med-bar-text)';
         const supplyBorder = stoppedSupply ? '1px solid var(--med-stopped-border)' : '1px solid var(--med-bar-border)';
         return Object.assign({ left, width, mid: Math.round((left + width / 2) * 10) / 10, needConf, dotBg, dotBorder, reviewMarkStyle: orderMark && d.directionsChange ? 'transform:rotate(-45deg);top:0;left:0' : 'top:0;left:0', padL: needConf ? 10 : 8, aria: tip.replace(/\n/g, ', ') + (needConf ? ', Needs your review' : ''),
-          pick: event => { pick(id)(event); if (canReview) this.setState({ confPop: ctx + '|' + name, editPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', mTab: 'timeline' }); }, label: !orderMark && displaySig && width >= Math.max(4,displaySig.length * 0.95) ? displaySig : '', orderCaption: false, caption: displaySig, sourceName:name, sourceId:id, isSupply:(disp && !!d.hasSupply)||admin, isOrderMarker:orderMark, isDoseChange:orderMark&&!!d.directionsChange, isAdministration:admin, statusNotRecorded:neutral && !orderMark && !admin && !(disp && d.hasSupply) && !gap, markerStyle:orderMark ? (needConf && !d.directionsChange ? 'width:16px;height:16px;border-radius:50%;transform:translate(-50%,0);padding:0;min-width:0;overflow:visible' : d.directionsChange?'width:12px;height:12px;border-radius:2px;transform:translate(-50%,1px) rotate(45deg);padding:0;min-width:0':'width:12px;height:12px;border-radius:50%;transform:translate(-50%,1px);padding:0;min-width:0') : admin?'border-radius:4px':'', actualRight:right, captionAlign: left > 65 ? 'right: ' + (100-left) + '%; transform: translateX(-6px)' : 'left: ' + left + '%; transform: translateX(6px)', barTop:8,barHeight:22,barDisplay:'block',captionTop:8,
+          pick: event => { pick(id)(event); if (canReview) this.setState({ confPop: ctx + '|' + name, editPop: null, cf: reviewDraft(name), cfErr: '', mTab: 'timeline' }); }, label: !orderMark && displaySig && width >= Math.max(4,displaySig.length * 0.95) ? displaySig : '', orderCaption: false, caption: displaySig, sourceName:name, sourceId:id, isSupply:(disp && !!d.hasSupply)||admin, isOrderMarker:orderMark, isDoseChange:orderMark&&!!d.directionsChange, isAdministration:admin, statusNotRecorded:neutral && !orderMark && !admin && !(disp && d.hasSupply) && !gap, markerStyle:orderMark ? (needConf && !d.directionsChange ? 'width:16px;height:16px;border-radius:50%;transform:translate(-50%,0);padding:0;min-width:0;overflow:visible' : d.directionsChange?'width:12px;height:12px;border-radius:2px;transform:translate(-50%,1px) rotate(45deg);padding:0;min-width:0':'width:12px;height:12px;border-radius:50%;transform:translate(-50%,1px);padding:0;min-width:0') : admin?'border-radius:4px':'', actualRight:right, captionAlign: left > 65 ? 'right: ' + (100-left) + '%; transform: translateX(-6px)' : 'left: ' + left + '%; transform: translateX(6px)', barTop:8,barHeight:22,barDisplay:'block',captionTop:8,
           shadow: (near(sm) || (b && near(em))) ? '0 0 0 2px #fff, 0 0 0 5px ' + BRICK : 'none',
           bg: orderMark && needConf && !d.directionsChange ? 'var(--review-bg)' : orderMark && d.directionsChange ? 'var(--review-bg)' : admin ? 'var(--med-bar)' : disp&&d.hasSupply ? supplyColor : orderMark ? 'var(--page-bg)' : gap ? 'repeating-linear-gradient(45deg,var(--border) 0 4px,#fff 4px 8px)' : neutral ? 'var(--border)' : man ? (active ? 'var(--med-bar)' : 'var(--med-stopped)') : active ? 'var(--med-bar)' : 'var(--med-stopped)',
           fg: orderMark&&d.directionsChange ? 'var(--review-ink)' : admin ? 'var(--selected-text)' : disp&&d.hasSupply ? supplyInk : orderMark ? 'var(--text-2)' : neutral ? 'var(--text-2)' : active ? 'var(--med-bar-text)' : 'var(--text-muted)', border: orderMark && needConf && !d.directionsChange ? '1px solid var(--review-text)' : orderMark&&d.directionsChange ? '1px solid var(--review-text)' : admin ? '1px solid var(--med-bar-border)' : disp&&d.hasSupply ? supplyBorder : orderMark ? '1px solid var(--text-muted)' : gap ? (AV ? '2px solid var(--link)' : '1px solid var(--med-stopped-border)') : AV ? '2px solid var(--link)' : pe ? '2px solid var(--link)' : neutral ? '1px solid var(--med-stopped-border)' : man ? (active ? '2px dashed var(--med-bar-border)' : '2px dashed var(--med-stopped-border)') : active ? '1px solid var(--med-bar-border)' : '1px solid var(--med-stopped-border)' }, hover(ctx + '-' + id, left + width / 2, tip + (needConf ? '\nSome medication information needs your review. Click here to review or update it.' : '')));
@@ -2445,12 +2461,23 @@ class Component extends DCLogic {
       return 'Order: ' + status + ' · ' +
         (date ? 'Written ' + date : 'Date not recorded');
     };
-    const {conflicts,brands}=recordSource && window.HTT_SOURCES?.medicationReview
+    const {conflicts,brands,overlaps}=recordSource && window.HTT_SOURCES?.medicationReview
       ? window.HTT_SOURCES.medicationReview(recordSource,peer?.record)
-      : {conflicts:new Map(),brands:new Map()};
+      : {conflicts:new Map(),brands:new Map(),overlaps:new Map()};
     const conflictText=name=>conflicts.has(name) ? ['Medication records differ',name,...conflicts.get(name),
       'These records disagree. Please confirm what you currently take with your care team.'].join('\n') : '';
-    const reviewReason=name=>deceased ? '' : [conflictText(name),brands.get(name),MEDS[name].reviewReason].filter(Boolean).join('\n');
+    // Replacement choices are private patient reports, never source or share data.
+    const replacementNotes=new Map();
+    for(const name of MEDORDER){
+      const target=CONF[name]?.replacedBy;
+      if(CONF[name]?.status!=='no' || !target || !MEDORDER.includes(target))continue;
+      for(const [key,text] of [[name,'Replaced by '+target],[target,'Replaced '+name]]){
+        const note=T('Patient reported: ','You reported: ')+text;
+        replacementNotes.set(key,[replacementNotes.get(key),note].filter(Boolean).join('\n'));
+      }
+    }
+    const reviewReason=name=>deceased ? '' : [conflictText(name),brands.get(name),overlaps.get(name),
+      MEDS[name].reviewReason,replacementNotes.get(name)].filter(Boolean).join('\n');
     const mkItem = (n) => {
       const open = st.confPop === 'list|' + n, stx = statusOf2(n);
       const cp = open ? confPopFor(n, 'list') : null, editing = st.editPop === 'list|' + n, ep = editing ? editPopFor(n, 'list') : null;
@@ -2464,7 +2491,7 @@ class Component extends DCLogic {
         open: open || editing, openStr: String(open || editing),
         toggle: deceased ? pick(refFirst[ref]) : () => this.setState(open || editing ? { confPop: null, editPop: null }
           : P && isPatientEnteredMed(n) ? {confPop:null,editPop:'list|' + n,peErr:'',pe:peInit(n)}
-          : { confPop: 'list|' + n, editPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '' }),
+          : { confPop: 'list|' + n, editPop: null, cf: reviewDraft(n), cfErr: '' }),
         q: P ? 'Do you take ' + n + '?' : 'Is the patient taking ' + n + '?', answers: cp ? cp.answers : [], askReason: !!(cp && cp.askReason), saveWhy: cp ? cp.saveWhy : null, close: () => this.setState({ confPop: null, editPop: null }),
         openEdit: () => this.setState({ editPop: 'list|' + n, confPop: 'list|' + n, peErr: '', pe: peInit(n) }), editing, notEditing: !editing,
         statusBtns: ep ? ep.statusBtns : [], showStop: !!(ep && ep.showStop), saveEdit: ep ? () => { ep.save(); this.setState({ confPop: null }); } : null, cancelEdit: () => this.setState({ editPop: null }), canUndo: !!(ep && ep.canUndo), undo: ep ? ep.undo : null,
@@ -2530,7 +2557,7 @@ class Component extends DCLogic {
     const visibleReports=useReports.filter(r=>!MQ||r.name.toLowerCase().includes(MQ)).map(r=>({
       ...r,reviewReason:!deceased && reportMismatch(r,curNames)?reportCaution(r):''
     }));
-    const needsConfirmation=n=>conflicts.has(n) || brands.has(n) || (!isPatientEnteredMed(n) && isCurrent(n) &&
+    const needsConfirmation=n=>conflicts.has(n) || brands.has(n) || overlaps.has(n) || (!isPatientEnteredMed(n) && isCurrent(n) &&
       (!CONF[n] || CONF[n].status==='unsure' || (CONF[n].status==='yes' && !hasCompleteDose(n))));
     const confirmCount=deceased ? 0 : MEDORDER.filter(n=>inMedicationHistory(n)&&needsConfirmation(n)).length;
     const pastHit=MQ?pastNames.filter(n=>n.toLowerCase().includes(MQ)):pastNames;

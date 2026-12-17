@@ -2500,3 +2500,46 @@ test('browser print uses one selected summary and hides the repeated timeline co
     assert.deepEqual(errors,[]);
   }finally{w.close();}
 });
+
+test('Opsynvi overlap prompts review without assuming replacement, and the patient can save and remove a private replacement',async()=>{
+ const {opsynvi,macitentan,overlapOrders,overlapRxnav}=require('./rxnav-fixture.js');
+ const data={MedicationRequest:overlapOrders()},before=structuredClone(data);
+ const options={data,readRxNav:overlapRxnav};
+ const openCombo=async w=>{
+   const cards=[...w.document.querySelectorAll('#sidecard .medication-card')];
+   cards.find(c=>c.textContent.includes('This medicine and macitentan'))
+     .querySelector('.medication-card-button').click();
+   await settle();
+ };
+ const select=w=>w.document.querySelector('#sidecard [data-review-reason] select');
+ const save=async(w,name)=>{
+   select(w).value=name;
+   select(w).dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+   w.document.querySelector('#sidecard [data-review-reason] button').click();await settle();
+ };
+ const {w,errors}=await open(options);
+ try{
+   const cards=[...w.document.querySelectorAll('#sidecard .medication-card')];
+   assert.equal(cards.length,2);
+   for(const card of cards)assert.match(card.textContent,/Possible duplicate ingredient.*both contain macitentan/s);
+   assert.doesNotMatch(w.document.body.textContent,/You reported: Replaced/);
+   await openCombo(w);
+   button(w,'✕ No, not taking').click();await settle();
+   assert.equal(select(w).value,'');
+   assert.deepEqual([...select(w).options].map(o=>o.value),['',macitentan]);
+   await save(w,macitentan);
+   assert(w.document.body.textContent.includes('You reported: Replaced by '+macitentan));
+   assert(w.document.body.textContent.includes('You reported: Replaced '+opsynvi));
+   assert.match(w.document.body.textContent,/2 medications to confirm/);
+   const restored=await open({...options,storedChoices:{...w.sessionStorage}});
+   try{
+     await openCombo(restored.w);
+     assert.equal(select(restored.w).value,macitentan);
+     await save(restored.w,'');
+     assert.doesNotMatch(restored.w.document.body.textContent,/You reported: Replaced/);
+     assert.deepEqual(restored.errors,[]);
+   }finally{restored.w.close();}
+   assert.deepEqual(data,before);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});

@@ -129,21 +129,23 @@
     if(attrs?.rxcui!==code || !['SBD','SCD'].includes(attrs.tty) ||
        history.metaData?.status!=='Active' || !Array.isArray(parts) || !parts.length)return;
     // Compare the entire set, including the denominator for concentrations.
-    const strengths=[];
+    const strengths=[],ingredients=[];
     for(const part of parts){
       const {baseRxcui,bossRxcui,numeratorValue,numeratorUnit,denominatorValue,denominatorUnit}=part;
       if(!/^\d+$/.test(baseRxcui) || !/^\d+$/.test(bossRxcui) ||
          !numeratorUnit || !denominatorUnit ||
          ![+numeratorValue,+denominatorValue].every(n=>Number.isFinite(n)&&n>0))return;
+      ingredients.push({id:baseRxcui,name:typeof part.baseName==='string'?part.baseName.trim():''});
       strengths.push(JSON.stringify([baseRxcui,bossRxcui,+numeratorValue,numeratorUnit,+denominatorValue,denominatorUnit]));
     }
-    return {type:attrs.tty,key:JSON.stringify(strengths.sort())};
+    return {type:attrs.tty,ingredients,key:JSON.stringify(strengths.sort())};
   }
   async function lookup(code){
-    const key='htt-views:rxnav:v1:'+code;
+    const key='htt-views:rxnav:v2:'+code;
     try{
       const cached=JSON.parse(root.sessionStorage.getItem(key));
-      if(['SBD','SCD'].includes(cached?.type) && typeof cached.key==='string' && cached.key)return cached;
+      if(['SBD','SCD'].includes(cached?.type) && typeof cached.key==='string' && cached.key &&
+         Array.isArray(cached.ingredients) && cached.ingredients.every(i=>i?.id && typeof i.name==='string'))return cached;
     }catch(_){ /* Storage may be blocked. */ }
     try{
       const response=await root.fetch('https://rxnav.nlm.nih.gov/REST/rxcui/'+code+'/historystatus.json',{
@@ -157,7 +159,7 @@
     }catch(_){ /* Keep the existing code and name comparisons available offline. */ }
   }
   const orders=source=>source.patientData.conds.flatMap(c=>c.meds.filter(m=>!m.ref)
-    .flatMap(m=>(m.sourceOrders||[]).map(o=>({name:m.name,key:o.matchKey,status:o.resource.status,code:rxCode(o)}))));
+    .flatMap(m=>(m.sourceOrders||[]).map(o=>({name:m.name,key:o.matchKey,status:o.resource.status,current:o.resource.status==='active' && o.context?.currentEligible,code:rxCode(o)}))));
   async function resolveProducts(record){
     const codes=new Set(orders(record).map(o=>o.code).filter(Boolean));
     await Promise.all([...codes].map(async code=>{
@@ -171,6 +173,35 @@
   function brandPair(a,b){
     const x=products.get(a.code),y=products.get(b.code);
     return !!x && !!y && x.type!==y.type && x.key===y.key;
+  }
+  // A combination and another current product can share a base ingredient
+  // even when the strengths differ. Full product matches use existing checks.
+  function ingredientOverlaps(local,opposite){
+    const byIngredient=new Map(),warnings=new Map();
+    for(const order of [...local,...opposite]){
+      if(!order.current)continue;
+      const ingredients=products.get(order.code)?.ingredients || [];
+      for(const {id} of ingredients){
+        if(!byIngredient.has(id))byIngredient.set(id,[]);
+        byIngredient.get(id).push({order,ingredients});
+      }
+    }
+    for(const a of local){
+      if(!a.current)continue;
+      const parts=products.get(a.code)?.ingredients || [];
+      const lines=new Set();
+      for(const {id,name} of parts){
+        if(!name)continue;
+        for(const {order:b,ingredients} of byIngredient.get(id)){
+          if(a.name===b.name || (parts.length===ingredients.length &&
+             parts.every(p=>ingredients.some(q=>q.id===p.id))))continue;
+          lines.add('This medicine and '+b.name+' both contain '+name+'.');
+        }
+      }
+      if(lines.size)warnings.set(a.name,['Possible duplicate ingredient',...lines,
+        'Did one replace the other? Check with your pharmacist or care team.'].join('\n'));
+    }
+    return warnings;
   }
   // Compare source orders independently of the current list and patient answers.
   function medicationReview(record,other){
@@ -195,7 +226,7 @@
         conflicts.set(a.name,lines);
       }
     }
-    return {conflicts,brands};
+    return {conflicts,brands,overlaps:ingredientOverlaps(local,opposite)};
   }
   const medicationConflicts=(record,other)=>medicationReview(record,other).conflicts;
   function markOverlap(sections) {
