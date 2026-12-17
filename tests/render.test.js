@@ -705,6 +705,69 @@ test('preview, generated QR and shared document distinguish retrieval and creati
   assert.deepEqual(errors,[]);
   dom.window.close();
 });
+test('IPS combines selected lab sources into one table without trimming Observation entries',async()=>{
+ const data={};
+ const [patientEntry,...entries]=require('../assets/cases/eleanor.json').entry;
+ for(const {resource:r} of entries)(data[r.resourceType]??=[]).push(r);
+ const sample=structuredClone(require('../assets/cases/riverbend.json'));
+ const original=sample.entry.find(e=>e.resource.resourceType==='Observation').resource;
+ const reading={...original,performer:[],code:{text:'Test <A> & B'},status:'amended',
+   referenceRange:[{low:{value:4,unit:'%'},high:{value:6,unit:'%'}}]};
+ sample.entry.push({resource:{...reading,id:'high',effectiveDateTime:'2026-12-01'}},
+   {resource:{...reading,id:'low',effectiveDateTime:'2026-11-30',valueQuantity:{value:3,unit:'%'}}},
+   {resource:{...reading,id:'flag',effectiveDateTime:'2026-11-29',interpretation:[{coding:[
+     {system:'http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation',code:'N'}]}]}});
+ const {w,errors}=await open({patientRecord:patientEntry.resource,serverUrl:'https://r4.smarthealthit.org',data,readRiverbend:()=>sample});
+ try{
+   const d=w.document,click=async el=>{assert(el);el.click();await settle();};
+   const select=d.querySelector('#sidecard select');
+   select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+   await click(button(w,'Add Riverbend Clinic (sample)'));await click(button(w,'Connect Riverbend Clinic'));
+   let doc,selected;
+   w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+     selected=sections.filter(s=>s.kind==='tests').flatMap(s=>s.rows.flatMap(r=>r.sources().map(x=>x.resource)));
+     doc=w.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
+   };
+   await click(button(w,'Share my health information'));
+   for(const b of d.querySelectorAll('[data-pick="tests"] button[role="checkbox"]'))await click(b);
+   await click(button(w,'Create health link'));
+   const sec=doc.entry[0].resource.section.find(s=>s.title==='Lab results');
+   const xml=new w.DOMParser().parseFromString(sec.text.div,'application/xhtml+xml');
+   assert.equal(xml.querySelectorAll('table').length,1);
+   for(const el of xml.querySelectorAll('div *')){
+     assert(['table','thead','tbody','tr','th','td','b','br'].includes(el.localName));
+     assert.equal(el.attributes.length,0);
+   }
+   const rows=[...xml.querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('td')]);
+   const names=rows.map(c=>c[0].querySelector('b').textContent);
+   assert.deepEqual(names.slice(0,4),['Test <A> & B','A1c','Diastolic blood pressure','Echocardiogram']);
+   assert.match(rows[0][1].textContent,/High · AmendedRiverbend Clinic/);
+   assert.match(rows[0][2].textContent,/Low · Amended/);
+   assert.match(rows[0][3].textContent,/Normal · Amended/);
+   assert.equal(rows[0][4].textContent,'—');
+   assert.equal(names.filter(n=>n==='A1c').length,1);
+   const a=rows[1];
+   assert.equal(a[1].querySelector('b').textContent,'7.4%');
+   assert.match(a[2].textContent,/6.9%Nov 2, 2026Riverbend Lab/);
+   assert.match(a[3].textContent,/8.2%Feb 10, 2026/);
+   assert.equal(a[4].textContent,'10 more');
+   assert.doesNotMatch(a[0].textContent,/Normal range/);
+   assert.doesNotMatch(a[1].textContent,/Normal|High|Low|sandbox/);
+   const k=rows[names.indexOf('Potassium')];
+   assert.match(k[0].textContent,/Normal range 3.5–5.1 mmol\/L/);
+   assert.match(k[1].textContent,/Normal/);
+   assert.equal(rows[names.indexOf('NT-proBNP')][4].textContent,'7 more');
+   const total=rows.reduce((sum,c)=>sum+(parseInt(c[4].textContent)||0),0);
+   assert(total>=50);
+   assert(sec.text.div.includes(total+" older results are not shown in this table but are included in this summary's data."));
+   const refs=new Set(sec.entry.map(e=>e.reference));
+   const observations=doc.entry.filter(e=>refs.has(e.fullUrl)&&e.resource.resourceType==='Observation');
+   assert.equal(observations.length,new Set(selected.filter(r=>r.resourceType==='Observation')).size);
+   assert(observations.some(e=>e.resource.effectiveDateTime==='2022-05-10'));
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
 test('lab sidebar and preview explain comparisons while IPS lists concise results with source and status',async()=>{
   const result=(id,date,value,unit,low,high,extra={})=>({
     ...input.Observation[0],id,code:{text:'Glucose',coding:[{system:'https://example.org/test-codes',code:'glucose',display:'Glucose'}]},
@@ -742,14 +805,17 @@ test('lab sidebar and preview explain comparisons while IPS lists concise result
     [...d.querySelectorAll('[role="checkbox"]')].find(b=>b.textContent.includes('Lab results')).click();await settle();
     const preview=d.querySelector('[data-share-kind="tests"]');
     button(w,'Create health link').click();await settle();
-    assert.match(qr,/Glucose.*05\/12\/2026/);
+    assert.match(qr,/Glucose.*May 12, 2026/);
+    assert.doesNotMatch(qr,/older results are not shown/);
+    assert.match(qr,/<td><\/td><td>—<\/td>/);
+    if(warning==='Different reference ranges')assert.doesNotMatch(qr,/Normal range/);
     assert.match(qr,/North Lab/);
     assert.doesNotMatch(qr,/Range not supplied|Lab range:|Different |Some test details are missing|with past results|Method A/);
     if(warning==='Different sources')assert.match(qr,/West Lab/);
     if(warning==='Result may still change')assert.match(qr,/Preliminary/);
     if(warning==='Corrected')assert.match(qr,/Corrected/);
     if(warning==='Different units')assert(qr.includes('5.3 mmol/L')&&qr.includes('92 mg/dL'));
-    if(warning!=='Corrected')assert(qr.includes('02/07/2026'));
+    if(warning!=='Corrected')assert(qr.includes('Feb 7, 2026'));
     for(const view of [text,preview.textContent]){
       assert(view.includes(warning),view.slice(0,450));
       assert.doesNotMatch(view,/No trend shown/i);

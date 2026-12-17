@@ -3002,9 +3002,9 @@ class Component extends DCLogic {
     const fromRecord=row=>()=>[recordSource?.shareSource?.origin(row)].filter(Boolean);
     const SHARE_CATS = [['meds', 'Medications', shareItems],
       ['conds', 'Chronic diagnoses', shareDiagnoses.map(c => ({sources:()=>(c.sourceRecords||[]).map(x=>({resource:x.resource})),name:c.name,sub:(c.sourceRecords || []).length && c.sourceRecords.every(r=>['resolved','inactive','remission'].includes(r.clinical)) ? 'Past diagnosis' : '',right:'Confirmed in record',color:'var(--text-2)'}))], ['allergies', 'Allergies', shareableAllergies.map(a => ({ sources:fromRecord(a),name:a.name, sub:allergyDescription(a), right:reviewForSharing(a), color:'var(--text-2)' }))],
-      ['tests', 'Lab results', uOf('tests').map((u) => ({ name: u.vals.name, sub: [[u.vals.value, u.vals.unit].filter(Boolean).join(' '), fullD(u.vals.date)].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' })).concat(LABS.flatMap(L=>(L.noTrend?L.vals.slice().reverse():[lastVal(L)]).map(v=>({
+      ['tests', 'Lab results', uOf('tests').map((u) => ({ name: u.vals.name, ipsLab:{date:u.vals.date,value:u.vals.value,unit:u.vals.unit}, sub: [[u.vals.value, u.vals.unit].filter(Boolean).join(' '), fullD(u.vals.date)].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' })).concat(LABS.flatMap(L=>(L.noTrend?L.vals.slice().reverse():[lastVal(L)]).map(v=>({
         sources:fromRecord(v),name:L.name, sub:[v[2],L.unit,'·',resultDay(v)].filter(x=>x!==''&&x!=null).join(' '), reviewReason:L.comparisonNote,
-        ipsLabContext:[v[5] && v[5]!=='final' ? v[5][0].toUpperCase()+v[5].slice(1) : '',L.source].filter(Boolean).join(' · '),
+        ipsLab:{date:v[4],value:v[2],unit:L.unit,flag:v[3],low:L.lo,high:L.hi},
         extra:labContext(L,v),right:labFlag(L,v),color:labStatusInk(labFlag(L,v))
       }))))],
       ['procs', 'Procedures and devices', uOf('procs').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
@@ -3015,6 +3015,7 @@ class Component extends DCLogic {
     for(const [kind,,rows] of SHARE_CATS){
       const dated=kind==='visits' ? PT.otherVisits : PT.dated?.[kind];
       for(const item of dated||[]) rows.push({name:item.name,
+        ...(kind==='tests'?{ipsLab:{date:item.date,value:item.result||item.report}}:{}),
         sub:[item.date,item.result,item.report].filter(Boolean).join(' · '),sources:fromRecord(item)});
     }
     const events=MEDORDER.flatMap(name=>{
@@ -3154,6 +3155,7 @@ class Component extends DCLogic {
             const sub = product.combination ? [r.name,r.sub].filter(Boolean).join('\n') : r.sub;
             return {...r,heading,sub,hasSub:!!sub};
           })};
+        if(k==='tests' && source===host.peer?.record)section.labSource=source?.sourceName;
         if(field==='otherSel')section.sourceStamp=window.HTT_SOURCES.stamp(peer.record);
         shareSecs.push(section);
       }

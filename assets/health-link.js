@@ -177,6 +177,63 @@ function selectedEntries(sections,patient){
  }
  return {entries,refs,reports,identifiers};
 }
+const labDateFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+function labReading(row,section){
+ const {resource,component}=row.sources?.()[0]||{};
+ const {date,value,unit,flag,low,high}=row.ipsLab||{};
+ const day=date?.split('T')[0]||'';
+ const time=Date.parse(date);
+ const label=/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isFinite(time)?labDateFormat.format(new Date(day)):day;
+ const status=resource?.status;
+ const source=resource?.performer?.map(p=>p.display).filter(Boolean).join(', ')||section.labSource;
+ const result=unit?value+(unit==='%'?'':' ')+unit:value;
+ // Use only the source component's interpretation and validated bounds.
+ const bounded=Number.isFinite(low)&&Number.isFinite(high);
+ let interpretation=({normal:'Normal',high:'High',low:'Low'})[flag];
+ if(!interpretation && !(component||resource)?.interpretation?.length && Number.isFinite(value)){
+   if(value<low)interpretation='Low';
+   else if(value>high)interpretation='High';
+   else if(bounded)interpretation='Normal';
+ }
+ const detail=[label,interpretation,status&&status!=='final'?status[0].toUpperCase()+status.slice(1):''].filter(Boolean).join(' · ');
+ return {time:Number.isFinite(time)?time:-Infinity,result:result??row.sub,detail,source,
+   range:bounded?low+'–'+high+(unit?' '+unit:''):''};
+}
+function labTable(sections){
+ const tests=new Map();
+ const notices=[];
+ for(const section of sections){
+   if(section.note)notices.push([section.sourceStamp,section.note.title,section.note.detail].filter(Boolean).map(escapeXml).join('<br/>'));
+   for(const row of section.rows){
+     if(!tests.has(row.name))tests.set(row.name,[]);
+     tests.get(row.name).push(labReading(row,section));
+   }
+ }
+ const notice=notices.join('<br/>');
+ if(!tests.size)return notice;
+ for(const readings of tests.values())readings.sort((a,b)=>b.time-a.time);
+ const ordered=[...tests].sort(([a,x],[b,y])=>y[0].time-x[0].time||a.localeCompare(b,'en'));
+ let hidden=0;
+ const rows=ordered.map(([name,readings])=>{
+   const shown=readings.slice(0,3);
+   const more=readings.length-shown.length;
+   hidden+=more;
+   const range=shown[0].range;
+   const common=range&&shown.every(r=>r.range===range)?'<br/>Normal range '+escapeXml(range):'';
+   const cells=[0,1,2].map(i=>{
+     const r=shown[i];
+     if(!r)return '<td></td>';
+     const value=escapeXml(r.result);
+     return '<td>'+[i===0?'<b>'+value+'</b>':value,escapeXml(r.detail),escapeXml(r.source)].filter(Boolean).join('<br/>')+'</td>';
+   });
+   return '<tr><td><b>'+escapeXml(name)+'</b>'+common+'</td>'+cells.join('')+'<td>'+(more?more+' more':'—')+'</td></tr>';
+ });
+ return 'Results are shown as recorded. Some may be missing. Each row shows the three most recent results for a test, newest first.'+
+   (notice?'<br/>'+notice:'')+
+   '<table><thead><tr><th>Test</th><th>Latest</th><th>Before that</th><th>Earlier</th><th>Older results</th></tr></thead><tbody>'+
+   rows.join('')+'</tbody></table>'+
+   (hidden?hidden+" older results are not shown in this table but are included in this summary's data.":'');
+}
 function renderSection(sec){
  const source=sec.sourceStamp?'<p><b>From '+escapeXml(sec.sourceStamp)+'</b></p>':'';
  const note=sec.note?'<p><b>'+escapeXml(sec.note.title)+'</b><br/>'+escapeXml(sec.note.detail)+'</p>':'';
@@ -185,12 +242,9 @@ function renderSection(sec){
  const intro='<p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>';
  const warning=sec.kind==='meds'&&sec.rows.length?'<p>'+escapeXml(medicationNote)+'</p>':'';
  const items=sec.rows.map(r=>{
-   const fields=sec.kind==='tests' && r.ipsLabContext!=null
-     ? [r.sub,r.ipsLabContext]
-     : [r.sub,r.right,r.extra];
-   const details=fields.filter(Boolean)
+   const details=[r.sub,r.right,r.extra].filter(Boolean)
      .map(v=>escapeXml(v).replace(/\n/g,'<br/>'));
-   if(r.reviewReason && r.ipsLabContext==null)details.unshift(reviewHtml(r));
+   if(r.reviewReason)details.unshift(reviewHtml(r));
    const separator=r.medicationLines?'<br/>':' — ';
    return '<li>'+['<b>'+escapeXml(r.heading || r.name)+'</b>',...details].join(separator)+'</li>';
  });
@@ -218,7 +272,7 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
    const included=new Set(group.flatMap(s=>Array.from(selected.refs.get(s)||[])));
    if(kind==='meds')for(const s of groups.get('medUse')||[])for(const item of selected.refs.get(s)||[])included.add(item);
    if(included.size)sec.entry=Array.from(included,referenceTo);
-   let html=group.filter(s=>s.kind!=='pastMeds').map(renderSection).join('');
+   let html=kind==='tests'?labTable(group):group.filter(s=>s.kind!=='pastMeds').map(renderSection).join('');
    const history=group.filter(s=>s.kind==='pastMeds');
    if(history.length){
      html+='<h3>Past medications</h3><p>'+escapeXml(pastMedicationNote)+'</p>'+
