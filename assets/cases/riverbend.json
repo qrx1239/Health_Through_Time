@@ -58,7 +58,8 @@
           {
             "coding": [
               {
-                "code": "laboratory"
+                "code": "laboratory",
+                "display": "Laboratory"
               }
             ]
           }
@@ -69,14 +70,16 @@
             {
               "system": "http://loinc.org",
               "code": "4548-4",
-              "display": "Hemoglobin A1c"
+              "display": "Hemoglobin A1c/Hemoglobin.total in Blood"
             }
           ]
         },
         "effectiveDateTime": "2026-11-02",
         "valueQuantity": {
           "value": 6.9,
-          "unit": "%"
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
         },
         "performer": [
           {

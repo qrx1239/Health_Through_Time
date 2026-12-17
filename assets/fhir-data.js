@@ -6,6 +6,14 @@
   'use strict';
   const label = (c, fallback = 'Not recorded') => c?.text || c?.coding?.find(x => x.display)?.display || c?.coding?.[0]?.code || fallback;
   const code = c => c?.coding?.map(x => x.code).filter(Boolean).join(', ') || '';
+  const unitLabels = new Map([
+    ['mm[Hg]', 'mmHg'], ['[in_i]', 'in'], ['[lb_av]', 'lb'],
+    ['Cel', '°C'], ['[degF]', '°F'], ['kg/m2', 'kg/m²']
+  ]);
+  function resultUnit(quantity) {
+    const unit = quantity.unit || quantity.code || '';
+    return unitLabels.get(unit) || unit;
+  }
   const date = value => {
     const m = typeof value === 'string' && value.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
     if (!m || +m[2] < 1 || +m[2] > 12) return null;
@@ -521,6 +529,10 @@
     flagOrders(medications, medicationConcept);
     const labs = [], labMap = new Map(), dated = {tests: [], vax: [], procs: []};
     const displayRow = (r, name, at, result = '', report = '') => linked({id: r.resourceType + '/' + r.id, name, date: at || '', result, report, kind: r.resourceType, concept:r.code, sourceStatus:r.status},r);
+    // Older sandbox copies of this teaching case mislabeled LVEF. Correct only
+    // the display model, keeping the linked source Observation intact.
+    const legacyCase=['eds-complex-care-patient','htt-complex-care-patient'].includes(patient.id) &&
+      patient.identifier?.some(i=>i.system==='https://health-through-time.example/synthetic' && i.value==='complex-care');
     for (const r of lists.Observation || []) {
       if (['entered-in-error', 'cancelled'].includes(r.status)) continue;
       const when = r.effectiveDateTime || r.effectivePeriod?.start || r.issued;
@@ -531,7 +543,7 @@
         const name = label(c.code || r.code, 'Unnamed result');
         const q = c.valueQuantity;
         if (!at || !Number.isFinite(q?.value) || q.comparator) {
-          const value = q ? [q.comparator, q.value, q.unit || q.code].filter(x => x != null).join(' ') : c.valueString || label(c.valueCodeableConcept, typeof c.valueBoolean === 'boolean' ? String(c.valueBoolean) : 'Result not supplied');
+          const value = q ? [q.comparator, q.value, resultUnit(q)].filter(x => x != null).join(' ') : c.valueString || label(c.valueCodeableConcept, typeof c.valueBoolean === 'boolean' ? String(c.valueBoolean) : 'Result not supplied');
           dated.tests.push(linked(Object.assign(displayRow(r, testPicker.shortName(name,c.code || r.code), when, value), {sourceName:name}),r,c));
           continue;
         }
@@ -542,7 +554,11 @@
         const source=(r.performer || []).map(p=>p.display || '').filter(Boolean).join(', ');
         const sourceKey=JSON.stringify((r.performer || []).map(p=>JSON.stringify([p.reference,p.identifier,p.display])).sort());
         const specimen=r.specimen?.display || label((r.contained || []).find(x=>x.resourceType==='Specimen' && '#'+x.id===r.specimen?.reference)?.type,'');
-        const test=c.code || (c===r?r.code:null);
+        let test=c.code || (c===r?r.code:null);
+        if(legacyCase && test?.text==='Left ventricular ejection fraction' && unit==='%'){
+          test={...test,coding:test.coding?.map(x=>x.system==='http://loinc.org' && x.code==='33878-0'
+            ? {...x,code:'10230-1',display:'Left ventricular Ejection fraction'} : x)};
+        }
         const testKey=(test?.coding||[]).filter(x=>x.code).map(x=>[x.system || '',x.code]).sort();
         const identity=JSON.stringify(testKey.length?testKey:name);
         const unitKey=JSON.stringify([unit,q.system,q.code]);
@@ -564,7 +580,7 @@
         const signature=JSON.stringify([identity,test?.coding || name,unitKey,rangeKey,sourceKey,methodKey,specimen,category,isolation]);
         let lab = labMap.get(signature);
         if (!lab) {
-          lab = {key: 'result-' + labs.length, name, code: code(c.code || r.code), concept:c.code || r.code, category,unit,lo,hi,method,source,specimen,rangeIssue,
+          lab = {key: 'result-' + labs.length, name, code: code(test), concept:test, category,unit:resultUnit(q),lo,hi,method,source,specimen,rangeIssue,
             dimensions:{identity,unitKey,rangeKey,methodKey,sourceKey,specimen},
             isolated:isolation!==null, suppressFallback:!!rangeIssue || !usable || !unit || !!ranges.length,
             missingContext:['laboratory','other'].includes(category) && (!method || !source || !ranges.length),

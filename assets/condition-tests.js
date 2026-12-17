@@ -20,7 +20,7 @@
     bp:lab('Blood pressure','8480-6 8462-4'),
     lipids:lab('Cholesterol panel','2093-3 2085-9 2089-1 18262-6 13457-7 2571-8 43396-1'),
     bnp:lab('BNP / NT-proBNP','30934-4 33762-6 71425-3'),
-    lvef:lab('Heart pumping (ejection fraction)','10230-1 8807-0 33878-0'),
+    lvef:lab('Heart pumping (ejection fraction)','10230-1 8807-0'),
     tsh:lab('TSH','3016-3 11579-0'),
     ft4:lab('Free T4','3024-7'),
     oxygen:lab('Oxygen saturation','59408-5 2708-6'),

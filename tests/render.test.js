@@ -730,6 +730,9 @@ test('IPS combines selected lab sources into one table without trimming Observat
    };
    await click(button(w,'Share my health information'));
    for(const b of d.querySelectorAll('[data-pick="tests"] button[role="checkbox"]'))await click(b);
+   const preview=d.querySelector('[data-share-kind="tests"]').textContent;
+   for(const value of ['120 mmHg','70 mmHg'])assert(preview.includes(value),value);
+   assert(!preview.includes('mm[Hg]'));
    await click(button(w,'Create health link'));
    const sec=doc.entry[0].resource.section.find(s=>s.title==='Lab results');
    const xml=new w.DOMParser().parseFromString(sec.text.div,'application/xhtml+xml');
@@ -763,6 +766,15 @@ test('IPS combines selected lab sources into one table without trimming Observat
    const refs=new Set(sec.entry.map(e=>e.reference));
    const observations=doc.entry.filter(e=>refs.has(e.fullUrl)&&e.resource.resourceType==='Observation');
    assert.equal(observations.length,new Set(selected.filter(r=>r.resourceType==='Observation')).size);
+   const bp=observations.filter(e=>e.resource.effectiveDateTime==='2026-11-10' &&
+     ['85354-9','8480-6','8462-4'].includes(e.resource.code.coding[0].code));
+   assert.equal(bp.length,1);
+   assert.equal(bp[0].resource.code.coding[0].code,'85354-9');
+   assert.deepEqual(Array.from(bp[0].resource.component,c=>[c.code.coding[0].code,c.valueQuantity.value,c.valueQuantity.code]),
+     [['8480-6',120,'mm[Hg]'],['8462-4',70,'mm[Hg]']]);
+   assert.match(sec.text.div,/120 mmHg/);
+   assert.match(sec.text.div,/70 mmHg/);
+   assert.doesNotMatch(sec.text.div,/mm\[Hg\]/);
    assert(observations.some(e=>e.resource.effectiveDateTime==='2022-05-10'));
    assert.deepEqual(errors,[]);
  }finally{w.close();}
@@ -1449,6 +1461,10 @@ test('Teaching timeline draws matching lab symbols and connects each visible sam
    assert(marks[0].getAttribute('aria-label').includes(name));
   }
   assert(w.HTT_RECORD.patientData.labs[0].noTrend);
+  button(w,'Expand all').click();await settle();
+  const readings=[...d.querySelectorAll('.tlrow .dot')].map(el=>el.getAttribute('aria-label')||'');
+  for(const measurement of ['Systolic blood pressure, 120 mmHg','Diastolic blood pressure, 70 mmHg'])
+    assert(readings.some(label=>label.startsWith(measurement+', 11/10/2026')),measurement);
   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });

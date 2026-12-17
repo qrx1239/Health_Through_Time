@@ -292,3 +292,38 @@ test('Record availability leads with a plain name for every FHIR search',()=>{
     assert.equal(availabilityMessage(type,1),label+' ('+type+'): 1 record returned.');
   }
 });
+
+test('display units use familiar forms without changing the original Observation',()=>{
+  for(const [code,display] of [['mm[Hg]','mmHg'],['/min','/min'],['[in_i]','in'],['[lb_av]','lb'],
+    ['Cel','°C'],['[degF]','°F'],['kg/m2','kg/m²'],['mg/dL','mg/dL']]){
+    const obs={...input.Observation[0],valueQuantity:{value:70,unit:code,code,system:'http://unitsofmeasure.org'}};
+    const before=structuredClone(obs);
+    assert.equal(convert({Observation:[obs]}).patientData.labs[0].unit,display);
+    assert.deepEqual(obs,before);
+  }
+  const obs={...input.Observation[0],valueQuantity:{value:70,unit:'mm Hg',code:'mm[Hg]'}};
+  assert.equal(convert({Observation:[obs]}).patientData.labs[0].unit,'mm Hg');
+});
+
+test('teaching cases use the LVEF and eye exam codes and preserve friendly text',()=>{
+  const dir=require('node:path').join(__dirname,'../assets/cases');
+  const fs=require('node:fs');
+  let ef=0,eyes=0;
+  for(const file of fs.readdirSync(dir).filter(name=>name.endsWith('.json'))){
+    const json=fs.readFileSync(dir+'/'+file,'utf8');
+    assert.doesNotMatch(json,/33878-0/,file);
+    for(const {resource:r} of JSON.parse(json).entry){
+      if(r.resourceType==='Observation' && /left ventricular ejection fraction|LVEF/i.test(r.code.text)){
+        assert.equal(r.code.coding[0].code,'10230-1');
+        assert.equal(r.code.coding[0].display,'Left ventricular Ejection fraction');
+        ef++;
+      }
+      if(r.resourceType==='Procedure' && r.code.text==='Dilated retinal eye examination'){
+        assert.equal(r.code.coding[0].code,'2023F');
+        eyes++;
+      }
+    }
+  }
+  assert.equal(ef,10);
+  assert.equal(eyes,2);
+});

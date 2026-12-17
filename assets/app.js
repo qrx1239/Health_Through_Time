@@ -1482,9 +1482,7 @@ class Component extends DCLogic {
         const guide=assessment.flag==='unknown' && l.demoGuide;
         // General references for this adult teaching case only.
         // https://my.clevelandclinic.org/health/diagnostics/22629-b-type-natriuretic-peptide
-        // https://www.heart.org/en/health-topics/heart-failure/heart-failure-explained
-        const resultFlag=guide==='ef' ? (v<55?'low':v>70?'high':'normal') :
-          guide==='nt' ? (v>=125?'high':'normal') : assessment.flag;
+        const resultFlag=guide==='nt' ? (v>=125?'high':'normal') : assessment.flag;
         const flagText={high:'Above normal',low:'Below normal',normal:'Normal',unknown:'Range varies'}[resultFlag];
         const resultColor={high:'var(--alert-red)',low:'var(--lab-low)',normal:'var(--lab-normal)',unknown:'#FFFFFF'}[resultFlag];
         const rows = [['Your result', withUnit(v)], ['Test date',resultDay(vis[i])],['Result details',labContext(l,vis[i])]];
@@ -2785,7 +2783,7 @@ class Component extends DCLogic {
         const rules=[
           {codes:['33914-3','48642-3','48643-1','62238-1','98979-8','98980-6','77147-7'],label:'Kidney filtering ability (eGFR)',explain:'This estimates how well your kidneys filter blood.',direction:1,kinds:['kidney','diabetes','heart']},
           {codes:['14959-1','9318-7'],label:'Protein in your urine',explain:'Less albumin in urine can be an encouraging sign for kidney health.',direction:-1,kinds:['kidney','diabetes']},
-          {codes:['10230-1','8807-0','33878-0'],label:'Heart pumping ability',explain:'This is the percentage of blood pumped out with each beat.',direction:0,kinds:['heart','coronary']},
+          {codes:['10230-1','8807-0'],label:'Heart pumping ability',explain:'This is the percentage of blood pumped out with each beat.',direction:0,kinds:['heart','coronary']},
           {codes:['30934-4','33762-6','71425-3'],label:'Heart strain marker',explain:'This blood test can help your care team assess strain on your heart.',direction:0,kinds:['heart']},
           {codes:['4548-4','17856-6','59261-8'],label:'Average blood sugar (A1c)',explain:'A1c reflects your average blood sugar over about three months. Your personal goal may differ.',direction:0,kinds:['diabetes']},
           {codes:['2089-1','18262-6','13457-7','43396-1'],label:'LDL cholesterol',explain:'Lower LDL can help reduce the risk of artery disease.',direction:-1,kinds:['lipids','coronary']},
