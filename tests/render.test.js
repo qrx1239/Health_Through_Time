@@ -1893,9 +1893,17 @@ test('only conflicting sources flag active versus historical orders and warn whe
    await click('Share my health information');
    assert.match(d.querySelector('[data-share-kind="meds"]').textContent,/Another record lists a different prescription status for this medicine/);
    await click('Create health link');
-   assert.match(JSON.stringify(documents[0]),/<b>Needs review by clinician<\/b>/);
-   assert.match(JSON.stringify(documents[0]),/Needs review by patient/);
-   assert.match(JSON.stringify(documents[0]),/Another record lists a different prescription status for this medicine/);
+   const meds=documents[0].entry[0].resource.section.find(s=>s.title==='Medication Summary');
+   const xml=new w.DOMParser().parseFromString(meds.text.div,'application/xhtml+xml');
+   const red=xml.querySelector('span[style="color:#b3261e"]');
+   assert.equal(red.firstChild.localName,'b');
+   assert.equal(red.firstChild.textContent,'Needs review by clinician');
+   assert.match(red.textContent,/Another record lists a different prescription status for this medicine/);
+   for(const span of xml.querySelectorAll('span[style]')){
+     assert.doesNotMatch(span.textContent,/Needs review by patient|Original prescription|Order status|Patient-reported use|Patient confirmed/);
+     span.remove();
+   }
+   assert.match(xml.documentElement.textContent,/Original prescription.*Order status.*Needs review by patient/s);
    assert.doesNotMatch(JSON.stringify(documents[0]),/Riverbend Clinic .* — Stopped|Medication records differ/);
    assert(!documents[0].entry.some(e=>e.resource.status==='stopped'));
    await click('Share my health information');
@@ -2777,7 +2785,7 @@ for(const [choice,expected,review,report] of [
    await groupClick(button(w,'Create health link'));
    const statements=bundle.entry.map(e=>e.resource).filter(r=>r.resourceType==='MedicationStatement');
    const narrative=bundle.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
-   assert.equal((narrative.match(/<b>Needs review by clinician<\/b>/g)||[]).length,choice==='Both'||choice==='Not sure'?2:expected.filter(x=>x==='no').length);
+   assert.equal((narrative.match(/<span style="color:#b3261e"><b>Needs review by clinician<\/b>/g)||[]).length,choice==='Both'||choice==='Not sure'?2:expected.filter(x=>x==='no').length);
    assert.doesNotMatch(narrative,/Needs review by patient/);
    assert.equal(statements.length,2);
    for(const [i,name] of [opsynvi,macitentan].entries()){

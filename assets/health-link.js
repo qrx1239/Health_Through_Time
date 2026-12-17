@@ -34,8 +34,9 @@ function freshnessSection(generatedAt,retrievedAt,sections) {
 }
 function reviewHtml(row){
  const lines=escapeXml(row.reviewReason||'').split('\n');
- if(row.clinicianReview)lines[0]='<b>'+lines[0]+'</b>';
- return lines.join('<br/>');
+ if(!row.clinicianReview)return lines.join('<br/>');
+ lines[0]='<b>'+lines[0]+'</b>';
+ return '<span style="color:#b3261e">'+lines.join('<br/>')+'</span>';
 }
 function useSection(rows,sourceStamp){
  const title='Reported medication use';
