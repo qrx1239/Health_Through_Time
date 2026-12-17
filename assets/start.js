@@ -40,7 +40,7 @@
   const status = text => { node('session-status').hidden = false; node('session-status').textContent = text; };
   node('record-signout').addEventListener('click', window.HTT_SIGN_OUT);
   async function mount(snapshot,signal) {
-    const response = await fetch('./assets/app-template.json?v=print1',{signal});
+    const response = await fetch('./assets/app-template.json?v=groups1',{signal});
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
     if(signal.aborted || window.HTT_PRIVACY.ended || window.HTT_PRIVACY.expired)return;

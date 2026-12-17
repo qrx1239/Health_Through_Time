@@ -159,7 +159,7 @@
     }catch(_){ /* Keep the existing code and name comparisons available offline. */ }
   }
   const orders=source=>source.patientData.conds.flatMap(c=>c.meds.filter(m=>!m.ref)
-    .flatMap(m=>(m.sourceOrders||[]).map(o=>({name:m.name,key:o.matchKey,status:o.resource.status,current:o.resource.status==='active' && o.context?.currentEligible,code:rxCode(o)}))));
+    .flatMap(m=>(m.sourceOrders||[]).map(o=>({source,resource:o.resource,name:m.name,key:o.matchKey,status:o.resource.status,current:o.resource.status==='active' && o.context?.currentEligible,code:rxCode(o)}))));
   async function resolveProducts(record){
     const codes=new Set(orders(record).map(o=>o.code).filter(Boolean));
     await Promise.all([...codes].map(async code=>{
@@ -177,7 +177,7 @@
   // A combination and another current product can share a base ingredient
   // even when the strengths differ. Full product matches use existing checks.
   function ingredientOverlaps(local,opposite){
-    const byIngredient=new Map(),warnings=new Map();
+    const byIngredient=new Map(), groups=new Set(), membership=new Map();
     for(const order of [...local,...opposite]){
       if(!order.current)continue;
       const ingredients=products.get(order.code)?.ingredients || [];
@@ -186,22 +186,55 @@
         byIngredient.get(id).push({order,ingredients});
       }
     }
-    for(const a of local){
+    // Keep one review per connected set of cards, including orders from either clinic.
+    const key=o=>JSON.stringify([o.source.sourceName,o.name]);
+    function join(a,b,ingredient){
+      const first=membership.get(key(a)),second=membership.get(key(b));
+      const group=first || second || {members:new Map(),shared:new Set()};
+      if(first && second && first!==second){
+        for(const [id,o] of second.members){first.members.set(id,o);membership.set(id,first);}
+        for(const name of second.shared)first.shared.add(name);
+        groups.delete(second);
+      }
+      groups.add(group);
+      group.shared.add(ingredient);
+      for(const order of [a,b]){
+        const id=key(order),previous=group.members.get(id);
+        if(!previous || (order.resource.authoredOn||'')>(previous.resource.authoredOn||''))
+          group.members.set(id,order);
+        membership.set(id,group);
+      }
+    }
+    for(const a of [...local,...opposite]){
       if(!a.current)continue;
       const parts=products.get(a.code)?.ingredients || [];
-      const lines=new Set();
       for(const {id,name} of parts){
         if(!name)continue;
         for(const {order:b,ingredients} of byIngredient.get(id)){
           if(a.name===b.name || (parts.length===ingredients.length &&
              parts.every(p=>ingredients.some(q=>q.id===p.id))))continue;
-          lines.add('This medicine and '+b.name+' both contain '+name+'.');
+          join(a,b,name);
         }
       }
-      if(lines.size)warnings.set(a.name,['Possible duplicate ingredient',...lines,
-        'Did one replace the other? Check with your pharmacist or care team.'].join('\n'));
     }
-    return warnings;
+    return [...groups].map(group=>{
+      const members=[...group.members.values()].sort((a,b)=>key(a).localeCompare(key(b)));
+      return {shared:[...group.shared].sort(),members:members.map(o=>{
+        const product=products.get(o.code);
+        // Its cached comparison key already contains the complete RxNav strengths.
+        let strengths=[];
+        try{strengths=JSON.parse(product.key).map(part=>JSON.parse(part));}
+        catch(_){ /* Older or incomplete session data can still provide ingredient names. */ }
+        const ingredients=product.ingredients.map(({id,name})=>{
+          const strength=strengths.find(s=>Array.isArray(s) && s[0]===id);
+          if(!strength || typeof strength[3]!=='string')return {id,name,text:name};
+          const [,,value,unit,amount,denominator]=strength;
+          const per=denominator==='EACH' && amount===1 ? '' : '/'+(amount===1?'':amount+' ')+denominator;
+          return {id,name,text:name+' '+value+' '+unit.toLowerCase()+per};
+        });
+        return {...o,ingredients};
+      })};
+    });
   }
   // Compare source orders independently of the current list and patient answers.
   function medicationReview(record,other){

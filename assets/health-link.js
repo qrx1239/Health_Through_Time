@@ -117,6 +117,7 @@ function selectedEntries(sections,patient){
        const statement=entry({resourceType:'MedicationStatement',meta:{source:'urn:htt:patient-report'},
          status:row.answer.status,subject:referenceTo(patient),informationSource:referenceTo(patient),
          medicationCodeableConcept:{text:row.name},
+         ...(row.answer.note?{note:[{text:row.answer.note}]}:{}),
          ...(row.answer.dose?{dosage:[{text:row.answer.dose}]}:{}),
          ...(orders.length?{derivedFrom:orders.map(referenceTo)}:{})});
        entries.push(statement);

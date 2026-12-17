@@ -76,7 +76,7 @@
     if (n.t === 'helmet') return null;
     // Resolve dynamic field types (such as fl.type) before selecting a control.
     var isDate = c => c && typeof c==='object' && c.t==='input' && props(c,sc).type==='date';
-    var type = isDate(n) ? DatePicker : n.t === 'htt-medication-entry' ? window.HTT_MedicationEntry : n.t;
+    var type = n.t==='htt-ingredient-review' ? window.HTT_IngredientReview : isDate(n) ? DatePicker : n.t === 'htt-medication-entry' ? window.HTT_MedicationEntry : n.t;
     // A native label must not wrap a multi-control calendar: its default
     // activation can forward a click to the trigger when a day disappears.
     if(n.t==='label' && n.c.some(isDate)){

@@ -60,6 +60,22 @@ class Component extends DCLogic {
   setState(update,callback) {
     const before=this.state;
     super.setState(update,callback);
+    // Editing one medicine invalidates the comparison on every affected card.
+    const previous=before.conf?.[before.pid], next=this.state.conf?.[before.pid];
+    if(previous && next && previous!==next){
+      const cleared=new Set(Object.entries(previous).filter(([name,c])=>
+        c.groupId && next[name]?.groupId!==c.groupId).map(([,c])=>c.groupId));
+      if(cleared.size)for(const page of [this,this.peer]){
+        if(!page)continue;
+        const {pid,conf}=page.state;
+        const entries=Object.entries(conf[pid]).filter(([,c])=>cleared.has(c.groupId));
+        if(!entries.length)continue;
+        const answers={...conf[pid]};
+        for(const [name,{groupId,groupChoice,replacedBy,...answer}] of entries)answers[name]=answer;
+        if(page===this)this.state.conf={...conf,[pid]:answers};
+        else page.setState({conf:{...conf,[pid]:answers}});
+      }
+    }
     if (window.HTT_PRIVACY?.ended) return;
     const state=this.state, pid=state.pid;
     if (!['conf','pedit','added','allergyReviews'].some(k=>state[k]?.[pid]!==before[k]?.[pid])) return;
@@ -853,6 +869,10 @@ class Component extends DCLogic {
     const badgeFor = (ref, ctx) => { const r = revFor(ref); const key = (ctx || 'x') + '|' + ref; return r ? { show: true, text: RVS[r.status].text, style: RVS[r.status].style, aria: RVS[r.status].text.slice(2) + ': ' + r.title + '. Open the review here.',
       pick: () => this.setState({ revPop: this.state.revPop === key ? null : key, rd: { response: '', outcome: '' }, rdErr: '' }) } : { show: false, text: '', style: '', aria: '', pick: null }; };
     const CONF = st.conf[pid] || {};
+    const {conflicts,brands,overlaps}=recordSource && window.HTT_SOURCES?.medicationReview
+      ? window.HTT_SOURCES.medicationReview(recordSource,peer?.record)
+      : {conflicts:new Map(),brands:new Map(),overlaps:[]};
+    const ingredientNames=new Set(overlaps.flatMap(g=>g.members.filter(m=>m.source===recordSource).map(m=>m.name)));
     const pname = PT.name.split(' · ')[0];
     const confText = (name) => { const c = CONF[name]; if (!c) return T('Medication use not reconciled', 'You haven’t confirmed this yet');
       if (c.status === 'yes' && !hasCompleteDose(name)) return 'Quantity details needed before confirmation';
@@ -866,7 +886,7 @@ class Component extends DCLogic {
       const M = MEDS[name], c = CONF[name];
       const setC = (entry, closeIt) => this.setState(Object.assign({ conf: Object.assign({}, this.state.conf, { [pid]: Object.assign({}, this.state.conf[pid], { [name]: entry }) }) }, closeIt ? { confPop: null } : {}));
       const cur = c && !(c.status === 'yes' && !hasCompleteDose(name)) ? c.status : '';
-      const replacements=P && cur==='no' ? MEDORDER.filter(n=>n!==name && inMedicationHistory(n)).sort() : [];
+      const replacements=P && cur==='no' && !ingredientNames.has(name) ? MEDORDER.filter(n=>n!==name && inMedicationHistory(n)).sort() : [];
       const answers = (P ? [['yes', '✓ Yes, taking'], ['no', '✕ No, not taking'], ['unsure', '? Not sure']] : [['yes', '✓ Verified, taking'], ['no', '✕ Not taking'], ['unsure', '? Unable to verify']]).map(([v, label]) => ({ label, pressed: String(cur === v),
         style: cur === v ? (v === 'yes' ? 'background:var(--confirmed-text);color:#fff;border-color:var(--confirmed-text)' : v === 'no' ? 'background:var(--text-2);color:#fff;border-color:var(--text-2)' : 'background:var(--review-ink);color:#fff;border-color:var(--review-ink)') : (v === 'yes' ? 'background:#fff;color:var(--confirmed-text);border-color:var(--confirmed-text)' : v === 'no' ? 'background:#fff;color:var(--text-2);border-color:var(--med-stopped-border)' : 'background:#fff;color:var(--review-ink);border-color:var(--review-text)'),
         pick: () => { if (v === 'unsure') setC({ status: 'unsure', by: who, when: stamp(), via: 'tap' }, true); else if (v === 'yes') {
@@ -886,7 +906,8 @@ class Component extends DCLogic {
         answers, askReason: cur === 'no', openEdit: () => this.setState({ editPop: ctx + '|' + name, confPop: null, peErr: '', pe: peInit(name) }),
         close: () => this.setState({ confPop: null }),
         saveWhy: () => { const {detail,replacedBy}=this.state.cf;
-          setC({...this.state.conf[pid][name],detail:detail.trim(),replacedBy:replacements.includes(replacedBy)?replacedBy:''},true); } };
+          const {groupId,groupChoice,...answer}=this.state.conf[pid][name];
+          setC({...answer,detail:detail.trim(),replacedBy:replacements.includes(replacedBy)?replacedBy:''},true); } };
     };
     const pfd = (x) => { if (!P || !x) return x;
       let t = x.replace(/\bBID\b/g, 'twice a day').replace(/\bTID\b/g, 'three times a day').replace(/\bQID\b/g, 'four times a day').replace(/\bQHS\b/gi, 'at bedtime').replace(/\bPRN\b/g, 'as needed')
@@ -2461,23 +2482,33 @@ class Component extends DCLogic {
       return 'Order: ' + status + ' · ' +
         (date ? 'Written ' + date : 'Date not recorded');
     };
-    const {conflicts,brands,overlaps}=recordSource && window.HTT_SOURCES?.medicationReview
-      ? window.HTT_SOURCES.medicationReview(recordSource,peer?.record)
-      : {conflicts:new Map(),brands:new Map(),overlaps:new Map()};
+    const ingredientGroups=deceased || !overlaps.length ? [] :
+      window.HTT_IngredientReview.build(overlaps,this,stamp,writtenDate);
+    const groupByName=new Map();
+    for(const group of ingredientGroups)for(const member of group.members)
+      if(member.source===recordSource)groupByName.set(member.name,group);
     const conflictText=name=>conflicts.has(name) ? ['Medication records differ',name,...conflicts.get(name),
       'These records disagree. Please confirm what you currently take with your care team.'].join('\n') : '';
-    // Replacement choices are private patient reports, never source or share data.
+    // Keep the patient’s report separate from the order.
     const replacementNotes=new Map();
     for(const name of MEDORDER){
       const target=CONF[name]?.replacedBy;
-      if(CONF[name]?.status!=='no' || !target || !MEDORDER.includes(target))continue;
+      if(CONF[name]?.groupId || CONF[name]?.status!=='no' || !target || !MEDORDER.includes(target))continue;
       for(const [key,text] of [[name,'Replaced by '+target],[target,'Replaced '+name]]){
         const note=T('Patient reported: ','You reported: ')+text;
         replacementNotes.set(key,[replacementNotes.get(key),note].filter(Boolean).join('\n'));
       }
     }
-    const reviewReason=name=>deceased ? '' : [conflictText(name),brands.get(name),overlaps.get(name),
-      MEDS[name].reviewReason,replacementNotes.get(name)].filter(Boolean).join('\n');
+    for(const group of ingredientGroups){
+      if(!Number.isInteger(group.choice))continue;
+      const kept=group.members[group.choice];
+      for(const m of group.members)if(m.source===recordSource){
+        const text=m===kept?'Replaced '+group.members.filter(other=>other!==kept).map(other=>other.name).join(', '):'Replaced by '+kept.name;
+        replacementNotes.set(m.name,'You reported: '+text);
+      }
+    }
+    const reviewReason=name=>deceased ? '' : [conflictText(name),brands.get(name),
+      MEDS[name].reviewReason].filter(Boolean).join('\n');
     const mkItem = (n) => {
       const open = st.confPop === 'list|' + n, stx = statusOf2(n);
       const cp = open ? confPopFor(n, 'list') : null, editing = st.editPop === 'list|' + n, ep = editing ? editPopFor(n, 'list') : null;
@@ -2487,7 +2518,9 @@ class Component extends DCLogic {
       if (deceased && !refFirst[ref]) {
         putDet('undated-'+ref, {t:n, c:'var(--text)', l:[['Order',orderSummary(MEDS[n])],['Directions',doseOf(n)]]}, ref);
       }
-      return { reviewReason:reviewReason(n), orderSummary:orderSummary(MEDS[n]), displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: MEDS[n].orderList ? '' : (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: stx.style, edge: stx.edge, bg: open || editing ? 'var(--page-bg)' : '#fff', cpop, epop,
+      const group=groupByName.get(n);
+      return { ingredientBadge:group && 'Same ingredient · '+group.status, openIngredient:group?.open,
+        replacementNote:replacementNotes.get(n), reviewReason:reviewReason(n), orderSummary:orderSummary(MEDS[n]), displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: MEDS[n].orderList ? '' : (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: group && !CONF[n] ? 'display:none' : stx.style, edge: stx.edge, bg: open || editing ? 'var(--page-bg)' : '#fff', cpop, epop,
         open: open || editing, openStr: String(open || editing),
         toggle: deceased ? pick(refFirst[ref]) : () => this.setState(open || editing ? { confPop: null, editPop: null }
           : P && isPatientEnteredMed(n) ? {confPop:null,editPop:'list|' + n,peErr:'',pe:peInit(n)}
@@ -2557,9 +2590,10 @@ class Component extends DCLogic {
     const visibleReports=useReports.filter(r=>!MQ||r.name.toLowerCase().includes(MQ)).map(r=>({
       ...r,reviewReason:!deceased && reportMismatch(r,curNames)?reportCaution(r):''
     }));
-    const needsConfirmation=n=>conflicts.has(n) || brands.has(n) || overlaps.has(n) || (!isPatientEnteredMed(n) && isCurrent(n) &&
+    const needsConfirmation=n=>conflicts.has(n) || brands.has(n) || (!groupByName.has(n) && !isPatientEnteredMed(n) && isCurrent(n) &&
       (!CONF[n] || CONF[n].status==='unsure' || (CONF[n].status==='yes' && !hasCompleteDose(n))));
-    const confirmCount=deceased ? 0 : MEDORDER.filter(n=>inMedicationHistory(n)&&needsConfirmation(n)).length;
+    const pendingGroups=ingredientGroups.filter(g=>g.needsAnswer).length;
+    const confirmCount=deceased ? 0 : pendingGroups+MEDORDER.filter(n=>inMedicationHistory(n)&&needsConfirmation(n)).length;
     const pastHit=MQ?pastNames.filter(n=>n.toLowerCase().includes(MQ)):pastNames;
     const activeItem=n=>{const x=mkItem(n);return Object.assign({},x,{statusText:P?x.statusText.replace('Needs your review','Needs review').replace('Confirmed by you','Confirmed'):x.statusText,pres:MEDS[n].orderList?'':presNow(n),chev:'›'});};
     const medItems=[{isHead:true,isMed:false,isToggle:false,label:deceased || !curNames.length && recordSource?'Medication records':(recordSource?(curNames.some(n=>MEDS[n].orderList || MEDS[n].manBy==='Patient')?'Current medication records (':'Active medication orders ('):(P?'Current medications (':'Current medications ('))+curNames.length+')'}]
@@ -2567,6 +2601,11 @@ class Component extends DCLogic {
       .concat(pastHit.length?[{isToggle:true,isMed:false,isHead:false}]:[])
       .concat(st.showPast?groupedMedItems(pastHit,false,n=>Object.assign({},mkItem(n),{chev:'›'})):[]);
 
+    for(const item of medItems)if(item.isMed){
+      item.cardClick=item.openIngredient || item.toggle;
+      item.hasDialog=item.openIngredient?'dialog':undefined;
+      item.cardExpanded=item.openIngredient?undefined:item.openStr;
+    }
     const tabSel = 'background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,0.12)', tabOff = 'background:transparent;color:var(--text-2)';
     const showTabs = P, showRTabs = true, medTab = st.rTab === 'meds';
     // Build recipient text separately. Never replace strings inside source directions.
@@ -3119,6 +3158,7 @@ class Component extends DCLogic {
         'Medication records differ', 'These records disagree. Please confirm what you currently take with your care team.',
         row.reviewReason].filter(Boolean).join('\n');
     }
+    if(ingredientGroups.length)window.HTT_IngredientReview.addReports(ingredientGroups,shareSecs);
     // Keep both clinics' current prescriptions above the history in the preview.
     const previewSections=shareSecs.filter(sec=>sec.kind!=='pastMeds');
     const historySections=shareSecs.filter(sec=>sec.kind==='pastMeds');
@@ -3350,6 +3390,7 @@ class Component extends DCLogic {
       patientNoteItems, hasPatientNoteItems:patientNoteItems.length>0, noPatientNoteItems:patientNoteItems.length===0,
       patientNotesLabel:'What I added ('+patientNoteItems.length+')',
       canEnterMed:P&&!deceased, sidebarMedFormOpen:P&&!deceased&&formFor==='__medication_list__', openSidebarMedForm:()=>this.setState({formFor:'__medication_list__',f:Object.assign({},BLANK,{addToHistory:true}),fErr:'',confPop:null,editPop:null,medReviewGuide:false}), sidebarConditionOptions:[{v:'',label:'No condition selected'},...ALL.filter(x=>!x.unassigned).map(x=>({v:x.key,label:x.name}))], sidebarStatusOptions:[{v:'',label:'Choose current status'},{v:'active',label:'I currently take it'},{v:'stopped',label:'I no longer take it'},{v:'unknown',label:'I am not sure'}], sidebarStopped:f.listStatus==='stopped', sidebarStatusMissing:!f.listStatus, sidebarStopMissing:!f.listStop, onSidebarCondition:setF('listCondition'), onSidebarStatus:setF('listStatus'), onSidebarStop:setF('listStop'),
+      ingredientGroups,ingredientGroup:st.ingredientGroup,closeIngredient:()=>this.setState({ingredientGroup:null}),
       medicationNote:window.HTT_HEALTH_LINK?.medicationNote, medItems, showMedReviewNote: deceased || !P || !!st.medReviewGuide, medReviewNoteClass: P && st.medReviewGuide ? 'htt-med-review-note htt-review-note-active' : 'htt-med-review-note', medListNote: deceased ? "These are the medication records on file. This person's record shows they have died." : P && st.medReviewGuide ? 'Select a medication below to confirm how you take it.' : T('All medications across every condition (not affected by timeline filters). Select a medication to review its source information or reconcile use when needed.', 'Select a medication to review how you take it.'),
       togglePast: event => {
         const trigger=event?.currentTarget;
@@ -3384,8 +3425,8 @@ class Component extends DCLogic {
         this.timelineOrigin=null;
       }),
       showRevBtn: !P, showPtRevBtn: P && !deceased, isPatient: P, isClinician: !P,
-      ...(() => { const k = pcounts.need ? 'y' : pcounts.wait ? 'b' : pcounts.all ? 'g' : 'n';
-        const C = { y: ['var(--review-bg)', 'var(--review-ink)', 'var(--review-text)', pcounts.need + (pcounts.need === 1 ? ' needs your answer' : ' need your answer')], b: ['var(--selected-bg)', 'var(--link)', 'var(--link)', pcounts.wait + ' waiting for care team'], g: ['var(--confirmed-bg)', 'var(--confirmed-text)', 'var(--confirmed-text)', 'All reviewed'], n: ['var(--page-bg)', 'var(--text-2)', 'var(--border)', ''] }[k];
+      ...(() => { const need=pcounts.need+pendingGroups; const k = need ? 'y' : pcounts.wait ? 'b' : pcounts.all ? 'g' : 'n';
+        const C = { y: ['var(--review-bg)', 'var(--review-ink)', 'var(--review-text)', need + (need === 1 ? ' needs your answer' : ' need your answer')], b: ['var(--selected-bg)', 'var(--link)', 'var(--link)', pcounts.wait + ' waiting for care team'], g: ['var(--confirmed-bg)', 'var(--confirmed-text)', 'var(--confirmed-text)', 'All reviewed'], n: ['var(--page-bg)', 'var(--text-2)', 'var(--border)', ''] }[k];
         return { ptRevStyle: 'background:' + C[0] + ';color:' + C[1] + ';border:1.5px solid ' + C[2], ptRevHasBadge: k !== 'n', ptRevBadge: C[3], ptRevBadgeStyle: 'background:' + C[2] + ';color:#fff',
           ptRevAria: 'Review my health information' + (C[3] ? ', ' + C[3] : ''),
           ptRevClick: () => this.openMedicationReviewGuide() }; })(), revBtnLabel: st.revOpen ? 'Hide reviews' : T('All reviews', 'My notes and reviews'), revHead: st.sTopic === 'done' && !st.revOpen ? 'Completed reviews' : T('Reviews', 'Review your health information'), revFilters, revItems, revEmpty: revItems.length === 0, revOpen: st.revOpen,

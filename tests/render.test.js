@@ -2501,14 +2501,150 @@ test('browser print uses one selected summary and hides the repeated timeline co
   }finally{w.close();}
 });
 
-test('Opsynvi overlap prompts review without assuming replacement, and the patient can save and remove a private replacement',async()=>{
- const {opsynvi,macitentan,overlapOrders,overlapRxnav}=require('./rxnav-fixture.js');
+const {opsynvi,macitentan,overlapOrders,overlapRxnav}=require('./rxnav-fixture.js');
+const groupClick=async el=>{assert(el);el.click();await settle();};
+const groupDialog=w=>w.document.querySelector('.htt-ingredient-dialog');
+const groupButton=(w,name)=>[...groupDialog(w).querySelectorAll('button')].find(b=>b.textContent===name);
+const medicationAnswers=w=>JSON.parse(w.sessionStorage.getItem('htt-views:'+w.HTT_RECORD.storageId+':meds:dol')||'{}').conf;
+
+test('Opsynvi and macitentan open one review from either card and save no draft choices',async()=>{
+ const data={MedicationRequest:overlapOrders()};
+ data.MedicationRequest[0].requester={display:'Dr. Example'};
+ const {w,errors}=await open({data,readRxNav:overlapRxnav});
+ try{
+   const d=w.document;
+   assert.equal(d.querySelectorAll('.ingredient-item').length,1);
+   assert.match(d.body.textContent,/1 medication to confirm/);
+   assert.equal(d.querySelectorAll('.ingredient-badge').length,2);
+   for(const card of d.querySelectorAll('.medication-card-button')){
+     await groupClick(card);
+     const box=groupDialog(w);
+     assert.equal(box.querySelector('h2').textContent,'Same ingredient in more than one medicine.');
+     assert.equal(box.querySelectorAll('section').length,2);
+     for(const value of ['Dr. Example','Prescriber not listed','Written 03/01/2022','SMART FHIR sandbox',
+       'macitentan 10 mg','tadalafil 40 mg','double dose of macitentan','Which one are you taking now?'])assert(box.textContent.includes(value),value);
+     await groupClick(groupButton(w,'macitentan 10 MG'));
+     assert.match(box.textContent,/Opsynvi also contained tadalafil/);
+     await groupClick(groupButton(w,'Change my answer'));
+     await groupClick(groupButton(w,'Opsynvi'));
+     assert.doesNotMatch(box.textContent,/also contained|should still take/);
+     await groupClick(groupButton(w,'Close'));
+     assert.equal(medicationAnswers(w),undefined);
+   }
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+for(const [choice,expected,review,report] of [
+ ['macitentan 10 MG',['no','yes'],'Answered','Patient reports taking macitentan 10 MG instead of Opsynvi. Opsynvi also contained tadalafil.'],
+ ['Opsynvi',['yes','no'],'Answered','Patient reports taking Opsynvi instead of macitentan 10 MG.'],
+ ['Both',['yes','yes'],'Needs review','Patient reports taking both'],
+ ['Neither',['no','no'],'Answered','Patient reports taking neither'],
+ ['Not sure',['unsure','unsure'],'Needs your answer','Patient is not sure']
+])test('Opsynvi group confirmation, summary and IPS: '+choice,async()=>{
  const data={MedicationRequest:overlapOrders()},before=structuredClone(data);
- const options={data,readRxNav:overlapRxnav};
+ const {w,errors}=await open({data,readRxNav:overlapRxnav,serverUrl:'https://r4.smarthealthit.org'});
+ try{
+   const d=w.document;
+   await groupClick(d.querySelector('.ingredient-item'));
+   await groupClick(groupButton(w,choice));
+   assert.equal(medicationAnswers(w),undefined);
+   assert.equal(groupDialog(w).textContent.includes('should still take tadalafil'),choice==='macitentan 10 MG');
+   await groupClick(groupButton(w,'Confirm'));
+   assert(!groupDialog(w));
+   const saved=medicationAnswers(w);
+   assert.deepEqual([saved[opsynvi].status,saved[macitentan].status],expected);
+   assert.equal(saved[opsynvi].replacedBy,choice==='macitentan 10 MG'?macitentan:undefined);
+   assert.equal(saved[macitentan].replacedBy,choice==='Opsynvi'?opsynvi:undefined);
+   assert(d.querySelector('.ingredient-item').textContent.includes(review));
+   assert.equal(d.body.textContent.includes('1 medication to confirm'),choice==='Not sure');
+   if(choice==='macitentan 10 MG'){
+     assert(d.body.textContent.includes('You reported: Replaced by '+macitentan));
+     assert(d.body.textContent.includes('You reported: Replaced '+opsynvi));
+   }
+   w.HTT_RECORD.shareIdentity={synthetic:true,name:'Test patient',birthDate:patient.birthDate};
+   let bundle,paper;
+   w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
+     bundle=w.HTT_HEALTH_LINK.bundle(identity,sections);
+     return 'https://example.org/test';
+   };
+   w.print=()=>{paper=d.querySelector('#htt-print-summary')?.textContent;};
+   await groupClick(button(w,'Share my health information'));
+   assert(d.querySelector('[data-share-kind="meds"]').textContent.includes(report));
+   await groupClick(button(w,'Print summary'));
+   assert(paper.includes(report));
+   await groupClick(button(w,'Create health link'));
+   const statements=bundle.entry.map(e=>e.resource).filter(r=>r.resourceType==='MedicationStatement');
+   assert.equal(statements.length,2);
+   for(const [i,name] of [opsynvi,macitentan].entries()){
+     const statement=statements.find(s=>s.medicationCodeableConcept.text===name);
+     assert.equal(statement.status,({yes:'active',no:'not-taken',unsure:'unknown'})[expected[i]]);
+     assert(statement.note[0].text.includes(report));
+   }
+   assert.deepEqual(data,before);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+test('Opsynvi answer reloads, can be changed, and clears on an individual answer',async()=>{
+ const options={data:{MedicationRequest:overlapOrders()},readRxNav:overlapRxnav};
+ const initial=await open(options);
+ try{
+   await groupClick(initial.w.document.querySelector('.ingredient-item'));
+   await groupClick(groupButton(initial.w,'Both'));
+   await groupClick(groupButton(initial.w,'Confirm'));
+   const {w,errors}=await open({...options,storedChoices:{...initial.w.sessionStorage}});
+   try{
+     const d=w.document;
+     await groupClick(d.querySelector('.ingredient-item'));
+     assert.match(groupDialog(w).textContent,/You take both/);
+     await groupClick(groupButton(w,'Change my answer'));
+     await groupClick(groupButton(w,'macitentan 10 MG'));
+     assert.equal(medicationAnswers(w)[opsynvi].status,'yes');
+     await groupClick(groupButton(w,'Confirm'));
+     await groupClick(d.querySelector('.ingredient-single'));
+     await groupClick(button(w,'? Not sure'));
+     assert.equal(medicationAnswers(w)[opsynvi].groupId,undefined);
+     assert.equal(medicationAnswers(w)[macitentan].groupId,undefined);
+     assert.doesNotMatch(d.body.textContent,/You reported: Replaced/);
+     await groupClick(d.querySelector('.ingredient-item'));
+     assert.match(groupDialog(w).textContent,/Which one are you taking now/);
+     assert.deepEqual(errors,[]);
+   }finally{w.close();}
+ }finally{initial.w.close();}
+});
+
+test('Sharing only one group member keeps the other medicine out of the preview and IPS',async()=>{
+ const {w,errors}=await open({data:{MedicationRequest:overlapOrders()},readRxNav:overlapRxnav});
+ try{
+   const d=w.document;
+   await groupClick(d.querySelector('.ingredient-item'));
+   await groupClick(groupButton(w,'macitentan 10 MG'));
+   await groupClick(groupButton(w,'Confirm'));
+   w.HTT_RECORD.shareIdentity={synthetic:true,name:'Test patient',birthDate:patient.birthDate};
+   let bundle;
+   w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
+     bundle=w.HTT_HEALTH_LINK.bundle(identity,sections);
+     return 'https://example.org/test';
+   };
+   await groupClick(button(w,'Share my health information'));
+   await groupClick(d.querySelector('[data-pick="meds"] summary'));
+   await groupClick([...d.querySelectorAll('[data-pick="meds"] label')].find(l=>l.textContent.includes('Opsynvi')).querySelector('input'));
+   const preview=d.querySelector('[data-share-kind="meds"]').textContent;
+   assert.match(preview,/macitentan/);
+   assert.doesNotMatch(preview,/Opsynvi|tadalafil/);
+   await groupClick(button(w,'Create health link'));
+   assert(bundle);
+   assert.doesNotMatch(JSON.stringify(bundle),/Opsynvi|tadalafil/);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+test('Individual stopped orders outside a detected group retain the replacement dropdown',async()=>{
+ const data={MedicationRequest:overlapOrders()},before=structuredClone(data);
+ const options={data,readRxNav:async()=>{throw Error("offline");}};
  const openCombo=async w=>{
-   const cards=[...w.document.querySelectorAll('#sidecard .medication-card')];
-   cards.find(c=>c.textContent.includes('This medicine and macitentan'))
-     .querySelector('.medication-card-button').click();
+   w.document.querySelector('.medication-card-button[data-medication-name="'+opsynvi+'"]').click();
    await settle();
  };
  const select=w=>w.document.querySelector('#sidecard [data-review-reason] select');
@@ -2521,7 +2657,7 @@ test('Opsynvi overlap prompts review without assuming replacement, and the patie
  try{
    const cards=[...w.document.querySelectorAll('#sidecard .medication-card')];
    assert.equal(cards.length,2);
-   for(const card of cards)assert.match(card.textContent,/Possible duplicate ingredient.*both contain macitentan/s);
+   assert(!w.document.querySelector('.ingredient-item'));
    assert.doesNotMatch(w.document.body.textContent,/You reported: Replaced/);
    await openCombo(w);
    button(w,'✕ No, not taking').click();await settle();
@@ -2530,7 +2666,7 @@ test('Opsynvi overlap prompts review without assuming replacement, and the patie
    await save(w,macitentan);
    assert(w.document.body.textContent.includes('You reported: Replaced by '+macitentan));
    assert(w.document.body.textContent.includes('You reported: Replaced '+opsynvi));
-   assert.match(w.document.body.textContent,/2 medications to confirm/);
+   assert.equal(medicationAnswers(w)[opsynvi].replacedBy,macitentan);
    const restored=await open({...options,storedChoices:{...w.sessionStorage}});
    try{
      await openCombo(restored.w);
