@@ -430,6 +430,9 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 **What the recipient sees.** The summary includes copies of the selected FHIR records with their clinical values unchanged, along with the patient's own reported medication use kept separately. The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically. Each shared medicine shows the original prescription and order status, then the patient-reported use and a review note when they differ. A required section with nothing shared explains why: **Not included in this summary**, **Not available** or **None recorded**.
 
+![What the clinic sees after scanning the QR code: the International Patient Summary in the SMART Health Link viewer, with active medications, atorvastatin showing the active prescription next to "Patient reports not taking," past medications, a penicillin allergy, active problems and a separate reported medication use section](docs/ips-summary.png)
+*What the clinic sees after scanning: the IPS in the SMART Health Link viewer. Fictional teaching patient.*
+
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 
 ## How it was tested
