@@ -3016,14 +3016,12 @@ class Component extends DCLogic {
         ...(kind==='tests'?{ipsLab:{date:item.date,value:item.result||item.report}}:{}),
         sub:[item.date,item.result,item.report].filter(Boolean).join(' · '),sources:fromRecord(item)});
     }
-    const events=MEDORDER.flatMap(name=>{
-      const med=MEDS[name];
-      return [
-        ...(med.sourceDispenses||[]).map(e=>({name,sub:['Dispensed',e.handedOver,e.directions].filter(Boolean).join(' · '),sources:()=>[{resource:e.resource}]})),
-        ...(med.administrationEvents||[]).map(e=>({name,sub:['Administered',e.r.effectiveDateTime||e.r.effectivePeriod?.start,e.sig].filter(Boolean).join(' · '),sources:()=>[{resource:e.r}]}))
-      ];
-    });
-    if(events.length) SHARE_CATS.push(['medEvents','Dispensing and administration',events]);
+    const doseDate=r=>r.effectiveDateTime||r.effectivePeriod?.start;
+    const events=MEDORDER.slice().sort(alphabeticMedicines).flatMap(name=>
+      (MEDS[name].administrationEvents||[]).slice()
+        .sort((a,b)=>Date.parse(doseDate(b.r))-Date.parse(doseDate(a.r)))
+        .map(({r,sig})=>({name,sub:['Administered',doseDate(r),sig].filter(Boolean).join(' · '),sources:()=>[{resource:r}]})));
+    if(events.length) SHARE_CATS.push(['medEvents','Doses given in the clinic',events]);
     if(pastItems.length) SHARE_CATS.push(['pastMeds','Past medications',pastItems]);
     const sharingOrder=['meds','pastMeds','medUse','medEvents',...TOPIC_INFO.slice(1)];
     SHARE_CATS.sort((a,b)=>sharingOrder.indexOf(a[0])-sharingOrder.indexOf(b[0]));

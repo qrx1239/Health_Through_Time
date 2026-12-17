@@ -710,6 +710,54 @@ test('preview, generated QR and shared document distinguish retrieval and creati
   assert.deepEqual(errors,[]);
   dom.window.close();
 });
+for(const includeDoses of [true,false]){
+ test(includeDoses?'Sharing lists clinic doses by medicine and newest first without pharmacy fills':
+   'Fills without administrations still supply the timeline but have no sharing option',async()=>{
+   const data={};
+   for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
+   const [dose]=data.MedicationAdministration;
+   const later={...dose,id:'later',effectiveDateTime:'2024-05-01T15:00:00-06:00'};
+   const other={...dose,id:'other',medicationCodeableConcept:{text:'Aspirin'},effectivePeriod:{start:'2024-04-01'}};
+   delete other.effectiveDateTime;
+   data.MedicationAdministration=includeDoses?[dose,later,other]:[];
+   const {w,errors}=await open({data,patientRecord:data.Patient[0],serverUrl:'https://r4.smarthealthit.org'});
+   try{
+     const d=w.document;
+     const supply=d.querySelector('.tlrow .bar[aria-label^="Carvedilol 12.5"]');
+     assert(supply);
+     supply.click();await settle();
+     assert.match(d.querySelector('#sidecard').textContent,/MedicationDispense/);
+     let doc;
+     w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+       doc=w.HTT_HEALTH_LINK.bundle(id,sections);
+       return 'https://example.org/test';
+     };
+     button(w,'Share my health information').click();await settle();
+     const title='Doses given in the clinic';
+     const picker=d.querySelector('[data-pick="medEvents"]');
+     assert.equal(!!picker,includeDoses);
+     assert.doesNotMatch(d.body.textContent,/Dispensing and administration|Dispensed ·/);
+     if(includeDoses){
+       assert(picker.textContent.includes(title));
+       picker.querySelector('button[role="checkbox"]').click();await settle();
+       const preview=d.querySelector('[data-share-kind="medEvents"]').textContent;
+       assert.match(preview,/Aspirin.*2024-04-01.*Furosemide.*15:00:00.*Furosemide.*10:00:00/s);
+       assert.doesNotMatch(preview,/Dispensed ·/);
+     }else assert(!d.body.textContent.includes(title));
+     button(w,'Create health link').click();await settle();
+     const section=doc.entry[0].resource.section.find(s=>s.title===title);
+     assert.equal(!!section,includeDoses);
+     assert.doesNotMatch(JSON.stringify(doc),/Dispensing and administration|Dispensed ·|MedicationDispense/);
+     if(section){
+       assert.match(section.text.div,/Aspirin.*2024-04-01.*Furosemide.*15:00:00.*Furosemide.*10:00:00/s);
+       assert.equal(section.entry.length,3);
+       for(const ref of section.entry)assert.equal(doc.entry.find(e=>e.fullUrl===ref.reference).resource.resourceType,'MedicationAdministration');
+     }
+     assert.deepEqual(errors,[]);
+   }finally{w.close();}
+ });
+}
+
 test('IPS combines selected lab sources into one table without trimming Observation entries',async()=>{
  const data={};
  const [patientEntry,...entries]=require('../assets/cases/eleanor.json').entry;

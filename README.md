@@ -146,7 +146,7 @@ The timeline brings together several kinds of records from the same patient’s 
     </tr>
     <tr>
       <td><code>Medi&#8203;cation&#8203;Dispense</code></td>
-      <td>Shows when a pharmacy dispensed a medicine.</td>
+      <td>Shows when a pharmacy dispensed a medicine (timeline and last-fill dates; not shared as a list).</td>
     </tr>
     <tr>
       <td><code>Medi&#8203;cation&#8203;Admin&#8203;istration</code></td>
@@ -512,7 +512,7 @@ Patients can use a SMART Health Link to bring a summary to check-in. Showing the
 
 **To try QR sharing**, choose any of the three teaching patients and sign in through SMART. Sharing works only for the teaching patients, because the app checks for their synthetic identifier before creating a link. Other sandbox patients can still use the timeline.
 
-1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Include **Past medications** to show stopped or finished orders and the reason each one stopped, when recorded.
+1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Choose **Doses given in the clinic** to share recorded administrations. Include **Past medications** to show stopped or finished orders and the reason each one stopped, when recorded.
 2. **Add questions if helpful.** Under **Questions for my next visit**, select **Choose items** to include individual questions, concerns and related records.
 3. **Check the summary.** Select **Jump to preview**. Review the patient details, record sources, dates and any warnings. Use **Edit choices** to make changes.
 4. **Set an expiration and create a QR code.** Choose **24 hours** (the default), **7 days** or **30 days**, then select **Create health link**.
@@ -534,8 +534,8 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 - **Dates and limits.** The summary shows any available retrieval dates and warns that information may be missing or out of date. It won't update automatically.
 - **Empty sections explain why:** **Not included in this summary**, **Not available** or **None recorded**.
 
-<img src="docs/ips-everything.png" alt="What the clinic sees after scanning: the IPS in the SMART Health Link viewer with every section selected for the complex care patient, including each kind of patient answer, records from two clinics, past medications, allergies, problems, lab results, procedures, visits and reported medication use" width="100%">
-<sub><b>Everything a patient can share.</b> Each kind of patient answer, two connected clinics and every optional section. Long lists are trimmed. Fictional teaching patient.</sub>
+<img src="docs/ips-everything.png" alt="What the clinic sees after scanning: the IPS in the SMART Health Link viewer with every section selected for the complex care patient, including each kind of patient answer, records from two clinics, past medications, doses given in the clinic, allergies, problems, lab results, procedures, visits and reported medication use" width="100%">
+<sub><b>Everything a patient can share.</b> Each kind of patient answer, two connected clinics and every optional section. Fictional teaching patient.</sub>
 
 <table>
   <tr>
@@ -570,7 +570,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 ## How it was tested
 
-- All 241 automated tests passed. They cover FHIR mapping, medication review, sharing, privacy and sign-in behavior.
+- All 243 automated tests passed. They cover FHIR mapping, medication review, sharing, privacy and sign-in behavior.
 - All four teaching data files passed the HL7 FHIR R4 Validator with zero errors.
 - Shared summaries for all three teaching patients, including past medications, passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
 - An automated WCAG 2.1 AA accessibility scan found no issues on the welcome page, launch page, timeline and sharing screen.
