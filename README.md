@@ -6,6 +6,9 @@ It's built for anyone whose health story is spread across different visits and d
 
 Patients can compare a prescription with what they take at home, see how test results changed around a visit and open the care team’s notes for context. **Questions for my next visit** keeps questions alongside the records that prompted them. Patients can preview exactly what they’ve selected and share a dated summary by QR code or link.
 
+![Health Through Time showing a fictional heart failure patient: the condition timeline with visits, milestones, medication dose changes and lab trends on the left, the medication list in the side panel on the right, and the share screen's QR code in the corner](docs/timeline-screenshot.png)
+*Fictional teaching patient on the SMART Health IT sandbox. The QR code is from the share screen.*
+
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
 
 ## Highlights
