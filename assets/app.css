@@ -923,6 +923,9 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
   background:var(--review-bg);color:var(--review-ink);border:1px solid var(--review-text);
   border-radius:8px;padding:6px 9px;font-weight:600;overflow-wrap:anywhere;
 }
+.ingredient-item.answered,.ingredient-badge.answered{
+  background:var(--confirmed-bg);color:var(--confirmed-text);border-color:var(--confirmed-text);
+}
 .ingredient-item{display:grid;gap:4px;width:100%;text-align:left;font:inherit;cursor:pointer;margin-bottom:10px;padding:12px}
 .ingredient-item strong{line-height:1.3}
 .ingredient-item .order-review{padding:0;margin:0}

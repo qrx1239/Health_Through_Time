@@ -2514,12 +2514,14 @@ test('Opsynvi and macitentan open one review from either card and save no draft 
  try{
    const d=w.document;
    assert.equal(d.querySelectorAll('.ingredient-item').length,1);
+   assert.equal(d.querySelector('.ingredient-item strong').textContent,'Same ingredient in more than one medicine');
+   assert.equal(d.querySelectorAll('.ingredient-item.answered,.ingredient-badge.answered').length,0);
    assert.match(d.body.textContent,/1 medication to confirm/);
    assert.equal(d.querySelectorAll('.ingredient-badge').length,2);
    for(const card of d.querySelectorAll('.medication-card-button')){
      await groupClick(card);
      const box=groupDialog(w);
-     assert.equal(box.querySelector('h2').textContent,'Same ingredient in more than one medicine.');
+     assert.equal(box.querySelector('h2').textContent,'Same ingredient in more than one medicine');
      assert.equal(box.querySelectorAll('section').length,2);
      for(const value of ['Dr. Example','Prescriber not listed','Written 03/01/2022','SMART FHIR sandbox',
        'macitentan 10 mg','tadalafil 40 mg','double dose of macitentan','Which one are you taking now?'])assert(box.textContent.includes(value),value);
@@ -2557,10 +2559,12 @@ for(const [choice,expected,review,report] of [
    assert.equal(saved[opsynvi].replacedBy,choice==='macitentan 10 MG'?macitentan:undefined);
    assert.equal(saved[macitentan].replacedBy,choice==='Opsynvi'?opsynvi:undefined);
    assert(d.querySelector('.ingredient-item').textContent.includes(review));
+   assert.equal(d.querySelectorAll('.ingredient-item.answered').length,review==='Answered'?1:0);
+   assert.equal(d.querySelectorAll('.ingredient-badge.answered').length,review==='Answered'?2:0);
    assert.equal(d.body.textContent.includes('1 medication to confirm'),choice==='Not sure');
    if(choice==='macitentan 10 MG'){
-     assert(d.body.textContent.includes('You reported: Replaced by '+macitentan));
-     assert(d.body.textContent.includes('You reported: Replaced '+opsynvi));
+     assert.deepEqual([...d.querySelectorAll('.ingredient-report')].map(el=>el.textContent).sort(),
+       ['You reported: Replaced Opsynvi','You reported: Replaced by macitentan 10 MG']);
    }
    w.HTT_RECORD.shareIdentity={synthetic:true,name:'Test patient',birthDate:patient.birthDate};
    let bundle,paper;
@@ -2664,8 +2668,8 @@ test('Individual stopped orders outside a detected group retain the replacement 
    assert.equal(select(w).value,'');
    assert.deepEqual([...select(w).options].map(o=>o.value),['',macitentan]);
    await save(w,macitentan);
-   assert(w.document.body.textContent.includes('You reported: Replaced by '+macitentan));
-   assert(w.document.body.textContent.includes('You reported: Replaced '+opsynvi));
+   assert.deepEqual([...w.document.querySelectorAll('.ingredient-report')].map(el=>el.textContent).sort(),
+     ['You reported: Replaced Opsynvi','You reported: Replaced by macitentan 10 MG']);
    assert.equal(medicationAnswers(w)[opsynvi].replacedBy,macitentan);
    const restored=await open({...options,storedChoices:{...w.sessionStorage}});
    try{

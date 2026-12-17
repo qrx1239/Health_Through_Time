@@ -2,8 +2,10 @@
 (function(root){
   'use strict';
   const h=root.preact.h;
-  const title='Same ingredient in more than one medicine.';
+  const title='Same ingredient in more than one medicine';
   const list=items=>new Intl.ListFormat('en').format(items);
+  const shortLabel=name=>name.match(/\[([^\]]+)\]$/)?.[1] ||
+    name.replace(/\s+oral (?:tablet|capsule)s?$/i,'').replace(/\s+\d+(?:\.\d+)?\s*mg\s*\/\s*\d+(?:\.\d+)?\s*mg$/i,'');
   function describe(group,choice){
     const {members,shared}=group;
     const many=members.length>2;
@@ -41,8 +43,7 @@
     return groups.filter(g=>g.members.some(m=>m.source===page.record)).map(g=>{
       const members=g.members.map(m=>{
         const owner=m.source===page.record?page:page.peer;
-        const label=m.name.match(/\[([^\]]+)\]$/)?.[1] ||
-          m.name.replace(/\s+oral (?:tablet|capsule)s?$/i,'').replace(/\s+\d+(?:\.\d+)?\s*mg\s*\/\s*\d+(?:\.\d+)?\s*mg$/i,'');
+        const label=shortLabel(m.name);
         return {...m,label,owner,date:writtenDate(m.resource),answer:owner.state.conf[owner.state.pid]?.[m.name]};
       });
       for(const m of members)if(members.some(x=>x!==m && x.label===m.label))m.label=m.name+' · '+m.source.sourceName;
@@ -136,10 +137,10 @@
     if(!groups?.length)return null;
     const selected=groups.find(g=>g.id===active);
     return h('div',{class:'htt-ingredient-list'},h('h3',null,'Review my health information'),groups.map(group=>
-      h('button',{type:'button',key:group.id,onClick:group.open,'aria-haspopup':'dialog',class:'ingredient-item'},
+      h('button',{type:'button',key:group.id,onClick:group.open,'aria-haspopup':'dialog',class:group.status==='Answered'?'ingredient-item answered':'ingredient-item'},
         h('strong',null,title),h('span',null,list(group.members.map(m=>m.label))),
         h('span',{class:group.status==='Answered'?'':'order-review'},group.status))),
       selected&&h(Dialog,{key:selected.id,group:selected,close}));
   }
-  root.HTT_IngredientReview=Object.assign(Review,{build,addReports});
+  root.HTT_IngredientReview=Object.assign(Review,{build,addReports,shortLabel});
 })(window);

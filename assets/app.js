@@ -2494,7 +2494,7 @@ class Component extends DCLogic {
     for(const name of MEDORDER){
       const target=CONF[name]?.replacedBy;
       if(CONF[name]?.groupId || CONF[name]?.status!=='no' || !target || !MEDORDER.includes(target))continue;
-      for(const [key,text] of [[name,'Replaced by '+target],[target,'Replaced '+name]]){
+      for(const [key,text] of [[name,'Replaced by '+window.HTT_IngredientReview.shortLabel(target)],[target,'Replaced '+window.HTT_IngredientReview.shortLabel(name)]]){
         const note=T('Patient reported: ','You reported: ')+text;
         replacementNotes.set(key,[replacementNotes.get(key),note].filter(Boolean).join('\n'));
       }
@@ -2503,7 +2503,7 @@ class Component extends DCLogic {
       if(!Number.isInteger(group.choice))continue;
       const kept=group.members[group.choice];
       for(const m of group.members)if(m.source===recordSource){
-        const text=m===kept?'Replaced '+group.members.filter(other=>other!==kept).map(other=>other.name).join(', '):'Replaced by '+kept.name;
+        const text=m===kept?'Replaced '+group.members.filter(other=>other!==kept).map(other=>other.label).join(', '):'Replaced by '+kept.label;
         replacementNotes.set(m.name,'You reported: '+text);
       }
     }
@@ -2520,6 +2520,7 @@ class Component extends DCLogic {
       }
       const group=groupByName.get(n);
       return { ingredientBadge:group && 'Same ingredient · '+group.status, openIngredient:group?.open,
+        ingredientBadgeClass:group?.status==='Answered'?'ingredient-badge answered':'ingredient-badge',
         replacementNote:replacementNotes.get(n), reviewReason:reviewReason(n), orderSummary:orderSummary(MEDS[n]), displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: MEDS[n].orderList ? '' : (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: group && !CONF[n] ? 'display:none' : stx.style, edge: stx.edge, bg: open || editing ? 'var(--page-bg)' : '#fff', cpop, epop,
         open: open || editing, openStr: String(open || editing),
         toggle: deceased ? pick(refFirst[ref]) : () => this.setState(open || editing ? { confPop: null, editPop: null }
