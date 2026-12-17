@@ -203,17 +203,31 @@ function labReading(row,section){
  return {time:Number.isFinite(time)?time:-Infinity,result:result??row.sub,detail,source,
    range:bounded?low+'–'+high+(unit?' '+unit:''):''};
 }
+const summaryIntro='<p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>';
+function sourceLine(stamp){
+ return stamp?'<p><b>From '+escapeXml(stamp)+'</b></p>':'';
+}
 function labTable(sections){
  const tests=new Map();
  const notices=[];
  for(const section of sections){
-   if(section.note)notices.push([section.sourceStamp,section.note.title,section.note.detail].filter(Boolean).map(escapeXml).join('<br/>'));
+   if(!section.rows.length&&!section.note)continue;
+   notices.push(sourceLine(section.sourceStamp||section.labStamp));
+   if(section.note){
+     notices.push('<p><b>'+escapeXml(section.note.title)+'</b></p>');
+     if(section.note.detail)notices.push('<p>'+escapeXml(section.note.detail)+'</p>');
+   }
    for(const row of section.rows){
      if(!tests.has(row.name))tests.set(row.name,[]);
      tests.get(row.name).push(labReading(row,section));
    }
  }
- const notice=notices.join('<br/>');
+ const sources=sections.filter(s=>s.rows.length);
+ const primary=sources.find(s=>s.primaryLabSource);
+ if(sources.length>1&&primary){
+   notices.push('<p>Results from other clinics are labeled in the table. Unlabeled results are from '+escapeXml(primary.primaryLabSource)+'.</p>');
+ }
+ const notice=summaryIntro+notices.join('');
  if(!tests.size)return notice;
  for(const readings of tests.values())readings.sort((a,b)=>b.time-a.time);
  const ordered=[...tests].sort(([a,x],[b,y])=>y[0].time-x[0].time||a.localeCompare(b,'en'));
@@ -232,18 +246,16 @@ function labTable(sections){
    });
    return '<tr><td><b>'+escapeXml(name)+'</b>'+common+'</td>'+cells.join('')+'<td>'+(more?more+' more':'—')+'</td></tr>';
  });
- return 'Results are shown as recorded. Some may be missing. Each row shows the three most recent results for a test, newest first.'+
-   (notice?'<br/>'+notice:'')+
+ return '<p>Results are shown as recorded. Some may be missing. Each row shows the three most recent results for a test, newest first.</p>'+notice+
    '<table><thead><tr><th>Test</th><th>Latest</th><th>Before that</th><th>Earlier</th><th>Older results</th></tr></thead><tbody>'+
    rows.join('')+'</tbody></table>'+
-   (hidden?hidden+" older results are not shown in this table but are included in this summary's data.":'');
+   (hidden?'<p>'+hidden+" older results are not shown in this table but are included in this summary's data.</p>":'');
 }
 function renderSection(sec){
- const source=sec.sourceStamp?'<p><b>From '+escapeXml(sec.sourceStamp)+'</b></p>':'';
+ const source=sourceLine(sec.sourceStamp);
  const note=sec.note?'<p><b>'+escapeXml(sec.note.title)+'</b><br/>'+escapeXml(sec.note.detail)+'</p>':'';
  if(sec.kind==='medUse'&&sec.rows.length)return useSection(sec.rows,sec.sourceStamp).text.div
    .replace(/^<div[^>]*>|<\/div>$/g,'');
- const intro='<p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>';
  const warning=sec.kind==='meds'&&sec.rows.length?'<p>'+escapeXml(medicationNote)+'</p>':'';
  const items=sec.rows.map(r=>{
    const details=[r.sub,r.right,r.extra].filter(Boolean)
@@ -253,7 +265,7 @@ function renderSection(sec){
    return '<li>'+['<b>'+escapeXml(r.heading || r.name)+'</b>',...details].join(separator)+'</li>';
  });
  if(sec.kind==='pastMeds')return source+'<ul>'+items.join('')+'</ul>';
- return source+intro+note+warning+(items.length?'<ul>'+items.join('')+'</ul>':'');
+ return source+summaryIntro+note+warning+(items.length?'<ul>'+items.join('')+'</ul>':'');
 }
 function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  const patient=entry({resourceType:'Patient',name:[{text:identity.name}],...(identity.birthDate?{birthDate:identity.birthDate}:{})});

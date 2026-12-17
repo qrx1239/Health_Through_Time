@@ -3153,7 +3153,11 @@ class Component extends DCLogic {
             const sub = product.combination ? [r.name,r.sub].filter(Boolean).join('\n') : r.sub;
             return {...r,heading,sub,hasSub:!!sub};
           })};
-        if(k==='tests' && source===host.peer?.record)section.labSource=source?.sourceName;
+        if(k==='tests' && source?.sourceName){
+          if(source===host.peer?.record)section.labSource=source.sourceName;
+          else section.primaryLabSource=source.sourceName;
+          if(!peer)section.labStamp=window.HTT_SOURCES.stamp(source);
+        }
         if(field==='otherSel')section.sourceStamp=window.HTT_SOURCES.stamp(peer.record);
         shareSecs.push(section);
       }

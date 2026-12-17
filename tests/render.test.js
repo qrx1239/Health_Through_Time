@@ -737,8 +737,13 @@ test('IPS combines selected lab sources into one table without trimming Observat
    const sec=doc.entry[0].resource.section.find(s=>s.title==='Lab results');
    const xml=new w.DOMParser().parseFromString(sec.text.div,'application/xhtml+xml');
    assert.equal(xml.querySelectorAll('table').length,1);
+   const header=sec.text.div.split('<table>')[0];
+   assert.match(header,/<p>Results are shown as recorded\..*<p>Selected patient summary\./);
+   assert.match(header,/<p><b>From SMART FHIR sandbox · Retrieved .*<p><b>From Riverbend Clinic \(sample\) · Retrieved /);
+   assert.match(header,/<p><b>Some records unavailable<\/b><\/p><p>Could not load test reports\./);
+   assert.match(header,/Results from other clinics are labeled in the table\. Unlabeled results are from SMART FHIR sandbox\./);
    for(const el of xml.querySelectorAll('div *')){
-     assert(['table','thead','tbody','tr','th','td','b','br'].includes(el.localName));
+     assert(['p','table','thead','tbody','tr','th','td','b','br'].includes(el.localName));
      assert.equal(el.attributes.length,0);
    }
    const rows=[...xml.querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('td')]);
@@ -818,6 +823,9 @@ test('lab sidebar and preview explain comparisons while IPS lists concise result
     const preview=d.querySelector('[data-share-kind="tests"]');
     button(w,'Create health link').click();await settle();
     assert.match(qr,/Glucose.*May 12, 2026/);
+    assert.equal(qr.match(/<b>From /g)?.length,1);
+    assert.match(qr,/<b>From SMART FHIR sandbox · Retrieved .*<table>/);
+    assert.doesNotMatch(qr,/Unlabeled results/);
     assert.doesNotMatch(qr,/older results are not shown/);
     assert.match(qr,/<td><\/td><td>—<\/td>/);
     if(warning==='Different reference ranges')assert.doesNotMatch(qr,/Normal range/);
