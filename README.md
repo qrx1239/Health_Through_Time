@@ -1,5 +1,7 @@
 # Health Through Time™
 
+<sub>Created by Christina Corona, PharmD</sub>
+
 **Health Through Time™** is a patient-facing SMART on FHIR app that helps people understand their health history. It brings visits, medications, test results and condition changes together on one timeline, so patients can see what changed, when it changed and how it all connects.
 
 It's built for anyone whose health story is spread across different visits and doctors, whether they're managing a long-term condition, recovering from a hospital stay, keeping track of a new diagnosis or helping a family member.
