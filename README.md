@@ -517,3 +517,7 @@ The diagram follows a patient from choosing a teaching patient, through SMART si
     </tr>
   </tbody>
 </table>
+
+## Copyright
+
+Copyright © 2026 Christina Corona. All rights reserved. Health Through Time™ is a trademark of Christina Corona. The code in this repository is shared for review and learning. Please ask before copying or reusing it.
