@@ -214,7 +214,7 @@ Patients start in Health Through Time™ and choose a teaching patient or anothe
     </tr>
     <tr>
       <td><strong>Client ID, client secret and access token</strong></td>
-      <td>The public client ID <code>my_web_app</code> names the app. A client secret would prove the app’s identity, but a public browser app can’t keep one private. This app has none. After sign-in, the sandbox issues a temporary access token that lets the app read approved records.</td>
+      <td>The public client ID <code>my_web_app</code> names the app. A client secret would prove the app’s identity, but a public browser app can’t keep one private. This app has none. Instead, <code>fhirclient</code> uses PKCE (Proof Key for Code Exchange, <code>S256</code>). Before sign-in, it creates a one-time random value and sends only a scrambled version of it with the authorization request. When it trades the authorization code for the access token, it sends the original value, so a code taken by another app can't be exchanged for a token. After sign-in, the sandbox issues a temporary access token that lets the app read approved records.</td>
     </tr>
     <tr>
       <td><strong>Redirect URI</strong></td>
@@ -259,7 +259,7 @@ patient/DiagnosticReport.read
 **Teaching patient setup.** Before sign-in, the launch page checks `GET https://r4.smarthealthit.org/Patient/{id}`. Only a missing record (`404` or `410`) triggers a `POST` of the selected patient’s FHIR transaction bundle to `https://r4.smarthealthit.org`. Choosing another sandbox patient skips this setup. Sign-in still goes through SMART on FHIR. The timeline uses the SMART access token for all sandbox record reads.
 
 1. **Select a patient.** The launch page places the selected synthetic patient ID in the sandbox launch options and calls `FHIR.oauth2.authorize()` with the server address, client ID, requested scopes and redirect URI.
-2. **Return to the app.** After authorization, the sandbox redirects the browser to `index.html` with a short-lived authorization code and a `state` value that ties the response to the launch. The startup script calls `FHIR.oauth2.ready()` to complete the code exchange and obtain an authorized client.
+2. **Return to the app.** After authorization, the sandbox redirects the browser to `index.html` with a short-lived authorization code and a `state` value that ties the response to the launch. The startup script calls `FHIR.oauth2.ready()` to complete the code exchange and obtain an authorized client. `fhirclient` sends the PKCE code verifier with the code, so only the app that started the sign-in can finish it.
 3. **Verify the record.** The app requires a patient ID in the authorized session. It calls `client.patient.read()` and checks that the returned ID matches. A missing or mismatched ID stops the timeline from loading.
 4. **Load the timeline.** The app uses `client.request()` for the patient-scoped searches in Requirement 2. If a resource search fails, **Record availability** identifies the missing resource type and the timeline uses the records that loaded.
 
