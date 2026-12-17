@@ -1739,9 +1739,10 @@ test('only conflicting sources flag active versus historical orders and warn whe
    select.value='meds';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
    assert.match(d.querySelector('#sidecard').textContent,/Medication records differ[\s\S]*SMART FHIR sandbox — Active[\s\S]*Riverbend Clinic — Stopped/);
    await click('Share my health information');
-   assert.match(d.querySelector('[data-share-kind="meds"]').textContent,/Medication records differ/);
+   assert.match(d.querySelector('[data-share-kind="meds"]').textContent,/Another record lists a different prescription status for this medicine/);
    await click('Create health link');
-   assert.match(JSON.stringify(documents[0]),/Medication records differ/);
+   assert.match(JSON.stringify(documents[0]),/Another record lists a different prescription status for this medicine/);
+   assert.doesNotMatch(JSON.stringify(documents[0]),/Riverbend Clinic .* — Stopped|Medication records differ/);
    assert(!documents[0].entry.some(e=>e.resource.status==='stopped'));
    await click('Share my health information');
    d.querySelector('#sidecard .medication-card-button').click();await settle();
@@ -1972,8 +1973,8 @@ test('Riverbend stopped order and matching current order both show the discrepan
    assert.equal(sections.length,1);
    for(const text of [preview,sections[0].text.div]){
      const [active]=text.split('Past medications',2);
-     assert.match(active,/SMART FHIR sandbox[\s\S]*Atorvastatin[\s\S]*Medication records differ[\s\S]*Active/);
-     assert.match(text.slice(text.indexOf('Past medications')),/Riverbend Clinic[\s\S]*Atorvastatin[\s\S]*Medication records differ[\s\S]*Stopped/);
+     assert.match(active,/SMART FHIR sandbox[\s\S]*Atorvastatin[\s\S]*Prescription status differs: SMART FHIR sandbox — Active; Riverbend Clinic \(sample\) — Stopped/);
+     assert.match(text.slice(text.indexOf('Past medications')),/Riverbend Clinic[\s\S]*Atorvastatin[\s\S]*Prescription status differs: SMART FHIR sandbox — Active; Riverbend Clinic \(sample\) — Stopped/);
    }
    const meds=doc.entry.filter(e=>e.resource.resourceType==='MedicationRequest');
    assert.equal(meds.length,2);
@@ -2064,7 +2065,7 @@ test('a connected clinic with stopped Lipitor flags active atorvastatin on the s
    assert(side.includes('Possibly the same medicine (brand and generic)'));
    await click('Share my health information');
    const preview=d.querySelector('.htt-share-preview').textContent;
-   assert.match(preview,/Medication records differ/);assert.doesNotMatch(preview,/Lipitor/);
+   assert.match(preview,/Another record lists a different prescription status for this medicine/);assert.doesNotMatch(preview,/Lipitor/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });

@@ -239,7 +239,7 @@
   }
   // Compare source orders independently of the current list and patient answers.
   function medicationReview(record,other){
-    const conflicts=new Map(),brands=new Map();
+    const conflicts=new Map(),brands=new Map(),conflictPairs=[];
     const local=orders(record),opposite=other && other!==record?orders(other):[];
     const relevant=new Set(['active','stopped','completed','cancelled','on-hold']);
     const matches=(a,b)=>a.key?.startsWith('rx:') && b.key?.startsWith('rx:')
@@ -258,9 +258,10 @@
         lines.add(label(record,a.status));
         lines.add(label(other,b.status));
         conflicts.set(a.name,lines);
+        conflictPairs.push(a.status==='active'?[a,b]:[b,a]);
       }
     }
-    return {conflicts,brands,overlaps:ingredientOverlaps(local,opposite)};
+    return {conflicts,brands,conflictPairs,overlaps:ingredientOverlaps(local,opposite)};
   }
   const medicationConflicts=(record,other)=>medicationReview(record,other).conflicts;
   function markOverlap(sections) {

@@ -912,7 +912,7 @@ class Component extends DCLogic {
     const badgeFor = (ref, ctx) => { const r = revFor(ref); const key = (ctx || 'x') + '|' + ref; return r ? { show: true, text: RVS[r.status].text, style: RVS[r.status].style, aria: RVS[r.status].text.slice(2) + ': ' + r.title + '. Open the review here.',
       pick: () => this.setState({ revPop: this.state.revPop === key ? null : key, rd: { response: '', outcome: '' }, rdErr: '' }) } : { show: false, text: '', style: '', aria: '', pick: null }; };
     const CONF = st.conf[pid] || {};
-    const {conflicts,brands,overlaps}=recordSource && window.HTT_SOURCES?.medicationReview
+    const {conflicts,brands,overlaps,conflictPairs=[]}=recordSource && window.HTT_SOURCES?.medicationReview
       ? window.HTT_SOURCES.medicationReview(recordSource,peer?.record)
       : {conflicts:new Map(),brands:new Map(),overlaps:[]};
     const ingredientNames=new Set(overlaps.flatMap(g=>g.members.filter(m=>m.source===recordSource).map(m=>m.name)));
@@ -2670,7 +2670,7 @@ class Component extends DCLogic {
       const right=status==='active' ? (edit?'Patient reported'+(edit.when?' · '+edit.when.split(' · ')[0]:''):'Patient confirmed') :
         status || deceased?'':'Needs review';
       return {name,sub:lines.join('\n'),right,medicationLines:true,color:statusOf2(name).color,
-        reviewReason:med.reviewReason, brandWarning:brands.get(name),conflict:conflicts.has(name),
+        reviewReason:med.reviewReason, brandWarning:brands.get(name),
         sources:()=>orders.map(o=>({resource:o.resource})),
         answer:status?{status,dose}:null};
     });
@@ -2693,7 +2693,7 @@ class Component extends DCLogic {
         // Keep the MedicationRequest narrative independent of the sharing display.
         const resourceText=[status,resource.authoredOn && 'Written — '+resource.authoredOn.split('T')[0],
           ...details].filter(Boolean).join('\n');
-        return {name,sub,resourceText,medicationLines:true,brandWarning:brands.get(name),conflict:conflicts.has(name),
+        return {name,sub,resourceText,medicationLines:true,brandWarning:brands.get(name),
           sources:()=>[{resource}]};
       }));
     // ---- sidebar topics
@@ -3186,14 +3186,28 @@ class Component extends DCLogic {
       for(const sec of shareSecs)sec.sourceClass=sec.sourceStamp===window.HTT_SOURCES.stamp(host.peer.record)?'clinic-source':'original-source';
       window.HTT_SOURCES.markOverlap(shareSecs);
     }
+    // Match the exact selected orders, including brand/generic pairs and repeat prescriptions.
+    const sharedOrders=new Map();
     for(const section of shareSecs)for(const row of section.rows){
-      // Resolve review labels after item selection so asynchronous lookups
-      // cannot change the selection keys or disclose the other clinic's row.
       if(row.brandWarning)row.reviewReason=[row.brandWarning,row.reviewReason].filter(Boolean).join('\n');
-      // The warning travels with the selected medicine, never the unselected clinic's details.
-      if(row.conflict && (section.kind==='meds'||section.kind==='pastMeds'))row.reviewReason=[
-        'Medication records differ', 'These records disagree. Please confirm what you currently take with your care team.',
-        row.reviewReason].filter(Boolean).join('\n');
+      if(section.kind==='meds'||section.kind==='pastMeds'){
+        for(const {resource} of row.sources?.()||[])sharedOrders.set(resource,row);
+      }
+    }
+    const statusNotes=new Map();
+    for(const [active,other] of conflictPairs){
+      const currentRow=sharedOrders.get(active.resource),otherRow=sharedOrders.get(other.resource);
+      if(!currentRow&&!otherRow)continue;
+      const note=currentRow&&otherRow
+        ? 'Prescription status differs: '+active.source.sourceName+' — Active; '+other.source.sourceName+' — '+window.HTT_FHIR.orderStatusText(other.status)+'.'
+        : 'Another record lists a different prescription status for this medicine.';
+      for(const row of [currentRow,otherRow].filter(Boolean)){
+        if(!statusNotes.has(row))statusNotes.set(row,new Set());
+        statusNotes.get(row).add(note);
+      }
+    }
+    for(const [row,notes] of statusNotes){
+      row.reviewReason=[...notes,'Please confirm what you currently take with your care team.',row.reviewReason].filter(Boolean).join('\n');
     }
     if(ingredientGroups.length)window.HTT_IngredientReview.addReports(ingredientGroups,shareSecs);
     // Keep both clinics' current prescriptions above the history in the preview.
