@@ -193,6 +193,24 @@ GET DiagnosticReport?patient={id}&_count=100
 
 The four medication searches use `_include=...:medication` to retrieve linked `Medication` records in the same call, when the server supports the include. If that search fails, the app retries the patient search without `_include`.
 
+**In the code.** The app first confirms the Patient matches the sign-in. Then it searches each record type for that patient, 100 at a time, following every page, and pulls in linked Medication records for the four medication types. ([assets/start.js, lines 125–136](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/start.js#L125-L136))
+
+```js
+const patient = await fhirRead(()=>client.patient.read({signal}));
+if (!patient?.id || patient.id !== client.patient.id) throw new Error('The patient record did not match the selected patient. Please sign in again.');
+// …
+const query = new URLSearchParams({patient: client.patient.id, _count: '100'});
+if (type === 'MedicationRequest' || type === 'MedicationStatement' || type === 'MedicationDispense' || type === 'MedicationAdministration') query.set('_include', type+':medication');
+const search=()=>fhirRead(()=>client.request({url:type+'?'+query,signal},{flat:true,pageLimit:0}));
+```
+
+Every result is kept only if it belongs to this patient. ([assets/start.js, lines 145–146](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/start.js#L145-L146))
+
+```js
+records[type] = result.filter(r => r.resourceType === type && HTT_FHIR.belongs(r, patient.id)
+  && (type !== 'MedicationRequest' || r.status !== 'draft'));
+```
+
 ### How the records connect
 
 The app checks that each clinical entry belongs to the selected patient. It uses linked `Medication` records returned by `_include` to identify medicines. An order can point to a condition directly (`reasonReference`) or give a reason code (`reasonCode`) that matches one condition. Pharmacy fills can point back to a prescription (`authorizingPrescription`), and a dose given during care can point to its order (`request`).
@@ -235,6 +253,23 @@ Patients start in Health Through Time™ and choose a teaching patient or anothe
 
 ```text
 https://launch.smarthealthit.org/v/r4/sim/{encoded-launch-options}/fhir
+```
+
+**In the code.** The sign-in starts here. This one call sends the launch type, client ID, scopes, redirect URI and iss to the SMART library. The full scope list is in the table above. ([assets/authorize.js, lines 15–20](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/authorize.js#L15-L20))
+
+```js
+return FHIR.oauth2.authorize({
+  clientId: "my_web_app",
+  scope: "launch/patient openid fhirUser patient/Patient.read … patient/DiagnosticReport.read",
+  redirectUri: "index.html",
+  iss: sandboxIss
+});
+```
+
+When the browser comes back, one line finishes sign-in. It checks the state, trades the authorization code (with PKCE) for the access token, and returns a client that sends the token with every request. ([assets/start.js, line 255](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/start.js#L255))
+
+```js
+try { client = await FHIR.oauth2.ready(); }
 ```
 
 ### Requested permissions
@@ -349,6 +384,18 @@ Choose **All time** to include older events and check which rows are visible. Th
 
 For example, **no known allergies** means the record explicitly says so. An empty search means no entries came back. If the app couldn’t retrieve the records, it can’t say what’s in them. The allergy view, preview and shared summary distinguish these situations and flag incomplete or conflicting information. A statement about drug allergies alone doesn’t rule out food or other allergies.
 
+**In the code.** Before searching, the app checks the scopes the server actually granted, so "not shared with this app" is never confused with "couldn't load" or "nothing found." If the server doesn't report its scopes, the app treats every type as granted. ([assets/fhir-data.js, lines 709–715](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/fhir-data.js#L709-L715))
+
+```js
+function scopeGranted(scope, resourceType) {
+  if (!scope?.trim()) return true;
+  return scope.split(/\s+/).some(grant => {
+    const match = /^(?:patient|user)\/(\*|[A-Za-z0-9]+)\.(?:read|\*|c?ru?d?s?)(?:\?.*)?$/.exec(grant);
+    return !!match && (match[1] === '*' || match[1] === resourceType);
+  });
+}
+```
+
 ## Requirement 5 — Responsible development
 
 ### Synthetic data
@@ -396,6 +443,23 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
 **On a shared device**, stop any links you want to withdraw before signing out. Signing out clears this tab's session, including drafts, saved views, medication and allergy answers and connected records. The app warns patients before signing them out after **15 minutes of inactivity**. Choose **Stay signed in** to continue. The health portal may still be open, so sign out there too.
 
 If the sign-in expires while someone is using the app, it asks them to sign in again and keeps their work in this tab. Inactivity sign-out still clears everything.
+
+**In the code.** The inactivity timer is 15 minutes, with a one-minute warning. Only real activity from the person (not scripts) resets it. ([assets/privacy.js, line 4](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/privacy.js#L4) and [lines 150–158](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/privacy.js#L150-L158))
+
+```js
+const IDLE=15*60*1000, WARNING=60000, deadlineKey='htt:idle-until';
+// …
+function renew(){
+  deadline=Date.now()+IDLE;
+  try{sessionStorage.setItem(deadlineKey,String(deadline));}catch(_){}
+  check();
+}
+function activity(e){
+  if(!active||dialog||document.hidden||!e.isTrusted)return;
+  if(Date.now()>=deadline-WARNING){check();return;}
+  renew();
+}
+```
 
 ### What happens when patients share a summary
 
@@ -445,6 +509,28 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 *What the clinic sees after scanning: the IPS in the SMART Health Link viewer. Fictional teaching patient.*
 
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
+
+**In the code.** The patient's own answer goes into the IPS as a separate MedicationStatement. It names the patient as the source and links back to the prescription, so the chart and the patient's report never mix. ([assets/health-link.js, lines 116–124](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/health-link.js#L116-L124))
+
+```js
+if(section.kind==='meds' && row.answer){
+  const statement=entry({resourceType:'MedicationStatement',meta:{source:'urn:htt:patient-report'},
+    status:row.answer.status,subject:referenceTo(patient),informationSource:referenceTo(patient),
+    medicationCodeableConcept:{text:row.name},
+    ...(row.answer.note?{note:[{text:row.answer.note}]}:{}),
+    ...(row.answer.dose?{dosage:[{text:row.answer.dose}]}:{}),
+    ...(orders.length?{derivedFrom:orders.map(referenceTo)}:{})});
+  entries.push(statement);
+  addRef(section,statement);
+```
+
+The summary is encrypted in the browser with a new random key before anything is uploaded. The demo host only receives the locked copy. The key travels in the QR code, not to the host. ([assets/health-link.js, lines 314–316](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/health-link.js#L314-L316))
+
+```js
+const key=crypto.getRandomValues(new Uint8Array(32));
+const bytes=new TextEncoder().encode(JSON.stringify(documentBundle));
+const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',enc:'A256GCM',cty:'application/fhir+json'}).encrypt(key);
+```
 
 ## How it was tested
 
