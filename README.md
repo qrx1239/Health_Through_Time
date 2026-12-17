@@ -103,7 +103,7 @@ Patients can start with a question about their health, explore the records that 
   </tbody>
 </table>
 
-### What's new beyond the starter app
+### What's new beyond the starter app provided at the start of the course
 
 The [starter app](prompts/observations-and-ui.md) let patients sign in and see their basic information. Health Through Time™ adds the following ways to review and share records.
 
