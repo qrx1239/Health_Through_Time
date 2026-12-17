@@ -1,5 +1,35 @@
 
 
+// Keep dates in the model untouched. Move only the displayed flags and labels.
+function layoutMilestones(track) {
+  const width=track.clientWidth;
+  if(!width)return;
+  const gap=24, perRow=Math.max(1,Math.floor(width/gap));
+  const flags=[...track.querySelectorAll('[data-event-marker="milestone"]')].map(button=>{
+    const label=button.previousElementSibling?.matches('.milestone-dot-label')?button.previousElementSibling:null;
+    return {button,label,labelWidth:label?.scrollWidth||0,dateX:parseFloat(button.style.left)*width/100};
+  }).sort((a,b)=>a.dateX-b.dateX);
+  // Reserve space at the right edge for later flags. Wrap only if the row is full.
+  const rows=Math.ceil(flags.length/perRow);
+  track.style.minHeight=48+Math.max(0,rows-1)*gap+'px';
+  let lastX, labelEnd=0;
+  flags.forEach(({button,label,labelWidth,dateX},i)=>{
+    const col=i%perRow;
+    const remaining=Math.min(perRow-col,flags.length-i);
+    const right=width-gap/2-(remaining-1)*gap;
+    const x=Math.min(right,Math.max(dateX,col?lastX+gap:gap/2));
+    const row=Math.floor(i/perRow);
+    button.style.translate=(x-dateX)+'px '+row*gap+'px';
+    lastX=x;
+    if(!label)return;
+    const left=Math.max(0,Math.min(x-labelWidth/2,width-labelWidth));
+    const fits=!row && left>=labelEnd && labelWidth<=width;
+    label.style.visibility=fits?'visible':'hidden';
+    label.style.left=(fits?left:0)+'px';
+    if(fits)labelEnd=left+labelWidth+6;
+  });
+}
+
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -90,7 +120,17 @@ class Component extends DCLogic {
   }
   // Called by the template runtime after mounting/updating the actual DOM.
   // Identify the visible medication prompt, not the card that opened it.
+  layoutFlags(){
+    const tracks=new Set([...document.querySelectorAll('#app [data-event-marker="milestone"]')].map(flag=>flag.parentElement));
+    for(const track of this.flagTracks||[])if(!tracks.has(track))this.flagObserver?.unobserve(track);
+    for(const track of tracks){
+      if(!this.flagTracks?.has(track))this.flagObserver?.observe(track);
+      layoutMilestones(track);
+    }
+    this.flagTracks=tracks;
+  }
   componentWillUnmount(){
+    this.flagObserver?.disconnect();
     this.shortLandscape?.removeEventListener?.('change',this.onQrRotation);
     window.removeEventListener('beforeprint',this.beforePrint);
     window.removeEventListener('htt-links-changed',this.onLinks);
@@ -106,6 +146,8 @@ class Component extends DCLogic {
       host.setState({});
   }
   componentDidMount() {
+    if(window.ResizeObserver)this.flagObserver=new ResizeObserver(entries=>entries.forEach(e=>layoutMilestones(e.target)));
+    this.layoutFlags();
     this.shortLandscape=window.matchMedia?.('screen and (orientation:landscape) and (max-height:500px)');
     this.onQrRotation=()=>{
       if(document.getElementById('htt-health-qr')?.firstChild)
@@ -142,6 +184,7 @@ class Component extends DCLogic {
     }
     this.scrollToReviewPrompt(); this.scrollToAddMedication(); this.scrollSidebarSelection(); this.scrollOpenedPanel(); }
   componentDidUpdate() {
+    if(!this.owner)this.layoutFlags();
     if(this.showOther)return this.peer.componentDidUpdate();
     this.scrollSidebarSelection();
     this.scrollOpenedPanel();
@@ -914,7 +957,9 @@ class Component extends DCLogic {
         .replace(/\bq\s?(\d+)\s?wks?\b/gi, 'every $1 weeks').replace(/\bq\s?(\d+)\s?h\b/gi, 'every $1 hours').replace(/\bq\s?(\d+)\s?d\b/gi, 'every $1 days').replace(/\bM\/W\/F\b/g, 'Mon, Wed, Fri').replace(/\bwks\b/g, 'weeks').replace(/\bSC\b/g, 'shot under the skin');
       if (!/(day|daily|week|month|hour|bedtime|needed|every|night|morning|cycle|once|twice|times|stopped|Mon, Wed)/i.test(t)) t += ' · How often: not listed';
       return t; };
-    const origOf = (M) => { if (recordSource && M.recordText) return M.recordText; const sg = M.segs.filter((g2) => g2[4] !== 'gap'); if (!sg.length) return pfd(M.sub); const f0 = sg[0], l0 = sg[sg.length - 1];
+    const origOf = (M) => { if (recordSource && M.recordText) {
+        return M.recordText + (M.sourceOrders?.length && !M.orderList && !deceased && P && !CONF[M.name] ? " · you haven't confirmed yet" : '');
+      } const sg = M.segs.filter((g2) => g2[4] !== 'gap'); if (!sg.length) return pfd(M.sub); const f0 = sg[0], l0 = sg[sg.length - 1];
       return pfd(l0[3] || M.sub) + ', ' + ML(MI(f0[1][0], f0[1][1])) + ' – ' + (l0[2] ? ML(MI(l0[2][0], l0[2][1])) : 'now'); };
     const peInfo = (name) => { const M = MEDS[name], PE0 = (st.pedit[pid] || {})[name]; if (!M || !PE0) return { has: false };
       const sg = M.segs.filter((g2) => g2[4] !== 'gap'), l0 = sg[sg.length - 1], recDose = M.orderList || (l0 && l0[3]) || M.sub;
@@ -1178,22 +1223,19 @@ class Component extends DCLogic {
       });
       return R({ label: T('Hospital, ER & urgent care', 'Visits'), ptEncSub: true, color: 'var(--text)', bg: '#FFFFFF', hasSub: false, sub: '', dots });
     };
-    // Use one label for the condition; individual milestone wording stays in the details.
-    const conditionMarkerName = (name, recordedStage, details = []) => {
-      if (/\bheart failure\b|\bCHF\b/i.test(name)) {
-        const classes = {I:1, II:2, III:3, IV:4};
-        const values = new Set(details.map(text => /^NYHA\s+class\s+(I{1,3}|IV|[1-4])$/i.exec(text)?.[1])
-          .filter(Boolean).map(value => classes[value.toUpperCase()] || Number(value)));
-        return values.size === 1 ? 'CHF class ' + [...values][0] : 'CHF';
+    // Use structured changes only. Keep the original tooltip and accessible name.
+    const milestoneValue = events => {
+      for (const kind of ['stage','severity','status','verification','firstRecorded']) {
+        const entries=events.filter(e=>e.kind===kind).flatMap(e=>e.entries);
+        const entry=entries.filter(x=>x.detail && x.detail!==x.diagnosis).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+        if (!entry) continue;
+        const value=entry.detail.split(' → ').pop().trim();
+        if(!value)continue;
+        const nyha=/^NYHA class (IV|III|II|I|[1-4])$/i.exec(value);
+        if (nyha) return 'Class '+(['','I','II','III','IV'][nyha[1]] || nyha[1].toUpperCase());
+        return value[0].toUpperCase()+value.slice(1).replace(/ disease activity$/i,' activity');
       }
-      if (/\b(?:chronic kidney disease|ckd)\b/i.test(name)) {
-        return recordedStage ? 'CKD ' + recordedStage : 'CKD';
-      }
-      if (/^(?:(?:essential|primary)\s+)?hypertension(?:\s*\(.*\))?$/i.test(name) || /^high blood pressure$/i.test(name)) return 'High BP';
-      if (/^(?:type\s*[12]\s+)?diabetes(?:\s+mellitus)?$/i.test(name)) return 'Diabetes';
-      if (name.length <= 20) return name;
-      const short = name.slice(0, 20).replace(/\s+\S*$/, '');
-      return (short || name.slice(0, 19)) + '…';
+      return '';
     };
     const dxRow = (s, label, ctx0) => { const ctx = ctx0 || s.key;
       if (recordSource && !s.custom && !s.unassigned) {
@@ -1294,11 +1336,8 @@ class Component extends DCLogic {
             updates.push(...byDate.get(date));
           }
           putDet(id,{t:s.name,c:'var(--link)',l:[], conditionUpdates:updates, sourceLines:lines, n:''},'dx:'+s.key);
-          const stages = [...new Set(concise.map(detail =>
-            detail.match(/(?:\bstage\s+|\bCKD\s+|^)([1-5][ab]?)\b/i)?.[1]).filter(Boolean))];
-          const recordedStage = stages.length === 1 ? stages[0].toUpperCase() : '';
           const onsetOnly=events.every(e=>e.kind==='onset'), endedOnly=events.every(e=>e.kind==='ended');
-          return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'var(--text-muted)':'var(--link)',tip),{milestoneName:conditionMarkerName(s.name,recordedStage,concise),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid var(--link)':'1.5px solid #fff'});
+          return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'var(--text-muted)':'var(--link)',tip),{milestoneName:milestoneValue(events),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid var(--link)':'1.5px solid #fff'});
         });
         const months=history.map(e=>MI(e.at[0],e.at[1]));
         const sub=!months.length?'Date not available in your records':months.every(m=>m<rFrom)?'Milestones before selected date range':months.every(m=>m>rTo)?'Milestones after selected date range':'No milestones in selected date range';
@@ -1310,7 +1349,7 @@ class Component extends DCLogic {
           l: [['Condition', s.name]].concat([['Source', DXSRC[src]], ['Provider', s.who || 'Not listed'], ['What happened', what]]).concat(first ? [['Actual onset', s.onset || 'Not recorded']] : []),
           n: first ? T('“First recorded” is the first time it appears in these records. It may not be the diagnosis or onset date.', 'This is the first time it shows up in your records. It may have started earlier.') : '' }, 'dx:' + s.key);
         if (!inR(mm)) return null;
-        return Object.assign(dotBase(id, left, first ? 10 : 8, P ? 'var(--link)' : 'var(--link)', s.name + '\n' + ML(mm)), { milestoneName:conditionMarkerName(s.name), radius: P ? '1px' : (src === 'prob' ? '2px' : '50%'), rot: P ? '45deg' : '0deg', txt: '', border: '1.5px solid #fff' });
+        return Object.assign(dotBase(id, left, first ? 10 : 8, P ? 'var(--link)' : 'var(--link)', s.name + '\n' + ML(mm)), { radius: P ? '1px' : (src === 'prob' ? '2px' : '50%'), rot: P ? '45deg' : '0deg', txt: '', border: '1.5px solid #fff' });
       }).filter(Boolean);
       return R({ label: label || T('Diagnosis records', 'Condition milestones'), color: 'var(--text)', bg: '#FFFFFF', domId: 'row-' + ctx + '-dx-' + s.key, dots, badge: badgeFor('dx:' + s.key, ctx), pop: popFor('dx:' + s.key, ctx), hasSub: dots.length === 0, sub: dots.length === 0 ? 'Nothing in this date range' : '' });
     };
@@ -1817,24 +1856,15 @@ class Component extends DCLogic {
     const eventRow = row => Object.assign({}, row, {
       eventRowKind:row.ptEncSub?'visit':'milestone',
       bg:'#FFFFFF', lblBg:'#FFFFFF', lblBorder:'4px solid var(--link)', color:'var(--text-2)', h:48,
-      dots:(row.dots||[]).map((d, _, dots)=>{
+      dots:(row.dots||[]).map(d=>{
         if (row.ptEncSub) {
           const size=20;
           return {...d,size,top:24-size/2,ml:-size/2,tipTop:22-size/2,
             eventMarker:'visit',rot:'0deg',txt:'',op:1};
         }
         const size = 20;
-        // Reserve each label a share of the space between its nearest neighbors.
-        let labelLeft = 0, labelRight = 100;
-        for (const other of dots) {
-          const midpoint = (d.left + other.left) / 2;
-          if (other.left < d.left) labelLeft = Math.max(labelLeft, midpoint);
-          if (other.left > d.left) labelRight = Math.min(labelRight, midpoint);
-        }
-        const compactHeartLabel = /^CHF(?: class [1-4])?$/.test(d.milestoneName);
-        const milestoneLabel = d.milestoneName;
         return {...d,size,top:31-size/2,ml:-size/2,tipTop:27-size/2,eventMarker:'milestone',rot:'0deg',
-          milestoneLabel, labelSize: compactHeartLabel ? 'heart' : milestoneLabel?.length <= 8 ? 'short' : milestoneLabel?.length <= 15 ? 'medium' : 'long', labelLeft,labelWidth:labelRight-labelLeft, labelAnchor:labelRight > labelLeft ? 100 * (d.left-labelLeft)/(labelRight-labelLeft) : 50};
+          milestoneLabel:d.milestoneName};
       })
     });
     const noCardKey = '__no_condition__';
@@ -2561,13 +2591,18 @@ class Component extends DCLogic {
       const found=[...new Set(chosen.flatMap(r=>(r.dosageInstruction||[]).flatMap(routes)))];
       if(!found.length && !chosen.length)found.push(...new Set((M.sourceDispenses||[]).flatMap(x=>(x.resource?.dosageInstruction||[]).flatMap(routes))));
       if(!found.length && !recordSource){const v=bucket(M.route);if(v)found.push(v);}
-      return found.length>1?'Multiple recorded routes':found[0]||'Route not recorded';
+      return found.length>1?'Multiple recorded routes':found[0];
     };
-    const routeGroups=['Oral medications','Topical medications','Inhaled medications','Injections','Intravenous medications','Other routes','Multiple recorded routes','Route not recorded'];
-    const groupedMedItems=(names,current,make)=>routeGroups.flatMap(label=>{
-      const members=names.filter(n=>routeCategory(n,current)===label);
-      return members.length?[{isRouteHead:true,label:label+' ('+members.length+')'},...members.map(make)]:[];
-    });
+    const routeGroups=['Oral medications','Topical medications','Inhaled medications','Injections','Intravenous medications','Other routes','Multiple recorded routes',undefined];
+    const groupedMedItems=(names,current,make)=>{
+      const routes=new Map(names.map(n=>[n,routeCategory(n,current)]));
+      if(!names.some(n=>routes.get(n)))return names.map(make);
+      return routeGroups.flatMap(route=>{
+        const members=names.filter(n=>routes.get(n)===route);
+        const label=route || "How it's taken: not listed";
+        return members.length?[{isRouteHead:true,label:label+' ('+members.length+')'},...members.map(make)]:[];
+      });
+    };
     const MQ = (st.medQ || '').trim().toLowerCase(), curHit = MQ ? curNames.filter(n=>n.toLowerCase().includes(MQ)) : curNames;
     const useReports=recordSource?.medicationStatements||[];
     const useUnavailable=!!recordSource?.unavailable?.includes('MedicationStatement');

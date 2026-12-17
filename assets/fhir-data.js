@@ -360,7 +360,7 @@
       }
       med.hasStatedReason ||= !!(r.reasonReference?.length || r.reasonCode?.length);
       if(active && context.currentEligible) med.suggestionConcepts.push(concept);
-      presc[med.name] = r.requester?.display || presc[med.name] || 'Prescriber not supplied';
+      presc[med.name] = r.requester?.display || presc[med.name] || 'Prescriber not listed';
     }
     // Dispense periods use actual handover dates and known days' supply, not expected prescription duration.
     const DAY=86400000;
@@ -495,7 +495,7 @@
         const words = [...new Set(statuses.map(x => x.statusText))];
         const summary = 'Order status: ' + words.join(', ');
         med.sub = (med.historyOnly ? first.context.reason : directions) + ' · ' + summary;
-        med.recordText = directions + ' · ' + summary + ' · use unconfirmed';
+        med.recordText = directions + ' · ' + summary;
       }
       const linked = conditions.filter(c => med.conditionKeys.has(c.key));
       if (linked.length) {
@@ -713,7 +713,18 @@
       return !!match && (match[1] === '*' || match[1] === resourceType);
     });
   }
-  const api = {scopeGranted, mapRecord, origin:row=>origins.get(row), orderStatusText, medicationStatements, belongs, date, patientName, dosageText};
+  const availabilityNames = {
+    Condition:'Health conditions', MedicationRequest:'Prescriptions', MedicationStatement:'Reported medicine use',
+    MedicationDispense:'Pharmacy fills', MedicationAdministration:'Medicines given during care',
+    AllergyIntolerance:'Allergies', Observation:'Lab results and vital signs', Encounter:'Visits',
+    Immunization:'Vaccines', Procedure:'Procedures', DiagnosticReport:'Test reports'
+  };
+  function availabilityMessage(type, result) {
+    const name = availabilityNames[type] ? availabilityNames[type] + ' (' + type + ')' : type;
+    const message = typeof result === 'number' ? result + (result === 1 ? ' record returned.' : ' records returned.') : result;
+    return name + ': ' + message;
+  }
+  const api = {availabilityMessage, scopeGranted, mapRecord, origin:row=>origins.get(row), orderStatusText, medicationStatements, belongs, date, patientName, dosageText};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HTT_FHIR = api;
 })(typeof window === 'undefined' ? globalThis : window);

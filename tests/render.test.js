@@ -92,7 +92,7 @@ test('empty or partly unavailable records render without falling back to demo da
     const {dom,w,errors}=await open(options);
     assert.equal(w.document.getElementById('app').hidden,false);
     assert.doesNotMatch(w.document.getElementById('app').textContent,/Dolores M\./);
-    if(options.fail) assert.match(w.document.getElementById('load-status').textContent,/Observation: couldn't load\. The request failed\. Try Refresh\./);
+    if(options.fail) assert.match(w.document.getElementById('load-status').textContent,/Lab results and vital signs \(Observation\): couldn't load\. The request failed\. Try Refresh\./);
     assert.deepEqual(errors,[]);dom.window.close();
   }
 });
@@ -2146,10 +2146,10 @@ test('Record availability separates skipped searches, failed requests and empty 
     assert(snapshot.unavailable.includes('Observation'));
     assert(snapshot.unavailable.includes('Encounter'));
     assert(!snapshot.unavailable.includes('Immunization'));
-    assert(snapshot.availabilityMessages.includes("Observation: not shared with this app. Access wasn't granted at sign-in."));
-    assert(snapshot.availabilityMessages.includes("Encounter: couldn't load. The request failed. Try Refresh."));
-    assert(snapshot.availabilityMessages.includes('Condition: 1 record returned.'));
-    assert(snapshot.availabilityMessages.includes('Immunization: 0 records returned.'));
+    assert(snapshot.availabilityMessages.includes("Lab results and vital signs (Observation): not shared with this app. Access wasn't granted at sign-in."));
+    assert(snapshot.availabilityMessages.includes("Visits (Encounter): couldn't load. The request failed. Try Refresh."));
+    assert(snapshot.availabilityMessages.includes('Health conditions (Condition): 1 record returned.'));
+    assert(snapshot.availabilityMessages.includes('Vaccines (Immunization): 0 records returned.'));
     button(w,'Refresh').click();await settle();
     assert.deepEqual(requests.slice(3).map(r=>r.url.split('?')[0]).sort(),expected);
     assert.deepEqual(errors,[]);
@@ -2681,6 +2681,75 @@ test('Individual stopped orders outside a detected group retain the replacement 
      assert.deepEqual(restored.errors,[]);
    }finally{restored.w.close();}
    assert.deepEqual(data,before);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+test('Milestones show changed values, keep accessible names and leave other flags unlabeled',async()=>{
+ for(const [file,expected] of [['eleanor','Class III'],['specialty-ra','Moderate activity'],['oncology-crc','Stage IVB']]){
+   const data={};
+   for(const {resource:r} of require('../assets/cases/'+file+'.json').entry)(data[r.resourceType]??=[]).push(r);
+   const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+   try{
+     const d=w.document;
+     button(w,'All time').click();await settle();
+     const row=d.querySelector('[data-event-row="milestone"]');
+     const labels=[...row.querySelectorAll('.milestone-dot-label')];
+     assert(labels.some(el=>el.textContent===expected),file);
+     assert(!labels.some(el=>/CHF|Colon cancer|Rheumatoid|class [1-4]/i.test(el.textContent)));
+     const flags=[...row.querySelectorAll('[data-event-marker="milestone"]')];
+     assert(flags.every(el=>el.getAttribute('aria-label')));
+     if(file==='eleanor'){
+       assert(flags.length>labels.length);
+       const flag=labels.find(el=>el.textContent===expected).nextElementSibling;
+       assert.match(flag.getAttribute('aria-label'),/NYHA class III/i);
+       flag.click();await settle();
+       assert.match(d.querySelector('#sidecard').textContent,/Class II → Class III/);
+     }
+     if(file==='specialty-ra'){
+       const track=flags[0].parentElement;
+       Object.defineProperty(track,'clientWidth',{value:300});
+       for(const label of labels)Object.defineProperty(label,'scrollWidth',{value:88});
+       w.layoutMilestones(track);
+       const centers=flags.map(el=>parseFloat(el.style.left)*3+parseFloat(el.style.translate));
+       assert(centers.every((x,i)=>!i || x-centers[i-1]>=23.99));
+       const shown=labels.filter(el=>el.style.visibility==='visible').map(el=>parseFloat(el.style.left));
+       assert(shown.length>0 && shown.length<labels.length);
+       assert(shown.every((x,i)=>!i || x-shown[i-1]>=88));
+       const skipped=labels.find(el=>el.style.visibility==='hidden').nextElementSibling;
+       skipped.click();await settle();
+       assert.match(d.querySelector('#sidecard').textContent,/disease activity/i);
+     }
+     assert.deepEqual(errors,[]);
+   }finally{w.close();}
+ }
+});
+
+test('Prescription cards use plain missing details and drop the pending prompt after an answer',async()=>{
+ const {w,errors}=await open({data:{MedicationRequest:[input.MedicationRequest[0]]}});
+ try{
+   const panel=w.document.querySelector('#sidecard');
+   assert.match(panel.textContent,/Prescriber not listed/);
+   assert.doesNotMatch(panel.textContent,/Route not recorded|How it's taken: not listed/);
+   const openCard=()=>groupClick(panel.querySelector('.medication-card-button'));
+   await openCard();
+   assert.match(panel.textContent,/you haven't confirmed yet/);
+   await groupClick(button(w,'? Not sure'));
+   await openCard();
+   assert.doesNotMatch(panel.textContent,/you haven't confirmed yet|use unconfirmed/);
+   assert.match(panel.textContent,/You said you’re not sure/);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+test('Mixed routes keep the recorded route and label the missing route separately',async()=>{
+ const orders=overlapOrders();
+ orders[0].dosageInstruction=[{text:'One tablet daily',route:{text:'Oral'}}];
+ const {w,errors}=await open({data:{MedicationRequest:orders}});
+ try{
+   const panel=w.document.querySelector('#sidecard');
+   assert.match(panel.textContent,/Oral medications \(1\)/);
+   assert.match(panel.textContent,/How it's taken: not listed \(1\)/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });

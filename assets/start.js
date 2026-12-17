@@ -40,7 +40,7 @@
   const status = text => { node('session-status').hidden = false; node('session-status').textContent = text; };
   node('record-signout').addEventListener('click', window.HTT_SIGN_OUT);
   async function mount(snapshot,signal) {
-    const response = await fetch('./assets/app-template.json?v=groups1',{signal});
+    const response = await fetch('./assets/app-template.json?v=readability1',{signal});
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
     if(signal.aborted || window.HTT_PRIVACY.ended || window.HTT_PRIVACY.expired)return;
@@ -159,12 +159,12 @@
       }));
       if(signal?.aborted)return;
       results.forEach((r, i) => {
-        if (r.status === 'fulfilled') messages.push(types[i] + ': ' + r.value + (r.value === 1 ? ' record returned.' : ' records returned.'));
+        if (r.status === 'fulfilled') messages.push(HTT_FHIR.availabilityMessage(types[i], r.value));
         else {
           records[types[i]] = [];
-          messages.push(types[i] + (r.reason === notGranted
-            ? ": not shared with this app. Access wasn't granted at sign-in."
-            : ": couldn't load. The request failed. Try Refresh."));
+          messages.push(HTT_FHIR.availabilityMessage(types[i], r.reason === notGranted
+            ? "not shared with this app. Access wasn't granted at sign-in."
+            : "couldn't load. The request failed. Try Refresh."));
         }
       });
       if(window.HTT_PRIVACY.ended || window.HTT_PRIVACY.expired || client.patient.id!==expectedId || server!==client.state?.serverUrl)throw Error("Session changed");

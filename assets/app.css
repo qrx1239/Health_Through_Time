@@ -511,18 +511,9 @@ button{font-family:inherit}
 .lab-latest-value { color: var(--text-2); font-size: 11px; line-height: 13px; font-variant-numeric: tabular-nums; padding: 0 2px; background: #fff; }
 @media(max-width:760px) { .lab-latest-value { display: none; } }
 
-/* Label milestone markers only where there is room in the chart. */
-.milestone-dot-label { position:absolute; top:7px; display:flex; justify-content:center; padding-inline:2px; box-sizing:border-box; pointer-events:none; }
-.milestone-dot-label > span { max-width:min(100%, 11rem); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--text); font-size:11px; font-weight:700; line-height:15px; }
-.tlrow[data-event-row="milestone"] .dot::after { content:""; position:absolute; inset:-6px; }
-@media(max-width:760px) { .milestone-dot-label { display:none; } }
-
-/* Hide labels in narrow slots instead of truncating the same name differently. */
-.milestone-dot-label { container-type:inline-size; padding-inline:0; }
-.milestone-dot-label > span { position:absolute; left:var(--flag-anchor); max-width:100%; overflow:hidden; transform:translateX(clamp(calc(0px - var(--flag-anchor)), -50%, calc(100cqw - var(--flag-anchor) - 100%))); }
-@container (max-width: 59px) { .milestone-dot-label > span { display:none; } }
-@container (max-width: 106px) { .milestone-dot-label[data-label-size="medium"] > span { display:none; } }
-@container (max-width: 145px) { .milestone-dot-label[data-label-size="long"] > span { display:none; } }
+/* Measure complete labels before revealing them, including after a resize. */
+.milestone-dot-label { position:absolute; top:4px; visibility:hidden; width:max-content; max-width:100%; overflow:hidden; white-space:nowrap; pointer-events:none; color:var(--text); font-size:11px; font-weight:700; line-height:15px; }
+.tlrow[data-event-row="milestone"] .dot::after { content:""; position:absolute; inset:-2px; }
 
 /* Keep the button focusable and draw the directional lab symbol inside it. */
 [data-lab-flag="high"] { --lab-flag-color: var(--alert-red); }
@@ -746,10 +737,6 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 }
 .condition-title-caret { font-size:.72em; flex:none; }
 
-/* Short heart failure labels fit beside closer milestones. */
-.milestone-dot-label[data-label-size="heart"] { display:flex; }
-.milestone-dot-label[data-label-size="heart"] > span { display:block; }
-
 .condition-update-section {display:grid;gap:4px;padding:8px 0;border-bottom:1px solid #E6E2DA;color:#14211F;font-weight:400;min-width:0;overflow-wrap:anywhere}
 .condition-update-label {font-size:.875rem;color:#5F6B68;font-weight:400}
 .condition-update-value {white-space:pre-wrap;font-weight:400;line-height:1.5}
@@ -764,10 +751,6 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .patient-info-field {display:grid;min-width:0;gap:4px;margin:0;padding:7px 0;border-bottom:1px solid #e6e2da;font-size:14px}
 .patient-info-label {display:block;box-sizing:border-box;width:100%;min-width:0;padding:3px 8px;border-radius:4px;background:#f6f1e7;color:#14211f;font-size:14px;font-weight:600;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .patient-info-value {display:block;min-width:0;color:#14211f;font-weight:600;line-height:1.45;text-align:left;overflow-wrap:anywhere}
-
-/* Short condition names use the space allocated to each timeline flag. */
-.milestone-dot-label[data-label-size="short"] { display:flex; }
-.milestone-dot-label[data-label-size="short"] > span { display:block; }
 
 .order-review{display:block;width:fit-content;max-width:100%;padding:4px 7px;margin:3px 0;border-radius:6px;font-size:12px;font-weight:600;line-height:1.4;color:var(--review-ink);background:var(--review-bg)}
 .medication-dose,.shared-section strong+span.order-review{white-space:pre-line}

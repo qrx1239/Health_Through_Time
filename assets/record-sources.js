@@ -88,11 +88,8 @@
     record.sourceName=name;
     record.retrievedAt=new Date().toISOString();
     record.unavailable=unavailable;
-    record.availabilityMessages=types.map(type=>{
-      if(unavailable.includes(type))return type+': unavailable.';
-      const count=records[type]?.length||0;
-      return type+': '+count+(count===1?' record returned.':' records returned.');
-    });
+    record.availabilityMessages=types.map(type=>root.HTT_FHIR.availabilityMessage(type,
+      unavailable.includes(type)?"couldn't load. The request failed. Try Refresh.":(records[type]?.length||0)));
     record.shareIdentity={name:record.patientData.label,birthDate:patient.birthDate,synthetic:true};
     remember(record,patient);
     return record;

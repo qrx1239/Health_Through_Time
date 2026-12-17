@@ -15,7 +15,7 @@ Patients can compare a prescription with what they take at home, see how test re
 
 - **Your health history, told as a story.** Each condition gets its own timeline that lines up visits, milestones, medication changes and test results, so patients can see what changed and when. **Read my story** turns it into a plain-language written account, and **Questions for my next visit** keeps questions next to the records that raised them.
 - **The patient is the final voice on their medication list.** Patients can say whether they take each medicine, how they actually take it, or that they stopped. The original chart never changes, and the care team sees the prescription and the patient's answer side by side.
-- **It catches the medication problems clinicians look for.** The app flags a medicine that is active at one clinic and stopped at another, possible duplicates, a combination medicine that shares an ingredient with another current medicine (for example, Opsynvi and macitentan), where the patient picks which one they take and confirms it. It also flags brand and generic versions of the same medicine, multiple strengths and conflicting directions. Combination medicines show every ingredient.
+- **It catches the medication problems clinicians look for.** The app flags a medicine that's active at one clinic and stopped at another, brand and generic versions of the same medicine, multiple strengths and conflicting directions. When a combination medicine shares an ingredient with another current medicine, such as Opsynvi and macitentan, the patient picks which one they take and confirms it. Combination medicines show every ingredient.
 - **It kills the clipboard with a validated health summary.** Patients choose exactly what to share, including past medications and the reason each one stopped, when recorded. The summary is an International Patient Summary (IPS) FHIR document that passed the HL7 FHIR Validator, shared by QR code, link or a printed page.
 - **It's honest about missing information.** The app tells patients when records couldn't be loaded, when a record says "none," and when nothing came back, so an empty row is never mistaken for a clean history.
 - **It's built for real families.** Baby ages show in days, weeks or months. When a record shows a patient has died, the app shows the medicines as records only instead of asking questions. If a sign-in expires, patients sign in again without losing their work.
@@ -337,7 +337,7 @@ Read a condition’s timeline from left to right. To see what was happening arou
     </tr>
     <tr>
       <td><strong>Lab or vital sign</strong></td>
-      <td>A red upward triangle means above range, a green circle means within range and a white downward triangle on blue means below range. An open circle means <strong>Range varies</strong>. A line connects comparable readings. Select a point to see its date, value, units and available range information.</td>
+      <td>A red upward triangle means <strong>Above normal</strong>, a green circle means <strong>Normal</strong> and a white downward triangle on blue means <strong>Below normal</strong>. An open circle means <strong>Range varies</strong>. A line connects comparable readings. Select a point to see its date, value, units and available range information.</td>
     </tr>
     <tr>
       <td><strong>Test or procedure</strong></td>
@@ -380,7 +380,7 @@ The app checks details such as units, reference ranges, methods and sources befo
 
 ### When something seems to be missing
 
-Choose **All time** to include older events and check which rows are visible. Then open **Record availability** to see which requests succeeded or failed. An empty row or a missing report doesn’t necessarily mean a visit or test never happened. If a record type couldn't be loaded, a notice near the top names what's missing, such as lab results and vital signs, and condition cards show **Couldn't load** instead of an empty row.
+Choose **All time** to include older events and check which rows are visible. Then open **Record availability** to see which requests succeeded or failed. Each line gives a plain name first, such as **Prescriptions**, with the FHIR resource name in parentheses. An empty row or a missing report doesn’t necessarily mean a visit or test never happened. If a record type couldn't be loaded, a notice near the top names what's missing, such as lab results and vital signs, and condition cards show **Couldn't load** instead of an empty row.
 
 For example, **no known allergies** means the record explicitly says so. An empty search means no entries came back. If the app couldn’t retrieve the records, it can’t say what’s in them. The allergy view, preview and shared summary distinguish these situations and flag incomplete or conflicting information. A statement about drug allergies alone doesn’t rule out food or other allergies.
 
@@ -406,7 +406,7 @@ The demo uses three fictional teaching patients that the launch page restores to
 
 This public browser app has no client secret. The SMART client keeps the access token in the current tab’s session storage (`sessionStorage`). Signing out clears the saved SMART session. The app never saves the access token in the repository or includes it in a shared summary. The repository contains no live access tokens, passwords or private keys. The FHIR client and QR code library load with integrity checks, so the browser refuses copies that have been changed.
 
-To compare brand and generic medicines, the app looks up RxNorm codes through the National Library of Medicine's RxNav API. It sends only medication codes, without patient information or SMART access tokens. If the service is unavailable, the app continues using its existing medication matching.
+To compare brand and generic medicines and find shared ingredients, the app looks up RxNorm codes through the National Library of Medicine's RxNav API. It sends only medication codes, without patient information or SMART access tokens. If the service is unavailable, the app continues using its existing medication matching and skips the ingredient check.
 
 ### What stays in this tab
 
@@ -484,7 +484,7 @@ function activity(e){
 
 Patients can use a SMART Health Link to bring a summary to check-in. Showing the provider a list of medicines, allergies and conditions can save patients from writing the same details on another form. They can review changes together.
 
-**To try QR sharing**, choose any of the three teaching patients and sign in through SMART. Creating a link requires a supported SMART Health IT server and a patient identifier with the system `https://health-through-time.example/synthetic`.
+**To try QR sharing**, choose any of the three teaching patients and sign in through SMART. Sharing works only for the teaching patients, because the app checks for their synthetic identifier before creating a link. Other sandbox patients can still use the timeline.
 
 1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Include **Past medications** to show stopped or finished orders and the reason each one stopped, when recorded.
 2. **Add questions if helpful.** Under **Questions for my next visit**, select **Choose items** to include individual questions, concerns and related records.
@@ -534,7 +534,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 ## How it was tested
 
-- More than 200 automated tests cover the FHIR mapping, medication review, sharing, privacy and sign-in behavior.
+- More than 230 automated tests cover the FHIR mapping, medication review, sharing, privacy and sign-in behavior.
 - Shared summaries for all three teaching patients, including past medications, passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
 - An automated WCAG 2.1 AA accessibility scan found no issues on the welcome page, launch page, timeline and sharing screen.
 - A manual check with the VoiceOver screen reader on a Mac confirmed that sign-in, the timeline and the sharing screen can be used with only a keyboard and spoken labels.
@@ -586,7 +586,11 @@ The diagram follows a patient from choosing a teaching patient, through SMART si
     </tr>
     <tr>
       <td><strong><a href="assets/record-sources.js">Record sources</a> · <a href="assets/allergy-record.js">Allergy review</a></strong></td>
-      <td>Check patient identity across sample records and interpret allergy information</td>
+      <td>Check patient identity across sample records, compare medications across sources and look up RxNorm ingredients. Interpret allergy information.</td>
+    </tr>
+    <tr>
+      <td><strong><a href="assets/ingredient-review.js">ingredient-review.js</a></strong></td>
+      <td>Shows the same-ingredient review box, asks which medicine the patient takes and saves the confirmed answer.</td>
     </tr>
     <tr>
       <td><strong><a href="assets/app.js">app.js</a> · <a href="assets/app-template.json">template</a></strong></td>

@@ -279,3 +279,16 @@ test('age uses local calendar days, weeks and completed months until the second 
   assert.equal(age('2024-10-13',2026,10,12),'23 months old');
   assert.equal(age('2024-10-13',2026,10,13),'Age 2');
 });
+
+test('Record availability leads with a plain name for every FHIR search',()=>{
+  const {availabilityMessage}=require('../assets/fhir-data.js');
+  for(const [type,label] of Object.entries({
+    Condition:'Health conditions', MedicationRequest:'Prescriptions', MedicationStatement:'Reported medicine use',
+    MedicationDispense:'Pharmacy fills', MedicationAdministration:'Medicines given during care',
+    AllergyIntolerance:'Allergies', Observation:'Lab results and vital signs', Encounter:'Visits',
+    Immunization:'Vaccines', Procedure:'Procedures', DiagnosticReport:'Test reports'
+  })){
+    assert.equal(availabilityMessage(type,17),label+' ('+type+'): 17 records returned.');
+    assert.equal(availabilityMessage(type,1),label+' ('+type+'): 1 record returned.');
+  }
+});

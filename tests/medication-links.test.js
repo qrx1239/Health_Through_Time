@@ -8,7 +8,7 @@ test('unlinked existing medicines can be suggested without adding a medicine or 
   const c=d.conds.find(c=>!c.unassigned),other=d.conds.find(c=>c.unassigned);
   assert.equal(c.meds.length,1);assert.equal(c.meds[0].ref,true);assert.equal(c.meds[0].rel,'sug');
   assert.match(c.meds[0].relWhy,/does not explicitly state this indication/);assert.equal(other.meds[0].name,medication.medicationCodeableConcept.text);
-  assert.equal(other.meds[0].segs[0][1][0],2022);assert.match(other.meds[0].recordText,/use unconfirmed/);
+  assert.equal(other.meds[0].segs[0][1][0],2022);assert.doesNotMatch(other.meds[0].recordText,/use unconfirmed/);
   assert.equal(JSON.stringify(medication),before);
 });
 test('an exact supplied reasonCode is documented while a source label alone is not matched',()=>{
