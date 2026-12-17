@@ -2099,7 +2099,7 @@ test('release durations and dosage forms leave all ingredients visible from time
 });
 
 for(const [field,expected] of [
-  [{deceasedDateTime:'2019-07-01'},'Died 07/01/2019 · age 94'],
+  [{deceasedDateTime:'2019-07-01'},'Passed away 07/01/2019 · age 94'],
   [{deceasedBoolean:true},'Deceased']
 ]){
   test(Object.keys(field)[0]+' shows medication records without asking about current use',async()=>{
@@ -2109,7 +2109,7 @@ for(const [field,expected] of [
       const d=w.document;
       assert.ok(d.body.textContent.includes(expected));
       assert.equal(d.querySelector('.htt-review-attention-banner,.htt-sidebar-add-med,.add-medication-row'),null);
-      assert.ok(d.querySelector('#sidecard').textContent.includes("These are the medication records on file. This person's record shows they have died."));
+      assert.ok(d.querySelector('#sidecard').textContent.includes("These are the medication records on file. This person's record shows they have passed away."));
       assert.ok([...d.querySelectorAll('.tlrow')].some(row=>row.textContent.includes('Example medicine A')));
       const card=d.querySelector('#sidecard .medication-card-button');
       assert.match(card.textContent,/Active order/);
@@ -2126,7 +2126,7 @@ test('deceasedBoolean false keeps the usual medication review',async()=>{
   const {w}=await open({patientRecord:{...patient,deceasedBoolean:false}});
   try{
     assert.match(w.document.body.textContent,/1 medication to confirm/);
-    assert.doesNotMatch(w.document.body.textContent,/Deceased|shows they have died/);
+    assert.doesNotMatch(w.document.body.textContent,/Deceased|shows they have passed away/);
   } finally { w.close(); }
 });
 

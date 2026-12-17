@@ -48,7 +48,7 @@ This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone 
 
 **To use another patient**, select **Choose a different sandbox patient**. The SMART patient browser opens in a popup. Select a patient and submit your choice. If the popup is blocked, allow popups for this site and try again.
 
-**What a successful launch looks like.** While records load, a progress card checks off each record type. On a slow connection this can take up to a minute. The selected patient’s name and age appear in the header. Select a condition to see visits, medications and results on the timeline. Baby ages show in days, weeks or months. When the record shows the patient has died, the header shows the date and age at death when available, or Deceased.
+**What a successful launch looks like.** While records load, a progress card checks off each record type. On a slow connection this can take up to a minute. The selected patient’s name and age appear in the header. Select a condition to see visits, medications and results on the timeline. Baby ages show in days, weeks or months. When the record shows the patient has passed away, the header shows when they passed away and their age, when available, or Deceased.
 
 **On a phone**, rotate the screen to see more dates at once or choose **Continue in portrait**. Selecting an item brings its details into view. The app respects the device’s reduced motion setting.
 

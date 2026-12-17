@@ -84,7 +84,7 @@
     // Use the recorded calendar day even if the timestamp includes a time zone.
     const [, year, month, day] = date;
     const age = patientAge(patient, new Date(Number(year), Number(month)-1, Number(day)));
-    return 'Died ' + month + '/' + day + '/' + year + (age === 'not recorded' ? '' : ' · ' + (age.endsWith(' old') ? age : 'age ' + age));
+    return 'Passed away ' + month + '/' + day + '/' + year + (age === 'not recorded' ? '' : ' · ' + (age.endsWith(' old') ? age : 'age ' + age));
   }
   function belongs(resource, patientId) {
     const ref = resource.subject?.reference || resource.patient?.reference;
