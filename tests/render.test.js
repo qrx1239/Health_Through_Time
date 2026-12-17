@@ -790,9 +790,12 @@ test('IPS combines selected lab sources into one table without trimming Observat
    assert.deepEqual(a.map(c=>c[1].textContent),['7.4%','6.9%']);
    assert.equal(a[1][3].textContent,'Riverbend Clinic (sample)Riverbend Lab');
    assert(a[1][3].querySelector('br'));
-   assert.equal(a[0][2].textContent,'—');
-   assert.match(a[0][2].getAttribute('style'),/center.*#888/);
+   assert.deepEqual(a.map(c=>c[2].textContent),['High','High']);
+   const pressure=byName('Systolic blood pressure')[0][2];
+   assert.equal(pressure.textContent,'—');
+   assert.match(pressure.getAttribute('style'),/center.*#888/);
    for(const [name,flag,color] of [['Test <A> & B','High','#b3261e'],['Low test','Low','#1f5fa8'],
+     ['NT-proBNP','High','#b3261e'],['Ejection fraction (LVEF)','Low','#1f5fa8'],
      ['Flag test','Normal','#1b7a3a'],['Potassium','Normal','#1b7a3a']]){
      const bold=byName(name)[0][2].querySelector('b');
      assert.equal(bold.textContent,flag);

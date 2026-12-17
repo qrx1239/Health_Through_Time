@@ -320,6 +320,19 @@ test('teaching cases use corrected codes, complete blood pressure panels and no 
     for(const {resource:r,request,fullUrl} of bundle.entry){
       if(bundle.type==='transaction')assert(fullUrl==='https://r4.smarthealthit.org/'+request.url ||
         /^urn:uuid:[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(fullUrl),r.id);
+      if(r.resourceType==='Observation' && Number.isFinite(r.valueQuantity?.value) &&
+         r.category?.some(c=>c.coding?.some(x=>x.code==='laboratory'))){
+        const result=r.valueQuantity;
+        const bounds=(r.referenceRange||[]).flatMap(range=>[range.low,range.high]).filter(Boolean);
+        const label=file+' '+r.id;
+        assert(bounds.length,label);
+        assert.equal(result.system,'http://unitsofmeasure.org',label);
+        assert(result.code && result.unit,label);
+        for(const bound of bounds){
+          assert(Number.isFinite(bound.value),label);
+          for(const field of ['unit','system','code'])assert.equal(bound[field],result[field],label);
+        }
+      }
       if(r.resourceType==='Observation' && r.category?.some(c=>c.coding?.some(x=>x.code==='vital-signs'))){
         assert(!r.code.coding.some(c=>['8480-6','8462-4'].includes(c.code)),r.id);
         if(r.code.coding.some(c=>c.code==='85354-9')){
