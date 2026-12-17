@@ -796,6 +796,8 @@ test('IPS combines selected lab sources into one table without trimming Observat
    assert.match(pressure.getAttribute('style'),/center.*#888/);
    for(const [name,flag,color] of [['Test <A> & B','High','#b3261e'],['Low test','Low','#1f5fa8'],
      ['NT-proBNP','High','#b3261e'],['Ejection fraction (LVEF)','Low','#1f5fa8'],
+     ['LDL cholesterol','Normal','#1b7a3a'],['HDL cholesterol','Normal','#1b7a3a'],
+     ['Total cholesterol','Normal','#1b7a3a'],['Triglycerides','Normal','#1b7a3a'],
      ['Flag test','Normal','#1b7a3a'],['Potassium','Normal','#1b7a3a']]){
      const bold=byName(name)[0][2].querySelector('b');
      assert.equal(bold.textContent,flag);

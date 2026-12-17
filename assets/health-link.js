@@ -202,12 +202,12 @@ function labReading(row,section){
  const performers=resource?.performer?.map(p=>p.display).filter(name=>name&&name!==clinic)||[];
  const result=unit?value+(unit==='%'?'':' ')+unit:value;
  // Use only the source component's interpretation and validated bounds.
- const bounded=Number.isFinite(low)&&Number.isFinite(high);
+ const hasLow=Number.isFinite(low),hasHigh=Number.isFinite(high);
  let interpretation=({normal:'Normal',high:'High',low:'Low'})[flag];
  if(!interpretation && !(component||resource)?.interpretation?.length && Number.isFinite(value)){
-   if(value<low)interpretation='Low';
-   else if(value>high)interpretation='High';
-   else if(bounded)interpretation='Normal';
+   if(hasLow && value<low)interpretation='Low';
+   else if(hasHigh && value>high)interpretation='High';
+   else if(hasLow || hasHigh)interpretation='Normal';
  }
  return {name:row.name,day,label:label||'Date not listed',time:Number.isFinite(time)?time:-Infinity,
    result:result??row.sub,interpretation,clinic,performers,
