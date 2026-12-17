@@ -1528,6 +1528,39 @@ for (const [sample, expected] of [
   });
 }
 
+test('oncology blood pressure shows systolic results and keeps unmeasured diastolic data out of result rows',async()=>{
+  const data={};
+  for(const {resource:r} of require('../assets/cases/oncology-crc.json').entry)(data[r.resourceType]??=[]).push(r);
+  const {w,errors}=await open({data,serverUrl:'https://r4.smarthealthit.org',patientRecord:data.Patient[0]});
+  try{
+    const d=w.document;
+    const labs=w.HTT_RECORD.patientData.labs;
+    assert.equal(labs.filter(l=>l.code==='8480-6').flatMap(l=>l.vals).length,72);
+    assert(!labs.some(l=>l.code==='8462-4'));
+    assert([...d.querySelectorAll('.tlrow')].some(el=>el.textContent.includes('Colonoscopy')));
+    d.querySelector('.test-picker-toggle').click();await settle();
+    const choice=[...d.querySelectorAll('.test-picker-results .test-choice')].find(el=>el.textContent.includes('Systolic blood pressure'));
+    choice.querySelector('input').click();await settle();
+    assert([...d.querySelectorAll('.tlrow .dot')].some(el=>el.getAttribute('aria-label')?.includes('Systolic blood pressure, 134 mmHg')));
+    let doc;
+    w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+      doc=w.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
+    };
+    button(w,'Share my health information').click();await settle();
+    d.querySelector('[data-pick="tests"] button[role="checkbox"]').click();await settle();
+    const preview=d.querySelector('[data-share-kind="tests"]').textContent;
+    button(w,'Create health link').click();await settle();
+    const table=doc.entry[0].resource.section.find(s=>s.title==='Lab results').text.div;
+    for(const text of [preview,table]){
+      assert.match(text,/Systolic blood pressure/);
+      assert.doesNotMatch(text,/Diastolic blood pressure/);
+    }
+    const panel=doc.entry.find(e=>e.resource.code?.coding?.[0].code==='85354-9').resource;
+    assert.equal(panel.component[1].dataAbsentReason.coding[0].code,'not-performed');
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
 test('sample lines require the matching teaching identifier', async () => {
   const data = {};
   for (const {resource} of require('../assets/cases/specialty-ra.json').entry) {

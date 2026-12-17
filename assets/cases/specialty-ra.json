@@ -169,7 +169,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -232,7 +232,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -295,7 +295,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -358,7 +358,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -421,7 +421,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -522,7 +522,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -585,7 +585,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -648,7 +648,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -711,7 +711,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -774,7 +774,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -875,7 +875,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -938,7 +938,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -1001,7 +1001,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -1064,7 +1064,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -1127,7 +1127,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -1228,7 +1228,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -1291,7 +1291,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -1354,7 +1354,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -1417,7 +1417,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -1480,7 +1480,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -1581,7 +1581,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -1644,7 +1644,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -1707,7 +1707,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -1770,7 +1770,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -1833,7 +1833,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -1934,7 +1934,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -1997,7 +1997,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -2060,7 +2060,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -2123,7 +2123,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -2186,7 +2186,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -2287,7 +2287,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -2350,7 +2350,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -2413,7 +2413,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -2476,7 +2476,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -2539,7 +2539,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -2640,7 +2640,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -2703,7 +2703,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -2766,7 +2766,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -2829,7 +2829,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -2892,7 +2892,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -2993,7 +2993,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -3056,7 +3056,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -3119,7 +3119,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -3182,7 +3182,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -3245,7 +3245,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -3346,7 +3346,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -3409,7 +3409,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -3472,7 +3472,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -3535,7 +3535,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -3598,7 +3598,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -3699,7 +3699,7 @@
             {
               "system": "http://loinc.org",
               "code": "1988-5",
-              "display": "C-reactive protein"
+              "display": "C reactive protein [Mass/volume] in Serum or Plasma"
             }
           ]
         },
@@ -3762,7 +3762,7 @@
             {
               "system": "http://loinc.org",
               "code": "4537-7",
-              "display": "Erythrocyte sedimentation rate"
+              "display": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method"
             }
           ]
         },
@@ -3825,7 +3825,7 @@
             {
               "system": "http://loinc.org",
               "code": "1742-6",
-              "display": "ALT"
+              "display": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma"
             }
           ]
         },
@@ -3888,7 +3888,7 @@
             {
               "system": "http://loinc.org",
               "code": "718-7",
-              "display": "Hemoglobin"
+              "display": "Hemoglobin [Mass/volume] in Blood"
             }
           ]
         },
@@ -3951,7 +3951,7 @@
             {
               "system": "http://loinc.org",
               "code": "6690-2",
-              "display": "White blood cell count"
+              "display": "Leukocytes [#/volume] in Blood by Automated count"
             }
           ]
         },
@@ -7480,7 +7480,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-folic",
+      "fullUrl": "https://r4.smarthealthit.org/MedicationRequest/htt-specialty-ra-folic",
       "resource": {
         "resourceType": "MedicationRequest",
         "id": "htt-specialty-ra-folic",
@@ -7545,7 +7545,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-folic-fill-1",
+      "fullUrl": "https://r4.smarthealthit.org/MedicationDispense/htt-specialty-ra-folic-fill-1",
       "resource": {
         "resourceType": "MedicationDispense",
         "id": "htt-specialty-ra-folic-fill-1",
@@ -7606,7 +7606,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-folic-fill-2",
+      "fullUrl": "https://r4.smarthealthit.org/MedicationDispense/htt-specialty-ra-folic-fill-2",
       "resource": {
         "resourceType": "MedicationDispense",
         "id": "htt-specialty-ra-folic-fill-2",
@@ -7667,7 +7667,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-folic-fill-3",
+      "fullUrl": "https://r4.smarthealthit.org/MedicationDispense/htt-specialty-ra-folic-fill-3",
       "resource": {
         "resourceType": "MedicationDispense",
         "id": "htt-specialty-ra-folic-fill-3",
@@ -7728,7 +7728,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-folic-fill-4",
+      "fullUrl": "https://r4.smarthealthit.org/MedicationDispense/htt-specialty-ra-folic-fill-4",
       "resource": {
         "resourceType": "MedicationDispense",
         "id": "htt-specialty-ra-folic-fill-4",
@@ -7789,7 +7789,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-activity-1",
+      "fullUrl": "https://r4.smarthealthit.org/Condition/htt-specialty-ra-activity-1",
       "resource": {
         "resourceType": "Condition",
         "id": "htt-specialty-ra-activity-1",
@@ -7871,7 +7871,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-activity-2",
+      "fullUrl": "https://r4.smarthealthit.org/Condition/htt-specialty-ra-activity-2",
       "resource": {
         "resourceType": "Condition",
         "id": "htt-specialty-ra-activity-2",
@@ -7956,7 +7956,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-activity-3",
+      "fullUrl": "https://r4.smarthealthit.org/Condition/htt-specialty-ra-activity-3",
       "resource": {
         "resourceType": "Condition",
         "id": "htt-specialty-ra-activity-3",
@@ -8038,7 +8038,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-activity-4",
+      "fullUrl": "https://r4.smarthealthit.org/Condition/htt-specialty-ra-activity-4",
       "resource": {
         "resourceType": "Condition",
         "id": "htt-specialty-ra-activity-4",
@@ -8120,7 +8120,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-activity-5",
+      "fullUrl": "https://r4.smarthealthit.org/Condition/htt-specialty-ra-activity-5",
       "resource": {
         "resourceType": "Condition",
         "id": "htt-specialty-ra-activity-5",
@@ -8202,7 +8202,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-activity-6",
+      "fullUrl": "https://r4.smarthealthit.org/Condition/htt-specialty-ra-activity-6",
       "resource": {
         "resourceType": "Condition",
         "id": "htt-specialty-ra-activity-6",
@@ -8284,7 +8284,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-tb-screen",
+      "fullUrl": "https://r4.smarthealthit.org/Observation/htt-specialty-ra-tb-screen",
       "resource": {
         "resourceType": "Observation",
         "id": "htt-specialty-ra-tb-screen",
@@ -8302,8 +8302,7 @@
           }
         ],
         "code": {
-          "text": "Tuberculosis blood test (interferon-gamma release assay)",
-          "coding": []
+          "text": "Tuberculosis blood test (interferon-gamma release assay)"
         },
         "subject": {
           "reference": "Patient/htt-specialty-ra-patient"
@@ -8322,7 +8321,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-hbsag",
+      "fullUrl": "https://r4.smarthealthit.org/Observation/htt-specialty-ra-hbsag",
       "resource": {
         "resourceType": "Observation",
         "id": "htt-specialty-ra-hbsag",
@@ -8345,7 +8344,7 @@
             {
               "system": "http://loinc.org",
               "code": "5196-1",
-              "display": "Hepatitis B virus surface antigen"
+              "display": "Hepatitis B virus surface Ag [Presence] in Serum or Plasma by Immunoassay"
             }
           ]
         },
@@ -8366,7 +8365,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-ldl-1",
+      "fullUrl": "https://r4.smarthealthit.org/Observation/htt-specialty-ra-ldl-1",
       "resource": {
         "resourceType": "Observation",
         "id": "htt-specialty-ra-ldl-1",
@@ -8389,7 +8388,7 @@
             {
               "system": "http://loinc.org",
               "code": "13457-7",
-              "display": "LDL cholesterol (calculated)"
+              "display": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by calculation"
             }
           ]
         },
@@ -8423,7 +8422,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-ldl-2",
+      "fullUrl": "https://r4.smarthealthit.org/Observation/htt-specialty-ra-ldl-2",
       "resource": {
         "resourceType": "Observation",
         "id": "htt-specialty-ra-ldl-2",
@@ -8446,7 +8445,7 @@
             {
               "system": "http://loinc.org",
               "code": "13457-7",
-              "display": "LDL cholesterol (calculated)"
+              "display": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by calculation"
             }
           ]
         },
@@ -8480,7 +8479,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-ldl-3",
+      "fullUrl": "https://r4.smarthealthit.org/Observation/htt-specialty-ra-ldl-3",
       "resource": {
         "resourceType": "Observation",
         "id": "htt-specialty-ra-ldl-3",
@@ -8503,7 +8502,7 @@
             {
               "system": "http://loinc.org",
               "code": "13457-7",
-              "display": "LDL cholesterol (calculated)"
+              "display": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by calculation"
             }
           ]
         },
@@ -8537,7 +8536,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-ldl-4",
+      "fullUrl": "https://r4.smarthealthit.org/Observation/htt-specialty-ra-ldl-4",
       "resource": {
         "resourceType": "Observation",
         "id": "htt-specialty-ra-ldl-4",
@@ -8560,7 +8559,7 @@
             {
               "system": "http://loinc.org",
               "code": "13457-7",
-              "display": "LDL cholesterol (calculated)"
+              "display": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by calculation"
             }
           ]
         },
@@ -8594,7 +8593,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-vax-1",
+      "fullUrl": "https://r4.smarthealthit.org/Immunization/htt-specialty-ra-vax-1",
       "resource": {
         "resourceType": "Immunization",
         "id": "htt-specialty-ra-vax-1",
@@ -8610,7 +8609,7 @@
             {
               "system": "http://hl7.org/fhir/sid/cvx",
               "code": "187",
-              "display": "Zoster vaccine recombinant (Shingrix), dose 1"
+              "display": "zoster recombinant"
             }
           ]
         }
@@ -8621,7 +8620,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-vax-2",
+      "fullUrl": "https://r4.smarthealthit.org/Immunization/htt-specialty-ra-vax-2",
       "resource": {
         "resourceType": "Immunization",
         "id": "htt-specialty-ra-vax-2",
@@ -8637,7 +8636,7 @@
             {
               "system": "http://hl7.org/fhir/sid/cvx",
               "code": "187",
-              "display": "Zoster vaccine recombinant (Shingrix), dose 2"
+              "display": "zoster recombinant"
             }
           ]
         }
@@ -8648,7 +8647,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-vax-3",
+      "fullUrl": "https://r4.smarthealthit.org/Immunization/htt-specialty-ra-vax-3",
       "resource": {
         "resourceType": "Immunization",
         "id": "htt-specialty-ra-vax-3",
@@ -8664,7 +8663,7 @@
             {
               "system": "http://hl7.org/fhir/sid/cvx",
               "code": "216",
-              "display": "Pneumococcal conjugate vaccine 20-valent (PCV20)"
+              "display": "Pneumococcal conjugate PCV20, polysaccharide CRM197 conjugate, adjuvant, PF"
             }
           ]
         }
@@ -8675,7 +8674,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-vax-4",
+      "fullUrl": "https://r4.smarthealthit.org/Immunization/htt-specialty-ra-vax-4",
       "resource": {
         "resourceType": "Immunization",
         "id": "htt-specialty-ra-vax-4",
@@ -8691,7 +8690,7 @@
             {
               "system": "http://hl7.org/fhir/sid/cvx",
               "code": "150",
-              "display": "Influenza, injectable, quadrivalent, preservative free"
+              "display": "Influenza, split virus, quadrivalent, PF"
             }
           ]
         }
@@ -8702,7 +8701,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-vax-5",
+      "fullUrl": "https://r4.smarthealthit.org/Immunization/htt-specialty-ra-vax-5",
       "resource": {
         "resourceType": "Immunization",
         "id": "htt-specialty-ra-vax-5",
@@ -8718,7 +8717,7 @@
             {
               "system": "http://hl7.org/fhir/sid/cvx",
               "code": "150",
-              "display": "Influenza, injectable, quadrivalent, preservative free"
+              "display": "Influenza, split virus, quadrivalent, PF"
             }
           ]
         }
@@ -8729,7 +8728,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-vax-6",
+      "fullUrl": "https://r4.smarthealthit.org/Immunization/htt-specialty-ra-vax-6",
       "resource": {
         "resourceType": "Immunization",
         "id": "htt-specialty-ra-vax-6",
@@ -8745,7 +8744,7 @@
             {
               "system": "http://hl7.org/fhir/sid/cvx",
               "code": "150",
-              "display": "Influenza, injectable, quadrivalent, preservative free"
+              "display": "Influenza, split virus, quadrivalent, PF"
             }
           ]
         }
@@ -8756,7 +8755,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-vax-7",
+      "fullUrl": "https://r4.smarthealthit.org/Immunization/htt-specialty-ra-vax-7",
       "resource": {
         "resourceType": "Immunization",
         "id": "htt-specialty-ra-vax-7",
@@ -8772,7 +8771,7 @@
             {
               "system": "http://hl7.org/fhir/sid/cvx",
               "code": "150",
-              "display": "Influenza, injectable, quadrivalent, preservative free"
+              "display": "Influenza, split virus, quadrivalent, PF"
             }
           ]
         }
@@ -8783,7 +8782,7 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:htt-specialty-ra-vax-8",
+      "fullUrl": "https://r4.smarthealthit.org/Immunization/htt-specialty-ra-vax-8",
       "resource": {
         "resourceType": "Immunization",
         "id": "htt-specialty-ra-vax-8",
@@ -8799,7 +8798,7 @@
             {
               "system": "http://hl7.org/fhir/sid/cvx",
               "code": "150",
-              "display": "Influenza, injectable, quadrivalent, preservative free"
+              "display": "Influenza, split virus, quadrivalent, PF"
             }
           ]
         }

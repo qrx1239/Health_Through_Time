@@ -159,7 +159,11 @@ function selectedEntries(sections,patient){
        if(value===original && (k==='subject'||k==='patient')){out[k]=referenceTo(patient);continue;}
        if(value===original && parts.size){
          if(k==='component'){
-           const chosen=copy(v.filter(c=>parts.has(c)),k);
+           // Preserve the required missing half of a blood pressure panel, never an unselected value.
+           const bp=original.code?.coding?.some(c=>c.system==='http://loinc.org' && c.code==='85354-9');
+           const chosen=copy(v.filter(c=>parts.has(c) || (bp && c.dataAbsentReason &&
+             c.code?.coding?.some(x=>x.system==='http://loinc.org' && ['8480-6','8462-4'].includes(x.code)) &&
+             !Object.keys(c).some(key=>key.startsWith('value')))),k);
            if(chosen)out[k]=chosen;
            continue;
          }

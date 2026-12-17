@@ -540,6 +540,8 @@
       const hasOwnValue = Object.keys(r).some(k => k.startsWith('value'));
       const components = r.component?.length ? (hasOwnValue ? [r, ...r.component] : r.component) : [r];
       for (const c of components) {
+        // A panel may document an unmeasured component without reporting a result.
+        if (c!==r && c.dataAbsentReason && !Object.keys(c).some(k=>k.startsWith('value'))) continue;
         const name = label(c.code || r.code, 'Unnamed result');
         const q = c.valueQuantity;
         if (!at || !Number.isFinite(q?.value) || q.comparator) {

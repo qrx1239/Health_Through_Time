@@ -305,14 +305,36 @@ test('display units use familiar forms without changing the original Observation
   assert.equal(convert({Observation:[obs]}).patientData.labs[0].unit,'mm Hg');
 });
 
-test('teaching cases use the LVEF and eye exam codes and preserve friendly text',()=>{
+test('teaching cases use corrected codes, complete blood pressure panels and no empty arrays',()=>{
   const dir=require('node:path').join(__dirname,'../assets/cases');
   const fs=require('node:fs');
   let ef=0,eyes=0;
   for(const file of fs.readdirSync(dir).filter(name=>name.endsWith('.json'))){
     const json=fs.readFileSync(dir+'/'+file,'utf8');
-    assert.doesNotMatch(json,/33878-0/,file);
-    for(const {resource:r} of JSON.parse(json).entry){
+    assert.doesNotMatch(json,/24627-2|26390003|233529009|73761001|86259008|33878-0/,file);
+    const bundle=JSON.parse(json,(key,value)=>{
+      if(Array.isArray(value))assert(value.length,file+' has an empty '+key);
+      return value;
+    });
+    let panels=0;
+    for(const {resource:r,request,fullUrl} of bundle.entry){
+      if(bundle.type==='transaction')assert(fullUrl==='https://r4.smarthealthit.org/'+request.url ||
+        /^urn:uuid:[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(fullUrl),r.id);
+      if(r.resourceType==='Observation' && r.category?.some(c=>c.coding?.some(x=>x.code==='vital-signs'))){
+        assert(!r.code.coding.some(c=>['8480-6','8462-4'].includes(c.code)),r.id);
+        if(r.code.coding.some(c=>c.code==='85354-9')){
+          panels++;
+          const [top,bottom]=r.component;
+          assert.equal(top.code.coding[0].code,'8480-6');
+          assert.equal(bottom.code.coding[0].code,'8462-4');
+          assert(Number.isFinite(top.valueQuantity.value));
+          if(file==='oncology-crc.json'){
+            assert.equal(top.referenceRange[0].high.value,130);
+            assert.equal(bottom.dataAbsentReason.coding[0].code,'not-performed');
+            assert(!Object.keys(bottom).some(k=>k.startsWith('value')));
+          }else assert(Number.isFinite(bottom.valueQuantity.value));
+        }
+      }
       if(r.resourceType==='Observation' && /left ventricular ejection fraction|LVEF/i.test(r.code.text)){
         assert.equal(r.code.coding[0].code,'10230-1');
         assert.equal(r.code.coding[0].display,'Left ventricular Ejection fraction');
@@ -323,6 +345,8 @@ test('teaching cases use the LVEF and eye exam codes and preserve friendly text'
         eyes++;
       }
     }
+    if(file==='eleanor.json')assert.equal(panels,19);
+    if(file==='oncology-crc.json')assert.equal(panels,72);
   }
   assert.equal(ef,10);
   assert.equal(eyes,2);
