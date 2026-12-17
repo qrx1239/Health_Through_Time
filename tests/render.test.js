@@ -705,7 +705,7 @@ test('preview, generated QR and shared document distinguish retrieval and creati
   assert.deepEqual(errors,[]);
   dom.window.close();
 });
-test('lab sidebar, preview and shared document preserve comparison boundaries and corrections',async()=>{
+test('lab sidebar and preview explain comparisons while IPS lists concise results with source and status',async()=>{
   const result=(id,date,value,unit,low,high,extra={})=>({
     ...input.Observation[0],id,code:{text:'Glucose',coding:[{system:'https://example.org/test-codes',code:'glucose',display:'Glucose'}]},
     category:[{coding:[{code:'laboratory'}]}],effectiveDateTime:date,valueQuantity:{value,unit},
@@ -742,7 +742,15 @@ test('lab sidebar, preview and shared document preserve comparison boundaries an
     [...d.querySelectorAll('[role="checkbox"]')].find(b=>b.textContent.includes('Lab results')).click();await settle();
     const preview=d.querySelector('[data-share-kind="tests"]');
     button(w,'Create health link').click();await settle();
-    for(const view of [text,preview.textContent,qr]){
+    assert.match(qr,/Glucose.*05\/12\/2026/);
+    assert.match(qr,/North Lab/);
+    assert.doesNotMatch(qr,/Range not supplied|Lab range:|Different |Some test details are missing|with past results|Method A/);
+    if(warning==='Different sources')assert.match(qr,/West Lab/);
+    if(warning==='Result may still change')assert.match(qr,/Preliminary/);
+    if(warning==='Corrected')assert.match(qr,/Corrected/);
+    if(warning==='Different units')assert(qr.includes('5.3 mmol/L')&&qr.includes('92 mg/dL'));
+    if(warning!=='Corrected')assert(qr.includes('02/07/2026'));
+    for(const view of [text,preview.textContent]){
       assert(view.includes(warning),view.slice(0,450));
       assert.doesNotMatch(view,/No trend shown/i);
       if (warning==='Result may still change' || warning==='The unit is missing') assert.match(view,/with past results/);

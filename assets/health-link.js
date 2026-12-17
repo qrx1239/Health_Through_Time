@@ -180,7 +180,10 @@ function renderSection(sec){
  const intro='<p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>';
  const warning=sec.kind==='meds'&&sec.rows.length?'<p>'+escapeXml(medicationNote)+'</p>':'';
  const items=sec.rows.map(r=>{
-   const details=[r.reviewReason,r.sub,r.right,r.extra].filter(Boolean)
+   const fields=sec.kind==='tests' && r.ipsLabContext!=null
+     ? [r.sub,r.ipsLabContext]
+     : [r.reviewReason,r.sub,r.right,r.extra];
+   const details=fields.filter(Boolean)
      .map(v=>escapeXml(v).replace(/\n/g,'<br/>'));
    const separator=r.medicationLines?'<br/>':' — ';
    return '<li>'+['<b>'+escapeXml(r.heading || r.name)+'</b>',...details].join(separator)+'</li>';
