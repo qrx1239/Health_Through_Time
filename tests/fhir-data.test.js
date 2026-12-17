@@ -351,3 +351,11 @@ test('teaching cases use corrected codes, complete blood pressure panels and no 
   assert.equal(ef,10);
   assert.equal(eyes,2);
 });
+
+test('Riverbend collection entries have full URLs matching their resource type and ID',()=>{
+  const bundle=require('../assets/cases/riverbend.json');
+  assert.equal(bundle.entry.length,5);
+  for(const {fullUrl,resource} of bundle.entry){
+    assert.equal(fullUrl,`https://riverbend.example.org/fhir/${resource.resourceType}/${resource.id}`);
+  }
+});

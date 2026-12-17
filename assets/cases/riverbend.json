@@ -3,6 +3,7 @@
   "type": "collection",
   "entry": [
     {
+      "fullUrl": "https://riverbend.example.org/fhir/Patient/riverbend-884",
       "resource": {
         "resourceType": "Patient",
         "id": "riverbend-884",
@@ -27,6 +28,7 @@
       }
     },
     {
+      "fullUrl": "https://riverbend.example.org/fhir/MedicationRequest/rx-24",
       "resource": {
         "resourceType": "MedicationRequest",
         "id": "rx-24",
@@ -47,6 +49,7 @@
       }
     },
     {
+      "fullUrl": "https://riverbend.example.org/fhir/Observation/result1",
       "resource": {
         "resourceType": "Observation",
         "id": "result1",
@@ -92,6 +95,7 @@
       }
     },
     {
+      "fullUrl": "https://riverbend.example.org/fhir/MedicationStatement/riverbend-report-1",
       "resource": {
         "resourceType": "MedicationStatement",
         "id": "riverbend-report-1",
@@ -109,6 +113,7 @@
       }
     },
     {
+      "fullUrl": "https://riverbend.example.org/fhir/MedicationRequest/rx-25",
       "resource": {
         "resourceType": "MedicationRequest",
         "id": "rx-25",

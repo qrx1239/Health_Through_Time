@@ -101,7 +101,7 @@
   }
   async function example(primary) {
     if(!teachingCase(primary))throw Error('The sample clinic is only available for the teaching case.');
-    const response=await fetch('./assets/cases/riverbend.json?v=3',{cache:'no-store'});
+    const response=await fetch('./assets/cases/riverbend.json?v=4',{cache:'no-store'});
     if(!response.ok)throw Error('The sample clinic could not be loaded.');
     const bundle=await response.json();
     if(bundle?.resourceType!=='Bundle'||bundle.type!=='collection')throw Error('Invalid sample record.');
