@@ -195,6 +195,7 @@
         };
       }
       snapshot.unavailable = types.filter((type, i) => results[i].status === 'rejected');
+      snapshot.notShared = types.filter((type, i) => results[i].reason === notGranted);
       snapshot.noSections=snapshot.unavailable.length===types.length;
       messages.push(...snapshot.warnings);
       snapshot.retrievedAt = new Date().toISOString();

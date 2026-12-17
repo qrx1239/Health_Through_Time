@@ -29,7 +29,8 @@ function freshness(generatedAt,retrievedAt,sections=[]) {
 }
 function freshnessSection(generatedAt,retrievedAt,sections) {
  const info=freshness(generatedAt,retrievedAt,sections);
- return {title:'About this summary',text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml"><p><b>'+escapeXml(info.generated)+'</b><br/>'+escapeXml(info.records)+'</p><p>'+escapeXml(info.warning)+'</p>'+(sections?.some(s=>s.matchedSources)?'<p>'+escapeXml(matchNotice)+'</p>':'')+'</div>'}};
+ const verification="Records are shown as each clinic sent them and were not independently checked. If something is missing, that doesn't mean it didn't happen.";
+ return {title:'About this summary',text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml"><p><b>'+escapeXml(info.generated)+'</b><br/>'+escapeXml(info.records)+'</p><p>'+escapeXml(info.warning)+'</p><p>'+escapeXml(verification)+'</p>'+(sections?.some(s=>s.matchedSources)?'<p>'+escapeXml(matchNotice)+'</p>':'')+'</div>'}};
 }
 function reviewHtml(row){
  const lines=escapeXml(row.reviewReason||'').split('\n');
@@ -39,7 +40,7 @@ function reviewHtml(row){
 function useSection(rows,sourceStamp){
  const title='Reported medication use';
  const lines=rows.map(r=>'<li><b>'+escapeXml(r.heading || r.name)+'</b> — '+[reviewHtml(r),escapeXml(r.sub||''),escapeXml(r.extra||'')].filter(Boolean).join(' — ')+'</li>');
- const source=sourceStamp?'<p><b>From '+escapeXml(sourceStamp)+'</b></p>':'';
+ const source=sourceLine(sourceStamp);
  return {title,code:{text:title},text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml">'+source+
    '<p>These reports describe medication use at the time. They may differ from current use.</p><ul>'+lines.join('')+'</ul></div>'}};
 }
@@ -189,7 +190,8 @@ function labReading(row,section){
  const time=Date.parse(date);
  const label=/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isFinite(time)?labDateFormat.format(new Date(day)):day;
  const status=resource?.status;
- const source=resource?.performer?.map(p=>p.display).filter(Boolean).join(', ')||section.labSource;
+ const clinic=section.clinic||'Source not listed';
+ const performers=resource?.performer?.map(p=>p.display).filter(name=>name&&name!==clinic)||[];
  const result=unit?value+(unit==='%'?'':' ')+unit:value;
  // Use only the source component's interpretation and validated bounds.
  const bounded=Number.isFinite(low)&&Number.isFinite(high);
@@ -199,61 +201,72 @@ function labReading(row,section){
    else if(value>high)interpretation='High';
    else if(bounded)interpretation='Normal';
  }
- const detail=[label,interpretation,status&&status!=='final'?status[0].toUpperCase()+status.slice(1):''].filter(Boolean).join(' · ');
- return {time:Number.isFinite(time)?time:-Infinity,result:result??row.sub,detail,source,
-   range:bounded?low+'–'+high+(unit?' '+unit:''):''};
+ return {name:row.name,day,label:label||'Date not listed',time:Number.isFinite(time)?time:-Infinity,
+   result:result??row.sub,interpretation,clinic,performers,
+   status:status&&status!=='final'?status[0].toUpperCase()+status.slice(1):''};
 }
-const summaryIntro='<p>Selected patient summary. Not independently verified; missing information is not evidence of absence.</p>';
 function sourceLine(stamp){
  return stamp?'<p><b>From '+escapeXml(stamp)+'</b></p>':'';
 }
+const missingNames={
+ MedicationRequest:'prescription orders',MedicationDispense:'pharmacy fills',
+ MedicationAdministration:'doses given in the clinic',Observation:'test results',
+ DiagnosticReport:'test reports (such as imaging and heart test reports)'
+};
+function sectionNote(sec){
+ if(sec.wholeUnavailable)return '<p>'+emptyText.unavailable+'</p>';
+ if(!sec.missing?.length)return sec.note?'<p><b>'+escapeXml(sec.note.title)+'</b><br/>'+escapeXml(sec.note.detail)+'</p>':'';
+ const clauses=[];
+ for(const denied of [true,false]){
+   const names=sec.missing.filter(m=>m.notShared===denied).map(m=>missingNames[m.type]);
+   if(names.length)clauses.push(names.join(' and ')+(denied?" weren't shared":" couldn't be retrieved"));
+ }
+ const detail=clauses.join(', and ');
+ return '<p><b>'+escapeXml(sec.clinic)+':</b> '+escapeXml(detail[0].toUpperCase()+detail.slice(1)+
+   ", so some may be missing. This doesn't mean there are none.")+'</p>';
+}
+function labIntro(sections){
+ const times=sections.map(s=>s.retrievedAt?displayTime(s.retrievedAt):'time unavailable');
+ const stamp=new Set(times).size===1?'Retrieved '+times[0]:
+   'Retrieved: '+sections.map((s,i)=>s.clinic+' '+times[i]).join('; ');
+ return '<p>Most recent result for each test from each clinic, newest first. '+escapeXml(stamp)+'.</p>';
+}
+const flagColors={Normal:'#1b7a3a',High:'#b3261e',Low:'#1f5fa8'};
 function labTable(sections){
- const tests=new Map();
- const notices=[];
+ const latest=new Map();
+ let count=0;
  for(const section of sections){
-   if(!section.rows.length&&!section.note)continue;
-   notices.push(sourceLine(section.sourceStamp||section.labStamp));
-   if(section.note){
-     notices.push('<p><b>'+escapeXml(section.note.title)+'</b></p>');
-     if(section.note.detail)notices.push('<p>'+escapeXml(section.note.detail)+'</p>');
-   }
    for(const row of section.rows){
-     if(!tests.has(row.name))tests.set(row.name,[]);
-     tests.get(row.name).push(labReading(row,section));
+     const reading=labReading(row,section);
+     const key=JSON.stringify([reading.clinic,reading.name]);
+     if(!latest.has(key)||reading.time>latest.get(key).time)latest.set(key,reading);
+     count++;
    }
  }
- const sources=sections.filter(s=>s.rows.length);
- const primary=sources.find(s=>s.primaryLabSource);
- if(sources.length>1&&primary){
-   notices.push('<p>Results from other clinics are labeled in the table. Unlabeled results are from '+escapeXml(primary.primaryLabSource)+'.</p>');
- }
- const notice=summaryIntro+notices.join('');
- if(!tests.size)return notice;
- for(const readings of tests.values())readings.sort((a,b)=>b.time-a.time);
- const ordered=[...tests].sort(([a,x],[b,y])=>y[0].time-x[0].time||a.localeCompare(b,'en'));
- let hidden=0;
- const rows=ordered.map(([name,readings])=>{
-   const shown=readings.slice(0,3);
-   const more=readings.length-shown.length;
-   hidden+=more;
-   const range=shown[0].range;
-   const common=range&&shown.every(r=>r.range===range)?'<br/>Normal range '+escapeXml(range):'';
-   const cells=[0,1,2].map(i=>{
-     const r=shown[i];
-     if(!r)return '<td></td>';
-     const value=escapeXml(r.result);
-     return '<td>'+[i===0?'<b>'+value+'</b>':value,escapeXml(r.detail),escapeXml(r.source)].filter(Boolean).join('<br/>')+'</td>';
-   });
-   return '<tr><td><b>'+escapeXml(name)+'</b>'+common+'</td>'+cells.join('')+'<td>'+(more?more+' more':'—')+'</td></tr>';
+ const notes=sections.map(sectionNote).join('');
+ if(!count)return notes;
+ const ordered=[...latest.values()].sort((a,b)=>b.day.localeCompare(a.day)||a.name.localeCompare(b.name,'en'));
+ const dates=new Map();
+ for(const r of ordered)dates.set(r.day,(dates.get(r.day)||0)+1);
+ const rows=ordered.map((r,i)=>{
+   const span=dates.get(r.day);
+   const date=r.day===ordered[i-1]?.day?'':'<td style="vertical-align: top; background-color: #f0f0f0"'+(span>1?' rowspan="'+span+'"':'')+'><b>'+escapeXml(r.label)+'</b></td>';
+   const flag=r.interpretation?'<td><b style="color: '+flagColors[r.interpretation]+'">'+r.interpretation+'</b></td>':
+     '<td style="text-align: center; color: #888">—</td>';
+   const result=escapeXml(r.result)+(r.status?'<br/>'+escapeXml(r.status):'');
+   const source=[r.clinic,...r.performers].map(escapeXml).join('<br/>');
+   return '<tr>'+date+'<td><b>'+escapeXml(r.name)+'</b></td><td>'+result+'</td>'+flag+'<td>'+source+'</td></tr>';
  });
- return '<p>Results are shown as recorded. Some may be missing. Each row shows the three most recent results for a test, newest first.</p>'+notice+
-   '<table><thead><tr><th>Test</th><th>Latest</th><th>Before that</th><th>Earlier</th><th>Older results</th></tr></thead><tbody>'+
+ const headers=[['Date',17],['Test',25],['Result',19],['High / Low',13],['Source',26]];
+ return labIntro(sections)+notes+'<table><thead><tr>'+
+   headers.map(([name,width])=>'<th style="text-align: left; width: '+width+'%">'+name+'</th>').join('')+
+   '</tr></thead><tbody>'+
    rows.join('')+'</tbody></table>'+
-   (hidden?'<p>'+hidden+" older results are not shown in this table but are included in this summary's data.</p>":'');
+   (count>latest.size?"<p>Older results are not shown in this table but are included in this summary's data.</p>":'');
 }
 function renderSection(sec){
  const source=sourceLine(sec.sourceStamp);
- const note=sec.note?'<p><b>'+escapeXml(sec.note.title)+'</b><br/>'+escapeXml(sec.note.detail)+'</p>':'';
+ const note=sectionNote(sec);
  if(sec.kind==='medUse'&&sec.rows.length)return useSection(sec.rows,sec.sourceStamp).text.div
    .replace(/^<div[^>]*>|<\/div>$/g,'');
  const warning=sec.kind==='meds'&&sec.rows.length?'<p>'+escapeXml(medicationNote)+'</p>':'';
@@ -265,7 +278,7 @@ function renderSection(sec){
    return '<li>'+['<b>'+escapeXml(r.heading || r.name)+'</b>',...details].join(separator)+'</li>';
  });
  if(sec.kind==='pastMeds')return source+'<ul>'+items.join('')+'</ul>';
- return source+summaryIntro+note+warning+(items.length?'<ul>'+items.join('')+'</ul>':'');
+ return source+note+warning+(items.length?'<ul>'+items.join('')+'</ul>':'');
 }
 function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  const patient=entry({resourceType:'Patient',name:[{text:identity.name}],...(identity.birthDate?{birthDate:identity.birthDate}:{})});
@@ -297,7 +310,7 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
    if(required[kind]&&!included.size){
      const reason=sections.emptyReasons?.[kind]||'withheld';
      sec.emptyReason={coding:[{system:'http://terminology.hl7.org/CodeSystem/list-empty-reason',code:reason}]};
-     html='<p>'+emptyText[reason]+'</p>'+html;
+     if(!group.some(s=>s.wholeUnavailable))html='<p>'+emptyText[reason]+'</p>'+html;
    }
    if(kind==='meds'&&!group.length&&included.size)html='<p>See reported medication use.</p>';
    sec.text=narrative(html);

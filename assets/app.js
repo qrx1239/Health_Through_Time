@@ -3153,10 +3153,13 @@ class Component extends DCLogic {
             const sub = product.combination ? [r.name,r.sub].filter(Boolean).join('\n') : r.sub;
             return {...r,heading,sub,hasSub:!!sub};
           })};
-        if(k==='tests' && source?.sourceName){
-          if(source===host.peer?.record)section.labSource=source.sourceName;
-          else section.primaryLabSource=source.sourceName;
-          if(!peer)section.labStamp=window.HTT_SOURCES.stamp(source);
+        section.clinic=source?.sourceName;
+        if(k==='tests')section.retrievedAt=source?.retrievedAt;
+        if(k==='medUse' && source?.unavailable?.includes('MedicationStatement') && !chosen.length)section.wholeUnavailable=true;
+        if(note && sources[k]){
+          section.missing=sources[k].filter(type=>source?.unavailable?.includes(type))
+            .map(type=>({type,notShared:source.notShared?.includes(type) || false}));
+          section.wholeUnavailable=section.missing.length===sources[k].length;
         }
         if(field==='otherSel')section.sourceStamp=window.HTT_SOURCES.stamp(peer.record);
         shareSecs.push(section);

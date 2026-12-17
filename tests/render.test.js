@@ -665,7 +665,12 @@ test('sidebar, opt-in sharing and QR document distinguish absent, unavailable, p
     else assert.match(preview.textContent,/No matching entries to share/);
     toggle().click();await settle();assert(!section());toggle().click();await settle();
     button(w,'Create health link').click();await settle();
-    assert(qr.includes(title));assert(qr.includes(note.querySelector('span').textContent));
+    if(title==='Records unavailable')assert.match(qr,/Not available. These records could not be retrieved./);
+    else if(title==='Some records unavailable'){
+      assert(qr.includes('<b>SMART FHIR sandbox:</b> Pharmacy fills couldn&apos;t be retrieved, so some may be missing. This doesn&apos;t mean there are none.'));
+    }else{
+      assert(qr.includes(title));assert(qr.includes(note.querySelector('span').textContent));
+    }
     if(title==='No records returned'||title==='Records unavailable') assert(!qr.includes('No known'));
     if(title==='Check allergy records')assert(qr.includes('Latex'));
     if(key==='meds')assert(qr.includes('Example medicine A'));
@@ -714,8 +719,8 @@ test('IPS combines selected lab sources into one table without trimming Observat
  const reading={...original,performer:[],code:{text:'Test <A> & B'},status:'amended',
    referenceRange:[{low:{value:4,unit:'%'},high:{value:6,unit:'%'}}]};
  sample.entry.push({resource:{...reading,id:'high',effectiveDateTime:'2026-12-01'}},
-   {resource:{...reading,id:'low',effectiveDateTime:'2026-11-30',valueQuantity:{value:3,unit:'%'}}},
-   {resource:{...reading,id:'flag',effectiveDateTime:'2026-11-29',interpretation:[{coding:[
+   {resource:{...reading,id:'low',code:{text:'Low test'},effectiveDateTime:'2026-11-30',valueQuantity:{value:3,unit:'%'}}},
+   {resource:{...reading,id:'flag',code:{text:'Flag test'},effectiveDateTime:'2026-11-29',interpretation:[{coding:[
      {system:'http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation',code:'N'}]}]}});
  const {w,errors}=await open({patientRecord:patientEntry.resource,serverUrl:'https://r4.smarthealthit.org',data,readRiverbend:()=>sample});
  try{
@@ -726,9 +731,16 @@ test('IPS combines selected lab sources into one table without trimming Observat
    let doc,selected;
    w.HTT_HEALTH_LINK.create=async(id,sections)=>{
      selected=sections.filter(s=>s.kind==='tests').flatMap(s=>s.rows.flatMap(r=>r.sources().map(x=>x.resource)));
-     doc=w.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
+     const labs=sections.filter(s=>s.kind==='tests');
+     for(const lab of labs)lab.retrievedAt='2026-12-17T20:18:00Z';
+     doc=w.HTT_HEALTH_LINK.bundle(id,sections);
+     labs[1].retrievedAt='2026-12-17T20:20:00Z';
+     const other=w.HTT_HEALTH_LINK.bundle(id,sections).entry[0].resource.section.find(s=>s.title==='Lab results');
+     assert(other.text.div.includes('Retrieved: '+labs.map(l=>l.clinic+' '+w.HTT_HEALTH_LINK.displayTime(l.retrievedAt)).join('; ')+'.'));
+     return 'https://example.org/test';
    };
    await click(button(w,'Share my health information'));
+   await click(d.querySelector('[aria-label="Optional second source"] [data-pick="meds"] button[role="checkbox"]'));
    for(const b of d.querySelectorAll('[data-pick="tests"] button[role="checkbox"]'))await click(b);
    const preview=d.querySelector('[data-share-kind="tests"]').textContent;
    for(const value of ['120 mmHg','70 mmHg'])assert(preview.includes(value),value);
@@ -737,37 +749,57 @@ test('IPS combines selected lab sources into one table without trimming Observat
    const sec=doc.entry[0].resource.section.find(s=>s.title==='Lab results');
    const xml=new w.DOMParser().parseFromString(sec.text.div,'application/xhtml+xml');
    assert.equal(xml.querySelectorAll('table').length,1);
-   const header=sec.text.div.split('<table>')[0];
-   assert.match(header,/<p>Results are shown as recorded\..*<p>Selected patient summary\./);
-   assert.match(header,/<p><b>From SMART FHIR sandbox · Retrieved .*<p><b>From Riverbend Clinic \(sample\) · Retrieved /);
-   assert.match(header,/<p><b>Some records unavailable<\/b><\/p><p>Could not load test reports\./);
-   assert.match(header,/Results from other clinics are labeled in the table\. Unlabeled results are from SMART FHIR sandbox\./);
-   for(const el of xml.querySelectorAll('div *')){
-     assert(['p','table','thead','tbody','tr','th','td','b','br'].includes(el.localName));
-     assert.equal(el.attributes.length,0);
+   const sections=doc.entry[0].resource.section;
+   const checked="Records are shown as each clinic sent them and were not independently checked. If something is missing, that doesn't mean it didn't happen.";
+   const text=s=>new w.DOMParser().parseFromString(s.text.div,'application/xhtml+xml').documentElement.textContent;
+   assert.deepEqual(Array.from(sections.filter(s=>text(s).includes(checked)),s=>s.title),['About this summary']);
+   assert(!sections.some(s=>text(s).includes('Not independently verified')));
+   const meds=sections.find(s=>s.title==='Medication Summary');
+   assert(text(meds).includes("Riverbend Clinic (sample): Pharmacy fills and doses given in the clinic couldn't be retrieved, so some may be missing. This doesn't mean there are none."));
+   assert.match(meds.text.div,/<b>From SMART FHIR sandbox · Retrieved .*Medication information is based on/);
+   const stamp=w.HTT_HEALTH_LINK.displayTime('2026-12-17T20:18:00Z');
+   const table=xml.querySelector('table');
+   const [intro,note]=xml.documentElement.children;
+   assert.equal(note.nextElementSibling,table);
+   assert.equal(intro.textContent,'Most recent result for each test from each clinic, newest first. Retrieved '+stamp+'.');
+   assert.equal(note.querySelector('b').textContent,'Riverbend Clinic (sample):');
+   assert.equal(note.textContent,"Riverbend Clinic (sample): Test reports (such as imaging and heart test reports) couldn't be retrieved, so some may be missing. This doesn't mean there are none.");
+   assert.deepEqual([...table.querySelectorAll('th')].map(c=>c.textContent),['Date','Test','Result','High / Low','Source']);
+   assert.doesNotMatch(table.textContent,/Normal range| more/);
+   const rows=[...table.querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('td')]);
+   let day=Infinity,previous='';
+   const keys=new Set();
+   for(const cells of rows){
+     if(cells.length===5){
+       const date=cells.shift();
+       assert.equal(date.textContent,date.querySelector('b').textContent);
+       const next=Date.parse(date.textContent);
+       assert(next<day);
+       day=next;previous='';
+       if(date.textContent==='Nov 10, 2026')assert.equal(date.getAttribute('rowspan'),'8');
+     }
+     const name=cells[0].querySelector('b').textContent;
+     assert(previous.localeCompare(name,'en')<=0);
+     previous=name;
+     assert.match(cells[3].textContent,/^(SMART FHIR sandbox|Riverbend Clinic \(sample\))/);
+     keys.add(name+'|'+cells[3].firstChild.textContent);
    }
-   const rows=[...xml.querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('td')]);
-   const names=rows.map(c=>c[0].querySelector('b').textContent);
-   assert.deepEqual(names.slice(0,4),['Test <A> & B','A1c','Diastolic blood pressure','Echocardiogram']);
-   assert.match(rows[0][1].textContent,/High · AmendedRiverbend Clinic/);
-   assert.match(rows[0][2].textContent,/Low · Amended/);
-   assert.match(rows[0][3].textContent,/Normal · Amended/);
-   assert.equal(rows[0][4].textContent,'—');
-   assert.equal(names.filter(n=>n==='A1c').length,1);
-   const a=rows[1];
-   assert.equal(a[1].querySelector('b').textContent,'7.4%');
-   assert.match(a[2].textContent,/6.9%Nov 2, 2026Riverbend Lab/);
-   assert.match(a[3].textContent,/8.2%Feb 10, 2026/);
-   assert.equal(a[4].textContent,'10 more');
-   assert.doesNotMatch(a[0].textContent,/Normal range/);
-   assert.doesNotMatch(a[1].textContent,/Normal|High|Low|sandbox/);
-   const k=rows[names.indexOf('Potassium')];
-   assert.match(k[0].textContent,/Normal range 3.5–5.1 mmol\/L/);
-   assert.match(k[1].textContent,/Normal/);
-   assert.equal(rows[names.indexOf('NT-proBNP')][4].textContent,'7 more');
-   const total=rows.reduce((sum,c)=>sum+(parseInt(c[4].textContent)||0),0);
-   assert(total>=50);
-   assert(sec.text.div.includes(total+" older results are not shown in this table but are included in this summary's data."));
+   assert.equal(keys.size,rows.length);
+   const byName=name=>rows.filter(c=>c[0].textContent===name);
+   const a=byName('A1c');
+   assert.deepEqual(a.map(c=>c[1].textContent),['7.4%','6.9%']);
+   assert.equal(a[1][3].textContent,'Riverbend Clinic (sample)Riverbend Lab');
+   assert(a[1][3].querySelector('br'));
+   assert.equal(a[0][2].textContent,'—');
+   assert.match(a[0][2].getAttribute('style'),/center.*#888/);
+   for(const [name,flag,color] of [['Test <A> & B','High','#b3261e'],['Low test','Low','#1f5fa8'],
+     ['Flag test','Normal','#1b7a3a'],['Potassium','Normal','#1b7a3a']]){
+     const bold=byName(name)[0][2].querySelector('b');
+     assert.equal(bold.textContent,flag);
+     assert.equal(bold.getAttribute('style'),'color: '+color);
+   }
+   assert.match(byName('Test <A> & B')[0][1].textContent,/Amended/);
+   assert.equal(table.nextElementSibling.textContent,"Older results are not shown in this table but are included in this summary's data.");
    const refs=new Set(sec.entry.map(e=>e.reference));
    const observations=doc.entry.filter(e=>refs.has(e.fullUrl)&&e.resource.resourceType==='Observation');
    assert.equal(observations.length,new Set(selected.filter(r=>r.resourceType==='Observation')).size);
@@ -822,20 +854,14 @@ test('lab sidebar and preview explain comparisons while IPS lists concise result
     [...d.querySelectorAll('[role="checkbox"]')].find(b=>b.textContent.includes('Lab results')).click();await settle();
     const preview=d.querySelector('[data-share-kind="tests"]');
     button(w,'Create health link').click();await settle();
-    assert.match(qr,/Glucose.*May 12, 2026/);
-    assert.equal(qr.match(/<b>From /g)?.length,1);
-    assert.match(qr,/<b>From SMART FHIR sandbox · Retrieved .*<table>/);
-    assert.doesNotMatch(qr,/Unlabeled results/);
-    assert.doesNotMatch(qr,/older results are not shown/);
-    assert.match(qr,/<td><\/td><td>—<\/td>/);
-    if(warning==='Different reference ranges')assert.doesNotMatch(qr,/Normal range/);
-    assert.match(qr,/North Lab/);
-    assert.doesNotMatch(qr,/Range not supplied|Lab range:|Different |Some test details are missing|with past results|Method A/);
+    assert.match(qr,/Most recent result.*Retrieved .*<table>.*May 12, 2026.*Glucose/);
+    assert.match(qr,/SMART FHIR sandbox<br\/>(North|West) Lab/);
+    assert.doesNotMatch(qr,/Normal range|Range not supplied|Lab range:|Different |Some test details are missing|with past results|Method A|Feb 7, 2026/);
+    assert.equal(qr.includes('Older results are not shown'),warning!=='Corrected');
     if(warning==='Different sources')assert.match(qr,/West Lab/);
     if(warning==='Result may still change')assert.match(qr,/Preliminary/);
     if(warning==='Corrected')assert.match(qr,/Corrected/);
-    if(warning==='Different units')assert(qr.includes('5.3 mmol/L')&&qr.includes('92 mg/dL'));
-    if(warning!=='Corrected')assert(qr.includes('Feb 7, 2026'));
+    if(warning==='Different units')assert(qr.includes('5.3 mmol/L')&&!qr.includes('92 mg/dL'));
     for(const view of [text,preview.textContent]){
       assert(view.includes(warning),view.slice(0,450));
       assert.doesNotMatch(view,/No trend shown/i);
@@ -2262,6 +2288,32 @@ test('deceasedBoolean false keeps the usual medication review',async()=>{
     assert.match(w.document.body.textContent,/1 medication to confirm/);
     assert.doesNotMatch(w.document.body.textContent,/Deceased|shows they have passed away/);
   } finally { w.close(); }
+});
+
+test('IPS names medication and lab records not shared at sign-in',async()=>{
+  const {w,errors}=await open({data:input,beforeStart(win){
+    const ready=win.FHIR.oauth2.ready;
+    win.FHIR.oauth2.ready=async()=>{
+      const client=await ready();
+      client.state.tokenResponse={scope:'patient/Patient.read patient/MedicationRequest.read patient/Observation.read'};
+      return client;
+    };
+  }});
+  try{
+    w.HTT_RECORD.shareIdentity={synthetic:true,name:'Demo patient'};
+    let doc;
+    w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+      doc=w.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
+    };
+    button(w,'Share my health information').click();await settle();
+    w.document.querySelector('[data-pick="tests"] button[role="checkbox"]').click();await settle();
+    button(w,'Create health link').click();await settle();
+    const meds=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary');
+    assert(meds.text.div.includes('<b>SMART FHIR sandbox:</b> Pharmacy fills and doses given in the clinic weren&apos;t shared, so some may be missing. This doesn&apos;t mean there are none.'));
+    const labs=doc.entry[0].resource.section.find(s=>s.title==='Lab results');
+    assert(labs.text.div.includes('<b>SMART FHIR sandbox:</b> Test reports (such as imaging and heart test reports) weren&apos;t shared'));
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
 });
 
 test('Record availability separates skipped searches, failed requests and empty results',async()=>{
