@@ -570,7 +570,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 ## How it was tested
 
-- All 240 automated tests passed. They cover FHIR mapping, medication review, sharing, privacy and sign-in behavior.
+- All 241 automated tests passed. They cover FHIR mapping, medication review, sharing, privacy and sign-in behavior.
 - All four teaching data files passed the HL7 FHIR R4 Validator with zero errors.
 - Shared summaries for all three teaching patients, including past medications, passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
 - An automated WCAG 2.1 AA accessibility scan found no issues on the welcome page, launch page, timeline and sharing screen.

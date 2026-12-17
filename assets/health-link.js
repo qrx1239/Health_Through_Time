@@ -170,6 +170,13 @@ function selectedEntries(sections,patient){
          }
          if(!parts.has(original) && (/^value[A-Z]/.test(k)||k==='dataAbsentReason'))continue;
        }
+       // Keep the lab name shown in the IPS, never the source reference or identifier.
+       if(value===original && original.resourceType==='Observation' && k==='performer' && Array.isArray(v)){
+         const performers=v.map(p=>copy(p,k) || (typeof p?.display==='string' && p.display.trim()
+           ? {display:p.display.trim()} : undefined)).filter(Boolean);
+         if(performers.length)out.performer=performers;
+         continue;
+       }
        const child=copy(v,k);
        if(child!==undefined)out[k]=child;
      }

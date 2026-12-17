@@ -803,9 +803,12 @@ test('IPS combines selected lab sources into one table without trimming Observat
    const refs=new Set(sec.entry.map(e=>e.reference));
    const observations=doc.entry.filter(e=>refs.has(e.fullUrl)&&e.resource.resourceType==='Observation');
    assert.equal(observations.length,new Set(selected.filter(r=>r.resourceType==='Observation')).size);
+   const riverbend=observations.find(e=>e.resource.effectiveDateTime==='2026-11-02').resource;
+   assert.deepEqual(JSON.parse(JSON.stringify(riverbend.performer)),[{display:'Riverbend Lab'}]);
    const bp=observations.filter(e=>e.resource.effectiveDateTime==='2026-11-10' &&
      ['85354-9','8480-6','8462-4'].includes(e.resource.code.coding[0].code));
    assert.equal(bp.length,1);
+   assert.equal(bp[0].resource.performer,undefined);
    assert.equal(bp[0].resource.code.coding[0].code,'85354-9');
    assert.deepEqual(Array.from(bp[0].resource.component,c=>[c.code.coding[0].code,c.valueQuantity.value,c.valueQuantity.code]),
      [['8480-6',120,'mm[Hg]'],['8462-4',70,'mm[Hg]']]);
@@ -1933,6 +1936,8 @@ test('selected FHIR graph keeps referenced products and chosen panel components 
    const panel={resourceType:'Observation',id:'panel',subject:request.subject,status:'final',component:[
      {code:{text:'chosen'},valueQuantity:{value:14,unit:'mg'},referenceRange:[{low:{value:13}}]},
      {code:{text:'unselected'}}]};
+   panel.performer=[{reference:'Organization/private-lab',identifier:{value:'private-number'},display:'North Lab'},
+     {identifier:{value:'private-only'}},{reference:'Organization/unnamed'}];
    const source={uri:'https://example.org',medications:[product],identifiers:[patient.id]};
    const rows=(resource,component)=>[{name:resource.resourceType,sources:()=>[{resource,component}]}];
    const sections=[
@@ -1951,6 +1956,11 @@ test('selected FHIR graph keeps referenced products and chosen panel components 
    assert(!get('Immunization'));assert.match(JSON.stringify(doc),/Question only/);
    assert.deepEqual(JSON.parse(JSON.stringify(get('Observation').resource.component)),[panel.component[0]]);
    assert.equal(panel.component.length,2);
+   assert.deepEqual(JSON.parse(JSON.stringify(get('Observation').resource.performer)),[{display:'North Lab'}]);
+   assert.doesNotMatch(JSON.stringify(doc),/private-lab|private-number|private-only|Organization\/unnamed/);
+   assert.equal(panel.performer[0].reference,'Organization/private-lab');
+   panel.performer=[{display:patient.id}];
+   assert.throws(()=>w.HTT_HEALTH_LINK.bundle({name:'Demo'},sections),/Patient identifier/);
  }finally{w.close();}
 });
 
