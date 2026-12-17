@@ -505,8 +505,15 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 **What the recipient sees.** The summary includes copies of the selected FHIR records with their clinical values unchanged, along with the patient's own reported medication use kept separately. The link opens a dated summary with the patient’s name, date of birth when available, selected sections and any included questions. The summary includes any available retrieval dates and warns that information may be missing or out of date. It won’t update automatically. Each shared medicine shows the original prescription and order status, then the patient-reported use and a review note when they differ. A required section with nothing shared explains why: **Not included in this summary**, **Not available** or **None recorded**.
 
-![What the clinic sees after scanning the QR code: the International Patient Summary in the SMART Health Link viewer, with active medications, atorvastatin showing the active prescription next to "Patient reports not taking," past medications, a penicillin allergy, active problems and a separate reported medication use section](docs/ips-summary.png)
-*What the clinic sees after scanning: the IPS in the SMART Health Link viewer. Fictional teaching patient.*
+<img src="docs/ips-everything.png" alt="What the clinic sees after scanning: the IPS in the SMART Health Link viewer with every section selected for the complex care patient, including each kind of patient answer, records from two clinics, past medications, allergies, problems, lab results, procedures, visits and reported medication use" width="100%">
+<sub><b>Everything a patient can share.</b> Each kind of patient answer, two connected clinics and every optional section. Long lists are trimmed. Fictional teaching patient.</sub>
+
+<table>
+  <tr>
+    <td width="62%" valign="top"><img src="docs/ips-past-medications.png" alt="IPS for the colon cancer teaching patient: past chemotherapy orders with the reason each one stopped, immunizations, and allergies marked Not included in this summary" width="100%"><br><sub><b>Reason stopped, vaccines and a section left out.</b> A section the patient didn't choose says "Not included in this summary."</sub></td>
+    <td width="38%" valign="top"><img src="docs/ips-not-available.png" alt="IPS shared from the Riverbend view: allergies and problems marked Not available. These records could not be retrieved." width="100%"><br><sub><b>When records couldn't be retrieved.</b> The section says "Not available," never "none."</sub></td>
+  </tr>
+</table>
 
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 
