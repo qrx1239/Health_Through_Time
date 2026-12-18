@@ -71,6 +71,21 @@ class Component extends DCLogic {
       this.D.dol.conds.forEach(c => { this.state.open.dol[c.key] = c.displayPolicy?.main === true || c.unassigned; });
     }
     for (const pid of Object.keys(this.D)) this.restoreReviews(pid);
+    if(recordSource && !props?.refresh && !recordSource.patientData.death){
+      try{
+        const saved=window.HTT_REMEMBER?.restore(recordSource);
+        if(saved){
+          this.state.remember=true;
+          this.state.cleared=saved.cleared;
+          if(saved.cleared.size)this.state.showPast=true;
+          for(const [group,value] of Object.entries(saved.reviews)){
+            this.state[group] ||= {};
+            this.state[group].dol=value;
+          }
+          this.saveTab('dol',saved.reviews);
+        }
+      }catch(_){this.state.rememberMessage='Saved answers could not be opened on this device.';}
+    }
   }
   restoreReviews(pid) {
     try {
@@ -109,9 +124,38 @@ class Component extends DCLogic {
     if (window.HTT_PRIVACY?.ended) return;
     const state=this.state, pid=state.pid;
     if (!['conf','pedit','added','allergyReviews'].some(k=>state[k]?.[pid]!==before[k]?.[pid])) return;
-    const key=this.storageKey+':meds:'+pid;
-    const reviews={conf:state.conf[pid],pedit:state.pedit[pid],
+    const reviews=this.reviewAnswers(pid);
+    this.saveTab(pid,reviews);
+    if(state.remember){
+      try{
+        if(!window.HTT_REMEMBER.save(this.record,reviews))this.setState({remember:false,rememberMessage:'Saved answers removed from this device.'});
+      }catch(_){this.setState({rememberMessage:'Could not save these changes on this device. They are still in this tab.'});}
+    }
+  }
+  reviewAnswers(pid){
+    const state=this.state;
+    return {conf:state.conf[pid],pedit:state.pedit[pid],
       added:state.added[pid].filter(a=>a.by==='Patient' && !a.link),allergyReviews:state.allergyReviews?.[pid]||{}};
+  }
+  toggleRemember(checked){
+    if(!checked && !window.confirm('Remove saved answers from this device? Your answers will stay in this tab until sign-out.')){
+      this.setState({});
+      return;
+    }
+    try{
+      if(checked)window.HTT_REMEMBER.save(this.record,this.reviewAnswers(this.state.pid),true);
+      else return this.forgetAnswers();
+      this.setState({remember:true,rememberMessage:''});
+    }catch(_){this.setState({remember:false,rememberMessage:'Could not save answers on this device. They are still in this tab.'});}
+  }
+  forgetAnswers(){
+    try{
+      window.HTT_REMEMBER.forget(this.record);
+      this.setState({remember:false,rememberMessage:'Saved answers removed from this device.'});
+    }catch(_){this.setState({rememberMessage:'Could not remove saved answers. Check your browser settings.'});}
+  }
+  saveTab(pid,reviews){
+    const key=this.storageKey+':meds:'+pid;
     try {
       if (Object.values(reviews).some(group=>Object.keys(group).length))
         window.sessionStorage.setItem(key,JSON.stringify({version:1,...reviews}));
@@ -766,6 +810,8 @@ class Component extends DCLogic {
       }
       if(action==='confirm'&&!window.HTT_SOURCES.unchanged(this.pendingSample,sample))throw window.HTT_SOURCES.mismatch();
       this.pendingSample=null;
+      await window.HTT_REMEMBER?.prepare(sample);
+      if(window.HTT_PRIVACY.ended || this.record!==record)return;
       this.peer=new Component({record:sample});
       this.peer.owner=this;
       this.peer.peer=this;
@@ -805,8 +851,10 @@ class Component extends DCLogic {
       if(next.storageId!==previous.storageId || next.shareIdentity.birthDate!==previous.shareIdentity.birthDate ||
         next.shareIdentity.synthetic!==previous.shareIdentity.synthetic || !!next.loadExample!==!!previous.loadExample ||
         next.noSections || next.unavailable.some(t=>!previous.unavailable.includes(t)))throw Error('Incomplete update');
-      const state=this.state, fresh=new Component({record:next});
-      const meds=record=>new Map(record.patientData.conds.flatMap(c=>c.meds.filter(m=>!m.ref).map(m=>[m.name,JSON.stringify(m)])));
+      await window.HTT_REMEMBER?.prepare(next);
+      if(window.HTT_PRIVACY.ended || this.record!==previous)return;
+      const state=this.state, fresh=new Component({record:next,refresh:true});
+      const meds=record=>new Map(record.patientData.conds.flatMap(c=>c.meds.filter(m=>!m.ref).map(m=>[m.name,window.HTT_REMEMBER.signature(m)])));
       const before=meds(previous),after=meds(next);
       const unchanged=name=>before.get(name)===after.get(name);
       const keep=obj=>Object.fromEntries(Object.entries(obj).filter(([name])=>unchanged(name)));
@@ -814,7 +862,9 @@ class Component extends DCLogic {
       const localAllergies=state.allergies.dol.filter(a=>!previous.allergies.some(old=>old.id===a.id));
       const allergies=next.allergies.concat(localAllergies);
       const reviews=Object.entries(state.allergyReviews?.dol||{});
-      const keptReviews=reviews.filter(([id])=>allergies.some(a=>a.id===id &&
+      const oldAllergies=window.HTT_REMEMBER.index(previous)?.allergies;
+      const newAllergies=window.HTT_REMEMBER.index(next)?.allergies;
+      const keptReviews=reviews.filter(([id])=>oldAllergies?.get(id)===newAllergies?.get(id) && allergies.some(a=>a.id===id &&
         state.allergies.dol.some(old=>old.id===id && JSON.stringify(old)===JSON.stringify(a))));
       let replacementChanged=false;
       for(const [name,answer] of Object.entries(conf)){
@@ -830,10 +880,14 @@ class Component extends DCLogic {
         this.setState({refreshing:false});
         return;
       }
+      const cleared=new Map(state.cleared);
+      for(const [name,answer] of Object.entries(state.conf.dol)){
+        if(!unchanged(name)&&after.has(name))cleared.set(name,answer.when);
+      }
       const open={...fresh.state.open.dol};
       for(const key of Object.keys(open))if(key in state.open.dol)open[key]=state.open.dol[key];
       const patch={
-        refreshing:false,refreshMessage:changed?'Records updated. Review changed medications or allergies again.':'Records refreshed.',
+        cleared,showPast:state.showPast||!!cleared.size,refreshing:false,refreshMessage:changed?'Records updated. Review changed medications or allergies again.':'Records refreshed.',
         allergies:{...state.allergies,dol:allergies},allergyReviews:{...state.allergyReviews,dol:Object.fromEntries(keptReviews)},
         conf:{...state.conf,dol:conf},pedit:{...state.pedit,dol:pedit},labsBy:fresh.state.labsBy,open:{...state.open,dol:open},
         picked:null,sDet:null,hover:null,healthLink:'',healthLinkMessage:'',generatedAt:null,
@@ -1004,7 +1058,7 @@ class Component extends DCLogic {
         onAmount:e=>update({amount:e.target.value}), onUnit:e=>update({unit:e.target.value}),
         onFrequency:e=>update({frequency:e.target.value}), onDirections:e=>update({directions:e.target.value}), normalize,
         title: P ? 'Review medication' : 'Review medication history',
-        intro: recordSource ? 'Updates stay in this session only.' : 'Updates do not change the original record.',
+        intro: st.remember ? 'Updates are saved on this device.' : recordSource ? 'Updates stay in this session only.' : 'Updates do not change the original record.',
         statusQ: P ? 'Are you taking it?' : 'Is the patient taking it?', undoLbl: P ? 'Remove my update' : 'Remove this update',
         statusBtns: [['active', 'Taking'], ['stopped', 'Not taking']].map(([v, label]) => ({ value:v,label,checked:pe.status===v,pressed:String(pe.status===v),pick:()=>this.setState({pe:Object.assign({},this.state.pe,{status:v}),peErr:''}) })),
         showStop: pe.status === 'stopped', hasErr: !!st.peErr, err: st.peErr, canUndo: has,
@@ -2563,7 +2617,9 @@ class Component extends DCLogic {
       }
       const group=groupByName.get(n);
       const fills=fillLines(MEDS[n]);
-      return { fills, hasFills:!!fills.length, ingredientBadge:group && 'Same ingredient · '+group.status, openIngredient:group?.open,
+      const cleared=!CONF[n] && st.cleared?.get(n);
+      const clearedNote=cleared?'Your answer from '+cleared.split(' · ')[0]+' was cleared because this prescription was updated.':'';
+      return { clearedNote, fills, hasFills:!!fills.length, ingredientBadge:group && 'Same ingredient · '+group.status, openIngredient:group?.open,
         ingredientBadgeClass:group?.status==='Answered'?'ingredient-badge answered':'ingredient-badge',
         replacementNote:replacementNotes.get(n), reviewReason:reviewReason(n), orderSummary:orderSummary(MEDS[n]), displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: MEDS[n].orderList ? '' : (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: group && !CONF[n] ? 'display:none' : stx.style, edge: stx.edge, bg: open || editing ? 'var(--page-bg)' : '#fff', cpop, epop,
         open: open || editing, openStr: String(open || editing),
@@ -2640,7 +2696,7 @@ class Component extends DCLogic {
     const visibleReports=useReports.filter(r=>!MQ||r.name.toLowerCase().includes(MQ)).map(r=>({
       ...r,reviewReason:!deceased && reportMismatch(r,curNames)?reportCaution(r):''
     }));
-    const needsConfirmation=n=>conflicts.has(n) || brands.has(n) || (!groupByName.has(n) && !isPatientEnteredMed(n) && isCurrent(n) &&
+    const needsConfirmation=n=>(!CONF[n]&&st.cleared?.has(n)) || conflicts.has(n) || brands.has(n) || (!groupByName.has(n) && !isPatientEnteredMed(n) && isCurrent(n) &&
       (!CONF[n] || CONF[n].status==='unsure' || (CONF[n].status==='yes' && !hasCompleteDose(n))));
     const pendingGroups=ingredientGroups.filter(g=>g.needsAnswer).length;
     const confirmCount=deceased ? 0 : pendingGroups+MEDORDER.filter(n=>inMedicationHistory(n)&&needsConfirmation(n)).length;
@@ -3322,7 +3378,7 @@ class Component extends DCLogic {
         host.peer=null;
         host.setState({...resetSource,sTopic:'sources'});
       },
-      isDemo: !recordSource, hasFHIRRecord: !!recordSource, retrievedLabel: recordSource?.retrievedAt ? 'Records retrieved: '+window.HTT_HEALTH_LINK.displayTime(recordSource.retrievedAt) : '', recordAvailability: recordSource?.availabilityMessages || [], recordBrief: recordSource?.isClassroomFile ? 'Fictional classroom case · Eleanor’s heart failure and diabetes history.' : recordSource ? (recordSource.unavailable?.length ? 'Some records unavailable · ' : '')+'Sandbox records · Review with your care team. Sharing is a prototype.' : 'Fictional sample records for demonstration.', recordNotice: recordSource ? (recordSource.unavailable?.length ? 'Some record sections are unavailable; see Record availability. ' : '') + 'Sandbox records · Medication bars estimate supply from recorded fills; markers without days’ supply show recorded dates only. Neither confirms use. Reviews and edits stay in this session; they are not sent to the EHR or care team. Sharing uses a public demo service.' : 'Sample preview · Fictional patients. Reviews, edits, connections, and sharing are demonstration features.',
+      isDemo: !recordSource, hasFHIRRecord: !!recordSource, retrievedLabel: recordSource?.retrievedAt ? 'Records retrieved: '+window.HTT_HEALTH_LINK.displayTime(recordSource.retrievedAt) : '', recordAvailability: recordSource?.availabilityMessages || [], recordBrief: recordSource?.isClassroomFile ? 'Fictional classroom case · Eleanor’s heart failure and diabetes history.' : recordSource ? (recordSource.unavailable?.length ? 'Some records unavailable · ' : '')+'Sandbox records · Review with your care team. Sharing is a prototype.' : 'Fictional sample records for demonstration.', recordNotice: recordSource ? (recordSource.unavailable?.length ? 'Some record sections are unavailable; see Record availability. ' : '') + 'Sandbox records · Medication bars estimate supply from recorded fills; markers without days’ supply show recorded dates only. Neither confirms use. Saving answers does not change your clinic’s records or send them to your care team. Sharing uses a public demo service.' : 'Sample preview · Fictional patients. Reviews, edits, connections, and sharing are demonstration features.',
       recordFooter: recordSource ? 'Read-only FHIR sandbox connection. Only retrieved records are shown. Missing data is not proof that an event did not happen.' : 'Fictional sample records for a classroom demonstration.',
       sTopic: topic, topicOpts: TOPICS.map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsInfo: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) >= 0).map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsTools: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) < 0).map(([v, label]) => ({ v, label, sel: v === topic })), optInfoLabel: T('Health information', 'Your health information'), topicLabel: backTo,
       onTopic: (e) => {
@@ -3451,7 +3507,16 @@ class Component extends DCLogic {
       openVisitDraft:() => showVisitDraft(true),
       toggleVisitDraft:() => showVisitDraft(!this.state.visitDraftOpen),
       shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareOpen: !this.state.shareOpen,printSections:null,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
-      signedInAs: recordSource ? pname + (recordSource?.isClassroomFile ? ' (fictional case)' : ' (sandbox patient)') : P ? pname : byLabel, signOutNote: false, signOut: () => window.HTT_SIGN_OUT(),
+      canRemember:!!(P&&!deceased&&window.HTT_REMEMBER?.index(recordSource)),remember:!!st.remember,
+      rememberMessage:st.rememberMessage||'',forgetAnswers:()=>this.forgetAnswers(),
+      toggleRemember:e=>this.toggleRemember(e.target.checked),
+      allergyStorage:st.remember?'Your answers are saved on this device. They do not change the original allergy record.':'Your answers stay in this session. They do not change the original allergy record.',
+      savedWhere:st.remember?"Saved on this device. This choice won't change your records or be shared.":"Saved in this tab only. This choice won’t change your records or be shared.",
+      signedInAs: recordSource ? pname + (recordSource?.isClassroomFile ? ' (fictional case)' : ' (sandbox patient)') : P ? pname : byLabel, signOutNote: false, signOut: () => {
+        const pages=[this,this.peer].filter(page=>page?.state.remember);
+        if(!pages.length)return window.HTT_SIGN_OUT();
+        window.HTT_PRIVACY.confirmSignOut(()=>pages.forEach(page=>window.HTT_REMEMBER.forget(page.record)));
+      },
       viewBarBg: P ? 'var(--link)' : 'var(--text)', viewBarFill: '#FFFFFF', viewTitle: P ? 'Patient view' : 'Clinician view', viewIcon: P ? '' : '🩺',
       pidBtns, viewBtns, showRecordViewSwitch:false, modeTabs, ptName: PT.name, ptShort: PT.name.split(' · ')[0], ptInitials: PT.name.split(' · ')[0].trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>Array.from(n)[0].toLocaleUpperCase()).join('') || '—', ptAge: PT.ageLabel || 'Age ' + (PT.name.split(' · ')[1] || ''), syntheticDemoPatient: !recordSource || !!PT.syntheticDemo, chips: [ALL.filter((c) => !c.unassigned && c.key !== 'ua').length + ' conditions', deceased ? (curNames.length + pastNames.length) + ' medication records' : curNames.length + ' current meds · ' + pastNames.length + ' past', PT.chips[2]],
       eyebrow: T('Longitudinal clinical history · Synthetic patient', 'Your health timeline · Sample patient (synthetic data)'),
@@ -3459,7 +3524,7 @@ class Component extends DCLogic {
       aboutHead: T('About this data.', 'About this page.'),
       aboutText: T('Data exchange limitations may result in incomplete or inaccurate information; verify relevant details before making clinical decisions.', 'Some information may be missing or incorrect because healthcare systems don’t always share complete records; review it with your care team.'),
       addText: T('Clinicians can add or link meds, add conditions, customize tables, and review entries. Patients can add missing meds, samples, outside care, symptoms, and why they stopped a med, and respond to any entry. Additions have a dashed outline and show who added them and when. Original records are never changed here.',
-        'You can add medications we’re missing, samples, care you got somewhere else, symptoms, or why you stopped a medication, and respond to anything on this page. Edits in this classroom version stay in the current session. Your notes never erase the original record. Both are shown side by side.'),
+        'You can add medications we’re missing, samples, care you got somewhere else, symptoms, or why you stopped a medication, and respond to anything on this page. Your notes never erase the original record. Both are shown side by side.'),
       viewNote: T('Codes, sources, grouping logic, and the review workflow are shown.', 'Plain language. Tap anything to see what it means or to tell your care team something.'),
       needsN: counts.open, needsAria: 'Needs review: ' + counts.open + ' items. Opens the review panel.',
       openNeeds: () => this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'open' }), toggleRev: () => this.setState({ revOpen: !this.state.revOpen }), revOpenStr: String(st.revOpen),

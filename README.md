@@ -378,7 +378,7 @@ An **Active** order tells the patient what was prescribed. It doesn’t confirm 
 - **What needs review.** The app flags these for review, and the preview and shared summary carry the warnings:
   - multiple strengths (aspirin 81 mg and aspirin 325 mg stay on separate rows), possible duplicates and conflicting directions
   - brand and generic versions of the same medicine, using RxNorm ingredient and strength information when available
-  - current orders that share an RxNorm base ingredient, even at different strengths or in a combination product. The patient's confirmed answer is saved privately in the tab, shown on both medication cards and included in the shared summary and the IPS MedicationStatement note.
+  - current orders that share an RxNorm base ingredient, even at different strengths or in a combination product. The patient's confirmed answer is saved privately in the browser, shown on both medication cards and included in the shared summary and the IPS MedicationStatement note.
 
   Active prescriptions show the last fill and, when days of supply are reliable, about when the medicine should run out. The app flags a possible gap for clinician review based only on the fills it can see.
 
@@ -438,6 +438,8 @@ To compare brand and generic medicines and find shared ingredients, the app look
 
 ### What stays in this tab
 
+Medication and allergy answers stay in this tab unless you choose **Remember my answers on this device**, which saves them only in this browser for up to 90 days since your last visit. If your clinic updates a prescription, the app asks you about it again, and you can remove saved answers at sign-out or under **About your records**.
+
 After sign-in, the app has read-only access to the sandbox record. Patients can compare their own account with the chart, customize the timeline and prepare for a visit without changing the original record. What they can return to depends on where the app saves each item.
 
 <table>
@@ -447,11 +449,11 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
   <tbody>
     <tr>
       <td><strong>Medi&shy;cation review</strong></td>
-      <td>Medication answers and dose edits stay in this tab's session storage for the selected patient. They survive a reload and are cleared when you sign out. Using the app's <strong>Refresh</strong> control preserves reviews for unchanged medicines.</td>
+      <td>By default, medication answers and dose edits stay in this tab's session storage for the selected patient. They survive a reload and are cleared when you sign out. Using the app's <strong>Refresh</strong> control preserves reviews for unchanged medicines.</td>
     </tr>
     <tr>
       <td><strong>Allergy review</strong></td>
-      <td>Allergy answers stay in this tab’s session storage for the selected patient until sign-out.</td>
+      <td>By default, allergy answers stay in this tab’s session storage for the selected patient until sign-out.</td>
     </tr>
     <tr>
       <td><strong>Connected records</strong></td>
@@ -468,9 +470,9 @@ After sign-in, the app has read-only access to the sandbox record. Patients can 
   </tbody>
 </table>
 
-**On a shared device**, stop any links you want to withdraw before signing out. Signing out clears this tab's session, including drafts, saved views, medication and allergy answers and connected records. The app warns patients before signing them out after **15 minutes of inactivity**. Choose **Stay signed in** to continue. The health portal may still be open, so sign out there too.
+**On a shared device**, leave the remember option off and stop any links you want to withdraw before signing out. Signing out clears this tab's session, including drafts, saved views, medication and allergy answers and connected records. The app warns patients before signing them out after **15 minutes of inactivity**. Choose **Stay signed in** to continue. The health portal may still be open, so sign out there too.
 
-If the sign-in expires while someone is using the app, it asks them to sign in again and keeps their work in this tab. Inactivity sign-out still clears everything.
+If the sign-in expires while someone is using the app, it asks them to sign in again and keeps their work in this tab. Inactivity sign-out clears the tab and keeps answers you chose to remember.
 
 **In the code.** The inactivity timer is 15 minutes, with a one-minute warning. Only real activity from the person (not scripts) resets it. ([assets/privacy.js, line 4](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/privacy.js#L4) and [lines 150–158](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/privacy.js#L150-L158))
 
@@ -503,7 +505,7 @@ function activity(e){
 ### Limitations
 
 - Use only synthetic sandbox data. The launch page can restore a missing teaching patient. Changes made on the timeline stay out of the sandbox record.
-- Medication and allergy reviews, visit drafts, saved timeline views and connected records last only for the tab's session.
+- Visit drafts, saved timeline views and connected records last only for the tab’s session. Medication and allergy reviews can also be remembered in this browser.
 - Riverbend Clinic uses a sample file. It has no live connection to a second health system.
 - Sharing uses a public demo service. Anyone with an active link can open the selected summary.
 - The app helps patients review information and prepare questions. It doesn’t give medical advice.
@@ -586,7 +588,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 The features above are what the app does today. The ideas below are not part of the current app. They describe what it would take to use Health Through Time™ with real patients.
 
 - **More than one health system.** Real patients often have records in several portals. Each EHR vendor, such as Epic or Oracle Health, requires the app to be registered before patients can connect. Riverbend Clinic shows how two sources could work together, but it uses a sample file.
-- **Saving work between visits.** Today, medication reviews, questions and saved views last only for the browser tab's session. Keeping them longer would need patient accounts, encryption and a privacy policy. Consumer health apps that aren't covered by HIPAA can fall under the FTC's Health Breach Notification Rule.
+- **Saving work between visits.** Questions and saved views last only for the browser tab's session. Keeping them longer would need patient accounts, encryption and a privacy policy. Consumer health apps that aren't covered by HIPAA can fall under the FTC's Health Breach Notification Rule.
 - **Getting patient reports into the chart.** Patient-reported medication use reaches the care team only when the patient shares a summary. Support for importing SMART Health Links and International Patient Summaries varies by health system. A clinician may need to view the summary in a browser and update the chart by hand.
 - **A production sharing service.** Sharing uses a public demo service. A real version would need a production SMART Health Link host, a passcode option and a record of when a link is opened.
 - **Spanish and plain language.** The app is in English only. Many patients would need Spanish and other languages, with wording at a plain reading level.

@@ -43,6 +43,7 @@
     const response = await fetch('./assets/app-template.json?v=readability1',{signal});
     if (!response.ok) throw new Error('The timeline could not be loaded.');
     const tree = await response.json();
+    await window.HTT_REMEMBER?.prepare(snapshot);
     if(signal.aborted || window.HTT_PRIVACY.ended || window.HTT_PRIVACY.expired)return;
     window.HTT_RECORD=snapshot;
     node('load-details').open=!!snapshot.unavailable.length;

@@ -63,6 +63,24 @@
       modal.querySelector('button').focus();
     }
   }
+  function confirmSignOut(forget){
+    const prompt=document.createElement('dialog');
+    prompt.className='htt-idle';
+    prompt.setAttribute('aria-labelledby','htt-signout-title');
+    prompt.innerHTML='<h2 id="htt-signout-title">Sign out?</h2><p>This clears your work in this tab. Saved answers stay on this device unless you choose to forget them.</p><label><input type="checkbox"> Also forget my saved answers on this device</label><p role="alert"></p><div><button type="button">Sign out</button><button type="button">Cancel</button></div>';
+    const close=()=>{
+      prompt.close?.();prompt.remove();document.documentElement.classList.remove('htt-modal-fallback');
+    };
+    prompt.querySelector('button:last-child').onclick=close;
+    prompt.addEventListener('cancel',close);
+    prompt.querySelector('button').onclick=()=>{
+      if(prompt.querySelector('input').checked){
+        try{forget();}catch(_){prompt.querySelector('[role=alert]').textContent='Could not remove saved answers. Check your browser settings.';return;}
+      }
+      finish('manual');
+    };
+    present(prompt);
+  }
   function pending(){
     try{return JSON.parse(sessionStorage.getItem(retryKey));}catch(_){return null;}
   }
@@ -225,6 +243,6 @@
     return !!patient?.id && patient.id===client.patient?.id && (patient.identifier||[]).some(i=>i.system==='https://health-through-time.example/synthetic') &&
       /^https:\/\/(?:r4\.smarthealthit\.org(?:\/|$)|launch\.smarthealthit\.org\/v\/r4\/sim\/[^/?#]+\/fhir\/?$)/i.test(client.state?.serverUrl||'');
   }
-  root.HTT_PRIVACY={begin,expire,signedOutPage,canShare,get expired(){return expired;},get ended(){return ended;}};
+  root.HTT_PRIVACY={confirmSignOut,begin,expire,signedOutPage,canShare,get expired(){return expired;},get ended(){return ended;}};
   root.HTT_SIGN_OUT=()=>finish('manual');
 })(window);

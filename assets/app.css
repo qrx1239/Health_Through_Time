@@ -136,6 +136,11 @@ button{font-family:inherit}
 .medication-note[open] summary:after{transform:translateY(2px) rotate(225deg)}
 .medication-note summary:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .medication-note p{margin:2px 0 6px;padding:6px 0 6px 10px;border-left:2px solid var(--med-bar-border);font-size:13px;line-height:1.5}
+.remember-answers{font-size:14px;line-height:1.4;margin:8px 0}
+.remember-answers label{font-weight:600;cursor:pointer}
+.remember-answers input{width:18px;height:18px;vertical-align:middle;accent-color:var(--link)}
+.remember-answers small{display:block;color:var(--text-2);margin:4px 0}
+.med-cleared-note{color:var(--review-ink);font-size:13px;font-weight:600}
 .medication-copy{display:contents}
 .refill-line,.refill-note{display:block;font-size:12px;line-height:1.45;color:var(--text-2)}
 .refill-line[data-gap="true"]{color:var(--review-ink);font-weight:600}

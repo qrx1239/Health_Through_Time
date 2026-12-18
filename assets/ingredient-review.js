@@ -47,7 +47,8 @@
         return {...m,label,owner,date:writtenDate(m.resource),answer:owner.state.conf[owner.state.pid]?.[m.name]};
       });
       for(const m of members)if(members.some(x=>x!==m && x.label===m.label))m.label=m.name+' · '+m.source.sourceName;
-      const id=JSON.stringify(members.map(m=>[m.source.sourceName,m.name,m.code,m.resource.id]));
+      const fingerprints=members.map(m=>root.HTT_REMEMBER?.index(m.source)?.meds.get(m.name)?.fingerprint);
+      const id=fingerprints.every(Boolean)?fingerprints.join('.'):JSON.stringify(members.map(m=>[m.source.sourceName,m.name,m.code,m.resource.id]));
       const choice=members[0].answer?.groupChoice;
       const saved=members.every(m=>m.answer?.groupId===id && m.answer.groupChoice===choice) &&
         (['both','neither','unsure'].includes(choice) || (Number.isInteger(choice) && !!members[choice]));

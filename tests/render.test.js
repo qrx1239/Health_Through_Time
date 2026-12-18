@@ -3031,3 +3031,122 @@ test('Teaching example shows ezetimibe gap on the card and in IPS, without shari
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });
+
+const rememberBox=w=>w.document.querySelector('.remember-answers input');
+const rememberOpen=(stored={},options={})=>open({...options,virtualConsole:new (require('jsdom').VirtualConsole)(),beforeStart:w=>{
+  Object.defineProperty(w.crypto,'subtle',{value:require('node:crypto').webcrypto.subtle});
+  w.TextEncoder=TextEncoder;
+  for(const [key,value] of Object.entries(stored))w.localStorage.setItem(key,value);
+}});
+const rememberClick=async el=>{assert(el);el.click();await settle();};
+const reviewCard=w=>w.document.querySelector('[data-medication-name="Example medicine A"]');
+async function saveExample(w){
+  assert.equal(rememberBox(w).checked,false);
+  await rememberClick(reviewCard(w));
+  await rememberClick(button(w,'? Not sure'));
+  assert.equal(w.localStorage.length,0);
+  await rememberClick(rememberBox(w));
+  assert.equal(rememberBox(w).checked,true);
+  assert.match(w.document.querySelector('.remember-answers').textContent,/Saved on this device/);
+  const stored={...w.localStorage};
+  assert.equal(Object.keys(stored).length,1);
+  assert.match(Object.keys(stored)[0],/^htt-remember:[a-f0-9]{64}$/);
+  assert.doesNotMatch(JSON.stringify(stored),/class-demo|rx-a|Class Demo|1960-03-15|Example medicine|One tablet daily|example.org/);
+  return stored;
+}
+test('Device memory is opt-in, scoped to the server and expires after 90 days',async()=>{
+  const {w}=await rememberOpen();
+  const stored=await saveExample(w);
+  w.close();
+  const next=await rememberOpen(stored);
+  assert(rememberBox(next.w).checked);
+  assert.equal(medicationAnswers(next.w)['Example medicine A'].status,'unsure');
+  next.w.close();
+  const other=await rememberOpen(stored,{serverUrl:'https://other.example.org/fhir'});
+  assert(!rememberBox(other.w).checked);
+  assert(!medicationAnswers(other.w));
+  other.w.close();
+  const [key]=Object.keys(stored);
+  stored[key]=JSON.stringify({...JSON.parse(stored[key]),visited:Date.now()-91*86400000});
+  const expired=await rememberOpen(stored);
+  assert(!rememberBox(expired.w).checked);
+  assert.equal(expired.w.localStorage.length,0);
+  expired.w.close();
+});
+test('Only matching prescriptions restore, changed orders explain the reset and missing orders are dropped',async()=>{
+  const {w}=await rememberOpen();
+  const stored=await saveExample(w);
+  w.close();
+  for(const change of [{meta:{versionId:'2'}},{meta:{lastUpdated:'2026-12-01T10:00:00Z'}},{status:'stopped'},{dosageInstruction:[{text:'changed dose'}]},null]){
+    const data=structuredClone(input);
+    if(change)Object.assign(data.MedicationRequest[0],change);
+    else data.MedicationRequest.shift();
+    const {w:next}=await rememberOpen(stored,{data});
+    assert(!medicationAnswers(next)?.['Example medicine A']);
+    if(change)assert.match(reviewCard(next).textContent,/Your answer from .* was cleared because this prescription was updated/);
+    assert.equal(JSON.parse(next.localStorage.getItem(Object.keys(stored)[0])).meds.length,0);
+    next.close();
+  }
+});
+test('Forgetting by checkbox, About your records or sign-out removes only saved device answers',async()=>{
+  for(const mode of ['uncheck','about','forget','keep','idle']){
+    const {w}=await rememberOpen();
+    try{
+      const stored=await saveExample(w),d=w.document;
+      if(mode==='uncheck'){
+        w.confirm=()=>false;
+        await rememberClick(rememberBox(w));
+        assert(rememberBox(w).checked);
+        w.confirm=()=>true;
+        await rememberClick(rememberBox(w));
+      }else if(mode==='about'){
+        await rememberClick(d.querySelector('.htt-record-toggle'));
+        await rememberClick(button(w,'Forget my saved answers on this device'));
+        assert.match(d.querySelector('#htt-record-explanation-body').textContent,/Saved answers removed from this device/);
+      }else if(mode==='idle'){
+        w.Date.now=()=>Date.now()+16*60000;
+        w.dispatchEvent(new w.Event('focus'));
+      }else{
+        await rememberClick([...d.querySelectorAll("#app button")].find(b=>b.textContent.trim()==="Sign out"));
+        const box=d.querySelector('dialog input');
+        assert(!box.checked);
+        if(mode==='forget')box.click();
+        await rememberClick(d.querySelector('dialog button'));
+      }
+      if(['keep','idle'].includes(mode))assert.deepEqual({...w.localStorage},stored);
+      else assert.equal(w.localStorage.length,0);
+      if(['keep','idle','forget'].includes(mode))assert.equal(w.sessionStorage.length,0);
+      else assert(medicationAnswers(w));
+    }finally{w.close();}
+  }
+});
+
+test('Remembered dose, optional reason, patient addition and allergy correction restore without chart details',async()=>{
+  const {w}=await rememberOpen();
+  const record=w.HTT_RECORD;
+  const when='Dec 17, 2026 · 2:00 PM';
+  const added={name:'Personal supplement',by:'Patient',at:when,sec:'condition-diabetes',id:'pt1',listStatus:'active',start:'2026-01-01',dose:'1 tablet daily'};
+  const reviews={
+    conf:{'Example medicine A':{status:'yes',by:patient.name[0].family,when},
+      'Undated example medicine':{status:'no',detail:'Too expensive',when,replacedBy:'Example medicine A'}},
+    pedit:{'Example medicine A':{dose:'2 tablets daily',status:'active',by:'Class Demo',when,
+      dosage:{amount:'2',unit:'tablet',frequency:'daily'}}},
+    allergyReviews:{allergy1:{allergen:'yes',reaction:'no',reactionText:'Hives',when}},added:[added]
+  };
+  w.HTT_REMEMBER.save(record,reviews,true);
+  const stored={...w.localStorage};
+  assert.doesNotMatch(JSON.stringify(stored),/Class Demo|1960-03-15|Example medicine|rx-undated|condition-diabetes|allergy1|Example allergy|Rash/);
+  w.close();
+  const {w:next}=await rememberOpen(stored);
+  try{
+    const saved=JSON.parse(next.sessionStorage.getItem('htt-views:'+next.HTT_RECORD.storageId+':meds:dol'));
+    assert.equal(saved.conf['Undated example medicine'].detail,'Too expensive');
+    assert.equal(saved.conf['Undated example medicine'].replacedBy,'Example medicine A');
+    assert.equal(saved.pedit['Example medicine A'].when,when);
+    assert.equal(saved.pedit['Example medicine A'].dosage.amount,'2');
+    assert.equal(saved.allergyReviews.allergy1.reactionText,'Hives');
+    assert.match(next.document.querySelector('#sidecard').textContent,/Personal supplement/);
+    next.HTT_REMEMBER.save(next.HTT_RECORD,{...saved,added:[]});
+    assert(!JSON.stringify(next.localStorage).includes('Personal supplement'));
+  }finally{next.close();}
+});
