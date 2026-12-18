@@ -535,11 +535,14 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 **What the recipient sees.** A dated summary with the patient's name, date of birth when available, the selected sections and any included questions.
 - **Records stay as they are.** The summary includes copies of the selected FHIR records with their clinical values unchanged. Patient reports appear in the medication table, with the original prescriptions preserved.
 - **Each medicine** appears in an alphabetical table with the original directions, source, last recorded fill or clinic dose, patient’s answer and any action for the clinician.
+- **Allergies and intolerances** appear in separate tables. Each row shows the reaction and its severity, the record’s clinical and verification status, who supplied the record and when it was recorded. It also shows the patient’s review (Agrees, Disagrees, Unsure or Not reviewed) and what needs follow-up. A “Risk” badge appears only when the record includes the allergy’s criticality.
+- **Problems, procedures and visits** appear in short tables. Problems show when they started and who recorded them. Procedures are listed oldest first. Visits are grouped into hospital stays, emergency and urgent care, and office visits.
+- **Colors always mean the same thing**, and each color has a written label. Orange means the patient’s answer and the record disagree. Yellow means two clinics’ records disagree. Purple means talk with the patient. Blue means information is missing. Gray means only the patient reported it. Red is reserved for high risk and high lab results.
 - **Dates and limits.** The summary shows any available retrieval dates and warns that information may be missing or out of date. It won't update automatically.
 - **Empty sections explain why:** **Not included in this summary**, **Not available** or **None recorded**.
 
-<img src="docs/ips-everything.png" alt="What the clinic sees after scanning: the IPS in the SMART Health Link viewer with every section selected for the complex care patient, including each kind of patient answer, records from two clinics, medication given during visits, allergies, problems, lab results, procedures and visits" width="100%">
-<sub><b>Everything a patient can share.</b> Each kind of patient answer, two connected clinics and every optional section. Fictional teaching patient.</sub>
+<img src="docs/ips-everything.png" alt="SMART Health Link viewer showing the complex care patient’s IPS from two clinics, including the medication table with each kind of patient answer, the allergy table, and problems, procedures and visits as tables" width="100%">
+<sub><b>Everything a patient can share.</b> This fictional teaching patient’s summary combines records from two clinics. It shows the medication table with each kind of patient answer, the allergy table, and problems, procedures and visits as tables.</sub>
 
 <table>
   <tr>
