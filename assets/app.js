@@ -972,7 +972,7 @@ class Component extends DCLogic {
     const ingredientNames=new Set(overlaps.flatMap(g=>g.members.filter(m=>m.source===recordSource).map(m=>m.name)));
     const pname = PT.name.split(' · ')[0];
     const confText = (name) => { const c = CONF[name]; if (!c) return T('Medication use not reconciled', 'You haven’t confirmed this yet');
-      if (c.status === 'yes' && !hasCompleteDose(name)) return 'Quantity details needed before confirmation';
+      if (c.status === 'yes' && needsDoseDetails(name)) return 'Quantity details needed before confirmation';
       if (c.status === 'unsure') return T('Patient not sure', 'You said you’re not sure') + ' · ' + (c.by || pname) + ' · ' + c.when;
       if (c.status === 'no') return T('Patient says not taking', 'You said you’re not taking this') + (c.detail ? ' (“' + c.detail + '”)' : '') + ' · ' + (c.by || pname) + ' · ' + c.when;
       return /\(verified at med rec\)/.test(c.by||'') ? T('Verified in clinician preview', 'Verified in clinician preview') + ' · ' + c.when : c.via === 'shl' ? T('Confirmed by patient-shared record', 'On the list you shared') + ' (' + c.src + ') · ' + c.when : T('Patient confirmed', 'You confirmed') + ' · ' + c.by + ' · ' + c.when; };
@@ -982,15 +982,11 @@ class Component extends DCLogic {
       const who = P ? pname : byLabel + ' (verified at med rec)';
       const M = MEDS[name], c = CONF[name];
       const setC = (entry, closeIt) => this.setState(Object.assign({ conf: Object.assign({}, this.state.conf, { [pid]: Object.assign({}, this.state.conf[pid], { [name]: entry }) }) }, closeIt ? { confPop: null } : {}));
-      const cur = c && !(c.status === 'yes' && !hasCompleteDose(name)) ? c.status : '';
+      const cur = c && !(c.status === 'yes' && needsDoseDetails(name)) ? c.status : '';
       const replacements=P && cur==='no' && !ingredientNames.has(name) ? MEDORDER.filter(n=>n!==name && inMedicationHistory(n)).sort() : [];
       const answers = (P ? [['yes', '✓ Yes, taking'], ['no', '✕ No, not taking'], ['unsure', '? Not sure']] : [['yes', '✓ Verified, taking'], ['no', '✕ Not taking'], ['unsure', '? Unable to verify']]).map(([v, label]) => ({ label, pressed: String(cur === v),
         style: cur === v ? (v === 'yes' ? 'background:var(--confirmed-text);color:#fff;border-color:var(--confirmed-text)' : v === 'no' ? 'background:var(--text-2);color:#fff;border-color:var(--text-2)' : 'background:var(--review-ink);color:#fff;border-color:var(--review-ink)') : (v === 'yes' ? 'background:#fff;color:var(--confirmed-text);border-color:var(--confirmed-text)' : v === 'no' ? 'background:#fff;color:var(--text-2);border-color:var(--med-stopped-border)' : 'background:#fff;color:var(--review-ink);border-color:var(--review-text)'),
         pick: () => { if (v === 'unsure') setC({ status: 'unsure', by: who, when: stamp(), via: 'tap' }, true); else if (v === 'yes') {
-          if (!hasCompleteDose(name)) {
-            this.setState({editPop:ctx + '|' + name,confPop:null,peErr:'',pe:Object.assign({},peInit(name),{status:'active'})});
-            return;
-          }
           setC({ status: 'yes', by: who, when: stamp(), via: 'tap' }, true);
         } else if(cur!=='no') {
           setC({status:'no',by:who,when:stamp(),via:'tap',reason:'',detail:''},false);
@@ -1036,6 +1032,8 @@ class Component extends DCLogic {
       if (!fields.amount && !fields.frequency) fields.directions = '';
       return Object.assign({}, fields, { status: M.reportedStatus || (M.active ? 'active' : 'stopped'), start: M.reportedStart || (recordSource ? '' : f0 ? toStr(MI(f0[1][0], f0[1][1])) + '-01' : ''), stop: M.reportedStop || (recordSource ? '' : l0 && l0[2] ? toStr(MI(l0[2][0], l0[2][1])) + '-01' : '') }); };
     const hasCompleteDose = name => !!MEDS[name] && !window.HTT_DOSE_ENTRY.validate(Object.assign({},peInit(name),{status:'active'}));
+    // An explicit answer confirms the prescription even when its directions are free text.
+    const needsDoseDetails = name => CONF[name]?.via!=='tap' && !hasCompleteDose(name);
     const editPopFor = (name, ctx) => {
       if (st.editPop !== ctx + '|' + name) return { show: false };
       const who = P ? pname : byLabel + ' (verified at med rec)';
@@ -1667,7 +1665,7 @@ class Component extends DCLogic {
         if (em < rFrom || (em===rFrom && sm<rFrom) || sm >= rTo + 1) return null;
         const left = Math.max(0, pos(sm)), right = Math.min(100, pos(em));
         const width = Math.max(0.6, Math.round((right - left) * 10) / 10);
-        const cst0 = CONF[name] && !(CONF[name].status === 'yes' && !hasCompleteDose(name)) ? CONF[name].status : null;
+        const cst0 = CONF[name] && !(CONF[name].status === 'yes' && needsDoseDetails(name)) ? CONF[name].status : null;
         const gap = kind === 'gap', man = kind === 'man', pe = kind === 'pe';
         const disp=kind==='dispense', admin=kind==='administration', orderMark=recordSource && d?.sourceType==='MedicationRequest', sourceStatus=d?.orderStatus || '';
         const neutral=!!recordSource && !['active','stopped','cancelled'].includes(sourceStatus) && !man && !pe;
@@ -1684,7 +1682,7 @@ class Component extends DCLogic {
         // Only remove a duplicate prefix when it is the same dose shown separately.
         if(displaySig&&dosePrefix&&dosePrefix[1].replace(/\s*\/\s*/g,'/').replace(/\/m2\b/g,'/m²').toLowerCase()===displaySig.toLowerCase())quickSig=quickSig.slice(dosePrefix[0].length).replace(/^[\s·,;]+/,'');
         const tip=gap?name+'\nTreatment gap':name+'\nDose: '+(displaySig||'Not recorded')+'\nDirections: '+(quickSig||'Not recorded');
-        const cst = CONF[name] && !(CONF[name].status === 'yes' && !hasCompleteDose(name)) ? CONF[name].status : null;
+        const cst = CONF[name] && !(CONF[name].status === 'yes' && needsDoseDetails(name)) ? CONF[name].status : null;
         const canReview = !deceased && P && !isPatientEnteredMed(name) && !gap && !admin && (recordSource ? s === reviewSeg : !disp);
         const needConf = recordSource ? canReview && (!cst || cst === 'unsure') : canReview && s === lastSeg && ((!cst && medActive && !b) || cst === 'unsure');
         const dotBg = 'var(--review-bg)', dotBorder = 'var(--review-text)';
@@ -2542,11 +2540,11 @@ class Component extends DCLogic {
     // patient medication list (all meds, independent of filters)
     const statusOf2 = (n) => { const c = CONF[n];
       if (P && isPatientEnteredMed(n)) return {text:'Confirmed by you',style:'background:var(--confirmed-bg);color:var(--confirmed-text);border:1px solid var(--confirmed-bg)',edge:'var(--meds)',color:'var(--confirmed-text)'};
-      if (deceased || (!P && recordSource && (!c || (c.status==='yes' && !hasCompleteDose(n))))) {
+      if (deceased || (!P && recordSource && (!c || (c.status==='yes' && needsDoseDetails(n))))) {
         const M=MEDS[n], active=(M.routineActive ?? M.active) && !M.historyOnly;
         return {text:active?'Active order':M.manBy?'Manually entered':'Order history',style:'background:var(--page-bg);color:var(--text-2);border:1px solid var(--border)',edge:'var(--med-stopped-border)',color:'var(--text-2)'};
       }
-      if ((!c || c.status === 'yes') && !hasCompleteDose(n)) return {text:'○ Needs review',style:'background:var(--review-bg);color:var(--review-ink);border:1px solid var(--border)',edge:'var(--review-text)',color:'var(--review-ink)'};
+      if ((!c || c.status === 'yes') && needsDoseDetails(n)) return {text:'○ Needs review',style:'background:var(--review-bg);color:var(--review-ink);border:1px solid var(--border)',edge:'var(--review-text)',color:'var(--review-ink)'};
       if (!c) return P ? { text: '○ Needs your review', style: 'background:var(--review-bg);color:var(--review-ink);border:1px solid var(--border)', edge: 'var(--review-text)', color: 'var(--review-ink)' } : { text: '○ Not yet verified', style: 'background:var(--page-bg);color:var(--text-2);border:1px solid var(--border)', edge: 'var(--med-stopped-border)', color: 'var(--text-2)' };
       const byClin = !!(c.by && (c.by.indexOf('(verified at med rec)') >= 0 || c.by.indexOf('(checked with patient)') >= 0));
       if (byClin && c.status === 'no') return { text: T('✕ Not taking (verified by clinician)', '✕ Care team: not taking'), style: 'background:var(--med-stopped);color:var(--text-2);border:1px solid var(--med-stopped-border)', edge: 'var(--text-2)', color: 'var(--text-2)' };
@@ -2703,7 +2701,7 @@ class Component extends DCLogic {
       ...r,reviewReason:!deceased && reportMismatch(r,curNames)?reportCaution(r):''
     }));
     const needsConfirmation=n=>(!CONF[n]&&st.cleared?.has(n)) || conflicts.has(n) || brands.has(n) || (!groupByName.has(n) && !isPatientEnteredMed(n) && isCurrent(n) &&
-      (!CONF[n] || CONF[n].status==='unsure' || (CONF[n].status==='yes' && !hasCompleteDose(n))));
+      (!CONF[n] || CONF[n].status==='unsure' || (CONF[n].status==='yes' && needsDoseDetails(n))));
     const pendingGroups=ingredientGroups.filter(g=>g.needsAnswer).length;
     const confirmCount=deceased ? 0 : pendingGroups+MEDORDER.filter(n=>inMedicationHistory(n)&&needsConfirmation(n)).length;
     const pastHit=MQ?pastNames.filter(n=>n.toLowerCase().includes(MQ)):pastNames;
@@ -3182,6 +3180,8 @@ class Component extends DCLogic {
     const draftOnly=visitRows.filter(r=>!chartPairs.has(rowPair(r)));
     const allCategories=draftOnly.length ?
       [{k:'visitPrep',label:'Questions for my next visit',rows:draftOnly,selection:'visitPrep',enabled:true},...sharing] : sharing;
+    const missingTypes=(source,key)=>sources[key].filter(type=>source?.unavailable?.includes(type))
+      .map(type=>({type,notShared:source.notShared?.includes(type) || false}));
     const shareSecs=[];
     const categoryButtons=(categories,field)=>categories.map(({k,label,rows,note,selection,enabled,compare})=>{
       const choice=st[field]?.[selection];
@@ -3222,8 +3222,7 @@ class Component extends DCLogic {
         section.retrievedAt=source?.retrievedAt;
         if(k==='medUse' && source?.unavailable?.includes('MedicationStatement') && !chosen.length)section.wholeUnavailable=true;
         if(note && sources[k]){
-          section.missing=sources[k].filter(type=>source?.unavailable?.includes(type))
-            .map(type=>({type,notShared:source.notShared?.includes(type) || false}));
+          section.missing=missingTypes(source,k);
           section.wholeUnavailable=section.missing.length===sources[k].length;
         }
         if(field==='otherSel')section.sourceStamp=window.HTT_SOURCES.stamp(peer.record);
@@ -3300,7 +3299,19 @@ class Component extends DCLogic {
     shareSecs.emptyReasons=emptyReasons;
     const sharingBoth=!!peer && firstOther>0 && shareSecs.length>firstOther;
     const usesSample=!!peer && (this.owner?firstOther>0:shareSecs.length>firstOther);
-    if(sharingBoth)shareSecs[0].matchedSources=true;
+    if(sharingBoth){
+      shareSecs[0].matchedSources=true;
+      // Empty categories have their own checkboxes. Carry just the availability
+      // notice when the other clinic contributes records in a different section.
+      for(const kind of ['allergies','conds','procs','visits']){
+        const selected=shareSecs.filter(s=>s.kind===kind);
+        if(selected.length!==1)continue;
+        const section=selected[0];
+        const other=section.source()===recordSource.shareSource?peer.record:recordSource;
+        const missing=missingTypes(other,kind);
+        if(missing.length)section.otherMissing={clinic:other.sourceName,missing};
+      }
+    }
     const sharedDate=peer && shareSecs.some(sec=>sec.sourceStamp===window.HTT_SOURCES.stamp(peer.record))
       ? (shareSecs.some(sec=>sec.sourceStamp===window.HTT_SOURCES.stamp(recordSource)) ? 'by-source' : peer.record.retrievedAt)
       : recordSource?.retrievedAt;

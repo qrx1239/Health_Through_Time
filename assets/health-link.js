@@ -95,7 +95,8 @@ function table(headers,rows){
    '</tr></thead><tbody>'+rows.map(cells=>'<tr><td>'+cells.join('</td><td>')+'</td></tr>').join('')+'</tbody></table>';
 }
 function bullets(sections,extra=[]){
- const notes=sections.map(s=>sectionNote(s.wholeUnavailable&&s.missing?.length?{...s,wholeUnavailable:false}:s))
+ const notes=sections.flatMap(s=>s.otherMissing?[s,s.otherMissing]:[s])
+   .map(s=>sectionNote(s.wholeUnavailable&&s.missing?.length?{...s,wholeUnavailable:false}:s))
    .filter(Boolean).map(html=>html.replace(/^<p>|<\/p>$/g,'')).concat(extra.map(escapeXml));
  return notes.length?'<ul>'+notes.map(n=>'<li>'+n+'</li>').join('')+'</ul>':'';
 }
@@ -214,9 +215,15 @@ function allergyCells({row,name,r,clinic,section},sections){
  return [substance,lines(...signs.map(t=>t?escapeXml(t):missing)),
    lines(...reactions.map(e=>e.severity?escapeXml(titleCase(e.severity)):missing)),status,source,review,lines(...issues)];
 }
+function emptyTableNotes(sections){
+ if(!sections.length)return '';
+ const notices=bullets(sections);
+ return sections.every(s=>s.wholeUnavailable)?notices+'<p>'+emptyText.unavailable+'</p>':notices;
+}
 function allergyTable(sections){
  if(!sections.length)return '';
- if(sections.every(s=>s.wholeUnavailable&&!s.rows.length))return '<p>'+emptyText.unavailable+'</p>';
+ const retrieved=sections.some(s=>!s.wholeUnavailable&&!s.missing?.some(m=>m.type==='AllergyIntolerance'));
+ if(!retrieved&&sections.every(s=>!s.rows.length))return emptyTableNotes(sections);
  const rows=recordsFor(sections).filter(({r})=>
    !r.clinicalStatus?.coding?.some(c=>['inactive','resolved'].includes(c.code)) &&
    !r.verificationStatus?.coding?.some(c=>['entered-in-error','refuted'].includes(c.code)));
@@ -225,7 +232,7 @@ function allergyTable(sections){
  if(!rows.length&&sections.some(s=>s.note?.tone==='recorded'))return html;
  for(const [type,title] of [['allergy','Allergies'],['intolerance','Intolerances'],['','Type not specified']]){
    const group=rows.filter(({r})=>(r.type||'')===type).sort(byName);
-   if(!group.length&&(!type||sections.every(s=>s.wholeUnavailable)))continue;
+   if(!group.length&&(!type||!retrieved))continue;
    html+='<p>'+bold(title)+'</p>'+(group.length?table(headers,group.map(x=>allergyCells(x,sections))):
      '<p>'+small('No '+title.toLowerCase()+' found in the shared records.')+'</p>');
  }
@@ -245,7 +252,7 @@ function problemTable(sections){
    if(v&&v!=='confirmed')item.notes.add(small(titleCase(v)));
    if(row.sub)item.notes.add(small(row.sub));
  }
- if(!problems.size)return sections.map(sectionNote).join('');
+ if(!problems.size)return emptyTableNotes(sections);
  return bullets(sections)+table(['Problem','Since','Recorded by'],
    [...problems.values()].map(x=>[lines(bold(x.name),...x.notes),escapeXml([...x.dates].join(', ')||'—'),escapeXml([...x.people].join(', '))]));
 }
@@ -261,7 +268,7 @@ function eventTable(sections,visits){
  const events=recordsFor(sections).map(({r,row,name,clinic})=>({
    name,clinic,kind:r.class?.code,date:row.date||r.period?.start||r.performedDateTime||r.performedPeriod?.start||'',end:r.period?.end
  }));
- if(!events.length)return sections.map(sectionNote).join('');
+ if(!events.length)return emptyTableNotes(sections);
  const notes=bullets(sections);
  const chronological=(a,b)=>a.date.localeCompare(b.date);
  if(!visits)return notes+table(['Date','Procedure','Origin'],events.sort(chronological).map(e=>
@@ -459,7 +466,7 @@ function sourceLine(stamp){
  return stamp?'<p><b>From '+escapeXml(stamp)+'</b></p>':'';
 }
 const missingNames={
- AllergyIntolerance:'allergy records',Condition:'condition records',Encounter:'visit records',Procedure:'procedure records',Immunization:'vaccination records',
+ AllergyIntolerance:'allergy records',Condition:'problem records',Encounter:'visit records',Procedure:'procedure records',Immunization:'vaccination records',
  MedicationRequest:'prescription orders',MedicationDispense:'pharmacy fills',
  MedicationAdministration:'doses given in the clinic',Observation:'test results',
  DiagnosticReport:'test reports (such as imaging and heart test reports)'

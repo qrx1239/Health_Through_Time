@@ -445,7 +445,7 @@ test('recorded dose choices fill only dose and unit and leave frequency editable
   assert.deepEqual(errors,[]);dom.window.close();
 });
 
-test('Yes taking requires missing dose details before confirmation and accepts half a tablet',async()=>{
+test('Editing directions requires missing dose details and accepts half a tablet',async()=>{
   const name='Example half-tablet medicine 2.5 MG Oral Tablet';
   const request={...input.MedicationRequest[0],medicationCodeableConcept:{text:name},dosageInstruction:[{doseAndRate:[{doseQuantity:{value:1}}],timing:{repeat:{frequency:1,period:1,periodUnit:'d'}}}]};
   const data={...input,MedicationRequest:[request]},before=JSON.stringify(data);
@@ -453,7 +453,7 @@ test('Yes taking requires missing dose details before confirmation and accepts h
   const card=()=>w.document.querySelector('#sidecard .medication-card');
   assert.match(card().querySelector('.medication-status').textContent,/Needs review/);
   card().querySelector('.medication-card-button').click();await settle();
-  button(w,'✓ Yes, taking').click();await settle();
+  button(w,'Taking it differently? Tell us').click();await settle();
   const form=card().querySelector('[role="dialog"]');assert(form.querySelector('.dose-entry'));
   assert.equal(form.querySelector('.dose-amount').value,'1');
   assert.doesNotMatch(card().querySelector('.medication-status').textContent,/Confirmed/);
@@ -470,17 +470,16 @@ test('Yes taking requires missing dose details before confirmation and accepts h
   assert.equal(JSON.stringify(data),before);assert.deepEqual(errors,[]);dom.window.close();
 });
 
-test('missing amounts or frequencies stay pending and Not sure and Not taking remain available',async()=>{
+test('Yes saves without an amount or frequency and Not sure and Not taking remain available',async()=>{
   const scenarios=[{timing:{repeat:{frequency:1,period:1,periodUnit:'d'}}},{doseAndRate:[{doseQuantity:{value:1,unit:'tablet'}}]},{}];
   for(const dosage of scenarios) {
     const request={...input.MedicationRequest[0],dosageInstruction:[dosage]};
     const {dom,w,errors}=await open({data:{...input,MedicationRequest:[request]}});
     const card=()=>w.document.querySelector('#sidecard .medication-card');
     card().querySelector('.medication-card-button').click();await settle();button(w,'✓ Yes, taking').click();await settle();
-    let form=card().querySelector('[role="dialog"]');assert(form.querySelector('.dose-entry'));
-    button(w,'Save & complete review').click();await settle();assert(form.querySelector('[role="alert"]'));
-    assert.doesNotMatch(card().querySelector('.medication-status').textContent,/Confirmed/);
-    button(w,'Cancel medication review').click();await settle();card().querySelector('.medication-card-button').click();await settle();
+    assert.equal(card().querySelector('[role="dialog"]'),null);
+    assert.match(card().querySelector('.medication-status').textContent,/Confirmed/);
+    card().querySelector('.medication-card-button').click();await settle();
     button(w,'? Not sure').click();await settle();assert.match(card().querySelector('.medication-status').textContent,/Not sure/);
     card().querySelector('.medication-card-button').click();await settle();button(w,'✕ No, not taking').click();await settle();
     assert.match(card().querySelector('.medication-status').textContent,/not taking/);
@@ -500,10 +499,10 @@ test('a complete recorded dose can be confirmed directly while an incomplete see
   assert.deepEqual(errors,[]);dom.window.close();
 });
 
-test('switching to Not taking in the required dose form does not demand a dose',async()=>{
+test('switching to Not taking in the dose editor does not demand a dose',async()=>{
   const request={...input.MedicationRequest[0],dosageInstruction:[{doseAndRate:[{doseQuantity:{value:1}}]}]};
   const {dom,w,errors}=await open({data:{...input,MedicationRequest:[request]}});
-  w.document.querySelector('#sidecard .medication-card-button').click();await settle();button(w,'✓ Yes, taking').click();await settle();
+  w.document.querySelector('#sidecard .medication-card-button').click();await settle();button(w,'Taking it differently? Tell us').click();await settle();
   w.document.querySelector('[role="dialog"] input[value="stopped"]').click();await settle();button(w,'Save & complete review').click();await settle();
   const history=[...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Show treatment and medication history'));
   assert(history);history.click();await settle();
@@ -622,7 +621,7 @@ test('competing schedules do not preselect an amount or frequency',async()=>{
   const orders=['1 tablet once a day','2 tablets twice a day'].map((text,i)=>({...input.MedicationRequest[0],id:'schedule-'+i,dosageInstruction:[{text}]}));
   const {dom,w,errors}=await open({data:{...input,MedicationRequest:orders}});
   w.document.querySelector('#sidecard .medication-card-button').click();await settle();
-  button(w,'✓ Yes, taking').click();await settle();
+  button(w,'Taking it differently? Tell us').click();await settle();
   const form=w.document.querySelector('#sidecard [role="dialog"]');
   assert.equal(form.querySelector('.dose-amount').value,'');
   assert.equal(form.querySelector('.dose-frequency').value,'');
@@ -3103,11 +3102,23 @@ test('Teaching example shows ezetimibe gap on the card and in IPS, without shari
 });
 
 const rememberBox=w=>w.document.querySelector('.remember-answers input');
-const rememberOpen=(stored={},options={})=>open({...options,virtualConsole:new (require('jsdom').VirtualConsole)(),beforeStart:w=>{
+async function waitForCheckbox(w,selector){
+  for(let i=0;i<100;i++){
+    const box=w.document.querySelector(selector);
+    if(box)return box;
+    await settle();
+  }
+  assert.fail('Checkbox did not render: '+selector);
+}
+const rememberOpen=async(stored={},options={})=>{
+ const ctx=await open({...options,virtualConsole:new (require('jsdom').VirtualConsole)(),beforeStart:w=>{
   Object.defineProperty(w.crypto,'subtle',{value:require('node:crypto').webcrypto.subtle});
   w.TextEncoder=TextEncoder;
   for(const [key,value] of Object.entries(stored))w.localStorage.setItem(key,value);
 }});
+ await waitForCheckbox(ctx.w,'.remember-answers input');
+ return ctx;
+};
 const rememberClick=async el=>{assert(el);el.click();await settle();};
 const reviewCard=w=>w.document.querySelector('[data-medication-name="Example medicine A"]');
 async function saveExample(w){
@@ -3178,7 +3189,7 @@ test('Forgetting by checkbox, About your records or sign-out removes only saved 
         w.dispatchEvent(new w.Event('focus'));
       }else{
         await rememberClick([...d.querySelectorAll("#app button")].find(b=>b.textContent.trim()==="Sign out"));
-        const box=d.querySelector('dialog input');
+        const box=await waitForCheckbox(w,'dialog[aria-labelledby="htt-signout-title"] input[type="checkbox"]');
         assert(!box.checked);
         if(mode==='forget')box.click();
         await rememberClick(d.querySelector('dialog button'));
@@ -3358,5 +3369,70 @@ test('IPS sorts and groups encounters, procedures and problems, with source-spec
    assert.match(text(5),/ProblemSinceRecorded byAProvisionalFeb 2019RecorderZFeb 2020Author, North/);
    assert.equal(text(7),'DateProcedureOriginJan 1, 2023FirstNorthJan 1, 2025LaterNorth');
    assert.match(text(8),/Hospital stays.*May 1 – 5, 2024Stay.*Emergency and urgent careNone recorded.*Office visits.*Two \(virtual\).*One/);
+ }finally{w.close();}
+});
+
+test('Teaching prescriptions confirm as written and a combined IPS notes unavailable Riverbend sections',async()=>{
+ const [patientEntry,...entries]=require('../assets/cases/eleanor.json').entry;
+ const data={};
+ for(const {resource:r} of entries)(data[r.resourceType]??=[]).push(r);
+ const {w,errors}=await open({patientRecord:patientEntry.resource,serverUrl:'https://r4.smarthealthit.org',data,
+   readRiverbend:()=>structuredClone(require('../assets/cases/riverbend.json'))});
+ try{
+   const d=w.document,click=async el=>{assert(el);el.click();await settle();};
+   const names=['Insulin glargine','Spironolactone'];
+   for(const name of names){
+     const card=()=>d.querySelector('.medication-card-button[data-medication-name^="'+name+'"]');
+     await click(card());
+     await click(button(w,'✓ Yes, taking'));
+     assert.equal(d.querySelector('#sidecard .dose-entry'),null);
+     assert.match(card().textContent,/Confirmed/);
+   }
+   const select=d.querySelector('#sidecard select');
+   select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+   await click(button(w,'Add Riverbend Clinic (sample)'));await click(button(w,'Connect Riverbend Clinic'));
+   let sections;
+   w.HTT_HEALTH_LINK.create=async(id,chosen)=>{
+     sections=w.HTT_HEALTH_LINK.bundle(id,chosen).entry[0].resource.section;
+     return 'https://example.org/test';
+   };
+   await click(button(w,'Share my health information'));
+   const kinds=['allergies','conds','procs','visits'];
+   for(const kind of kinds){
+     const toggle=d.querySelector('[data-pick="'+kind+'"] button[role="checkbox"]');
+     if(toggle.getAttribute('aria-checked')!=='true')await click(toggle);
+   }
+   await click(d.querySelector('[aria-label="Optional second source"] [data-pick="meds"] button[role="checkbox"]'));
+   await click(button(w,'Create health link'));
+   const xml=title=>new w.DOMParser().parseFromString(sections.find(s=>s.title===title).text.div,'application/xhtml+xml');
+   for(const [title,label] of [['Allergies and Intolerances','Allergy'],['Problems','Problem'],['Procedures','Procedure'],['Hospital stays and visits','Visit']]){
+     const doc=xml(title);
+     assert.equal(doc.querySelectorAll('ul li').length,1);
+     assert.equal(doc.querySelector('ul li').textContent,"Riverbend Clinic (sample): "+label+" records couldn't be retrieved, so some may be missing. This doesn't mean there are none.");
+     assert(doc.querySelector('tbody tr'));
+   }
+   assert.match(xml('Allergies and Intolerances').documentElement.textContent,/No intolerances found in the shared records/);
+   const meds=[...xml('Medication Summary').querySelectorAll('tbody tr')];
+   for(const name of names){
+     const cell=meds.find(tr=>tr.children[0].textContent.startsWith(name)).children[4];
+     assert.equal(cell.querySelector('b').textContent,'Yes');
+     assert.match(cell.querySelector('span').textContent,/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+   }
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+test('Denied scopes identify the clinic and do not imply an empty allergy search',async()=>{
+ const {w}=await open();
+ try{
+   const groups=[['allergies','AllergyIntolerance','Allergy'],['conds','Condition','Problem'],
+     ['procs','Procedure','Procedure'],['visits','Encounter','Visit']];
+   const selected=groups.map(([kind,type])=>({kind,clinic:'Clinic A',rows:[],wholeUnavailable:true,missing:[{type,notShared:true}]}));
+   const sections=w.HTT_HEALTH_LINK.bundle({name:'Demo'},selected).entry[0].resource.section;
+   for(const [,,label] of groups){
+     const html=sections.find(s=>s.text.div.includes(label+' records')).text.div;
+     assert(html.includes('<ul><li><b>Clinic A:</b> '+label+' records weren&apos;t shared'));
+     assert.doesNotMatch(html,/No (allergies|intolerances) found/);
+   }
  }finally{w.close();}
 });
