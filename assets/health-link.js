@@ -2,6 +2,12 @@
 (function(root){
 'use strict';
 
+const fillNote={title:'Why fill dates may be missing',reasons:[
+ "The clinic doesn't share pharmacy fill records",
+ 'Filled at another pharmacy or by mail order',
+ 'Paid in cash or with a discount card',
+ 'Samples, or doses given in the clinic'
+]};
 const medicationNote='Medication information is based on available health records and patient-reported updates. An active prescription does not necessarily indicate current use. Please review any discrepancies with your healthcare provider.';
 const API='https://api.vaxx.link/api/shl';
 const base64url=value=>{const bytes=typeof value==='string'?new TextEncoder().encode(value):value;let binary='';for(const b of bytes)binary+=String.fromCharCode(b);return btoa(binary).replace(/=+$/g,'').replace(/\+/g,'-').replace(/\//g,'_');};
@@ -42,7 +48,7 @@ function clinicianTag(row){
  const status=row.answer?.status;
  if(row.statusConflict||status==='not-taken')return tag('taking','Confirm if patient should have stopped');
  if(status==='unknown')return tag('taking','Confirm if patient should be taking this');
- if(/fills may have run out/i.test(row.reviewReason))return tag('taking','Confirm if patient is still taking');
+ if(row.fills?.some(f=>f.gap))return tag('taking','Confirm if patient is still taking');
  if(row.differentDose||row.competingDirections)return tag('dose','Confirm the correct dose');
  if(row.multipleStrengths)return tag('dose','Confirm the total dose');
  if(row.duplicateMedicine)return tag('duplicate','Confirm which '+row.duplicateMedicine+' order is current');
@@ -62,6 +68,11 @@ function takingHtml(row){
    default:return '<span style="color:#555">Not answered</span>';
  }
 }
+function orderHtml(row){
+ if(row.patientEntered)return '—';
+ return escapeXml(row.orderStatus||'—')+(row.fills||[]).map(f=>
+   '<br/><span style="font-size:smaller;color:'+(f.gap?'#a3261b':'#555')+'">'+escapeXml(f.short)+'</span>').join('');
+}
 function medicationTable(sections){
  const notes=sections.map(sectionNote).join('');
  const rows=sections.flatMap(s=>s.rows.map(row=>({row,clinic:s.clinic})));
@@ -72,12 +83,15 @@ function medicationTable(sections){
  const body=rows.map(({row,clinic})=>{
    const cells=['<b>'+escapeXml(row.name)+'</b>',escapeXml(row.directions||'—').replace(/\n/g,'<br/>'),
      row.patientEntered?'<b>Patient entered</b>':escapeXml(clinic||'—'),
-     row.patientEntered?'—':escapeXml(row.orderStatus||'—'),takingHtml(row),clinicianTag(row)];
+     orderHtml(row),takingHtml(row),clinicianTag(row)];
    return '<tr><td>'+cells.join('</td><td>')+'</td></tr>';
  });
+ const footer=rows.some(({row})=>row.fills?.length)?
+   '<div style="font-size:smaller;color:#555"><b>'+fillNote.title+'</b><ul>'+
+   fillNote.reasons.map(reason=>'<li>'+escapeXml(reason)+'</li>').join('')+'</ul></div>':'';
  return '<p>'+retrievalStamp(sections)+'. Listed in alphabetical order.</p>'+notes+'<p>'+escapeXml(medicationNote)+'</p>'+
    '<table><thead><tr>'+headers.map(h=>'<th style="text-align:left">'+h+'</th>').join('')+
-   '</tr></thead><tbody>'+body.join('')+'</tbody></table>';
+   '</tr></thead><tbody>'+body.join('')+'</tbody></table>'+footer;
 }
 function useSection(rows,sourceStamp){
  const title='Reported medication use';
@@ -481,7 +495,7 @@ function createOriginal(data,documentBundle,duration,onProgress){
 }
 root.addEventListener('focus',check);
 document.addEventListener('visibilitychange',check);
-root.HTT_HEALTH_LINK={matchNotice,displayTime,useSection,create,createOriginal,bundle,medicationNote,freshness,freshnessSection,begin,clear,list,stop};
+root.HTT_HEALTH_LINK={matchNotice,displayTime,useSection,create,createOriginal,bundle,medicationNote,fillNote,freshness,freshnessSection,begin,clear,list,stop};
 if(root.customElements)customElements.define('htt-link-manager',class extends HTMLElement{
  connectedCallback(){
    this.update=()=>this.draw();

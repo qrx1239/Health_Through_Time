@@ -2261,6 +2261,21 @@ class Component extends DCLogic {
     const groupingDetail = st.selectedGrouping;
     const d = !selectedDetail.isLabPoint && !selectedDetail.isStudyDetail && groupingDetail && groupingDetail.id === st.picked ? Object.assign({},selectedDetail,{l:(selectedDetail.l || []).concat([['Condition grouping',groupingDetail.condition+' — '+groupingDetail.label],['Why it is shown',groupingDetail.reason]])}) : selectedDetail;
     const dRef = d.ref || '';
+    const fillsUnavailable=unavailable.includes('MedicationDispense') || recordSource?.notShared?.includes('MedicationDispense');
+    const fillLines=(med,orderId)=>{
+      const orders=(med?.sourceOrders||[]).filter(o=>o.resource.status==='active' && o.context.currentEligible &&
+        (!orderId || o.resource.id===orderId));
+      return orders.map((order,i)=>{
+        const fill=window.HTT_FHIR.fillInfo(order,fillsUnavailable);
+        if(orders.length===1)return fill;
+        const prefix='Order '+(order.resource.authoredOn?.slice(0,10)||i+1)+': ';
+        return {...fill,text:prefix+fill.text,short:prefix+fill.short};
+      });
+    };
+    const detailFills=dRef.startsWith('med:') && (!d.orderStatus || d.orderStatus==='active') ?
+      fillLines(MEDS[dRef.slice(4)],d.sourceOrderId):[];
+    const fillAfter=d.l.some(([key])=>key==='Order date')?'Order date':
+      d.l.some(([key])=>key==='Order')?'Order':'First fill';
     const dRev = dRef && dRef.indexOf('rel:') !== 0 ? revFor(dRef) : null;
     const SCOPE = { 'Corrected in this app only': 'This correction shows only in this app. The original medical record has not changed.', 'Correction sent to the original record': 'A correction request was sent to the source system. The original record changes only if that office updates it.' };
     const latestReview = (r) => { const hs = r.history.filter((h) => h.act === 'review'); return hs.length ? hs[hs.length - 1] : null; };
@@ -2547,7 +2562,8 @@ class Component extends DCLogic {
         putDet('undated-'+ref, {t:n, c:'var(--text)', l:[['Order',orderSummary(MEDS[n])],['Directions',doseOf(n)]]}, ref);
       }
       const group=groupByName.get(n);
-      return { ingredientBadge:group && 'Same ingredient · '+group.status, openIngredient:group?.open,
+      const fills=fillLines(MEDS[n]);
+      return { fills, hasFills:!!fills.length, ingredientBadge:group && 'Same ingredient · '+group.status, openIngredient:group?.open,
         ingredientBadgeClass:group?.status==='Answered'?'ingredient-badge answered':'ingredient-badge',
         replacementNote:replacementNotes.get(n), reviewReason:reviewReason(n), orderSummary:orderSummary(MEDS[n]), displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: MEDS[n].orderList ? '' : (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: group && !CONF[n] ? 'display:none' : stx.style, edge: stx.edge, bg: open || editing ? 'var(--page-bg)' : '#fff', cpop, epop,
         open: open || editing, openStr: String(open || editing),
@@ -2668,7 +2684,7 @@ class Component extends DCLogic {
       const right=status==='active' ? (edit?'Patient reported'+(edit.when?' · '+edit.when.split(' · ')[0]:''):'Patient confirmed') :
         status || deceased?'':'Needs review';
       return {name,sub:lines.join('\n'),right,color:statusOf2(name).color,
-        sortName:medicineSortName(name), patientEntered:isPatientEnteredMed(name), directions:isPatientEnteredMed(name)?dose:original,
+        fills:fillLines(med), sortName:medicineSortName(name), patientEntered:isPatientEnteredMed(name), directions:isPatientEnteredMed(name)?dose:original,
         orderStatus:med.orderList?orders.length+' active orders':orders.at(-1)?.statusText,
         differentDose:!!different, multipleStrengths:med.reviewReason?.startsWith('Multiple strengths'),
         competingDirections:med.reviewReason?.startsWith('Different directions'),
@@ -3589,7 +3605,8 @@ class Component extends DCLogic {
       saveMed, savePat, saveCond, cancelForm: () => this.setState({ formFor: null, fErr: '' }),
       canAddCond: !P && !isBuild && formFor !== 'cond', showPatCondNote: P && !isBuild, condOpen: formFor === 'cond' && !P && !isBuild,
       openCond: () => this.setState({ formFor: 'cond', fErr: '', f: Object.assign({}, BLANK) }),
-      conditionUpdates:d.conditionUpdates || [], hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), eventHeading:P && (d.isEvent ? 'Visit' : d.conditionUpdates || String(d.ref || '').startsWith('dx:') ? 'Condition milestone' : ''), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: d.sourceLines && k === 'Recorded' ? 'condition-update-date' : String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
+      fillNote:window.HTT_HEALTH_LINK?.fillNote,hasDetailFills:!!detailFills.length,
+      conditionUpdates:d.conditionUpdates || [], hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), eventHeading:P && (d.isEvent ? 'Visit' : d.conditionUpdates || String(d.ref || '').startsWith('dx:') ? 'Condition milestone' : ''), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, fills:k===fillAfter ? detailFills:[], v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: d.sourceLines && k === 'Recorded' ? 'condition-update-date' : String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
       hospitalVisitId:d.hospitalVisitId,
       hospitalVitals:(d.hospitalVitals || []).slice().sort((a,b) => (a.when || "9999").localeCompare(b.when || "9999")).map(v => {
         const time = /T(\d{2}):(\d{2})/.exec(v.when);

@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {mapRecord}=require('../assets/fhir-data.js');
+const fhir=require('../assets/fhir-data.js');
 const tests=require('../assets/test-picker.js');
 const dose=require('../assets/dose-entry.js');
 const name='aspirin 81 MG Oral Tablet';
@@ -9,7 +9,7 @@ const subject={reference:'Patient/review-test'};
 const patient={resourceType:'Patient',id:'review-test',name:[{given:['Synthetic'],family:'Patient'}],birthDate:'1960-01-01'};
 const order={resourceType:'MedicationRequest',id:'rx-review',status:'active',intent:'order',subject,authoredOn:'2025-01-15',medicationCodeableConcept:{text:name,coding:[{system:'http://www.nlm.nih.gov/research/umls/rxnorm',code:'fixture-review',display:name}]}};
 function makeApp(){
- const win={HTT_RECORD:mapRecord(patient,{MedicationRequest:[order]},'https://example.test/fhir',new Date('2026-12-09T12:00:00Z')),localStorage:{getItem:()=>null,setItem:()=>{}},HTT_TESTS:tests,HTT_DOSE_ENTRY:dose};
+ const win={HTT_FHIR:fhir,HTT_RECORD:fhir.mapRecord(patient,{MedicationRequest:[order]},'https://example.test/fhir',new Date('2026-12-09T12:00:00Z')),localStorage:{getItem:()=>null,setItem:()=>{}},HTT_TESTS:tests,HTT_DOSE_ENTRY:dose};
  class DCLogic{constructor(){}setState(p){this.state={...this.state,...p}}}
  const source=fs.readFileSync(require.resolve('../assets/app.js'),'utf8');
  const Component=new Function('window','DCLogic',source+'\nreturn Component;')(win,DCLogic);

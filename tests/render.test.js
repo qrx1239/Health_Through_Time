@@ -355,7 +355,7 @@ test('preview and QR document match sidebar order details without sharing past o
   assert.equal(w.document.querySelectorAll('.shared-section .medication-note').length,1);
   button(w,'Create health link').click();await settle();
   assert.equal(documentText.split(note).length,2);
-  assert.match(documentText,/<td>Active<\/td>/);
+  assert.match(documentText,/<td>Active<br\/><span [^>]*>No fills found<\/span><\/td>/);
   assert.doesNotMatch(documentText,/Past medicine/);
   for(const detail of sidebar)assert(preview.includes(detail.replace('Order: ','Order status — ')));
   assert.doesNotMatch(preview,/Past medicine/);
@@ -2189,7 +2189,7 @@ test('IPS medication answers, origins and clinician actions are concise and prio
      {name:'C',answer:{status:'unknown'},duplicateMedicine:'c'},
      {name:'D',multipleStrengths:true,duplicateMedicine:'d'},
      {name:'E'},
-     {name:'F',reviewReason:'Fills may have run out'}
+     {name:'F',answer:active,fills:[{gap:true,short:'Last filled Jan 1, 2025 (30 days)'}]}
    ];
    const sections=[{kind:'meds',rows,clinic:'North',retrievedAt:'2026-01-01T10:00:00Z'},
      {kind:'meds',rows:[{name:'G'}],clinic:'South',retrievedAt:'2026-01-02T10:00:00Z'}];
@@ -2970,6 +2970,64 @@ test('Mixed routes keep the recorded route and label the missing route separatel
    const panel=w.document.querySelector('#sidecard');
    assert.match(panel.textContent,/Oral medications \(1\)/);
    assert.match(panel.textContent,/How it's taken: not listed \(1\)/);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+test('Refill lines distinguish unavailable pharmacy data from an empty search',async()=>{
+ for(const failed of [true,false]){
+   const {w,errors}=await open({fail:failed?['MedicationDispense']:[]});
+   try{
+     const card=w.document.querySelector('[data-medication-name="Example medicine A"]');
+     const line=card.querySelector('.medication-order-summary').nextElementSibling;
+     assert.equal(line.textContent,failed?'Pharmacy fills not available from this clinic.':'No pharmacy fills found for this order.');
+     assert(!line.matches('[data-gap="true"]'));
+     assert.deepEqual(errors,[]);
+   }finally{w.close();}
+ }
+});
+
+test('Teaching example shows ezetimibe gap on the card and in IPS, without sharing dispense records',async()=>{
+ const data={};
+ for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
+ const {w,errors}=await open({data,patientRecord:data.Patient[0],serverUrl:'https://r4.smarthealthit.org',beforeStart:w=>{
+   const today=new Date(2026,11,17,12);
+   w.Date=class extends w.Date{constructor(...args){super(...(args.length?args:[today.getTime()]));}static now(){return today.getTime();}};
+ }});
+ try{
+   const d=w.document;
+   const card=name=>d.querySelector('[data-medication-name^="'+name+'"]');
+   const line=card('Ezetimibe').querySelector('.refill-line');
+   assert.equal(line.textContent,'Last filled May 4, 2026 · 90-day supply · may have run out around Aug 2, 2026');
+   assert.equal(line.dataset.gap,'true');
+   assert.match(card('Atorvastatin').textContent,/Last filled Nov 14, 2026 · 90-day supply · should last until about Feb 12, 2027/);
+   assert.equal(card('Insulin').querySelector('.refill-line').textContent,'Last filled Dec 6, 2026');
+   d.querySelector('.tlrow .bar[aria-label^="Carvedilol 25"]').click();await settle();
+   assert.match(d.querySelector('#sidecard .refill-line').textContent,/Last filled Nov 18, 2026/);
+   assert.equal(d.querySelectorAll('#sidecard .refill-note li').length,4);
+   const select=d.querySelector('#sidecard select');
+   select.value='meds';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+   card('Ezetimibe').click();await settle();
+   const note=d.querySelector('[data-med-review="confirm"] .refill-note');
+   assert.match(note.textContent,/Why fill dates may be missing/);
+   const reasons=["The clinic doesn't share pharmacy fill records",'Filled at another pharmacy or by mail order',
+     'Paid in cash or with a discount card','Samples, or doses given in the clinic'];
+   assert.deepEqual([...note.querySelectorAll('li')].map(el=>el.textContent),reasons);
+   let doc;
+   w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+     doc=w.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
+   };
+   button(w,'Share my health information').click();await settle();
+   button(w,'Create health link').click();await settle();
+   assert(!doc.entry.some(e=>e.resource.resourceType==='MedicationDispense'));
+   const html=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
+   const xml=new w.DOMParser().parseFromString(html,'application/xhtml+xml');
+   const row=[...xml.querySelectorAll('tbody tr')].find(r=>r.textContent.includes('Ezetimibe'));
+   assert.equal(row.children[3].textContent,'ActiveLast filled May 4, 2026 (90 days)');
+   assert.match(row.children[3].querySelector('span').getAttribute('style'),/#a3261b/);
+   assert.equal(row.children[5].textContent,'Confirm if patient is still taking');
+   assert.equal(html.split('Why fill dates may be missing').length,2);
+   assert.deepEqual([...xml.querySelectorAll('table + div ul li')].map(el=>el.textContent),reasons);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });

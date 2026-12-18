@@ -210,6 +210,25 @@
     }
     return out.sort((a,b)=>b.asserted.localeCompare(a.asserted));
   }
+  const fillDate=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+  function fillInfo(order, unavailable) {
+    if(unavailable)return {text:'Pharmacy fills not available from this clinic.',short:'Fills not available'};
+    const fill=order.lastFill;
+    if(!fill)return {text:'No pharmacy fills found for this order.',short:'No fills found'};
+    const last='Last filled '+fillDate.format(fill.time);
+    if(fill.end==null)return {text:last,short:last};
+    const {days,gap}=fill;
+    return {gap,short:last+' ('+days+(days===1?' day':' days')+')',
+      text:last+' · '+days+'-day supply · '+(gap?'may have run out around ':'should last until about ')+fillDate.format(fill.end)};
+  }
+
+  function variableSupply(product, directions, dosages) {
+    return dosages.some(d=>d.asNeededBoolean || d.asNeededCodeableConcept) ||
+      /\b(as[\s-]+needed|prn|p\.r\.n)\b/i.test(directions) ||
+      /\b(insulin|pens?|pen-injector|flexpen|kwikpen|flextouch|solostar|inhal\w*|aerosol|drops?|ophthalmic|otic|creams?|ointments?|gels?|lotions?|nasal|sprays?|liquids?|syrup|suspension|solution|elixir|liters?)\b/i.test(product) || /(?:^|[^a-z])ml\b/i.test(product) ||
+      /\d\s*(?:mL|liters?|teaspoons?|tablespoons?|tsp|tbsp)\b/i.test(directions);
+  }
+
   function mapRecord(patient, input, serverUrl, now = new Date()) {
     const counts = {}, dates = [], warnings = [];
     const lists = {};
@@ -377,6 +396,7 @@
       const x=s.slice(0,10), t=Date.parse(x+'T00:00:00Z');
       return Number.isFinite(t) && new Date(t).toISOString().slice(0,10)===x ? t : null;
     };
+    const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
     const iso=t=>new Date(t).toISOString().slice(0,10);
     const dayParts=t=>{const d=new Date(t);return [d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()]};
     const preciseMonth=t=>{const [y,m,d]=dayParts(t);return y*12+m-1+(d-1)/new Date(Date.UTC(y,m,0)).getUTCDate()};
@@ -458,9 +478,24 @@
     }
     for (const med of medications.values()) {
       const groups=new Map();
+      const orders=new Map(med.sourceOrders.map(o=>[o.resource,o]));
       for(const f of med.fillPeriods || []){
+        // A timeline product match can identify an order only if there is one candidate.
+        const single=med.sourceOrders.length===1 && !f.resource.authorizingPrescription?.length;
+        const order=orders.get(f.order) || (single?med.sourceOrders[0]:null);
+        if(order){
+          f.order=order.resource;
+          if(f.sig==='Directions not supplied')f.sig=order.instructions;
+          const rx=order.resource;
+          const ref=rx.medicationReference?.reference;
+          const form=ref && (ref.startsWith('#')?rx.contained:medicationResources)?.find(m=>m.id===refId(ref.replace(/^#/,'')))?.form;
+          const product=[med.name,label(form,''),label(medicationConcept(f.resource),''),
+            ...(medicationConcept(rx)?.coding||[]).map(c=>c.display)].join(' ');
+          f.variable=variableSupply(product,order.instructions+' '+f.sig,
+            [...(rx.dosageInstruction||[]),...(f.resource.dosageInstruction||[])]);
+        }
         // Do not assume that identical directions from different prescription orders establish the same regimen.
-        const key=JSON.stringify([f.order?.id || '',f.sig,f.days!==null]);
+        const key=JSON.stringify([f.order?.id || '',f.sig,f.days!==null,!!f.variable,f.t>today]);
         const g=groups.get(key)||[];g.push(f);groups.set(key,g);
       }
       med.supplySegments=[];
@@ -470,15 +505,27 @@
         for(const f of fills){
           const prev=periods[periods.length-1];
           if(f.days!==null && prev && prev.hasSupply && f.t<=prev.end){
-            prev.end=Math.max(prev.end,f.end);prev.fills.push(f);
+            // Carry unused days forward only for a matched, scheduled regimen.
+            prev.end=f.order&&!f.variable ? prev.end+f.days*DAY : Math.max(prev.end,f.end);
+            prev.fills.push(f);
           }else periods.push({start:f.t,end:f.end,hasSupply:f.days!==null,fills:[f]});
         }
         for(const p of periods){
           const first=p.fills[0], o=first.order, orderStatus=o?.status || '', note=o?notesOf(o):'', statusReason=o?reasonOf(o):'';
+          const order=orders.get(o);
+          const last=p.fills.at(-1);
+          if(orderStatus==='active' && order.context.currentEligible && last.t<=today &&
+              (!order.lastFill || last.t>=order.lastFill.time)){
+            order.lastFill={time:last.t};
+            if(p.hasSupply && !last.variable){
+              const grace=Math.max(14,last.days/2)*DAY;
+              Object.assign(order.lastFill,{days:last.days,end:p.end,gap:today>p.end+grace});
+            }
+          }
           const id='supply-'+first.id.replace('/','-');
           const details={t:med.name+(p.hasSupply?' · estimated medication supply':' · recorded fill'),c:'#067647',sourceType:'MedicationDispense',sourceOrderId:o?.id||'',orderStatus,orderDate:o?.authoredOn||'',orderNote:note,statusReason,startMonth:preciseMonth(p.start),endMonth:preciseMonth(p.end),fillStart:iso(p.start),fillEnd:p.hasSupply?iso(p.end):'',hasSupply:p.hasSupply,
             l:[['Source','MedicationDispense'],['Directions',first.sig],['First fill',iso(p.start)],['Estimated supply end (exclusive)',p.hasSupply?iso(p.end):'Not supplied'],['Recorded fills',String(p.fills.length)]],
-            n:'Supply is estimated from recorded handover dates and days of supply. Overlapping or touching fills of the same order and directions are combined without carrying surplus forward. Dispensing is not proof of taking the medication.'};
+            n:'Supply is estimated from recorded handover dates and days of supply. Early refills can extend the estimated supply for a scheduled prescription with the same directions. Dispensing is not proof of taking the medication.'};
           if(o) details.l.push(['Authorizing prescription','MedicationRequest/'+o.id],['Order status',orderStatusText(orderStatus, true)],['Order date',o.authoredOn||'Not supplied']);
           if(statusReason) details.l.push(['Status reason',statusReason]);
           if(note) details.l.push(['Treatment note from record',note]);
@@ -742,7 +789,7 @@
     const message = typeof result === 'number' ? result + (result === 1 ? ' record returned.' : ' records returned.') : result;
     return name + ': ' + message;
   }
-  const api = {availabilityMessage, scopeGranted, mapRecord, origin:row=>origins.get(row), orderStatusText, medicationStatements, belongs, date, patientName, dosageText};
+  const api = {fillInfo, availabilityMessage, scopeGranted, mapRecord, origin:row=>origins.get(row), orderStatusText, medicationStatements, belongs, date, patientName, dosageText};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HTT_FHIR = api;
 })(typeof window === 'undefined' ? globalThis : window);

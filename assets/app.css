@@ -137,6 +137,10 @@ button{font-family:inherit}
 .medication-note summary:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .medication-note p{margin:2px 0 6px;padding:6px 0 6px 10px;border-left:2px solid var(--med-bar-border);font-size:13px;line-height:1.5}
 .medication-copy{display:contents}
+.refill-line,.refill-note{display:block;font-size:12px;line-height:1.45;color:var(--text-2)}
+.refill-line[data-gap="true"]{color:var(--review-ink);font-weight:600}
+.refill-note{margin-top:10px}
+.refill-note ul{margin:4px 0;padding-left:18px}
 .medication-copy>span{min-width:0;overflow-wrap:anywhere}
 .medication-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
 .medication-name{font-size:14px;font-weight:700;line-height:1.3;min-width:0;max-width:100%;overflow-wrap:break-word}

@@ -380,6 +380,8 @@ An **Active** order tells the patient what was prescribed. It doesn’t confirm 
   - brand and generic versions of the same medicine, using RxNorm ingredient and strength information when available
   - current orders that share an RxNorm base ingredient, even at different strengths or in a combination product. The patient's confirmed answer is saved privately in the tab, shown on both medication cards and included in the shared summary and the IPS MedicationStatement note.
 
+  Active prescriptions show the last fill and, when days of supply are reliable, about when the medicine should run out. The app flags a possible gap for clinician review based only on the fills it can see.
+
   Patients can check the individual orders before sharing. The original orders never change.
 - **When a patient has passed away.** The app shows the medicines as records on file and doesn't ask whether they're being taken.
 
