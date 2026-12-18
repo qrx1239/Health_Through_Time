@@ -3205,7 +3205,7 @@ class Component extends DCLogic {
             return {...r,heading,sub,hasSub:!!sub};
           })};
         section.clinic=source?.sourceName;
-        if(k==='tests'||k==='meds')section.retrievedAt=source?.retrievedAt;
+        section.retrievedAt=source?.retrievedAt;
         if(k==='medUse' && source?.unavailable?.includes('MedicationStatement') && !chosen.length)section.wholeUnavailable=true;
         if(note && sources[k]){
           section.missing=sources[k].filter(type=>source?.unavailable?.includes(type))
@@ -3359,7 +3359,6 @@ class Component extends DCLogic {
       connectExample:()=>host.connectExample('preview'),confirmSource:()=>host.connectExample('confirm'),
       cancelSource:()=>{if(!this.state.sourceBusy){host.pendingSample=null;this.setState({sourceError:'Riverbend Clinic was not connected.'});}},
       checkingSource:!!st.sourceBusy,reviewSource:!!host.pendingSample,
-      sharingBoth,matchNotice:window.HTT_HEALTH_LINK?.matchNotice,
       connectLabel:st.sourceBusy?'Checking sample record…':'Add Riverbend Clinic (sample)',sourceError:st.sourceError,
       viewing:'Viewing '+recordSource?.sourceName+' · Change source',
       activeSourceClass:this.owner?'clinic-source':'original-source',
@@ -3434,8 +3433,6 @@ class Component extends DCLogic {
       cancelClearVisit:() => this.setState({confirmClearVisit:false}, focusClear),
       clearVisitQuestion: "Clear your note and selected records? This can't be undone.",
       clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
-      expirationText:st.expires?'Link '+st.linkNumber+' · Expires '+window.HTT_HEALTH_LINK.displayTime(st.expires*1000):'',
-      expirationChoice:'This link will expire in '+st.shareExp+'. You can stop sharing earlier in this tab before signing out.',
       sharingLocked:!!(st.healthLinkBusy||st.refreshing),
       visibleReports,showReports:visibleReports.length>0,useUnavailable,
       reportHeading:'Reported medication use ('+visibleReports.length+')',
@@ -3446,7 +3443,7 @@ class Component extends DCLogic {
       healthLinkAllowed: !!(recordSource?.shareIdentity?.synthetic),
       healthLinkNotAllowed: !recordSource?.shareIdentity?.synthetic, healthLinkNoSelection: !shareSecs.length,
       healthLinkDisabled: !recordSource?.shareIdentity?.synthetic || !shareSecs.length || !!st.refreshing || !!st.healthLinkBusy,
-      shareDate:window.HTT_HEALTH_LINK?.freshness?.(st.healthLink?st.generatedAt:null,sharedDate,shareSecs),
+      shareDate:window.HTT_HEALTH_LINK?.freshness?.(st.healthLink?st.generatedAt:null,sharedDate,shareSecs,st.healthLink && st.expires),
       toPreview:()=>this.reveal(document.querySelector('.htt-share-preview'),true),
       toChoices:()=>this.reveal(document.querySelector('.htt-share-options'),true),
       qrClass:st.largeQr?'large-qr':'standard-qr',

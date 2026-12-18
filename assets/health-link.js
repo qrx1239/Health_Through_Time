@@ -19,24 +19,51 @@ function sectionCode(kind,title){
  return {coding:[codes[kind]?{system:'http://loinc.org',code:codes[kind]}:
    {system:'https://qrx1239.github.io/Health_Through_Time/sections',code:kind,display:title}]};
 }
-const matchNotice='The name, birth date and shared sample ID matched across both records. The person using the app chose to connect the records.';
-const warning='This is a selection. Other health information may be missing. This summary does not update automatically. Check for changes with the patient or care team.';
 function displayTime(value){
  const date=new Date(value);
  return date.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'})+' at '+
    date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'});
 }
-function freshness(generatedAt,retrievedAt,sections=[]) {
- const display=displayTime;
- const generated=generatedAt?'Generated '+display(generatedAt):'Preview · '+display(Date.now());
- const records=retrievedAt==='by-source'?'See each source for its retrieval date.':retrievedAt && Number.isFinite(Date.parse(retrievedAt))?'Records retrieved '+display(retrievedAt):'Retrieval date unavailable';
- const caution=sections.filter(s=>s.refreshWarning).map(s=>(s.sourceStamp?s.sourceStamp.split(' · ')[0]+' — ':'')+s.refreshWarning).join(' ');
- return {generated,records,warning:caution?caution+' '+warning:warning};
+function summaryTime(value){
+ const date=new Date(value);
+ if(!Number.isFinite(date.getTime()))return '';
+ return date.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})+' at '+
+   date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'UTC'})+' UTC';
 }
-function freshnessSection(generatedAt,retrievedAt,sections) {
- const info=freshness(generatedAt,retrievedAt,sections);
- const verification="Records are shown as each clinic sent them and were not independently checked. If something is missing, that doesn't mean it didn't happen.";
- return {title:'About this summary',text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml"><p><b>'+escapeXml(info.generated)+'</b><br/>'+escapeXml(info.records)+'</p><p>'+escapeXml(info.warning)+'</p><p>'+escapeXml(verification)+'</p>'+(sections?.some(s=>s.matchedSources)?'<p>'+escapeXml(matchNotice)+'</p>':'')+'</div>'}};
+function freshness(generatedAt,retrievedAt,sections=[],exp){
+ const time=summaryTime(generatedAt||Date.now());
+ const generated=(generatedAt?'Shared by the patient on ':'Preview · ')+time;
+ const expiry=generatedAt && exp?' · Link expires '+summaryTime(exp*1000):'';
+ const bullets=[
+   "A snapshot of what the patient chose to share. It won't update, and some information may be missing.",
+   "Shown as each clinic sent it, not independently checked. Missing doesn't mean it didn't happen."
+ ];
+ const clinic=s=>s.clinic||s.sourceStamp?.split(' · ')[0];
+ const clinics=new Set(sections.map(clinic).filter(Boolean));
+ if(clinics.size>1 && sections.some(s=>s.matchedSources))
+   bullets.push('Records from '+clinics.size+' clinics, matched by name, birth date and sample ID.');
+ if(expiry)bullets.push('The patient can stop sharing early. Saved copies may remain.');
+ const dates=new Map();
+ if(retrievedAt==='by-source'){
+   for(const s of sections)if(s.retrievedAt)dates.set(clinic(s),summaryTime(s.retrievedAt));
+ }else if(retrievedAt)dates.set('',summaryTime(retrievedAt));
+ const differentTimes=new Set(dates.values()).size>1;
+ for(const [name,date] of dates){
+   if(!date||date===time)continue;
+   bullets.push((differentTimes && name?name+': ':'')+'Records retrieved '+date+'.');
+   if(!differentTimes)break;
+ }
+ for(const s of sections)if(s.refreshWarning){
+   const warning=(clinic(s)||'Clinic')+': '+s.refreshWarning;
+   if(!bullets.includes(warning))bullets.push(warning);
+ }
+ return {generated,expiry,bullets};
+}
+function freshnessSection(generatedAt,retrievedAt,sections,exp){
+ const {generated,expiry,bullets}=freshness(generatedAt,retrievedAt,sections,exp);
+ const div='<div xmlns="http://www.w3.org/1999/xhtml"><p><b>'+escapeXml(generated)+'</b>'+escapeXml(expiry)+
+   '</p><ul>'+bullets.map(item=>'<li>'+escapeXml(item)+'</li>').join('')+'</ul></div>';
+ return {title:'About this summary',text:{status:'generated',div}};
 }
 const actionColors={
  taking:'background:#fde2dc;color:#a3261b', dose:'background:#ede4fb;color:#5b21b6',
@@ -450,12 +477,11 @@ async function stop(id){
    save();check();notify();
  }finally{pending.delete(id);}
 }
-async function publish(documentBundle,duration,onProgress){
+async function publish(documentBundle,duration,onProgress,retrievedAt,sections){
  if(!storageKey||root.HTT_PRIVACY?.ended||!Object.hasOwn(periods,duration))throw Error('No active session or invalid duration');
  const session=storageKey;
  const exp=Math.floor(Date.now()/1000)+periods[duration];
- const section=documentBundle.entry[0].resource.section[0].text;
- section.div=section.div.replace('</div>','<p>Link expires '+escapeXml(displayTime(exp*1000))+'. The sender can stop sharing earlier. Saved copies may remain.</p></div>');
+ documentBundle.entry[0].resource.section[0].text=freshnessSection(documentBundle.timestamp,retrievedAt,sections,exp).text;
  onProgress('Encrypting selected information…');
  const jose=await import('https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm');
  const key=crypto.getRandomValues(new Uint8Array(32));
@@ -486,16 +512,16 @@ async function create(identity,sections,onProgress=()=>{},generatedAt=new Date()
  const document=bundle(identity,sections,generatedAt,retrievedAt);
  // Keep the exact selected narrative in memory. Print expiry separately next to the QR.
  const printSections=document.entry[0].resource.section.map(({title,text})=>({title,text:{div:text.div}}));
- const result=await publish(document,duration,onProgress);
+ const result=await publish(document,duration,onProgress,retrievedAt,sections);
  return {...result,printSections};
 }
 function createOriginal(data,documentBundle,duration,onProgress){
  if(!data.authorized || !data.patient?.id || !(data.patient.identifier||[]).some(i=>i.system==='https://health-through-time.example/synthetic'))throw Error('Sample patients only');
- return publish(documentBundle,duration,onProgress);
+ return publish(documentBundle,duration,onProgress,data.retrievedAt);
 }
 root.addEventListener('focus',check);
 document.addEventListener('visibilitychange',check);
-root.HTT_HEALTH_LINK={matchNotice,displayTime,useSection,create,createOriginal,bundle,medicationNote,fillNote,freshness,freshnessSection,begin,clear,list,stop};
+root.HTT_HEALTH_LINK={displayTime,useSection,create,createOriginal,bundle,medicationNote,fillNote,freshness,freshnessSection,begin,clear,list,stop};
 if(root.customElements)customElements.define('htt-link-manager',class extends HTMLElement{
  connectedCallback(){
    this.update=()=>this.draw();

@@ -686,8 +686,8 @@ test('preview, generated QR and shared document distinguish retrieval and creati
   const {w,dom,errors}=await open();
   const d=w.document;
   w.HTT_RECORD.shareIdentity={synthetic:true,name:'Sample Patient'};
-  w.HTT_RECORD.retrievedAt=new w.Date(2026,11,12,10).toISOString();
-  const clock=new w.Date(2026,11,15,11,30).getTime();
+  w.HTT_RECORD.retrievedAt='2026-12-17T22:20:00Z';
+  const clock=Date.parse('2026-12-17T22:23:00Z');
   w.Date=class extends w.Date { constructor(...args){super(...(args.length?args:[clock]));} static now(){return clock;} };
   let bundle;
   w.HTT_HEALTH_LINK.create=async(identity,sections,progress,generatedAt,retrievedAt)=>{
@@ -696,19 +696,26 @@ test('preview, generated QR and shared document distinguish retrieval and creati
   };
   button(w,'Share my health information').click();await settle();
   const preview=d.querySelector('.htt-share-preview .summary-freshness');
-  assert.match(preview.textContent,/Preview · 12\/15\/2026/);
-  assert.match(preview.textContent,/Records retrieved 12\/12\/2026/);
-  assert.doesNotMatch(preview.textContent,/Generated/);
+  assert.equal(preview.querySelector('strong').textContent,'Preview · Dec 17, 2026 at 10:23 PM UTC');
+  const expected=[
+    "A snapshot of what the patient chose to share. It won't update, and some information may be missing.",
+    "Shown as each clinic sent it, not independently checked. Missing doesn't mean it didn't happen.",
+    'Records retrieved Dec 17, 2026 at 10:20 PM UTC.'
+  ];
+  const bullets=el=>Array.from(el.querySelectorAll('ul li'),li=>li.textContent);
+  assert.deepEqual(bullets(preview),expected);
+  assert.doesNotMatch(preview.textContent,/Shared by|expir|stop sharing/i);
   button(w,'Create health link').click();await settle();
   const ready=d.querySelector('.htt-share-ready .summary-freshness');
   const composition=bundle.entry[0].resource;
   const narrative=composition.section[0].text.div;
   assert.equal(bundle.timestamp,new w.Date(clock).toISOString());
   assert.equal(composition.date,bundle.timestamp);
-  for (const text of [ready.textContent,narrative]) {
-    assert.match(text,/Generated 12\/15\/2026/);
-    assert.match(text,/Records retrieved 12\/12\/2026/);
-    assert.match(text,/does not update automatically/);
+  const xml=new w.DOMParser().parseFromString(narrative,'application/xhtml+xml');
+  for(const el of [ready,xml.documentElement]){
+    assert.equal(el.firstElementChild.textContent,'Shared by the patient on Dec 17, 2026 at 10:23 PM UTC');
+    assert.deepEqual(bullets(el),expected);
+    assert.doesNotMatch(el.textContent,/Link expires|This is a selection|See each source|Records are shown as each clinic/);
   }
   assert.equal(composition.section.filter(s=>s.title==='About this summary').length,1);
   assert.deepEqual(errors,[]);
@@ -803,7 +810,7 @@ test('IPS combines selected lab sources into one table without trimming Observat
    const xml=new w.DOMParser().parseFromString(sec.text.div,'application/xhtml+xml');
    assert.equal(xml.querySelectorAll('table').length,1);
    const sections=doc.entry[0].resource.section;
-   const checked="Records are shown as each clinic sent them and were not independently checked. If something is missing, that doesn't mean it didn't happen.";
+   const checked="Shown as each clinic sent it, not independently checked. Missing doesn't mean it didn't happen.";
    const text=s=>new w.DOMParser().parseFromString(s.text.div,'application/xhtml+xml').documentElement.textContent;
    assert.deepEqual(Array.from(sections.filter(s=>text(s).includes(checked)),s=>s.title),['About this summary']);
    assert(!sections.some(s=>text(s).includes('Not independently verified')));
@@ -1155,7 +1162,17 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    assert.equal(document.entry.find(e=>e.resource.resourceType==='Organization').resource.name,'Health Through Time™ (synthetic demonstration)');
    assert(!JSON.stringify(payload).includes('secret'));
    assert(!JSON.stringify(w.sessionStorage).includes(payload.key));
-   assert(document.entry[0].resource.section[0].text.div.includes(w.HTT_HEALTH_LINK.displayTime(expiry*1000)));
+   const about=document.entry[0].resource.section[0].text.div;
+   const xml=new w.DOMParser().parseFromString(about,'application/xhtml+xml');
+   const header=xml.querySelector('p');
+   const utc=ms=>new Date(ms).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})+
+     ' at '+new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'UTC'})+' UTC';
+   assert.equal(header.firstElementChild.localName,'b');
+   assert.equal(header.firstElementChild.textContent,'Shared by the patient on '+utc(document.timestamp));
+   assert.equal(header.lastChild.nodeValue,' · Link expires '+utc(expiry*1000));
+   assert.equal(d.querySelector('.htt-share-ready .summary-freshness strong').parentElement.textContent,header.textContent);
+   assert([...xml.querySelectorAll('li')].some(li=>li.textContent==='The patient can stop sharing early. Saved copies may remain.'));
+   assert.doesNotMatch(about,/The sender can stop sharing earlier|See each source|Records from \d+ clinics/);
    assert.match(manage().textContent,/1 active/);
    await share();await share();await click('24 hours');await create();
    assert.match(manage().textContent,/2 active/);
@@ -1214,7 +1231,7 @@ test('individual selections filter the shared document and survive reordered or 
    assert.doesNotMatch(preview(),/Private medicine B|New medicine C|diabetes/i);
    await click(find('Create health link'));
    assert.match(doc,/Example medicine A/);assert.match(doc,/Example glucose/);
-   assert.match(doc,/Other health information may be missing/);
+   assert.match(doc,/A snapshot of what the patient chose to share.*some information may be missing/);
    assert.doesNotMatch(doc,/Private medicine B|New medicine C|diabetes|Example allergy/i);
    assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
@@ -1428,14 +1445,14 @@ test('only selected paired records include a match note and changed identity blo
    const choose=async()=>{d.querySelector('[aria-label="Optional second source"] button').click();await settle();};
    const preview=()=>d.querySelector('.htt-share-preview').textContent;
    const create=()=>click('Create health link');
-   await share();assert.doesNotMatch(preview(),/both records|Riverbend/);
+   await share();assert.doesNotMatch(preview(),/Records from \d+ clinics|Riverbend/);
    await create();
-   assert.doesNotMatch(JSON.stringify(documents[0]),/both records|Riverbend/);
+   assert.doesNotMatch(JSON.stringify(documents[0]),/Records from \d+ clinics|Riverbend/);
    await share();await share();await choose();
-   assert(preview().includes(w.HTT_HEALTH_LINK.matchNotice));
+   assert(preview().includes('Records from 2 clinics, matched by name, birth date and sample ID.'));
    await create();
    assert.equal(documents.length,2);
-   assert(JSON.stringify(documents[1]).includes(w.HTT_HEALTH_LINK.matchNotice));
+   assert(JSON.stringify(documents[1]).includes('Records from 2 clinics, matched by name, birth date and sample ID.'));
    assert.doesNotMatch(JSON.stringify(documents[1]),/riverbend-884|complex-care|health-through-time.example/);
    await share();await share();await choose();
    other.identifier[0].value='changed';
@@ -2653,7 +2670,7 @@ test('print uses only selected IPS narratives, adding the actual QR and expiry o
     assert.equal(uploads,0);
     assert.equal(paper.querySelector('h1').textContent,'Health Through Time™ – Selected health information');
     assert.match(paper.textContent,/Class Demo · Date of birth: 03\/15\/1960/);
-    assert.match(paper.textContent,/Generated .*Records retrieved .*This is a selection/);
+    assert.match(paper.textContent,/Shared by the patient on .*UTCA snapshot of what the patient chose to share/);
     assert.match(paper.textContent,/Example medicine A.*Confirm the correct dose/s);
     assert.doesNotMatch(paper.textContent,/Past product|Past medications/);
     assert.match(paper.textContent,/Reported medication use.*2 tablets daily/s);
@@ -3149,4 +3166,21 @@ test('Remembered dose, optional reason, patient addition and allergy correction 
     next.HTT_REMEMBER.save(next.HTT_RECORD,{...saved,added:[]});
     assert(!JSON.stringify(next.localStorage).includes('Personal supplement'));
   }finally{next.close();}
+});
+
+test('About this summary omits repeated minutes and keeps each clinic warning as escaped XHTML',async()=>{
+  const {w}=await open();
+  try{
+    const sections=['North & West','South','East'].map(clinic=>({clinic,matchedSources:true,
+      retrievedAt:'2026-12-17T22:23:01Z',refreshWarning:'Could not refresh <records>.'}));
+    const shared='2026-12-17T22:23:59Z';
+    const about=w.HTT_HEALTH_LINK.freshnessSection(shared,'by-source',sections,Date.parse('2026-12-18T22:23:00Z')/1000);
+    const xml=new w.DOMParser().parseFromString(about.text.div,'application/xhtml+xml');
+    assert.equal(xml.querySelector('p').textContent,'Shared by the patient on Dec 17, 2026 at 10:23 PM UTC · Link expires Dec 18, 2026 at 10:23 PM UTC');
+    const list=Array.from(xml.querySelectorAll('li'),li=>li.textContent);
+    assert(list.includes('Records from 3 clinics, matched by name, birth date and sample ID.'));
+    assert.deepEqual(list.slice(-3),sections.map(s=>s.clinic+': '+s.refreshWarning));
+    assert.doesNotMatch(about.text.div,/Records retrieved|See each source|The name, birth date|<records>/);
+    assert.doesNotMatch(w.HTT_HEALTH_LINK.freshnessSection(shared,sections[0].retrievedAt,[sections[0]]).text.div,/Records retrieved|matched by|Link expires/);
+  }finally{w.close();}
 });
