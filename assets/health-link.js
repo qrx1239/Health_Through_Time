@@ -1,7 +1,7 @@
 /* Synthetic-only SMART Health Link document. No access token or raw patient identifiers leave the app. */
 (function(root){
 'use strict';
-const pastMedicationNote='Past medications can help explain differences between medication lists.';
+
 const medicationNote='Medication information is based on available health records and patient-reported updates. An active prescription does not necessarily indicate current use. Please review any discrepancies with your healthcare provider.';
 const API='https://api.vaxx.link/api/shl';
 const base64url=value=>{const bytes=typeof value==='string'?new TextEncoder().encode(value):value;let binary='';for(const b of bytes)binary+=String.fromCharCode(b);return btoa(binary).replace(/=+$/g,'').replace(/\+/g,'-').replace(/\//g,'_');};
@@ -32,11 +32,52 @@ function freshnessSection(generatedAt,retrievedAt,sections) {
  const verification="Records are shown as each clinic sent them and were not independently checked. If something is missing, that doesn't mean it didn't happen.";
  return {title:'About this summary',text:{status:'generated',div:'<div xmlns="http://www.w3.org/1999/xhtml"><p><b>'+escapeXml(info.generated)+'</b><br/>'+escapeXml(info.records)+'</p><p>'+escapeXml(info.warning)+'</p><p>'+escapeXml(verification)+'</p>'+(sections?.some(s=>s.matchedSources)?'<p>'+escapeXml(matchNotice)+'</p>':'')+'</div>'}};
 }
+const actionColors={
+ taking:'background:#fde2dc;color:#a3261b', dose:'background:#ede4fb;color:#5b21b6',
+ duplicate:'background:#fdf0c4;color:#7a4b00', ask:'background:#eceff3;color:#374151'
+};
+function clinicianTag(row){
+ const tag=(type,text)=>'<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-weight:600;'+
+   actionColors[type]+'">'+escapeXml(text)+'</span>';
+ const status=row.answer?.status;
+ if(row.statusConflict||status==='not-taken')return tag('taking','Confirm if patient should have stopped');
+ if(status==='unknown')return tag('taking','Confirm if patient should be taking this');
+ if(/fills may have run out/i.test(row.reviewReason))return tag('taking','Confirm if patient is still taking');
+ if(row.differentDose||row.competingDirections)return tag('dose','Confirm the correct dose');
+ if(row.multipleStrengths)return tag('dose','Confirm the total dose');
+ if(row.duplicateMedicine)return tag('duplicate','Confirm which '+row.duplicateMedicine+' order is current');
+ if(row.brandWarning||/Possible duplicate|Multiple orders/.test(row.reviewReason))return tag('duplicate','Confirm which order is current');
+ if(row.clinicianReview)return tag('taking','Confirm if patient should be taking this');
+ return status?'':tag('ask','Ask patient if taking');
+}
 function reviewHtml(row){
- const lines=escapeXml(row.reviewReason||'').split('\n');
- if(!row.clinicianReview)return lines.join('<br/>');
- lines[0]='<b>'+lines[0]+'</b>';
- return '<span style="color:#b3261e">'+lines.join('<br/>')+'</span>';
+ return row.clinicianReview?'<b>Clinician:</b> '+clinicianTag(row):escapeXml(row.reviewReason).replace(/\n/g,'<br/>');
+}
+function takingHtml(row){
+ switch(row.answer?.status){
+   case 'active':return '<b style="color:#1b7a3a">Yes</b>'+(row.differentDose?
+     '<br/><span style="background:#dbeafe;color:#1d4ed8;font-weight:600">'+escapeXml(row.answer.dose)+'</span>':'');
+   case 'not-taken':return 'No';
+   case 'unknown':return 'Unsure';
+   default:return '<span style="color:#555">Not answered</span>';
+ }
+}
+function medicationTable(sections){
+ const notes=sections.map(sectionNote).join('');
+ const rows=sections.flatMap(s=>s.rows.map(row=>({row,clinic:s.clinic})));
+ if(!rows.length)return notes;
+ const compare=new Intl.Collator('en',{sensitivity:'base',numeric:true}).compare;
+ rows.sort(({row:a},{row:b})=>compare(a.sortName||a.name,b.sortName||b.name)||compare(a.name,b.name));
+ const headers=['Medication','Directions (original prescription)','Origin','Order status','Patient taking?','Clinician to confirm'];
+ const body=rows.map(({row,clinic})=>{
+   const cells=['<b>'+escapeXml(row.name)+'</b>',escapeXml(row.directions||'—').replace(/\n/g,'<br/>'),
+     row.patientEntered?'<b>Patient entered</b>':escapeXml(clinic||'—'),
+     row.patientEntered?'—':escapeXml(row.orderStatus||'—'),takingHtml(row),clinicianTag(row)];
+   return '<tr><td>'+cells.join('</td><td>')+'</td></tr>';
+ });
+ return '<p>'+retrievalStamp(sections)+'. Listed in alphabetical order.</p>'+notes+'<p>'+escapeXml(medicationNote)+'</p>'+
+   '<table><thead><tr>'+headers.map(h=>'<th style="text-align:left">'+h+'</th>').join('')+
+   '</tr></thead><tbody>'+body.join('')+'</tbody></table>';
 }
 function useSection(rows,sourceStamp){
  const title='Reported medication use';
@@ -115,9 +156,6 @@ function selectedEntries(sections,patient){
        const item=include(resource,component);
        if(!item)continue;
        addRef(section,item);
-       // Also make the redacted order readable outside the Composition.
-       if(section.kind==='pastMeds')item.text=narrative('<p><b>'+escapeXml(row.name)+'</b><br/>'+
-         escapeXml(row.resourceText ?? row.sub).replace(/\n/g,'<br/>')+'</p>');
        if(resource.resourceType==='MedicationRequest')orders.push(item);
      }
      if(section.kind==='meds' && row.answer){
@@ -185,7 +223,6 @@ function selectedEntries(sections,patient){
    }
    const resource=copy(original);
    resource.meta={source:origin};
-   if(item.text)resource.text=item.text;
    entries.push({fullUrl:item.fullUrl,resource});
  }
  return {entries,refs,reports,identifiers};
@@ -233,11 +270,14 @@ function sectionNote(sec){
  return '<p><b>'+escapeXml(sec.clinic)+':</b> '+escapeXml(detail[0].toUpperCase()+detail.slice(1)+
    ", so some may be missing. This doesn't mean there are none.")+'</p>';
 }
-function labIntro(sections){
+function retrievalStamp(sections){
  const times=sections.map(s=>s.retrievedAt?displayTime(s.retrievedAt):'time unavailable');
  const stamp=new Set(times).size===1?'Retrieved '+times[0]:
    'Retrieved: '+sections.map((s,i)=>s.clinic+' '+times[i]).join('; ');
- return '<p>Most recent result for each test from each clinic, newest first. '+escapeXml(stamp)+'.</p>';
+ return escapeXml(stamp);
+}
+function labIntro(sections){
+ return '<p>Most recent result for each test from each clinic, newest first. '+retrievalStamp(sections)+'.</p>';
 }
 const flagColors={Normal:'#1b7a3a',High:'#b3261e',Low:'#1f5fa8'};
 function labTable(sections){
@@ -277,16 +317,13 @@ function renderSection(sec){
  const note=sectionNote(sec);
  if(sec.kind==='medUse'&&sec.rows.length)return useSection(sec.rows,sec.sourceStamp).text.div
    .replace(/^<div[^>]*>|<\/div>$/g,'');
- const warning=sec.kind==='meds'&&sec.rows.length?'<p>'+escapeXml(medicationNote)+'</p>':'';
  const items=sec.rows.map(r=>{
    const details=[r.sub,r.right,r.extra].filter(Boolean)
      .map(v=>escapeXml(v).replace(/\n/g,'<br/>'));
    if(r.reviewReason)details.unshift(reviewHtml(r));
-   const separator=r.medicationLines?'<br/>':' — ';
-   return '<li>'+['<b>'+escapeXml(r.heading || r.name)+'</b>',...details].join(separator)+'</li>';
+   return '<li>'+['<b>'+escapeXml(r.heading || r.name)+'</b>',...details].join(' — ')+'</li>';
  });
- if(sec.kind==='pastMeds')return source+'<ul>'+items.join('')+'</ul>';
- return source+note+warning+(items.length?'<ul>'+items.join('')+'</ul>':'');
+ return source+note+(items.length?'<ul>'+items.join('')+'</ul>':'');
 }
 function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  const patient=entry({resourceType:'Patient',name:[{text:identity.name}],...(identity.birthDate?{birthDate:identity.birthDate}:{})});
@@ -298,7 +335,7 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  // A required section occurs exactly once, even with two selected sources.
  const groups=new Map();
  for(const sec of sections){
-   const kind=sec.kind==='pastMeds'?'meds':sec.kind;
+   const kind=sec.kind;
    if(!groups.has(kind))groups.set(kind,[]);
    groups.get(kind).push(sec);
  }
@@ -309,12 +346,7 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
    const included=new Set(group.flatMap(s=>Array.from(selected.refs.get(s)||[])));
    if(kind==='meds')for(const s of groups.get('medUse')||[])for(const item of selected.refs.get(s)||[])included.add(item);
    if(included.size)sec.entry=Array.from(included,referenceTo);
-   let html=kind==='tests'?labTable(group):group.filter(s=>s.kind!=='pastMeds').map(renderSection).join('');
-   const history=group.filter(s=>s.kind==='pastMeds');
-   if(history.length){
-     html+='<h3>Past medications</h3><p>'+escapeXml(pastMedicationNote)+'</p>'+
-       history.map(renderSection).join('');
-   }
+   let html=kind==='meds'?medicationTable(group):kind==='tests'?labTable(group):group.map(renderSection).join('');
    if(required[kind]&&!included.size){
      const reason=sections.emptyReasons?.[kind]||'withheld';
      sec.emptyReason={coding:[{system:'http://terminology.hl7.org/CodeSystem/list-empty-reason',code:reason}]};
@@ -332,7 +364,8 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
    }
    sec.entry=(sec.entry||[]).concat(selected.reports.map(r=>referenceTo(r.statement)));
    const lines=selected.reports.map(({row})=>'<li>'+escapeXml(row.heading || row.name)+' — '+
-     escapeXml(row.answer.dose||({'not-taken':'Patient reports not taking',unknown:'Patient unsure',active:'Patient confirmed'})[row.answer.status])+'</li>');
+     escapeXml(row.answer.dose||({'not-taken':'Patient reports not taking',unknown:'Patient unsure',active:'Patient confirmed'})[row.answer.status])+
+     (row.answer.note?'<br/>'+escapeXml(row.answer.note):'')+'</li>');
    sec.text.div=sec.text.div.replace('</div>','<p>Patient reported</p><ul>'+lines.join('')+'</ul></div>');
  }
  const composition=entry({resourceType:'Composition',status:'final',type:{coding:[{system:'http://loinc.org',code:'60591-5'}]},
@@ -448,7 +481,7 @@ function createOriginal(data,documentBundle,duration,onProgress){
 }
 root.addEventListener('focus',check);
 document.addEventListener('visibilitychange',check);
-root.HTT_HEALTH_LINK={matchNotice,displayTime,useSection,create,createOriginal,bundle,medicationNote,pastMedicationNote,freshness,freshnessSection,begin,clear,list,stop};
+root.HTT_HEALTH_LINK={matchNotice,displayTime,useSection,create,createOriginal,bundle,medicationNote,freshness,freshnessSection,begin,clear,list,stop};
 if(root.customElements)customElements.define('htt-link-manager',class extends HTMLElement{
  connectedCallback(){
    this.update=()=>this.draw();

@@ -18,10 +18,10 @@ Patients can compare a prescription with what they take at home, see how test re
 - **Your health history, told as a story.** Each condition gets its own timeline that lines up visits, milestones, medication changes and test results, so patients can see what changed and when. **Read my story** turns it into a plain-language written account, and **Questions for my next visit** keeps questions next to the records that raised them.
 - **The patient is the final voice on their medication list.** Patients can say whether they take each medicine, how they actually take it, or that they stopped. The original chart never changes, and the care team sees the prescription and the patient's answer side by side.
 - **It catches the medication problems clinicians look for.** The app flags a medicine that's active at one clinic and stopped at another, brand and generic versions of the same medicine, multiple strengths and conflicting directions. When a combination medicine shares an ingredient with another current medicine, such as Opsynvi and macitentan, the patient picks which one they take and confirms it. Combination medicines show every ingredient.
-- **It kills the clipboard with a validated health summary.** Patients choose exactly what to share, including past medications and the reason each one stopped, when recorded. The summary is an International Patient Summary (IPS) FHIR document that passed the HL7 FHIR Validator, shared by QR code, link or a printed page.
+- **It kills the clipboard with a validated health summary.** Patients choose exactly what to share, including current medications and doses given in the clinic. The summary is an International Patient Summary (IPS) FHIR document that passed the HL7 FHIR Validator, shared by QR code, link or a printed page.
 - **It's honest about missing information.** The app tells patients when records couldn't be loaded, when a record says "none," and when nothing came back, so an empty row is never mistaken for a clean history.
 - **It's built for real families.** Baby ages show in days, weeks or months. When a record shows a patient has passed away, the app shows the medicines as records only instead of asking questions. If a sign-in expires, patients sign in again without losing their work.
-- **Privacy comes first.** After sign-in, the app has read-only access to the patient's chart. Patients review and can change the selected records before sharing. Nothing is sent automatically. Questions and past medications are excluded unless the patient chooses to include them. Shared summaries contain no patient IDs or sign-in tokens, the FHIR client and QR code library are integrity-checked, and the app signs out after 15 minutes without activity.
+- **Privacy comes first.** After sign-in, the app has read-only access to the patient's chart. Patients review and can change the selected records before sharing. Nothing is sent automatically. Questions are excluded unless the patient chooses to include them. Shared summaries contain no patient IDs or sign-in tokens, the FHIR client and QR code library are integrity-checked, and the app signs out after 15 minutes without activity.
 - **Designed for accessibility.** It works with a keyboard and screen readers, respects reduced motion, and adjusts for phones and 200% zoom.
 - **Designed by a pharmacist** with more than 15 years in retail, hospital, infusion, and specialty pharmacy.
 
@@ -31,8 +31,8 @@ Open [the app](https://qrx1239.github.io/Health_Through_Time/) and select **Sign
 
 1. **See a medication conflict.** Choose **Many conditions, complex care**. Select **See where my records come from**, then **Add Riverbend Clinic (sample)** and **Connect Riverbend Clinic**. In **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**: Active in the sandbox and Stopped at Riverbend.
 2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. The chart doesn't change.
-3. **See what the care team gets.** Select **Share my health information**, include **Past medications** from Riverbend, then **Jump to preview**. Atorvastatin shows the Active prescription next to "Patient reports not taking," with a review note, and Riverbend's stopped order is listed under past medications.
-4. **Follow a cancer story.** Sign out and choose **Colon cancer, chemo dose changes**. On the colon cancer timeline, select the first milestone flag in 2025 (August) to see the stage change from Stage IVA to Stage IVB, with the care team's note. The timeline also shows chemotherapy dose reductions and the CEA trend. In the share preview, include **Past medications** to see chemotherapy dose changes and the **Reason stopped** for orders that have one recorded.
+3. **See what the care team gets.** Select **Share my health information**, then **Jump to preview**. Atorvastatin shows the active prescription next to "Patient reports not taking". It’s flagged for the clinician because Riverbend lists it as stopped.
+4. **Follow a cancer story.** Sign out and choose **Colon cancer, chemo dose changes**. On the colon cancer timeline, select the first milestone flag in 2025 (August) to see the stage change from Stage IVA to Stage IVB, with the care team's note. The timeline also shows chemotherapy dose reductions and the CEA trend. In the share preview, include **Doses given in the clinic** to see the chemotherapy infusions.
 5. **Kill the clipboard.** Select **Create health link** to get a QR code, then **Print summary** for a clean printout with the QR code at the top of page 1.
 
 ## Launch instructions
@@ -98,7 +98,7 @@ Patients can start with a question about their health, explore the records that 
     </tr>
     <tr>
       <td><strong>“What would help my pro&shy;vider<br>under&shy;stand my history?”</strong></td>
-      <td>Open <strong>Share my health information</strong> to choose which details to include and preview the summary. With an eligible synthetic record, patients can share it by QR code, link or a printed page, and can include past medications to explain why lists differ.</td>
+      <td>Open <strong>Share my health information</strong> to choose which details to include and preview the summary. With an eligible synthetic record, patients can share it by QR code, link or a printed page.</td>
     </tr>
   </tbody>
 </table>
@@ -373,7 +373,7 @@ An **Active** order tells the patient what was prescribed. It doesn’t confirm 
 - **When records disagree.** With two sources connected, the app compares active orders with stopped, finished, cancelled or paused orders for the same medicine.
   - The medicine shows **Medication records differ** with each source's status and asks the patient to confirm what they take with their care team.
   - A discrepancy counts once toward medications to confirm.
-  - Sharing the medicine includes a review warning. The other clinic's records stay private unless selected, and patients can include its stopped order as a past medication.
+  - Sharing the current medicine flags the status difference for the clinician. The other clinic's stopped order stays out of the summary.
 - **Which orders appear.** The app skips drafts, orders marked as entered in error and instructions not to perform an order. It groups orders by RxNorm code and strength when available. Otherwise it ignores capitalization and extra spaces in the name, keeping the first display name. Combination medicines, such as extended-release products with two ingredients, show every ingredient in the name.
 - **What needs review.** The app flags these for review, and the preview and shared summary carry the warnings:
   - multiple strengths (aspirin 81 mg and aspirin 325 mg stay on separate rows), possible duplicates and conflicting directions
@@ -512,7 +512,7 @@ Patients can use a SMART Health Link to bring a summary to check-in. Showing the
 
 **To try QR sharing**, choose any of the three teaching patients and sign in through SMART. Sharing works only for the teaching patients, because the app checks for their synthetic identifier before creating a link. Other sandbox patients can still use the timeline.
 
-1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Choose **Doses given in the clinic** to share recorded administrations. Include **Past medications** to show stopped or finished orders and the reason each one stopped, when recorded.
+1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Choose **Doses given in the clinic** to share recorded administrations.
 2. **Add questions if helpful.** Under **Questions for my next visit**, select **Choose items** to include individual questions, concerns and related records.
 3. **Check the summary.** Select **Jump to preview**. Review the patient details, record sources, dates and any warnings. Use **Edit choices** to make changes.
 4. **Set an expiration and create a QR code.** Choose **24 hours** (the default), **7 days** or **30 days**, then select **Create health link**.
@@ -525,12 +525,12 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 - Patients choose individual records and questions, preview the summary, set an expiration, share an encrypted copy by QR code or link and stop sharing early.
 - The shared summary is an International Patient Summary (IPS) FHIR document with the three required sections: Medication Summary, Allergies and Intolerances, and Problems. In testing, shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles, with terminology checking on, with no errors.
-- Patients can add relevant past medications, with the reason each one stopped when the record includes it, to help explain why medication lists differ.
+- Patients can review past prescriptions on their timeline. These orders stay out of the shared summary.
 - Patients can print a clean summary, with the QR code on page 1 when a link has been created, for a check-in desk or a patient without a smartphone.
 
 **What the recipient sees.** A dated summary with the patient's name, date of birth when available, the selected sections and any included questions.
 - **Records stay as they are.** The summary includes copies of the selected FHIR records with their clinical values unchanged. The patient's own reported medication use is kept separately.
-- **Each medicine** shows the original prescription and order status, then the patient-reported use and a review note when they differ.
+- **Each medicine** appears in an alphabetical table with the original directions, source, order status, patient’s answer and any action for the clinician.
 - **Dates and limits.** The summary shows any available retrieval dates and warns that information may be missing or out of date. It won't update automatically.
 - **Empty sections explain why:** **Not included in this summary**, **Not available** or **None recorded**.
 
@@ -572,7 +572,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 - All 243 automated tests passed. They cover FHIR mapping, medication review, sharing, privacy and sign-in behavior.
 - All four teaching data files passed the HL7 FHIR R4 Validator with zero errors.
-- Shared summaries for all three teaching patients, including past medications, passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
+- Shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
 - An automated WCAG 2.1 AA accessibility scan found no issues on the welcome page, launch page, timeline and sharing screen.
 - A manual check with the VoiceOver screen reader on a Mac confirmed that sign-in, the timeline and the sharing screen can be used with only a keyboard and spoken labels.
 - The app was also tested in WebKit, the engine behind Safari, using Playwright with iPhone 13 emulation in portrait and landscape and a desktop window. All three teaching patients completed sign-in, medication review, visit questions, sharing, printing and the expired sign-in flow. Emulation approximates an iPhone but isn't the same as testing on a physical device.

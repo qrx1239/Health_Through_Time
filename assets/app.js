@@ -2667,33 +2667,15 @@ class Component extends DCLogic {
         status==='unknown' ? 'Patient is unsure whether they take this medicine.' : '';
       const right=status==='active' ? (edit?'Patient reported'+(edit.when?' · '+edit.when.split(' · ')[0]:''):'Patient confirmed') :
         status || deceased?'':'Needs review';
-      return {name,sub:lines.join('\n'),right,medicationLines:true,color:statusOf2(name).color,
+      return {name,sub:lines.join('\n'),right,color:statusOf2(name).color,
+        sortName:medicineSortName(name), patientEntered:isPatientEnteredMed(name), directions:isPatientEnteredMed(name)?dose:original,
+        orderStatus:med.orderList?orders.length+' active orders':orders.at(-1)?.statusText,
+        differentDose:!!different, multipleStrengths:med.reviewReason?.startsWith('Multiple strengths'),
+        competingDirections:med.reviewReason?.startsWith('Different directions'),
         reviewReason:med.reviewReason, discrepancy, brandWarning:brands.get(name),
         sources:()=>orders.map(o=>({resource:o.resource})),
         answer:status?{status,dose}:null};
     });
-    // Keep each historical prescription independently selectable, including
-    // repeat orders for the same product. An order date is not a stop date.
-    const pastItems=pastNames.flatMap(name=>(MEDS[name].sourceOrders||[])
-      .filter(o=>['stopped','completed','cancelled'].includes(o.resource.status))
-      .map(({resource,statusText,instructions})=>{
-        const ends=(resource.dosageInstruction||[]).map(d=>d.timing?.repeat?.boundsPeriod?.end).filter(Boolean);
-        const validityEnd=resource.dispenseRequest?.validityPeriod?.end;
-        const status='Order status — '+statusText;
-        const reason=resource.statusReason?.text?.trim() || resource.statusReason?.coding?.find(c=>c.display?.trim())?.display;
-        const details=[
-          ...Array.from(new Set(ends),end=>'Scheduled end — '+end.split('T')[0]),
-          validityEnd && 'Prescription valid until — '+validityEnd.split('T')[0],
-          instructions!=='Directions not supplied' && 'Original prescription — '+instructions
-        ].filter(Boolean);
-        const sub=[status+(resource.authoredOn?' · Written '+writtenDate(resource):''),
-          reason && 'Reason stopped — '+reason,...details].filter(Boolean).join('\n');
-        // Keep the MedicationRequest narrative independent of the sharing display.
-        const resourceText=[status,resource.authoredOn && 'Written — '+resource.authoredOn.split('T')[0],
-          ...details].filter(Boolean).join('\n');
-        return {name,sub,resourceText,medicationLines:true,brandWarning:brands.get(name),
-          sources:()=>[{resource}]};
-      }));
     // ---- sidebar topics
     const TOPICS = [['meds', 'Medications'], ['allergies', 'Allergies'], ['conds', T('Diagnoses / problem list','Health conditions')], ['vax', T('Immunizations','Vaccinations')], ['tests', T('Laboratory and diagnostic results','Lab results')], ['procs', 'Procedures and devices'], ['visits', T('Encounters','Hospitalizations and urgent care visits')], ['story', T('Condition summaries','Read the story')], ['changed', T('Clinical updates','What changed')], ['done', 'Completed reviews']].concat(P ? [['patientNotes', 'What I added']] : [], [['sources', P ? 'Connected records' : 'Data sources']]);
     const TOPIC_INFO = ['meds', 'allergies', 'conds', 'vax', 'tests', 'procs', 'visits'];
@@ -3022,8 +3004,7 @@ class Component extends DCLogic {
         .sort((a,b)=>Date.parse(doseDate(b.r))-Date.parse(doseDate(a.r)))
         .map(({r,sig})=>({name,sub:['Administered',doseDate(r),sig].filter(Boolean).join(' · '),sources:()=>[{resource:r}]})));
     if(events.length) SHARE_CATS.push(['medEvents','Doses given in the clinic',events]);
-    if(pastItems.length) SHARE_CATS.push(['pastMeds','Past medications',pastItems]);
-    const sharingOrder=['meds','pastMeds','medUse','medEvents',...TOPIC_INFO.slice(1)];
+    const sharingOrder=['meds','medUse','medEvents',...TOPIC_INFO.slice(1)];
     SHARE_CATS.sort((a,b)=>sharingOrder.indexOf(a[0])-sharingOrder.indexOf(b[0]));
     // Keep query failures, empty searches and filtered results distinct. Do not turn
     // a missing resource into a clinical assertion or an item in visit preparation.
@@ -3089,7 +3070,7 @@ class Component extends DCLogic {
     ]);
     const discussionGroups = [
       ['Saved concerns',Object.values(visitDraft.notes || {})],
-      ...SHARE_CATS.filter(([kind])=>!['tests','medEvents','pastMeds'].includes(kind)).map(([kind,label,rows])=>
+      ...SHARE_CATS.filter(([kind])=>!['tests','medEvents'].includes(kind)).map(([kind,label,rows])=>
         [label,kind==='meds'?curNames.map(name=>({name,sub:doseOf(name)})):rows]),
       ['Lab readings',LABS.flatMap(lab=>lab.vals.map(point=>({
         name:lab.name, sub:[point[2],lab.unit,'·',resultDay(point)].join(' '),reviewReason:lab.comparisonNote,extra:labContext(lab,point)
@@ -3146,13 +3127,13 @@ class Component extends DCLogic {
         const source=field==='otherSel'?peer.record:recordSource;
         const section={kind:k,label,note,source:()=>source?.shareSource,isMedication:k==='meds'&&!!chosen.length,
           rows:chosen.map(r=>{
-            const product = ['meds','pastMeds','medUse','medEvents'].includes(k) && medicineParts(r.name);
+            const product = ['meds','medUse','medEvents'].includes(k) && medicineParts(r.name);
             const heading = product.combination ? product.name : r.name;
             const sub = product.combination ? [r.name,r.sub].filter(Boolean).join('\n') : r.sub;
             return {...r,heading,sub,hasSub:!!sub};
           })};
         section.clinic=source?.sourceName;
-        if(k==='tests')section.retrievedAt=source?.retrievedAt;
+        if(k==='tests'||k==='meds')section.retrievedAt=source?.retrievedAt;
         if(k==='medUse' && source?.unavailable?.includes('MedicationStatement') && !chosen.length)section.wholeUnavailable=true;
         if(note && sources[k]){
           section.missing=sources[k].filter(type=>source?.unavailable?.includes(type))
@@ -3195,28 +3176,20 @@ class Component extends DCLogic {
     const sharedOrders=new Map();
     for(const section of shareSecs)for(const row of section.rows){
       if(row.brandWarning)row.reviewReason=[row.brandWarning,row.reviewReason].filter(Boolean).join('\n');
-      if(section.kind==='meds'||section.kind==='pastMeds'){
+      if(section.kind==='meds'){
         for(const {resource} of row.sources?.()||[])sharedOrders.set(resource,row);
       }
     }
-    const statusNotes=new Map();
-    for(const [active,other] of conflictPairs){
-      const currentRow=sharedOrders.get(active.resource),otherRow=sharedOrders.get(other.resource);
-      if(!currentRow&&!otherRow)continue;
-      const note=currentRow&&otherRow
-        ? 'Prescription status differs: '+active.source.sourceName+' — Active; '+other.source.sourceName+' — '+window.HTT_FHIR.orderStatusText(other.status)+'.'
-        : 'Another record lists a different prescription status for this medicine.';
-      for(const row of [currentRow,otherRow].filter(Boolean)){
-        if(!statusNotes.has(row))statusNotes.set(row,new Set());
-        statusNotes.get(row).add(note);
-      }
-    }
-    for(const [row,notes] of statusNotes){
-      row.reviewReason=[...notes,'Please confirm what you currently take with your care team.',row.reviewReason].filter(Boolean).join('\n');
+    for(const [active] of conflictPairs){
+      const row=sharedOrders.get(active.resource);
+      if(!row||row.statusConflict)continue;
+      row.statusConflict=true;
+      row.reviewReason=['Another record lists a different prescription status for this medicine.',
+        'Please confirm what you currently take with your care team.',row.reviewReason].filter(Boolean).join('\n');
     }
     // Label selected discrepancies before adding informational replacement notes.
     for(const section of shareSecs){
-      if(!['meds','pastMeds','medUse'].includes(section.kind))continue;
+      if(!['meds','medUse'].includes(section.kind))continue;
       for(const row of section.rows){
         if(row.right==='Needs review')row.right='Needs review by patient';
         if(row.discrepancy||row.reviewReason){
@@ -3228,14 +3201,6 @@ class Component extends DCLogic {
     if(ingredientGroups.length)window.HTT_IngredientReview.addReports(ingredientGroups,shareSecs);
     for(const section of shareSecs)for(const row of section.rows){
       if(row.clinicianReview)row.reviewReason='Needs review by clinician\n'+row.reviewReason;
-    }
-    // Keep both clinics' current prescriptions above the history in the preview.
-    const previewSections=shareSecs.filter(sec=>sec.kind!=='pastMeds');
-    const historySections=shareSecs.filter(sec=>sec.kind==='pastMeds');
-    if(historySections.length){
-      historySections[0].note={title:window.HTT_HEALTH_LINK.pastMedicationNote,detail:'',tone:'neutral'};
-      const lastCurrent=previewSections.map(sec=>sec.kind).lastIndexOf('meds');
-      previewSections.splice(lastCurrent+1,0,...historySections);
     }
     const requiredTypes={meds:['MedicationRequest','MedicationStatement','MedicationDispense','MedicationAdministration'],allergies:['AllergyIntolerance'],conds:['Condition']};
     const emptyReasons={};
@@ -3396,7 +3361,7 @@ class Component extends DCLogic {
       askClearVisit:() => this.setState({confirmClearVisit:true}, () => document.getElementById('htt-cancel-clear')?.focus()),
       cancelClearVisit:() => this.setState({confirmClearVisit:false}, focusClear),
       clearVisitQuestion: "Clear your note and selected records? This can't be undone.",
-      clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs:previewSections, shareNone: shareSecs.length === 0,
+      clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
       expirationText:st.expires?'Link '+st.linkNumber+' · Expires '+window.HTT_HEALTH_LINK.displayTime(st.expires*1000):'',
       expirationChoice:'This link will expire in '+st.shareExp+'. You can stop sharing earlier in this tab before signing out.',
       sharingLocked:!!(st.healthLinkBusy||st.refreshing),

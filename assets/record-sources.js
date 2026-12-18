@@ -271,8 +271,10 @@
     for(const s of medications)for(const row of s.rows){
       const drug=key(row.name);
       if(drug && !['medication','medication name not supplied','unknown'].includes(drug) &&
-        medications.some(other=>other!==s && other.rows.some(r=>key(r.name)===drug)))
+        medications.some(other=>other!==s && other.rows.some(r=>key(r.name)===drug))){
+        row.duplicateMedicine=drug;
         row.reviewReason=[row.reviewReason,'Listed by both sources. Review the orders together.'].filter(Boolean).join(' ');
+      }
     }
   }
   root.HTT_SOURCES={remember,paired,unchanged,checkCurrent,mismatch,read,example,teachingCase,matches,stamp,markOverlap,medicationConflicts,medicationReview,resolveProducts};
