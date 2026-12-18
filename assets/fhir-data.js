@@ -530,7 +530,7 @@
             order.lastFill={time:last.t};
             if(p.hasSupply && !last.variable){
               const grace=Math.max(14,last.days/2)*DAY;
-              Object.assign(order.lastFill,{days:last.days,end:p.end,gap:today>p.end+grace});
+              Object.assign(order.lastFill,{days:last.days,end:p.end,coversToday:today<p.end,gap:today>p.end+grace});
             }
           }
           const id='supply-'+first.id.replace('/','-');
@@ -774,6 +774,9 @@
       conds: conditions, labs, labsBy, rel, acute, dated, otherVisits, reviews: [], reports: [], views: [], conf: {}, presc,
       q2: {meds: Array.from(medications.keys()).slice(0, 3), labs: labs.slice(0, 3).map(x => x.key), from: minMonth}};
     const shareSource={
+      allergyHistory:(lists.AllergyIntolerance||[]).filter(r=>
+        r.clinicalStatus?.coding?.some(c=>['inactive','resolved'].includes(c.code)) ||
+        r.verificationStatus?.coding?.some(c=>c.code==='refuted')),
       counts, medications:medicationResources, patientId:patient.id, base:serverUrl?.replace(/\/$/,''),
       uri:serverUrl==='urn:htt:riverbend'?'urn:htt:riverbend':
         (/^https?:\/\//.test(serverUrl)?new URL(serverUrl).origin:'urn:htt:smart-sandbox'),

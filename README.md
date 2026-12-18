@@ -32,7 +32,7 @@ Open [the app](https://qrx1239.github.io/Health_Through_Time/) and select **Sign
 1. **See a medication conflict.** Choose **Many conditions, complex care**. Select **See where my records come from**, then **Add Riverbend Clinic (sample)** and **Connect Riverbend Clinic**. In **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**: Active in the sandbox and Stopped at Riverbend.
 2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. The chart doesn't change.
 3. **See what the care team gets.** Select **Share my health information**, then **Jump to preview**. Atorvastatin shows the active prescription next to "Patient reports not taking". It’s flagged for the clinician because Riverbend lists it as stopped.
-4. **Follow a cancer story.** Sign out and choose **Colon cancer, chemo dose changes**. On the colon cancer timeline, select the first milestone flag in 2025 (August) to see the stage change from Stage IVA to Stage IVB, with the care team's note. The timeline also shows chemotherapy dose reductions and the CEA trend. In the share preview, include **Doses given in the clinic** to see each chemotherapy medicine's last and first dose.
+4. **Follow a cancer story.** Sign out and choose **Colon cancer, chemo dose changes**. On the colon cancer timeline, select the first milestone flag in 2025 (August) to see the stage change from Stage IVA to Stage IVB, with the care team's note. The timeline also shows chemotherapy dose reductions and the CEA trend. In the share preview, include **Medication given during visits** to see each chemotherapy medicine's last and first dose.
 5. **Kill the clipboard.** Select **Create health link** to get a QR code, then **Print summary** for a clean printout with the QR code at the top of page 1.
 
 ## Launch instructions
@@ -369,7 +369,7 @@ Dates show the order of events. A test result near a medication change can give 
 
 An **Active** order tells the patient what was prescribed. It doesn’t confirm what they take at home. The app checks the care setting and order type before including an active order in the current list. Patients can compare the prescription with reported use and confirm any differences with their healthcare team.
 
-- **Order status and date.** The medication list, sharing preview and shared summary use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** or **Unknown**. Complete order dates appear as **MM/DD/YYYY**. Order details also show the original code when available, such as **Paused (on-hold)**. Missing or unfamiliar statuses never count as active. Reported use has its own wording, such as **Use unknown**.
+- **Order status and date.** The medication list and sharing preview use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** or **Unknown**. Complete order dates appear as **MM/DD/YYYY**. Order details also show the original code when available, such as **Paused (on-hold)**. Missing or unfamiliar statuses never count as active. Reported use has its own wording, such as **Use unknown**.
 - **When records disagree.** With two sources connected, the app compares active orders with stopped, finished, cancelled or paused orders for the same medicine.
   - The medicine shows **Medication records differ** with each source's status and asks the patient to confirm what they take with their care team.
   - A discrepancy counts once toward medications to confirm.
@@ -516,7 +516,7 @@ Patients can use a SMART Health Link to bring a summary to check-in. Showing the
 
 **To try QR sharing**, choose any of the three teaching patients and sign in through SMART. Sharing works only for the teaching patients, because the app checks for their synthetic identifier before creating a link. Other sandbox patients can still use the timeline.
 
-1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Choose **Doses given in the clinic** to share recorded administrations.
+1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Choose **Medication given during visits** to share recorded administrations. **Hospital stays and visits** groups encounters by care setting.
 2. **Add questions if helpful.** Under **Questions for my next visit**, select **Choose items** to include individual questions, concerns and related records.
 3. **Check the summary.** Select **Jump to preview**. Review the patient details, record sources, dates and any warnings. Use **Edit choices** to make changes.
 4. **Set an expiration and create a QR code.** Choose **24 hours** (the default), **7 days** or **30 days**, then select **Create health link**.
@@ -533,12 +533,12 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 - Patients can print a clean summary, with the QR code on page 1 when a link has been created, for a check-in desk or a patient without a smartphone.
 
 **What the recipient sees.** A dated summary with the patient's name, date of birth when available, the selected sections and any included questions.
-- **Records stay as they are.** The summary includes copies of the selected FHIR records with their clinical values unchanged. The patient's own reported medication use is kept separately.
-- **Each medicine** appears in an alphabetical table with the original directions, source, order status, patient’s answer and any action for the clinician.
+- **Records stay as they are.** The summary includes copies of the selected FHIR records with their clinical values unchanged. Patient reports appear in the medication table, with the original prescriptions preserved.
+- **Each medicine** appears in an alphabetical table with the original directions, source, last recorded fill or clinic dose, patient’s answer and any action for the clinician.
 - **Dates and limits.** The summary shows any available retrieval dates and warns that information may be missing or out of date. It won't update automatically.
 - **Empty sections explain why:** **Not included in this summary**, **Not available** or **None recorded**.
 
-<img src="docs/ips-everything.png" alt="What the clinic sees after scanning: the IPS in the SMART Health Link viewer with every section selected for the complex care patient, including each kind of patient answer, records from two clinics, past medications, doses given in the clinic, allergies, problems, lab results, procedures, visits and reported medication use" width="100%">
+<img src="docs/ips-everything.png" alt="What the clinic sees after scanning: the IPS in the SMART Health Link viewer with every section selected for the complex care patient, including each kind of patient answer, records from two clinics, medication given during visits, allergies, problems, lab results, procedures and visits" width="100%">
 <sub><b>Everything a patient can share.</b> Each kind of patient answer, two connected clinics and every optional section. Fictional teaching patient.</sub>
 
 <table>

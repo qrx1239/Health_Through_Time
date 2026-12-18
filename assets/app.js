@@ -2321,6 +2321,12 @@ class Component extends DCLogic {
         (!orderId || o.resource.id===orderId));
       return orders.map((order,i)=>{
         const fill=window.HTT_FHIR.fillInfo(order,fillsUnavailable);
+        const recorded=order.lastClinicDose || (!fillsUnavailable && order.lastFill);
+        if(recorded){
+          fill.date=new Date(recorded.time).toISOString().slice(0,10);
+          fill.days=recorded.days;
+          fill.coversToday=recorded.coversToday;
+        }
         if(orders.length===1)return fill;
         const prefix='Order '+(order.resource.authoredOn?.slice(0,10)||i+1)+': ';
         return {...fill,text:prefix+fill.text,short:prefix+fill.short};
@@ -2746,7 +2752,7 @@ class Component extends DCLogic {
         competingDirections:med.reviewReason?.startsWith('Different directions'),
         reviewReason:med.reviewReason, discrepancy, brandWarning:brands.get(name),
         sources:()=>orders.map(o=>({resource:o.resource})),
-        answer:status?{status,dose}:null};
+        answer:status?{status,dose,when:answer?.when||edit?.when}:null};
     });
     // ---- sidebar topics
     const TOPICS = [['meds', 'Medications'], ['allergies', 'Allergies'], ['conds', T('Diagnoses / problem list','Health conditions')], ['vax', T('Immunizations','Vaccinations')], ['tests', T('Laboratory and diagnostic results','Lab results')], ['procs', 'Procedures and devices'], ['visits', T('Encounters','Hospitalizations and urgent care visits')], ['story', T('Condition summaries','Read the story')], ['changed', T('Clinical updates','What changed')], ['done', 'Completed reviews']].concat(P ? [['patientNotes', 'What I added']] : [], [['sources', P ? 'Connected records' : 'Data sources']]);
@@ -3053,15 +3059,15 @@ class Component extends DCLogic {
     const shareDiagnoses = CHRONIC_CONDS.filter(c => recordSource ? c.shareDiagnosis === true : !c.custom && c.status.v === 'confirmed');
     const fromRecord=row=>()=>[recordSource?.shareSource?.origin(row)].filter(Boolean);
     const SHARE_CATS = [['meds', 'Medications', shareItems],
-      ['conds', 'Chronic diagnoses', shareDiagnoses.map(c => ({sources:()=>(c.sourceRecords||[]).map(x=>({resource:x.resource})),name:c.name,sub:(c.sourceRecords || []).length && c.sourceRecords.every(r=>['resolved','inactive','remission'].includes(r.clinical)) ? 'Past diagnosis' : '',right:'Confirmed in record',color:'var(--text-2)'}))], ['allergies', 'Allergies', shareableAllergies.map(a => ({ sources:fromRecord(a),name:a.name, sub:allergyDescription(a), right:reviewForSharing(a), color:'var(--text-2)' }))],
+      ['conds', 'Chronic diagnoses', shareDiagnoses.map(c => ({sources:()=>(c.sourceRecords||[]).map(x=>({resource:x.resource})),name:c.name,sub:(c.sourceRecords || []).length && c.sourceRecords.every(r=>['resolved','inactive','remission'].includes(r.clinical)) ? 'Past diagnosis' : '',right:'Confirmed in record',color:'var(--text-2)'}))], ['allergies', 'Allergies', shareableAllergies.map(a => ({ sources:fromRecord(a),name:a.name,review:allergyReviews[a.id],added:a.src==='pt',recorded:a.when,reaction:a.reaction,sub:allergyDescription(a), right:reviewForSharing(a), color:'var(--text-2)' }))],
       ['tests', 'Lab results', uOf('tests').map((u) => ({ name: u.vals.name, ipsLab:{date:u.vals.date,value:u.vals.value,unit:u.vals.unit}, sub: [[u.vals.value, u.vals.unit].filter(Boolean).join(' '), fullD(u.vals.date)].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' })).concat(LABS.flatMap(L=>(L.noTrend?L.vals.slice().reverse():[lastVal(L)]).map(v=>({
         sources:fromRecord(v),name:L.name, sub:[v[2],L.unit,'·',resultDay(v)].filter(x=>x!==''&&x!=null).join(' '), reviewReason:L.comparisonNote,
         ipsLab:{date:v[4],value:v[2],unit:L.unit,flag:v[3],low:L.lo,high:L.hi},
         extra:labContext(L,v),right:labFlag(L,v),color:labStatusInk(labFlag(L,v))
       }))))],
-      ['procs', 'Procedures and devices', uOf('procs').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
-      ['visits', 'Hospitalizations and urgent care visits', uOf('visits').map((u) => ({ name: u.vals.kind + ': ' + u.vals.name, sub: fullD(u.vals.date), right: uTag(u), color: 'var(--link)' })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => ({ sources:fromRecord(PT.acute.find(row=>row.id===e.id)),name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m), right: '', color: 'var(--text-2)' })))]];
-    if(useReports.length||useUnavailable)SHARE_CATS.push(['medUse','Reported medication use',useReports.map(r=>({name:r.name,sub:r.sub,extra:r.extra,sources:fromRecord(r)}))]);
+      ['procs', 'Procedures and devices', uOf('procs').map((u) => ({ date:u.vals.date,added:true,name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
+      ['visits', 'Hospital stays and visits', uOf('visits').map((u) => ({ date:u.vals.date,added:true,name: u.vals.kind + ': ' + u.vals.name, sub: fullD(u.vals.date), right: uTag(u), color: 'var(--link)' })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => ({ sources:fromRecord(PT.acute.find(row=>row.id===e.id)),name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m), right: '', color: 'var(--text-2)' })))]];
+    if(useReports.length||useUnavailable)SHARE_CATS.push(['medUse','Reported medication use',useReports.map(r=>({name:r.name,sub:r.sub,extra:r.extra,fromPatient:r.fromPatient,codes:r.codes,sources:fromRecord(r)}))]);
     // Imported non-numeric results and documented events have their own
     // selection rows. A prescription never implicitly selects its fills.
     for(const [kind,,rows] of SHARE_CATS){
@@ -3083,7 +3089,7 @@ class Component extends DCLogic {
         sub:'Last dose given '+lastDose+' · '+doseGiven+' · First dose given '+firstDose,
         sources:()=>ordered.map(({r})=>({resource:r}))}];
     });
-    if(events.length) SHARE_CATS.push(['medEvents','Doses given in the clinic',events]);
+    if(events.length) SHARE_CATS.push(['medEvents','Medication given during visits',events]);
     const sharingOrder=['meds','medUse','medEvents',...TOPIC_INFO.slice(1)];
     SHARE_CATS.sort((a,b)=>sharingOrder.indexOf(a[0])-sharingOrder.indexOf(b[0]));
     // Keep query failures, empty searches and filtered results distinct. Do not turn

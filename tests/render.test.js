@@ -354,8 +354,8 @@ test('preview and QR document match sidebar order details without sharing past o
   }
   assert.equal(w.document.querySelectorAll('.shared-section .medication-note').length,1);
   button(w,'Create health link').click();await settle();
-  assert.equal(documentText.split(note).length,2);
-  assert.match(documentText,/<td>Active<br\/><span [^>]*>No fills found<\/span><\/td>/);
+  assert(documentText.includes(note.replace(' An active','</li><li>An active')));
+  assert.match(documentText,/<td><span [^>]*>Fill data unavailable<\/span><\/td>/);
   assert.doesNotMatch(documentText,/Past medicine/);
   for(const detail of sidebar)assert(preview.includes(detail.replace('Order: ','Order status — ')));
   assert.doesNotMatch(preview,/Past medicine/);
@@ -570,7 +570,11 @@ test('allergy history, verification, reaction severity and QR selection stay con
   d.querySelectorAll('[role="checkbox"]').forEach(b=>{if(b.textContent.includes('Allergies'))b.click()});await settle();
   const preview=d.querySelector('[data-share-kind="allergies"]');
   button(w,'Create health link').click();await settle();
-  for (const text of [panel.textContent,preview.textContent,qr]) {
+  assert.match(qr,/Penicillin.*Hives.*Moderate.*Clinical: .*Active.*Verification: .*Confirmed/);
+  assert.match(qr,/Intolerances.*Lactose.*Unconfirmed/);
+  assert.match(qr,/Latex.*Clinical: .*—.*Verification: .*—/);
+  assert.doesNotMatch(qr,/RefutedTest|ErrorTest/);
+  for (const text of [panel.textContent,preview.textContent]) {
     assert.match(text,/Penicillin.*Confirmed in record.*Hives \(moderate\)/);
     assert.match(text,/Lactose.*Intolerance.*Unconfirmed/);
     assert.match(text,/Latex.*Status not recorded.*Verification not recorded/);
@@ -603,7 +607,7 @@ test('order review distinguishes different strengths, competing directions and p
     button(w,'Create health link').click();await settle();
     if(i===0)assert.equal(qr.split('Confirm the total dose').length,3);
     if(i===1)assert.match(qr,/Take 2 tablets daily.*Take 1 tablet daily.*Confirm the correct dose/s);
-    if(i===2)assert.match(qr,/2 active orders.*Confirm which order is current/s);
+    if(i===2)assert.match(qr,/Fill data unavailable.*Fill data unavailable.*Confirm with patient/s);
     if(i===3)assert.doesNotMatch(qr,/Old directions/);
     for(const text of [sidebar,preview.textContent]){
       if(i===0){assert.match(text,/Multiple strengths/);assert.match(text,/02\/08\/2026/);assert.match(text,/04\/19\/2026/);}
@@ -640,7 +644,7 @@ test('sidebar, opt-in sharing and QR document distinguish absent, unavailable, p
     ['allergies','Allergies',{AllergyIntolerance:[known('428607008')]},[],'No known environmental allergies'],
     ['allergies','Allergies',{AllergyIntolerance:[known('716186003','refuted')]},[],'No matching entries'],
     ['tests','Lab results',{},['Observation','DiagnosticReport'],'Records unavailable'],
-    ['visits','Hospitalizations',{},[],'No records returned'],
+    ['visits','Hospital stays and visits',{},[],'No records returned'],
     ['procs','Procedures',{},[],'No records returned'],
     ['conds','Chronic diagnoses',{},[],'No records returned'],
     ['vax','Vaccinations',{},[],'No records returned']
@@ -656,7 +660,7 @@ test('sidebar, opt-in sharing and QR document distinguish absent, unavailable, p
     assert(!d.querySelector('#sidecard').textContent.includes('No information available'));
     let qr;
     w.HTT_HEALTH_LINK.create=async(identity,sections)=>{
-      qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title.startsWith(({meds:'Medication Summary',conds:'Problems'})[key]||label)).text.div;
+      qr=w.HTT_HEALTH_LINK.bundle(identity,sections).entry[0].resource.section.find(s=>s.title.startsWith(({meds:'Medication Summary',conds:'Problems',vax:'Immunizations'})[key]||label)).text.div;
       return 'https://example.org/test';
     };
     button(w,'Share my health information').click();await settle();
@@ -748,7 +752,7 @@ for(const oncology of [true,false]){
      labels.forEach((label,i)=>assert(label.textContent.includes(expected[i][0])));
      picker().querySelector('button[role="checkbox"]').click();await settle();
      button(w,'Create health link').click();await settle();
-     const section=doc.entry[0].resource.section.find(s=>s.title==='Doses given in the clinic');
+     const section=doc.entry[0].resource.section.find(s=>s.title==='Medication given during visits');
      const xml=new w.DOMParser().parseFromString(section.text.div,'application/xhtml+xml');
      assert.deepEqual([...xml.querySelectorAll('th')].map(c=>c.textContent),
        ['Medication','Last dose given','Dose given','First dose given','Origin']);
@@ -790,7 +794,7 @@ for(const includeDoses of [true,false]){
        return 'https://example.org/test';
      };
      button(w,'Share my health information').click();await settle();
-     const title='Doses given in the clinic';
+     const title='Medication given during visits';
      const picker=d.querySelector('[data-pick="medEvents"]');
      assert.equal(!!picker,includeDoses);
      assert.doesNotMatch(d.body.textContent,/Dispensing and administration|Dispensed ·/);
@@ -842,7 +846,7 @@ test('IPS combines selected lab sources into one table without trimming Observat
      doc=w.HTT_HEALTH_LINK.bundle(id,sections);
      labs[1].retrievedAt='2026-12-17T20:20:00Z';
      const other=w.HTT_HEALTH_LINK.bundle(id,sections).entry[0].resource.section.find(s=>s.title==='Lab results');
-     assert(other.text.div.includes('Retrieved: '+labs.map(l=>l.clinic+' '+w.HTT_HEALTH_LINK.displayTime(l.retrievedAt)).join('; ')+'.'));
+     assert.doesNotMatch(other.text.div,/Retrieved/);
      return 'https://example.org/test';
    };
    await click(button(w,'Share my health information'));
@@ -862,12 +866,12 @@ test('IPS combines selected lab sources into one table without trimming Observat
    assert(!sections.some(s=>text(s).includes('Not independently verified')));
    const meds=sections.find(s=>s.title==='Medication Summary');
    assert(text(meds).includes("Riverbend Clinic (sample): Pharmacy fills and doses given in the clinic couldn't be retrieved, so some may be missing. This doesn't mean there are none."));
-   assert.match(meds.text.div,/Retrieved .*Listed in alphabetical order.*Medication information is based on/);
-   const stamp=w.HTT_HEALTH_LINK.displayTime('2026-12-17T20:18:00Z');
+   assert.match(meds.text.div,/<ul><li>.*<li>Medication information is based on/);
+   assert.doesNotMatch(meds.text.div,/Retrieved|Listed in alphabetical order/);
    const table=xml.querySelector('table');
    const [intro,note]=xml.documentElement.children;
    assert.equal(note.nextElementSibling,table);
-   assert.equal(intro.textContent,'Most recent result for each test from each clinic, newest first. Retrieved '+stamp+'.');
+   assert.equal(intro.textContent,'Most recent result for each test from each clinic, newest first.');
    assert.equal(note.querySelector('b').textContent,'Riverbend Clinic (sample):');
    assert.equal(note.textContent,"Riverbend Clinic (sample): Test reports (such as imaging and heart test reports) couldn't be retrieved, so some may be missing. This doesn't mean there are none.");
    assert.deepEqual([...table.querySelectorAll('th')].map(c=>c.textContent),['Date','Test','Result','High / Low','Source']);
@@ -968,7 +972,7 @@ test('lab sidebar and preview explain comparisons while IPS lists concise result
     [...d.querySelectorAll('[role="checkbox"]')].find(b=>b.textContent.includes('Lab results')).click();await settle();
     const preview=d.querySelector('[data-share-kind="tests"]');
     button(w,'Create health link').click();await settle();
-    assert.match(qr,/Most recent result.*Retrieved .*<table>.*May 12, 2026.*Glucose/);
+    assert.match(qr,/Most recent result.*<table>.*May 12, 2026.*Glucose/);
     assert.match(qr,/SMART FHIR sandbox<br\/>(North|West) Lab/);
     assert.doesNotMatch(qr,/Normal range|Range not supplied|Lab range:|Different |Some test details are missing|with past results|Method A|Feb 7, 2026/);
     assert.equal(qr.includes('Older results are not shown'),warning!=='Corrected');
@@ -1042,12 +1046,12 @@ test('secondary clinic stays separate, requires selection and carries provenance
  const xml=new w.DOMParser().parseFromString(qr[0],'application/xhtml+xml');
  assert.equal(xml.querySelectorAll('table').length,1);
  assert.deepEqual([...xml.querySelectorAll('th')].map(el=>el.textContent),
-   ['Medication','Directions (original prescription)','Origin','Order status','Patient taking?','Clinician to confirm']);
+   ['Medication','Directions (original prescription)','Origin','Last recorded fill','Patient reports taking','Needs clinician review']);
  const rows=[...xml.querySelectorAll('tbody tr')];
  const names=rows.map(r=>r.children[0].textContent);
  assert.deepEqual(names,[...names].sort((a,b)=>a.localeCompare(b,'en',{numeric:true,sensitivity:'base'})));
  assert.deepEqual(new Set(rows.map(r=>r.children[2].textContent)),new Set(['SMART FHIR sandbox','Riverbend Clinic (sample)']));
- assert.equal((qr[0].match(/background:#fdf0c4;color:#7a4b00">Confirm which metformin order is current/g)||[]).length,2);
+ assert(rows.filter(r=>/Metformin/i.test(r.children[0].textContent)).every(r=>r.children[5].textContent==='Confirm with patient'));
  assert.match(both[0],/SMART FHIR sandbox · Retrieved \d\d\/\d\d\/\d{4}/);
  assert.match(both[1],/Riverbend Clinic/);
  assert(both.every(s=>s.includes('Listed by both sources')));
@@ -1372,14 +1376,14 @@ test('reported use is independently selectable and order comparisons never discl
   assert.match(preview(),/Paused · Source: patient/);
   assert.match(preview(),/Active prescription differs from reported medication use/);
   await action('Create health link');
-  assert.match(doc,/Clinician:.*Confirm if patient should be taking this/);
-  assert.match(doc,/Reported 12\/11\/2026/);
+  assert.match(doc,/Paused.*Confirm with patient/);
+  assert.match(doc,/Told SMART FHIR sandbox, Dec 11, 2026/);
   assert.doesNotMatch(doc,/Vitamin D|Practitioner\/test/);
   await action('Share my health information');await action('Share my health information');
   await action('Clear selections');await click(choose());
   assert.doesNotMatch(preview(),/still listed as active|active order|12\/01\/2026/i);
   await action('Create health link');
-  assert.match(doc,/Paused · Source: patient/);
+  assert.match(doc,/SMART FHIR sandbox \(patient report\).*Paused/);
   assert.doesNotMatch(doc,/still listed as active|active order|12\/01\/2026|Vitamin D|Take 1 tablet/i);
   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
@@ -1959,10 +1963,11 @@ test('patient answers survive reload, stay scoped to the patient and export sepa
    assert.doesNotMatch(JSON.stringify(doc),/secret-|class-demo|access_token|Undated example medicine|Example glucose|Patient\//);
    const sections=get('Composition').resource.section;
    const meds=sections.find(s=>s.title==='Medication Summary');
-   assert.match(meds.text.div,/1 tablet daily.*#1b7a3a">Yes.*background:#dbeafe;color:#1d4ed8;font-weight:600">2 tablets.*#ede4fb;color:#5b21b6">Confirm the correct dose/s);
+   assert.match(meds.text.div,/1 tablet daily.*#1b7a3a">Yes.*<br\/>2 tablets once a day<br\/>.*#fde6cf;color:#9a4a07">Confirm the correct dose/s);
    for(const line of ['Original prescription — 1 tablet daily','Order status — Active','Patient-reported use — 2 tablets','Needs review by clinician','Patient-reported dose differs from prescription.'])
      assert(preview.includes(line),line);
-   assert(sections.find(s=>s.title==='Reported medication use').entry.some(e=>e.reference===get('MedicationStatement').fullUrl));
+   assert(!sections.some(s=>s.title==='Reported medication use'));
+   assert(meds.entry.some(e=>e.reference===get('MedicationStatement').fullUrl));
    for(const section of sections){
      assert.equal(new win.DOMParser().parseFromString(section.text.div,'application/xhtml+xml').documentElement.localName,'div');
      for(const e of section.entry||[])assert(doc.entry.some(item=>item.fullUrl===e.reference));
@@ -2021,7 +2026,7 @@ test('only conflicting sources flag active versus historical orders and warn whe
    await click('Create health link');
    const meds=documents[0].entry[0].resource.section.find(s=>s.title==='Medication Summary');
    const xml=new w.DOMParser().parseFromString(meds.text.div,'application/xhtml+xml');
-   assert.equal(xml.querySelector('span[style*="#fde2dc"]').textContent,'Confirm if patient should have stopped');
+   assert.equal(xml.querySelector('span[style*="#fde6cf"]').textContent,'Confirm if patient should have stopped');
    assert.doesNotMatch(meds.text.div,/Needs review by clinician|Please confirm what you currently take/);
    assert.doesNotMatch(JSON.stringify(documents[0]),/Riverbend Clinic .* — Stopped|Medication records differ/);
    assert(!documents[0].entry.some(e=>e.resource.status==='stopped'));
@@ -2032,7 +2037,7 @@ test('only conflicting sources flag active versus historical orders and warn whe
    await click('Share my health information');await click('Create health link');
    const statement=documents[1].entry.find(e=>e.resource.resourceType==='MedicationStatement');
    assert.equal(statement.resource.status,'not-taken');
-   assert.match(JSON.stringify(documents[1]),/Patient reports not taking/);
+   assert.match(documents[1].entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div,/<td>No<br\/>/);
  }finally{w.close();}
 });
 
@@ -2258,13 +2263,13 @@ test('IPS medication answers, origins and clinician actions are concise and prio
      {kind:'meds',rows:[{name:'G'}],clinic:'South',retrievedAt:'2026-01-02T10:00:00Z'}];
    const doc=w.HTT_HEALTH_LINK.bundle({name:'Example'},sections);
    const html=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
-   assert.match(html,/North 01\/01\/2026.*South 01\/02\/2026.*Listed in alphabetical order/);
-   assert.match(html,/1 &amp; 2.*<b>Patient entered<\/b>.*<td>—<\/td>.*#1b7a3a">Yes<\/b><\/td><td><\/td>/);
-   assert.match(html,/<td>No<\/td><td><span [^>]*#fde2dc;color:#a3261b">Confirm if patient should have stopped/);
-   assert.match(html,/<td>Unsure<\/td><td><span [^>]*#fde2dc;color:#a3261b">Confirm if patient should be taking this/);
+   assert.doesNotMatch(html,/Listed in alphabetical order|Retrieved|#fde2dc|#a3261b/);
+   assert.match(html,/1 &amp; 2.*<b>Patient entered<\/b>.*Fill data unavailable.*#1b7a3a">Yes<\/b><\/td><td><\/td>/);
+   assert.match(html,/<td>No<\/td><td><span [^>]*#fde6cf;color:#9a4a07">Confirm if patient should have stopped/);
+   assert.match(html,/<td>Unsure<\/td><td><span [^>]*#ede4fb;color:#5b21b6">Confirm with patient/);
    assert.match(html,/#ede4fb;color:#5b21b6">Confirm the total dose/);
-   assert.match(html,/#555">Not answered<\/span><\/td><td><span [^>]*#eceff3;color:#374151">Ask patient if taking/);
-   assert.match(html,/#fde2dc;color:#a3261b">Confirm if patient is still taking/);
+   assert.match(html,/#555">Not answered<\/span><\/td><td><span [^>]*#ede4fb;color:#5b21b6">Confirm with patient/);
+   assert.match(html,/#ede4fb;color:#5b21b6">Confirm with patient/);
    assert.doesNotMatch(JSON.stringify(doc),/Needs review by clinician|Please confirm what you currently take|Confirm which/);
  }finally{w.close();}
 });
@@ -2719,7 +2724,8 @@ test('print uses only selected IPS narratives, adding the actual QR and expiry o
     assert.match(paper.textContent,/Shared by the patient on .*UTCA snapshot of what the patient chose to share/);
     assert.match(paper.textContent,/Example medicine A.*Confirm the correct dose/s);
     assert.doesNotMatch(paper.textContent,/Past product|Past medications/);
-    assert.match(paper.textContent,/Reported medication use.*2 tablets daily/s);
+    assert.match(paper.textContent,/Patient reports taking.*2 tablets daily/s);
+    assert.doesNotMatch(paper.textContent,/Reported medication use/);
     assert.match(paper.textContent,/Example allergy/);
     assert.match(paper.textContent,/Type 2 diabetes/);
     assert.doesNotMatch(paper.textContent,/Ask about|Private product|Private chart note|Scan to view|Link expires/);
@@ -2861,7 +2867,8 @@ for(const [choice,expected,review,report] of [
    await groupClick(button(w,'Create health link'));
    const statements=bundle.entry.map(e=>e.resource).filter(r=>r.resourceType==='MedicationStatement');
    const narrative=bundle.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
-   assert.equal((narrative.match(/background:#fde2dc;color:#a3261b/g)||[]).length,choice==='Both'||choice==='Not sure'?2:expected.filter(x=>x==='no').length);
+   assert.equal((narrative.match(/background:#fde6cf;color:#9a4a07/g)||[]).length,expected.filter(x=>x==='no').length);
+   if(choice==='Both'||choice==='Not sure')assert.equal((narrative.match(/Confirm with patient/g)||[]).length,2);
    assert.doesNotMatch(narrative,/Needs review by patient/);
    assert.equal(statements.length,2);
    for(const [i,name] of [opsynvi,macitentan].entries()){
@@ -3086,9 +3093,9 @@ test('Teaching example shows ezetimibe gap on the card and in IPS, without shari
    const html=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
    const xml=new w.DOMParser().parseFromString(html,'application/xhtml+xml');
    const row=[...xml.querySelectorAll('tbody tr')].find(r=>r.textContent.includes('Ezetimibe'));
-   assert.equal(row.children[3].textContent,'ActiveLast filled May 4, 2026 (90 days)');
-   assert.match(row.children[3].querySelector('span').getAttribute('style'),/#a3261b/);
-   assert.equal(row.children[5].textContent,'Confirm if patient is still taking');
+   assert.equal(row.children[3].textContent,'May 4, 202690-day supply');
+   assert.match(row.children[3].querySelector('span').getAttribute('style'),/#555/);
+   assert.equal(row.children[5].textContent,'Confirm with patient');
    assert.equal(html.split('Why fill dates may be missing').length,2);
    assert.deepEqual([...xml.querySelectorAll('table + div ul li')].map(el=>el.textContent),reasons);
    assert.deepEqual(errors,[]);
@@ -3253,15 +3260,103 @@ test('Oncology summary distinguishes recent clinic doses, as-needed fills and sc
    const rows=[...xml.querySelectorAll('tbody tr')];
    const row=name=>rows.find(r=>r.children[0].textContent.startsWith(name));
    const clinic=row('Bevacizumab');
-   assert.equal(clinic.children[3].textContent,'ActiveLast dose given Nov 24, 2026');
-   assert.match(clinic.children[3].querySelector('span').getAttribute('style'),/#555/);
-   assert.equal(clinic.children[5].textContent,'');
+   assert.equal(clinic.children[3].textContent,'Given in clinicNov 24, 2026');
+   assert.doesNotMatch(clinic.children[3].innerHTML,/#a3261b/);
+   assert.equal(clinic.children[5].textContent,'Confirm with patient');
    for(const [name,date] of [['Loperamide','Mar 3, 2025'],['Ondansetron','Jun 1, 2026']]){
      assert.equal(data.MedicationRequest.find(r=>r.medicationCodeableConcept.text.startsWith(name)).dosageInstruction[0].asNeededBoolean,true);
-     assert.equal(row(name).children[3].textContent,'ActiveLast filled '+date);
+     assert.equal(row(name).children[3].textContent,date);
      assert.doesNotMatch(row(name).textContent,/Confirm if patient is still taking/);
    }
-   assert.equal(row('Trifluridine').children[3].textContent,'ActiveLast filled Oct 27, 2026 (28 days)');
+   assert.equal(row('Trifluridine').children[3].textContent,'Oct 27, 202628-day supply');
    assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+test('IPS patient reports from prescriptions and statements stay in the medication table with app answers first',async()=>{
+ const {w}=await open();
+ try{
+   const subject={reference:'Patient/demo'};
+   const rows=[{reportedBoolean:true},{reportedReference:subject},{requester:subject},{reportedBoolean:true}].map((fields,i)=>{
+     const name='Medicine '+i;
+     const resource={resourceType:'MedicationRequest',id:'rx-'+i,subject,authoredOn:'2026-12-11',
+       status:['active','on-hold','stopped','active'][i],medicationCodeableConcept:{text:name},...fields};
+     return {name,sources:()=>[{resource}],duplicateMedicine:i===0?'medicine':'',answer:i===3?{status:'not-taken',when:'Dec 17, 2026 · 3:00 PM'}:null};
+   });
+   const doc=w.HTT_HEALTH_LINK.bundle({name:'Demo'},[{kind:'meds',clinic:'Clinic A',rows}]);
+   const sec=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary');
+   const xml=new w.DOMParser().parseFromString(sec.text.div,'application/xhtml+xml');
+   const body=[...xml.querySelectorAll('tbody tr')];
+   assert.deepEqual(body.map(tr=>tr.children[4].textContent),['Taking','Paused','Not taking'].map(x=>x+'Told Clinic A, Dec 11, 2026').concat('NoDec 17, 2026'));
+   assert.match(body[0].children[5].innerHTML,/#fdf0c4;color:#7a4b00">Confirm which medicine order is current/);
+   assert.equal(body[1].children[3].textContent,'Fill data unavailablePaused');
+   assert.equal(sec.entry.length,5);
+ }finally{w.close();}
+});
+
+test('IPS allergy table separates source risk, verification, patient review and clinic conflicts',async()=>{
+ const {w}=await open();
+ try{
+   const coding=code=>({coding:[{code}]});
+   const row=(name,type,review,fields={})=>{
+     const resource={resourceType:'AllergyIntolerance',id:name,code:{text:name},type,category:['medication'],
+       clinicalStatus:coding('active'),verificationStatus:coding('unconfirmed'),recordedDate:'2021-06-03',...fields};
+     return {name,review,sources:()=>[{resource}]};
+   };
+   const yes={allergen:'yes',reaction:'yes',when:'Dec 17, 2026'};
+   const rows=[row('A','allergy',yes,{criticality:'high',reaction:[{manifestation:[{text:'Rash'}],severity:'moderate'}]}),
+     row('B','intolerance',{allergen:'no',reaction:'no',correction:'A & B',reactionText:'No rash',when:yes.when},{criticality:'low'}),
+     row('C',undefined,{allergen:'unsure',reaction:'yes'},{asserter:{reference:'Patient/demo'}}),
+     row('D','allergy',null,{criticality:'unable-to-assess',verificationStatus:coding('presumed')}),
+     {name:'Latex',added:true,recorded:yes.when,reaction:'Itching'}];
+   const history=['A','B'].map(text=>({code:{text},clinicalStatus:coding('inactive')}));
+   const sections=[{kind:'allergies',clinic:'North',rows},{kind:'allergies',clinic:'South',rows:[],source:()=>({allergyHistory:history})}];
+   const html=w.HTT_HEALTH_LINK.bundle({name:'Demo'},sections).entry[0].resource.section.find(s=>s.title==='Allergies and Intolerances').text.div;
+   const xml=new w.DOMParser().parseFromString(html,'application/xhtml+xml');
+   assert.equal(xml.querySelectorAll('table').length,3);
+   const cells=name=>[...xml.querySelectorAll('tbody tr')].find(tr=>tr.querySelector('b').textContent===name).children;
+   assert.deepEqual([...xml.querySelectorAll('table:first-of-type th')].map(x=>x.textContent),
+     ['Substance','Reaction','Reaction severity','Record status','Source / recorded date','Patient review','Needs review']);
+   assert.match(cells('A')[0].innerHTML,/#555">Medication.*#fde2dc;color:#a3261b">Risk: High/);
+   assert.equal(cells('A')[3].textContent,'Clinical: ActiveVerification: Unconfirmed');
+   assert.equal(cells('A')[5].textContent,'AgreesDec 17, 2026');
+   assert.equal(cells('A')[6].textContent,'');
+   assert.match(cells('B')[5].textContent,/Disagrees"A & B""No rash"/);
+   assert.match(cells('B')[6].innerHTML,/#fde6cf;color:#9a4a07">Patient disagrees with record.*Patient reports a different reaction.*#fdf0c4;color:#7a4b00">Records differ: South lists this as inactive/);
+   assert.doesNotMatch(cells('C')[0].textContent,/Risk/);
+   assert.equal(cells('C')[1].textContent,'Not recorded');
+   assert.equal(cells('C')[2].textContent,'Not recorded');
+   assert.equal(cells('C')[4].textContent,'North (patient stated)Recorded: Jun 3, 2021');
+   assert.equal(cells('C')[5].textContent,'Unsure');
+   assert.match(cells('C')[6].innerHTML,/#dbeafe;color:#1e40af">Obtain reaction.*#ede4fb;color:#5b21b6">Discuss with patient/);
+   assert.match(cells('D')[0].textContent,/Risk: Unable to assess/);
+   assert.equal(cells('D')[5].textContent,'Not reviewed');
+   assert.equal(cells('D')[6].textContent,'Obtain reaction');
+   assert.match(cells('Latex')[6].innerHTML,/#eceff3;color:#374151">Only reported by patient/);
+ }finally{w.close();}
+});
+
+test('IPS sorts and groups encounters, procedures and problems, with source-specific missing allergy records',async()=>{
+ const {w}=await open();
+ try{
+   const row=(name,resource)=>({name,sources:()=>[{resource}]});
+   const group=(kind,rows)=>({kind,rows,clinic:'North',label:kind});
+   const encounter=(id,code,start,end)=>row(id,{resourceType:'Encounter',id,class:{code},period:{start,end}});
+   const procedure=(id,date)=>row(id,{resourceType:'Procedure',id,performedDateTime:date,status:'completed'});
+   const sections=[group('vax',[]),group('visits',[encounter('One','AMB','2023-01-01'),encounter('Two','VR','2024-01-01'),
+     encounter('Stay','OBSENC','2024-05-01','2024-05-05')]),group('procs',[procedure('Later','2025-01-01'),procedure('First','2023-01-01')]),
+     group('tests',[]),group('conds',[row('Z',{resourceType:'Condition',id:'z',recordedDate:'2020-02-01',asserter:{display:'Author'}}),
+       row('A',{resourceType:'Condition',id:'a',onsetDateTime:'2019-02-05',recorder:{display:'Recorder'},verificationStatus:{coding:[{code:'provisional'}]}}),
+       row('Z',{resourceType:'Condition',id:'z2'})]),group('allergies',[{name:'Latex',added:true}]),
+     {kind:'allergies',clinic:'South',wholeUnavailable:true,missing:[{type:'AllergyIntolerance',notShared:false}],rows:[]},
+     group('medEvents',[]),group('visitPrep',[])];
+   const result=w.HTT_HEALTH_LINK.bundle({name:'Demo'},sections).entry[0].resource.section;
+   assert.deepEqual(Array.from(result,s=>s.title),['About this summary','visitPrep','Medication Summary','Medication given during visits',
+     'Allergies and Intolerances','Problems','tests','Procedures','Hospital stays and visits','Immunizations']);
+   const text=i=>new w.DOMParser().parseFromString(result[i].text.div,'application/xhtml+xml').documentElement.textContent;
+   assert.match(text(4),/South: Allergy records couldn't be retrieved.*No intolerances found in the shared records/);
+   assert.match(text(5),/ProblemSinceRecorded byAProvisionalFeb 2019RecorderZFeb 2020Author, North/);
+   assert.equal(text(7),'DateProcedureOriginJan 1, 2023FirstNorthJan 1, 2025LaterNorth');
+   assert.match(text(8),/Hospital stays.*May 1 – 5, 2024Stay.*Emergency and urgent careNone recorded.*Office visits.*Two \(virtual\).*One/);
  }finally{w.close();}
 });
