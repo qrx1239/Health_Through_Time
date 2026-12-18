@@ -49,3 +49,17 @@ test('Variable dosage forms, PRN directions and missing days show only the lates
   }
   dateOnly(medicine([fill('2025-10-01',30),fill('2026-01-01')]).sourceOrders[0]);
 });
+
+test('Completed clinic doses supersede overdue fills, with a 60-day window for a recent dose',()=>{
+  const dose={resourceType:'MedicationAdministration',id:'admin',subject:rx.subject,status:'completed',
+    medicationCodeableConcept:rx.medicationCodeableConcept,effectivePeriod:{start:'2026-10-18'}};
+  for(const [date,recent] of [['2026-12-17',true],['2026-12-18',false]]){
+    const {patientData}=mapRecord(patient,{MedicationRequest:[rx],MedicationDispense:[fill('2026-01-01',30)],
+      MedicationAdministration:[dose,{...dose,id:'missed',status:'not-done',effectiveDateTime:'2026-12-16'}]},
+      '',new Date(date+'T12:00:00'));
+    const order=patientData.conds.flatMap(c=>c.meds).find(m=>m.sourceOrders).sourceOrders[0];
+    assert.equal(order.lastFill,undefined);
+    assert.equal(fillInfo(order,true).text,'Last dose given Oct 18, 2026');
+    assert.equal(fillInfo(order).recentClinicDose,recent);
+  }
+});

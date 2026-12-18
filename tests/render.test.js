@@ -3230,3 +3230,38 @@ test('About this summary omits repeated minutes and keeps each clinic warning as
     assert.doesNotMatch(w.HTT_HEALTH_LINK.freshnessSection(shared,sections[0].retrievedAt,[sections[0]]).text.div,/Records retrieved|matched by|Link expires/);
   }finally{w.close();}
 });
+
+test('Oncology summary distinguishes recent clinic doses, as-needed fills and scheduled home medicines',async()=>{
+ const data={};
+ for(const {resource:r} of require('../assets/cases/oncology-crc.json').entry)(data[r.resourceType]??=[]).push(r);
+ const {w,errors}=await open({data,patientRecord:data.Patient[0],serverUrl:'https://r4.smarthealthit.org',beforeStart:w=>{
+   const today=new Date(2026,11,17,12);
+   w.Date=class extends w.Date{constructor(...args){super(...(args.length?args:[today.getTime()]));}static now(){return today.getTime();}};
+ }});
+ try{
+   const d=w.document;
+   const line=d.querySelector('[data-medication-name^="Bevacizumab"] .refill-line');
+   assert.equal(line.textContent,'Last dose given Nov 24, 2026');
+   let doc;
+   w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+     doc=w.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
+   };
+   button(w,'Share my health information').click();await settle();
+   button(w,'Create health link').click();await settle();
+   const html=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
+   const xml=new w.DOMParser().parseFromString(html,'application/xhtml+xml');
+   const rows=[...xml.querySelectorAll('tbody tr')];
+   const row=name=>rows.find(r=>r.children[0].textContent.startsWith(name));
+   const clinic=row('Bevacizumab');
+   assert.equal(clinic.children[3].textContent,'ActiveLast dose given Nov 24, 2026');
+   assert.match(clinic.children[3].querySelector('span').getAttribute('style'),/#555/);
+   assert.equal(clinic.children[5].textContent,'');
+   for(const [name,date] of [['Loperamide','Mar 3, 2025'],['Ondansetron','Jun 1, 2026']]){
+     assert.equal(data.MedicationRequest.find(r=>r.medicationCodeableConcept.text.startsWith(name)).dosageInstruction[0].asNeededBoolean,true);
+     assert.equal(row(name).children[3].textContent,'ActiveLast filled '+date);
+     assert.doesNotMatch(row(name).textContent,/Confirm if patient is still taking/);
+   }
+   assert.equal(row('Trifluridine').children[3].textContent,'ActiveLast filled Oct 27, 2026 (28 days)');
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});

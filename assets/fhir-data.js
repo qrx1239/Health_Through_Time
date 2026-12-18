@@ -212,6 +212,10 @@
   }
   const fillDate=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
   function fillInfo(order, unavailable) {
+    if(order.lastClinicDose){
+      const text='Last dose given '+fillDate.format(order.lastClinicDose.time);
+      return {text,short:text,clinicDose:true,recentClinicDose:order.lastClinicDose.recent};
+    }
     if(unavailable)return {text:'Pharmacy fills not available from this clinic.',short:'Fills not available'};
     const fill=order.lastFill;
     if(!fill)return {text:'No pharmacy fills found for this order.',short:'No fills found'};
@@ -479,6 +483,13 @@
     for (const med of medications.values()) {
       const groups=new Map();
       const orders=new Map(med.sourceOrders.map(o=>[o.resource,o]));
+      const activeOrders=med.sourceOrders.filter(o=>o.resource.status==='active' && o.context.currentEligible);
+      for(const event of med.administrationEvents || []){
+        // A matched medicine alone cannot distinguish between concurrent orders.
+        const order=event.order?orders.get(event.order):activeOrders.length===1?activeOrders[0]:null;
+        if(!activeOrders.includes(order) || event.time>today || event.time<=order.lastClinicDose?.time)continue;
+        order.lastClinicDose={time:event.time,recent:today-event.time<=60*DAY};
+      }
       for(const f of med.fillPeriods || []){
         // A timeline product match can identify an order only if there is one candidate.
         const single=med.sourceOrders.length===1 && !f.resource.authorizingPrescription?.length;
@@ -514,7 +525,7 @@
           const first=p.fills[0], o=first.order, orderStatus=o?.status || '', note=o?notesOf(o):'', statusReason=o?reasonOf(o):'';
           const order=orders.get(o);
           const last=p.fills.at(-1);
-          if(orderStatus==='active' && order.context.currentEligible && last.t<=today &&
+          if(orderStatus==='active' && order.context.currentEligible && !order.lastClinicDose && last.t<=today &&
               (!order.lastFill || last.t>=order.lastFill.time)){
             order.lastFill={time:last.t};
             if(p.hasSupply && !last.variable){

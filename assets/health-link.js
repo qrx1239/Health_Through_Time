@@ -81,7 +81,7 @@ function clinicianTag(row){
  if(row.duplicateMedicine)return tag('duplicate','Confirm which '+row.duplicateMedicine+' order is current');
  if(row.brandWarning||/Possible duplicate|Multiple orders/.test(row.reviewReason))return tag('duplicate','Confirm which order is current');
  if(row.clinicianReview)return tag('taking','Confirm if patient should be taking this');
- return status?'':tag('ask','Ask patient if taking');
+ return status||row.fills?.some(f=>f.recentClinicDose)?'':tag('ask','Ask patient if taking');
 }
 function reviewHtml(row){
  return row.clinicianReview?'<b>Clinician:</b> '+clinicianTag(row):escapeXml(row.reviewReason).replace(/\n/g,'<br/>');
@@ -113,7 +113,7 @@ function medicationTable(sections){
      orderHtml(row),takingHtml(row),clinicianTag(row)];
    return '<tr><td>'+cells.join('</td><td>')+'</td></tr>';
  });
- const footer=rows.some(({row})=>row.fills?.length)?
+ const footer=rows.some(({row})=>row.fills?.some(f=>!f.clinicDose))?
    '<div style="font-size:smaller;color:#555"><b>'+fillNote.title+'</b><ul>'+
    fillNote.reasons.map(reason=>'<li>'+escapeXml(reason)+'</li>').join('')+'</ul></div>':'';
  return '<p>'+retrievalStamp(sections)+'. Listed in alphabetical order.</p>'+notes+'<p>'+escapeXml(medicationNote)+'</p>'+
