@@ -3071,10 +3071,18 @@ class Component extends DCLogic {
         sub:[item.date,item.result,item.report].filter(Boolean).join(' · '),sources:fromRecord(item)});
     }
     const doseDate=r=>r.effectiveDateTime||r.effectivePeriod?.start;
-    const events=MEDORDER.slice().sort(alphabeticMedicines).flatMap(name=>
-      (MEDS[name].administrationEvents||[]).slice()
-        .sort((a,b)=>Date.parse(doseDate(b.r))-Date.parse(doseDate(a.r)))
-        .map(({r,sig})=>({name,sub:['Administered',doseDate(r),sig].filter(Boolean).join(' · '),sources:()=>[{resource:r}]})));
+    const events=MEDORDER.slice().sort(alphabeticMedicines).flatMap(name=>{
+      const doses=MEDS[name].administrationEvents;
+      if(!doses?.length)return [];
+      const ordered=doses.slice().sort((a,b)=>Date.parse(doseDate(b.r))-Date.parse(doseDate(a.r)));
+      const {r,sig}=ordered[0];
+      const lastDose=fullD(doseDate(r).slice(0,10));
+      const firstDose=fullD(doseDate(ordered[ordered.length-1].r).slice(0,10));
+      const doseGiven=r.dosage?.text?.trim()||sig;
+      return [{name,lastDose,firstDose,doseGiven,hasEarlier:ordered.length>1,
+        sub:'Last dose given '+lastDose+' · '+doseGiven+' · First dose given '+firstDose,
+        sources:()=>ordered.map(({r})=>({resource:r}))}];
+    });
     if(events.length) SHARE_CATS.push(['medEvents','Doses given in the clinic',events]);
     const sharingOrder=['meds','medUse','medEvents',...TOPIC_INFO.slice(1)];
     SHARE_CATS.sort((a,b)=>sharingOrder.indexOf(a[0])-sharingOrder.indexOf(b[0]));

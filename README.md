@@ -32,7 +32,7 @@ Open [the app](https://qrx1239.github.io/Health_Through_Time/) and select **Sign
 1. **See a medication conflict.** Choose **Many conditions, complex care**. Select **See where my records come from**, then **Add Riverbend Clinic (sample)** and **Connect Riverbend Clinic**. In **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**: Active in the sandbox and Stopped at Riverbend.
 2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. The chart doesn't change.
 3. **See what the care team gets.** Select **Share my health information**, then **Jump to preview**. Atorvastatin shows the active prescription next to "Patient reports not taking". It’s flagged for the clinician because Riverbend lists it as stopped.
-4. **Follow a cancer story.** Sign out and choose **Colon cancer, chemo dose changes**. On the colon cancer timeline, select the first milestone flag in 2025 (August) to see the stage change from Stage IVA to Stage IVB, with the care team's note. The timeline also shows chemotherapy dose reductions and the CEA trend. In the share preview, include **Doses given in the clinic** to see the chemotherapy infusions.
+4. **Follow a cancer story.** Sign out and choose **Colon cancer, chemo dose changes**. On the colon cancer timeline, select the first milestone flag in 2025 (August) to see the stage change from Stage IVA to Stage IVB, with the care team's note. The timeline also shows chemotherapy dose reductions and the CEA trend. In the share preview, include **Doses given in the clinic** to see each chemotherapy medicine's last and first dose.
 5. **Kill the clipboard.** Select **Create health link** to get a QR code, then **Print summary** for a clean printout with the QR code at the top of page 1.
 
 ## Launch instructions
@@ -543,7 +543,7 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 <table>
   <tr>
-    <td width="62%" valign="top"><img src="docs/ips-past-medications.png" alt="IPS for the colon cancer teaching patient: past chemotherapy orders with the reason each one stopped, immunizations, and allergies marked Not included in this summary" width="100%"><br><sub><b>Reason stopped, vaccines and a section left out.</b> A section the patient didn't choose says "Not included in this summary."</sub></td>
+    <td width="62%" valign="top"><img src="docs/ips-past-medications.png" alt="IPS for the colon cancer teaching patient: one row per chemotherapy medicine with the last and first dose given, immunizations, and allergies marked Not included in this summary" width="100%"><br><sub><b>Chemotherapy doses given in the clinic, vaccines and a section left out.</b> A section the patient didn't choose says "Not included in this summary."</sub></td>
     <td width="38%" valign="top"><img src="docs/ips-not-available.png" alt="IPS shared from the Riverbend view: allergies and problems marked Not available. These records could not be retrieved." width="100%"><br><sub><b>When records couldn't be retrieved.</b> The section says "Not available," never "none."</sub></td>
   </tr>
 </table>

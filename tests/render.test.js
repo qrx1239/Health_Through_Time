@@ -721,16 +721,61 @@ test('preview, generated QR and shared document distinguish retrieval and creati
   assert.deepEqual(errors,[]);
   dom.window.close();
 });
+for(const oncology of [true,false]){
+ const fixture=oncology?'oncology-crc':'eleanor';
+ test('Clinic doses group completed administrations by medicine in '+fixture,async()=>{
+   const data={};
+   for(const {resource:r} of require('../assets/cases/'+fixture+'.json').entry)(data[r.resourceType]??=[]).push(r);
+   const {w,errors}=await open({data,patientRecord:data.Patient[0],serverUrl:'https://r4.smarthealthit.org'});
+   try{
+     let doc;
+     w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+       doc=w.HTT_HEALTH_LINK.bundle(id,sections);
+       return 'https://example.org/test';
+     };
+     const expected=oncology?[
+       ['Bevacizumab injection','Nov 24, 2026','395 mg by IV over 30 minutes','Jul 8, 2024'],
+       ['Fluorouracil injection','Aug 4, 2025','780 mg IV push, then 4,680 mg by pump over 46 hours','Jul 8, 2024'],
+       ['Irinotecan injection','Aug 4, 2025','290 mg by IV over 90 minutes','Jul 8, 2024'],
+       ['Leucovorin injection','Aug 4, 2025','780 mg by IV','Jul 8, 2024'],
+       ['Oxaliplatin injection','Mar 14, 2022','250 mg by IV over 2 hours','Jan 10, 2022']
+     ]:[['Furosemide injection','May 1, 2024','40 mg through an IV','May 1, 2024']];
+     button(w,'Share my health information').click();await settle();
+     const picker=()=>w.document.querySelector('[data-pick="medEvents"]');
+     picker().querySelector('summary').click();await settle();
+     const labels=[...picker().querySelectorAll('label')];
+     assert.equal(labels.length,expected.length);
+     labels.forEach((label,i)=>assert(label.textContent.includes(expected[i][0])));
+     picker().querySelector('button[role="checkbox"]').click();await settle();
+     button(w,'Create health link').click();await settle();
+     const section=doc.entry[0].resource.section.find(s=>s.title==='Doses given in the clinic');
+     const xml=new w.DOMParser().parseFromString(section.text.div,'application/xhtml+xml');
+     assert.deepEqual([...xml.querySelectorAll('th')].map(c=>c.textContent),
+       ['Medication','Last dose given','Dose given','First dose given','Origin']);
+     assert.deepEqual([...xml.querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(c=>c.textContent)),
+       expected.map(row=>[...row,'SMART FHIR sandbox']));
+     assert.match(section.text.div,/Retrieved .*Listed in alphabetical order\. Each row shows the most recent dose of each medicine\./);
+     assert.doesNotMatch(section.text.div,/From SMART|\d{4}-\d\d-\d\dT/);
+     assert.equal(section.text.div.includes('Earlier doses are not shown'),oncology);
+     assert.equal(section.entry.length,oncology?153:1);
+     assert.equal(doc.entry.filter(e=>e.resource.resourceType==='MedicationAdministration').length,section.entry.length);
+     assert.deepEqual(errors,[]);
+   }finally{w.close();}
+ });
+}
+
 for(const includeDoses of [true,false]){
  test(includeDoses?'Sharing lists clinic doses by medicine and newest first without pharmacy fills':
    'Fills without administrations still supply the timeline but have no sharing option',async()=>{
    const data={};
    for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
    const [dose]=data.MedicationAdministration;
-   const later={...dose,id:'later',effectiveDateTime:'2024-05-01T15:00:00-06:00'};
+   const later={...dose,id:'later',effectiveDateTime:'2024-05-01T15:00:00-06:00',dosage:{dose:{value:20,unit:'mg'},route:{text:'IV'}}};
    const other={...dose,id:'other',medicationCodeableConcept:{text:'Aspirin'},effectivePeriod:{start:'2024-04-01'}};
    delete other.effectiveDateTime;
-   data.MedicationAdministration=includeDoses?[dose,later,other]:[];
+   data.MedicationAdministration=includeDoses?[dose,later,other,
+     {...dose,id:'missed',status:'not-done',effectiveDateTime:'2025-01-01'},
+     {...dose,id:'wrong',status:'entered-in-error',effectiveDateTime:'2023-01-01'}]:[];
    const {w,errors}=await open({data,patientRecord:data.Patient[0],serverUrl:'https://r4.smarthealthit.org'});
    try{
      const d=w.document;
@@ -753,7 +798,7 @@ for(const includeDoses of [true,false]){
        assert(picker.textContent.includes(title));
        picker.querySelector('button[role="checkbox"]').click();await settle();
        const preview=d.querySelector('[data-share-kind="medEvents"]').textContent;
-       assert.match(preview,/Aspirin.*2024-04-01.*Furosemide.*15:00:00.*Furosemide.*10:00:00/s);
+       assert.match(preview,/Aspirin.*Apr 1, 2024.*Furosemide.*May 1, 2024.*20 mg · IV.*May 1, 2024/s);
        assert.doesNotMatch(preview,/Dispensed ·/);
      }else assert(!d.body.textContent.includes(title));
      button(w,'Create health link').click();await settle();
@@ -761,7 +806,8 @@ for(const includeDoses of [true,false]){
      assert.equal(!!section,includeDoses);
      assert.doesNotMatch(JSON.stringify(doc),/Dispensing and administration|Dispensed ·|MedicationDispense/);
      if(section){
-       assert.match(section.text.div,/Aspirin.*2024-04-01.*Furosemide.*15:00:00.*Furosemide.*10:00:00/s);
+       assert.match(section.text.div,/Aspirin.*Apr 1, 2024.*Furosemide.*May 1, 2024.*20 mg · IV.*May 1, 2024/s);
+       assert.doesNotMatch(section.text.div,/2025|2023|T15:00|T10:00/);
        assert.equal(section.entry.length,3);
        for(const ref of section.entry)assert.equal(doc.entry.find(e=>e.fullUrl===ref.reference).resource.resourceType,'MedicationAdministration');
      }

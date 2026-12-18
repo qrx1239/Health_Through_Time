@@ -120,6 +120,22 @@ function medicationTable(sections){
    '<table><thead><tr>'+headers.map(h=>'<th style="text-align:left">'+h+'</th>').join('')+
    '</tr></thead><tbody>'+body.join('')+'</tbody></table>'+footer;
 }
+function clinicDoseTable(sections){
+ const rows=sections.flatMap(s=>s.rows.map(row=>({row,clinic:s.clinic})));
+ const compare=new Intl.Collator('en',{sensitivity:'base',numeric:true}).compare;
+ rows.sort((a,b)=>compare(a.row.name,b.row.name));
+ const headers=['Medication','Last dose given','Dose given','First dose given','Origin'];
+ const body=rows.map(({row,clinic})=>{
+   const cells=['<b>'+escapeXml(row.name)+'</b>','<b>'+escapeXml(row.lastDose)+'</b>',
+     escapeXml(row.doseGiven),escapeXml(row.firstDose),escapeXml(clinic||'—')];
+   return '<tr><td>'+cells.join('</td><td>')+'</td></tr>';
+ });
+ const footer=rows.some(({row})=>row.hasEarlier)?
+   `<p style="font-size:smaller;color:#555">Earlier doses are not shown in this table but are included in this summary's data.</p>`:'';
+ return '<p>'+retrievalStamp(sections)+'. Listed in alphabetical order. Each row shows the most recent dose of each medicine.</p>'+
+   '<table><thead><tr>'+headers.map(h=>'<th style="text-align:left">'+h+'</th>').join('')+
+   '</tr></thead><tbody>'+body.join('')+'</tbody></table>'+footer;
+}
 function useSection(rows,sourceStamp){
  const title='Reported medication use';
  const lines=rows.map(r=>'<li><b>'+escapeXml(r.heading || r.name)+'</b> — '+[reviewHtml(r),escapeXml(r.sub||''),escapeXml(r.extra||'')].filter(Boolean).join(' — ')+'</li>');
@@ -387,7 +403,8 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
    const included=new Set(group.flatMap(s=>Array.from(selected.refs.get(s)||[])));
    if(kind==='meds')for(const s of groups.get('medUse')||[])for(const item of selected.refs.get(s)||[])included.add(item);
    if(included.size)sec.entry=Array.from(included,referenceTo);
-   let html=kind==='meds'?medicationTable(group):kind==='tests'?labTable(group):group.map(renderSection).join('');
+   let html=kind==='meds'?medicationTable(group):kind==='tests'?labTable(group):
+     kind==='medEvents'?clinicDoseTable(group):group.map(renderSection).join('');
    if(required[kind]&&!included.size){
      const reason=sections.emptyReasons?.[kind]||'withheld';
      sec.emptyReason={coding:[{system:'http://terminology.hl7.org/CodeSystem/list-empty-reason',code:reason}]};
