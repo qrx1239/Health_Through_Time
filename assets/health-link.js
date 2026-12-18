@@ -295,7 +295,7 @@ function clinicDoseTable(sections){
  });
  const footer=rows.some(({row})=>row.hasEarlier)?
    `<p style="font-size:smaller;color:#555">Earlier doses are not shown in this table but are included in this summary's data.</p>`:'';
- return '<p>'+retrievalStamp(sections)+'. Listed in alphabetical order. Each row shows the most recent dose of each medicine.</p>'+
+ return bullets(sections)+
    '<table><thead><tr>'+headers.map(h=>'<th style="text-align:left">'+h+'</th>').join('')+
    '</tr></thead><tbody>'+body.join('')+'</tbody></table>'+footer;
 }
@@ -482,12 +482,6 @@ function sectionNote(sec){
  const detail=clauses.join(', and ');
  return '<p><b>'+escapeXml(sec.clinic)+':</b> '+escapeXml(detail[0].toUpperCase()+detail.slice(1)+
    ", so some may be missing. This doesn't mean there are none.")+'</p>';
-}
-function retrievalStamp(sections){
- const times=sections.map(s=>s.retrievedAt?displayTime(s.retrievedAt):'time unavailable');
- const stamp=new Set(times).size===1?'Retrieved '+times[0]:
-   'Retrieved: '+sections.map((s,i)=>s.clinic+' '+times[i]).join('; ');
- return escapeXml(stamp);
 }
 const flagColors={Normal:'#1b7a3a',High:'#b3261e',Low:'#1f5fa8'};
 function labTable(sections){

@@ -733,6 +733,9 @@ for(const oncology of [true,false]){
    try{
      let doc;
      w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+       if(oncology)sections.find(s=>s.kind==='medEvents').otherMissing={
+         clinic:'Second clinic',missing:[{type:'MedicationAdministration',notShared:false}]
+       };
        doc=w.HTT_HEALTH_LINK.bundle(id,sections);
        return 'https://example.org/test';
      };
@@ -757,7 +760,9 @@ for(const oncology of [true,false]){
        ['Medication','Last dose given','Dose given','First dose given','Origin']);
      assert.deepEqual([...xml.querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(c=>c.textContent)),
        expected.map(row=>[...row,'SMART FHIR sandbox']));
-     assert.match(section.text.div,/Retrieved .*Listed in alphabetical order\. Each row shows the most recent dose of each medicine\./);
+     assert.doesNotMatch(section.text.div,/Retrieved|Listed in alphabetical order|Each row shows/);
+     assert.deepEqual([...xml.documentElement.children].map(el=>el.localName),oncology?['ul','table','p']:['table']);
+     if(oncology)assert.match(xml.querySelector('ul > li').textContent,/Second clinic: Doses given in the clinic couldn't be retrieved/);
      assert.doesNotMatch(section.text.div,/From SMART|\d{4}-\d\d-\d\dT/);
      assert.equal(section.text.div.includes('Earlier doses are not shown'),oncology);
      assert.equal(section.entry.length,oncology?153:1);
