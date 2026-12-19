@@ -11,42 +11,61 @@ Patients can compare a prescription with what they take at home, see how test re
 ![Health Through Time for a fictional patient: the heart failure timeline with visits, milestones, medication dose changes, lab trends and test reports; places to add questions, medications and missing items; the medication list in the side panel; and the share screen's QR code in the corner](docs/timeline-screenshot.png)
 *Fictional teaching patient on the SMART Health IT sandbox. The QR code is from the share screen.*
 
-**Jump to:** [Try it in 3 minutes](#try-it-in-3-minutes) · [Launch instructions](#launch-instructions) · [Requirement 1](#requirement-1--working-app-and-clear-purpose) · [2](#requirement-2--fhir-data-retrieval-and-use) · [3](#requirement-3--smart-workflow-and-settings) · [4](#requirement-4--accurate-and-understandable-information) · [5](#requirement-5--responsible-development) · [6](#requirement-6--kill-the-clipboard) · [How it was tested](#how-it-was-tested) · [Future Improvements](#future-improvements)
+**Explore the app** · [Launch instructions](#launch-instructions) · [Testing](#how-it-was-tested) · [Future improvements](#future-improvements)
+
+**Class requirements** · [1. Features](#requirement-1--working-app-and-clear-purpose) · [2. FHIR data](#requirement-2--fhir-data-retrieval-and-use) · [3. Sign-in](#requirement-3--smart-workflow-and-settings) · [4. Reading records](#requirement-4--accurate-and-understandable-information) · [5. Privacy](#requirement-5--responsible-development) · [6. Sharing](#requirement-6--kill-the-clipboard)
 
 ## Highlights
 
-- **Follow a condition over time.** Compare test results before and after a medication change, open the care team’s notes or choose **Read my story** for a plain-language account.
-- **Review medications.** Patients can report what they actually take. Clinicians see those answers alongside the original prescriptions.
-- **Spot discrepancies.** The app flags conflicting orders, possible duplicates and shared ingredients. For example, Opsynvi and macitentan appear together in one question. Patients can select either medicine, both, neither or **Not sure**.
-- **Prepare for a visit.** Save questions alongside the records that prompted them. Share a dated International Patient Summary (IPS) by QR code, link or printout.
-- **Recognize gaps.** The app distinguishes an explicit finding of “none” from an empty search or a failed request.
-- **Support different ages and circumstances.** Infant ages appear in days, weeks or months. For deceased patients, the app displays medication history without asking about current use.
-- **Privacy comes first.** The app has read-only access to the patient’s chart. Patients control what they share. Questions are excluded by default, and the app signs out after 15 minutes of inactivity.
-- **Designed for accessibility.** It works with a keyboard and screen readers, respects reduced motion, and adjusts for phones and 200% zoom.
-- **Designed by a pharmacist** with more than 15 years in retail, hospital, infusion and specialty pharmacy.
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/guide/patient-views.png" alt="" width="38"><br><strong>Follow a condition</strong><p>Compare results before and after a prescription change. Open the care team’s notes or select <b>Read my story</b> for a plain-language account.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/clinical-review.png" alt="" width="38"><br><strong>Check medicines</strong><p>Compare prescriptions with what you take at home. Review conflicting orders, possible duplicates and shared ingredients.</p></td>
+<td width="34%" valign="top"><img src="docs/guide/sharing.png" alt="" width="38"><br><strong>Prepare for a visit</strong><p>Save a question beside the record that prompted it. Share a dated International Patient Summary (IPS) by QR code, link or printout.</p></td>
+</tr>
+</table>
 
-## Try it in 3 minutes
+**Designed by a pharmacist** with more than 15 years in retail, hospital, infusion and specialty pharmacy.
 
-Open [the app](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**.
+<details>
+<summary><strong>How the app handles medication conflicts, missing records, privacy and accessibility</strong></summary>
 
-1. **See a medication conflict.** Choose **Many conditions, complex care**. Select **See where my records come from**, then **Add Riverbend Clinic (sample)** and **Connect Riverbend Clinic**. In **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**: Active in the sandbox and Stopped at Riverbend.
-2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. The chart doesn't change.
-3. **See what the care team gets.** Select **Share my health information**, then **Jump to preview**. Atorvastatin shows the active prescription next to "Patient reports not taking". It’s flagged for the clinician because Riverbend lists it as stopped.
-4. **Follow a cancer story.** Sign out and choose **Colon cancer, chemo dose changes**. On the colon cancer timeline, select the first milestone flag in 2025 (August) to see the stage change from Stage IVA to Stage IVB, with the care team's note. The timeline also shows chemotherapy dose reductions and the CEA trend. In the share preview, include **Infusions and injections given** to see each chemotherapy medicine's last and first dose.
-5. **Kill the clipboard.** Select **Create health link** to get a QR code, then **Print summary** for a clean printout with the QR code at the top of page 1.
+- **Medication review.** Opsynvi and macitentan appear together because they share an ingredient. Patients can choose either medicine, both, neither or **Not sure**. Clinicians can see answers alongside prescriptions in a shared summary.
+- **Missing records.** The app distinguishes an explicit finding of “none” from an empty search or a failed request.
+- **Different circumstances.** Infant ages appear in days, weeks or months. For deceased patients, the app displays medication history without asking about current use.
+- **Privacy.** The app has read-only chart access. Patients choose what to share. Questions are excluded by default and the app signs out after 15 minutes of inactivity.
+- **Accessibility.** The app supports keyboards and screen readers, respects reduced motion and adjusts for phones and 200% zoom.
+
+</details>
 
 ## Launch instructions
 
-This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone launch** mode. No setup is required. Use only fictional information, including in questions and notes.
+No setup is required. The demo uses the SMART Health IT R4 sandbox in **patient standalone launch** mode. Use only fictional information, including in questions and notes.
 
-1. [Open the app](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**.
-2. On the [launch page](https://qrx1239.github.io/Health_Through_Time/launch.html), choose one of three fictional teaching patients. All three support QR sharing.
-   - **Rheumatoid arthritis, medication changes**
-   - **Colon cancer, chemo dose changes**
-   - **Many conditions, complex care** — choose this patient to try connecting the Riverbend Clinic sample record.
-3. Sign-in starts automatically once the patient is ready. Approve access if prompted.
-4. Choose a condition and select a visit, medication bar or test result for details. The timeline opens to the last five years. Choose **All time** for earlier records.
-5. In **Questions for my next visit**, add a question and select a related record. **Save note** keeps the draft in this tab without sending it.
+[Open the app](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**. [Choose a teaching patient](https://qrx1239.github.io/Health_Through_Time/launch.html). All three support QR sharing.
+
+<table>
+<tr>
+<td width="46%"><img src="docs/guide/choose-patient.png" width="100%" alt="Launch page showing Maya Reyes, Victor Salinas and Eleanor Smith."></td>
+<td valign="middle"><b>Maya Reyes · Rheumatoid arthritis</b><p>Explore medication changes alongside the history of her condition.</p><b>Victor Salinas · Colon cancer</b><p>Follow a stage change, chemotherapy dose reductions and the CEA trend.</p><b>Eleanor Smith · Complex care</b><p>Compare medication records from two clinics and see where they disagree.</p></td>
+</tr>
+</table>
+
+> **Recommended starting point** — Choose **Many conditions, complex care** to explore medication discrepancies across two clinics and see how patient-reported information appears in the shared summary.
+
+1. **Approve access.** Sign-in starts automatically once the patient is ready. Approve access if prompted.
+2. **Explore the timeline.** Select a condition, then open a visit, medication bar or test result. The timeline starts with the last five years. Choose **All time** for older records.
+3. **Prepare for a visit.** Open **Questions for my next visit**, add a question and select a related record. **Save note** keeps the draft in this tab without sending it.
+
+<details>
+<summary><strong>How to connect Eleanor’s second clinic</strong></summary>
+
+Select **See where my records come from** → **Add Riverbend Clinic (sample)** → **Connect Riverbend Clinic**. Under **Your health information**, choose **Medications** and open atorvastatin to compare the two clinics’ records.
+
+</details>
+
+<details>
+<summary><strong>Loading times, other sandbox patients and phone controls</strong></summary>
 
 **After the nightly reset.** The SMART Health IT sandbox clears custom patients nightly. The app automatically restores missing teaching patients, which may take about a minute. A scheduled GitHub Action helps minimize this delay.
 
@@ -55,6 +74,8 @@ This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone 
 **During launch**, a progress card checks off each record type. Loading can take up to a minute. The header shows the patient’s name and age. For a deceased patient, it shows the date and age at death when available, or **Deceased**.
 
 **On a phone**, rotate the screen to see more dates or choose **Continue in portrait**. Selecting an item brings its details into view.
+
+</details>
 
 ## Requirement 1 — Working app and clear purpose
 
@@ -86,9 +107,15 @@ The original [starter app](prompts/observations-and-ui.md) allowed patients to s
 
 ### 2. Review your health information
 
-Open the dropdown at the top of the side panel to switch between health records, summaries and reviews.
+<table>
+<tr>
+<td width="47%"><img src="docs/walkthrough/side-panel.png" width="100%" alt="Expanded side panel showing the health information and review menus."></td>
+<td valign="middle"><b>Find a record</b><p>Open the menu at the top of the side panel. Under <b>Your health information</b>, choose a category to see the records behind your timeline.</p><b>Catch up before a visit</b><p>Under <b>Summaries and reviews</b>, open <b>What changed</b> for the past 12 months or <b>What I added</b> for your own notes.</p><b>Check the source</b><p>Use <b>Connected records</b> to see when each clinic’s records were last updated.</p></td>
+</tr>
+</table>
 
-<img src="docs/walkthrough/side-panel.png" width="354" alt="Expanded side panel menu showing Your health information and Summaries and reviews, with Medications selected">
+<details>
+<summary><strong>Your health information · 7 record categories</strong></summary>
 
 | Side panel selection | What patients can do |
 | :--- | :--- |
@@ -99,11 +126,21 @@ Open the dropdown at the top of the side panel to switch between health records,
 | **Lab results** | Browse results and scans, newest first. Select a test to see its history, reference range or report when available. |
 | **Procedures and devices** | Review recorded procedures and devices or add a missing entry with its date and outcome. |
 | **Hospitalizations and urgent care visits** | Check dates and reasons for hospital stays, emergency visits and urgent care visits. Add care received elsewhere. |
+
+</details>
+
+<details>
+<summary><strong>Summaries and reviews · 5 ways to revisit your records</strong></summary>
+
+| Side panel selection | What patients can do |
+| :--- | :--- |
 | **Read the story** | Choose a condition from the list to open its plain-language summary. |
 | **What changed** | Review medication orders, changes in directions and personal updates from the past 12 months. See the latest recorded fill and dose given for each medicine when available. |
 | **Completed reviews** | Revisit reviews completed during the session. |
 | **What I added** | Look back at personal notes and additions to discuss with the care team. |
 | **Connected records** | See which sources are connected, when records were last updated and which records could be retrieved. |
+
+</details>
 
 ### 3. Prepare for your next visit
 
@@ -127,7 +164,16 @@ Open the dropdown at the top of the side panel to switch between health records,
 
 ## Requirement 2 — FHIR data retrieval and use
 
-The app retrieves the patient’s records through FHIR. Each type of record, called a *resource*, supplies part of the timeline or side panel.
+FHIR organizes health information into records called *resources*. The app requests 12 main resource types to build the timeline and side panel. Four of them describe different parts of a medication history.
+
+### Four ways a medicine can appear
+
+![Prescribed, reported, dispensed and given. Each answers a different question about a medicine.](docs/guide/medication-resources.png)
+
+**Why it matters.** A patient can fill a prescription and later stop taking it. The fill date and the patient’s answer tell you different things.
+
+<details>
+<summary><strong>Explore all 12 FHIR resources and where they appear in the app</strong></summary>
 
 <table>
   <thead>
@@ -185,7 +231,16 @@ The app retrieves the patient’s records through FHIR. Each type of record, cal
   </tbody>
 </table>
 
+</details>
+
 ### How the app retrieves records
+
+1. **Confirm the patient.** The app checks that the patient ID matches the one approved at sign-in.
+2. **Collect the records.** Each search requests 100 results per page. The app follows every next-page link.
+3. **Check the results.** The app checks that each record belongs to the patient and filters out draft prescriptions.
+
+<details>
+<summary><strong>See all 12 FHIR requests and the medication search fallback</strong></summary>
 
 Each search uses the authorized patient ID (`{id}`) and requests 100 results per page (`_count=100`). The app follows every next-page link.
 
@@ -206,6 +261,11 @@ GET DiagnosticReport?patient={id}&_count=100
 
 The four medication searches use `_include` to retrieve linked `Medication` records in the same request. If a search fails, the app retries without `_include`.
 
+</details>
+
+<details>
+<summary><strong>Show code · Patient ID checks, pagination and result filtering</strong></summary>
+
 **In the code.** The app verifies the patient ID before building each search. ([assets/start.js, lines 125–136](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/start.js#L125-L136))
 
 ```js
@@ -223,6 +283,8 @@ The result filter checks patient ownership and excludes draft prescriptions. ([a
 records[type] = result.filter(r => r.resourceType === type && HTT_FHIR.belongs(r, patient.id)
   && (type !== 'MedicationRequest' || r.status !== 'draft'));
 ```
+
+</details>
 
 ### How the records connect
 
