@@ -884,14 +884,9 @@ Patients can keep their visit draft in this tab or share a summary with their ca
 
 ![Choose a patient and sign in, review records, prepare questions, then optionally preview and share by QR code.](docs/guide/journey.png)
 
-[Open the full-size sequence diagram ↗](health-through-time-sequence.svg)
-
-<details>
-<summary><strong>See the full SMART and FHIR sequence here</strong></summary>
-
 ![Sequence diagram from teaching patient setup and SMART sign-in through record retrieval, visit preparation, summary preview, IPS document creation, QR code creation and recipient scan](health-through-time-sequence.svg)
 
-</details>
+[Open the full-size sequence diagram ↗](health-through-time-sequence.svg)
 
 ## Repository guide
 
