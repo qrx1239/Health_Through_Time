@@ -359,45 +359,21 @@ The [SMART launch rules](https://hl7.org/fhir/smart-app-launch/app-launch.html) 
 
 ## Requirement 4 — Accurate and understandable information
 
-Read the timeline from left to right. Find a medication change, then look above and below it for visits and test results near the same date. Select a symbol for details or check the legend beneath its row.
+Read the timeline from left to right. Find a medication change, then look above and below it for visits and test results around the same date. Select an item in the app for details.
 
-<table>
-  <thead>
-    <tr><th align="left" width="179">Timeline item</th><th align="left" width="68%">Meaning</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>Visit icon</strong></td>
-      <td>Select the icon to see the type of visit, when it happened and the recorded reason, when available. Nearby medication changes give patients a starting point for questions about the visit.</td>
-    </tr>
-    <tr>
-      <td><strong>Milestone flag</strong></td>
-      <td>Select a flag to see what changed and when it was recorded. Milestones can show a change in cancer stage, rheumatoid arthritis activity or heart failure symptom class. For heart failure, <strong>Improved</strong>, <strong>Worse</strong> or <strong>No change</strong> appears alongside an explanation of how symptoms affect activity. Patients can also read the care team’s original note.</td>
-    </tr>
-    <tr>
-      <td><strong>Medi&shy;cation bar</strong></td>
-      <td>The legend distinguishes recorded supply or reported use from <strong>Discontinued / no longer taking</strong>. An order marks when a medicine was prescribed. Patients can review the directions and record how they actually take it.</td>
-    </tr>
-    <tr>
-      <td><strong>Medi&shy;cation symbols</strong></td>
-      <td>A diamond means <strong>Directions changed</strong>. An exclamation mark means <strong>Needs your review</strong>. The legend also identifies order and administration markers when they appear.</td>
-    </tr>
-    <tr>
-      <td><strong>Lab or vital sign</strong></td>
-      <td>A red upward triangle means <strong>Above normal</strong>, a green circle means <strong>Normal</strong> and a white downward triangle on blue means <strong>Below normal</strong>. An open circle means <strong>Range varies</strong>. A line connects comparable readings. Select a point to see its date, value, units and available range information.</td>
-    </tr>
-    <tr>
-      <td><strong>Test or procedure</strong></td>
-      <td>The legend distinguishes <strong>Test with a report</strong>, <strong>Test done, no report found</strong> and <strong>Procedure</strong>. Select the item to see the recorded details and any available findings.</td>
-    </tr>
-    <tr>
-      <td><strong>Patient contri&shy;bution</strong></td>
-      <td>The <strong>Patient-reported information</strong> legend identifies details patients added themselves. Patients can compare their account with the clinical record.</td>
-    </tr>
-  </tbody>
-</table>
+| Symbols&nbsp;on&nbsp;your&nbsp;health&nbsp;timeline | What to look for |
+| :--- | :--- |
+| <img src="docs/timeline/visit.png" width="36" align="middle" alt="">&nbsp;**Visit** | Check the visit type, date and reason, if recorded. |
+| <img src="docs/timeline/milestone.png" width="36" align="middle" alt="">&nbsp;**Condition&nbsp;milestone** | See what changed, when it was recorded and what the care team wrote. |
+| <img src="docs/timeline/supply.png" width="36" align="middle" alt="">&nbsp;**Supply&nbsp;or&nbsp;reported&nbsp;use**<br><img src="docs/timeline/stopped.png" width="36" align="middle" alt="">&nbsp;**Stopped&nbsp;medicine** | The gray bar marks a medicine that was discontinued or that you reported stopping. Select a medication bar to review the prescription directions and record how you take the medicine. |
+| <img src="docs/timeline/directions.png" width="36" align="middle" alt="">&nbsp;**Directions&nbsp;changed**<br><img src="docs/timeline/review.png" width="36" align="middle" alt="">&nbsp;**Needs&nbsp;your&nbsp;review** | Check what changed in the directions or which item needs your review. The legend also identifies orders and doses given when those markers appear. |
+| <img src="docs/timeline/high.png" width="36" align="middle" alt="">&nbsp;**Above&nbsp;normal**<br><img src="docs/timeline/normal.png" width="36" align="middle" alt="">&nbsp;**Normal**<br><img src="docs/timeline/low.png" width="36" align="middle" alt="">&nbsp;**Below&nbsp;normal**<br><img src="docs/timeline/varies.png" width="36" align="middle" alt="">&nbsp;**Range&nbsp;varies**<br><img src="docs/timeline/trend.png" width="36" align="middle" alt="">&nbsp;**Results&nbsp;over&nbsp;time** | Select a lab result or vital sign to see the date, value, units and available reference range. The line connects comparable readings. |
+| <img src="docs/timeline/report.png" width="36" align="middle" alt="">&nbsp;**Test&nbsp;with&nbsp;a&nbsp;report**<br><img src="docs/timeline/no-report.png" width="36" align="middle" alt="">&nbsp;**Test,&nbsp;no&nbsp;report&nbsp;found**<br><img src="docs/timeline/procedure.png" width="36" align="middle" alt="">&nbsp;**Procedure** | Select a test or procedure to see the recorded details and any findings. An outlined report means the test took place, but the app couldn’t find a report. |
+| <img src="docs/timeline/patient.png" width="36" align="middle" alt="">&nbsp;**Patient&nbsp;entry** | Compare what you added with what your care team recorded. |
 
 ### What the record can explain
+
+A **condition milestone** can show a change in cancer stage, rheumatoid arthritis activity or heart failure symptom class. For heart failure, **Improved**, **Worse** or **No change** appears alongside an explanation of how symptoms affect daily activities.
 
 A nearby test result can prompt a question, but timing alone cannot explain a prescription change. Look for a documented reason in the original note and check any **Suggested connection** with the care team.
 
