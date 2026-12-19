@@ -63,42 +63,67 @@ This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone 
 
 Patients can start with a question about their health, explore the records that help answer it and make a note of anything they still want to ask their provider.
 
+### 1. Explore your health timeline
+
 <table>
-  <thead>
-    <tr><th align="left" width="256">Patient question</th><th align="left" width="60%">What patients can do</th></tr>
-  </thead>
+  <thead><tr><th align="left" width="36%">Feature</th><th align="left">What patients can do</th></tr></thead>
   <tbody>
     <tr>
-      <td><strong>“What changed<br>since my diag&shy;nosis?”</strong></td>
-      <td>Follow a condition’s timeline to see visits, medication changes and test results in order. Choose <strong>Read my story</strong> for a written account, then select a record on the timeline for more detail.</td>
+      <td><strong>Health timeline</strong><br><img src="docs/walkthrough/range.png" width="155" alt="Custom dates"></td>
+      <td>Follow visits, medication changes and test results for a condition. Choose <strong>Custom dates</strong> to focus on a particular period.</td>
     </tr>
     <tr>
-      <td><strong>“How have my<br>results changed?”</strong></td>
-      <td>Use <strong>Choose what to show</strong> to add lab results, vital signs, procedures or studies. A patient tracking high blood pressure can compare readings before and after a prescription change. The app keeps results with different units or reference ranges separate.</td>
+      <td><strong>Choose what to show</strong><br><img src="docs/walkthrough/choose.png" width="254" alt="Choose what to show with six items shown"></td>
+      <td>Add lab results, vital signs, procedures or studies to the timeline. For example, compare blood pressure readings before and after a prescription change.</td>
     </tr>
     <tr>
-      <td><strong>“Why did my<br>treat&shy;ment change?”</strong></td>
-      <td>Open a milestone or medication entry to look for the care team’s explanation. When the reason is documented, patients can read the original note. A <strong>Suggested connection</strong> label means the app suggested a connection between a medicine and a condition. Patients can remove that suggestion and keep the prescription in their medication list.</td>
+      <td><strong>Milestones and medication details</strong><br><img src="docs/walkthrough/events.png" width="194" alt="Key health events"></td>
+      <td>Select a milestone or medication entry to read the care team’s explanation when available. Remove a <strong>Suggested connection</strong> to a condition while keeping the prescription on the medication list.</td>
     </tr>
     <tr>
-      <td><strong>“Does my medi&shy;cation list<br>match what I take at home?”</strong></td>
-      <td>Patients can indicate whether they take a medicine or are unsure. They can record their usual dose and schedule and compare both with the prescription directions. If a medicine is missing, they can search by name and strength or enter it manually.</td>
+      <td><strong>Build my own timeline</strong><br><img src="docs/walkthrough/build.png" width="192" alt="Build my own timeline"></td>
+      <td>Combine selected records in a custom view. Choose <strong>Save my timeline</strong> to name it and reopen it in the same tab during the session.</td>
+    </tr>
+  </tbody>
+</table>
+
+### 2. Review your health information
+
+Open the dropdown at the top of the side panel to switch between health records, summaries and reviews.
+
+<img src="docs/walkthrough/side-panel.png" width="354" alt="Expanded side panel menu showing Your health information and Summaries and reviews, with Medications selected">
+
+| Side panel selection | What patients can do |
+| --- | --- |
+| **Medications** | Compare prescription directions with the dose and schedule they follow at home. Report a difference, mark a medicine as stopped or add a missing medicine. |
+| **Allergies** | Review allergies, intolerances and reactions. Flag a disagreement, explain what happened or add a missing entry. |
+| **Health conditions** | Review long-term diagnoses or select **Show all recorded conditions** to see the full list. |
+| **Vaccinations** | Check vaccine names, dates and available dose details, or add a missing vaccination. |
+| **Lab results** | Browse results and scans, newest first. Select a test to see its history, reference range or report when available. |
+| **Procedures and devices** | Review recorded procedures and devices or add a missing entry with its date and outcome. |
+| **Hospitalizations and urgent care visits** | Check dates and reasons for hospital stays, emergency visits and urgent care visits. Add care received elsewhere. |
+| **Read the story** | Choose a condition from the list to open its plain-language summary. |
+| **What changed** | Check for medication changes from the past 12 months. |
+| **Completed reviews** | Revisit reviews completed during the session. |
+| **What I added** | Look back at personal notes and additions to discuss with the care team. |
+| **Connected records** | See which sources are connected, when records were last updated and which records could be retrieved. |
+
+### 3. Prepare for your next visit
+
+<table>
+  <thead><tr><th align="left" width="36%">Feature</th><th align="left">What patients can do</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><strong>Read my story</strong><br><img src="docs/walkthrough/story.png" width="160" alt="Read my story"></td>
+      <td>Open a condition’s story directly from its timeline to see how treatment and test results have changed over time.</td>
     </tr>
     <tr>
-      <td><strong>“What’s missing<br>from my record?”</strong></td>
-      <td>Patients can describe a symptom or care they received elsewhere in their own words. They can also review allergies and intolerances and look back at earlier reviews during the session. When there are no condition cards, <strong>Add a note</strong> lets them add a missing condition for the care team to review.</td>
+      <td><strong>Questions for my next visit</strong><br><img src="docs/walkthrough/questions.png" width="198" alt="Questions for my next visit"></td>
+      <td>Use <strong>Save for my visit</strong> to keep a concern alongside the record that prompted it. Add questions and review selected records together before the appointment.</td>
     </tr>
     <tr>
-      <td><strong>“Can I come back<br>to this view?”</strong></td>
-      <td>Select <strong>Build my own timeline</strong>, choose the information to include, then select <strong>Save my timeline</strong> to name and reopen the view during this tab's session.</td>
-    </tr>
-    <tr>
-      <td><strong>“What do I want to<br>bring up at my appoint&shy;ment?”</strong></td>
-      <td>Use <strong>Save for my visit</strong> to keep a concern as it comes up. In <strong>Questions for my next visit</strong>, patients can add questions, select relevant records and review everything together before the appointment.</td>
-    </tr>
-    <tr>
-      <td><strong>“What would help my pro&shy;vider<br>under&shy;stand my history?”</strong></td>
-      <td>Open <strong>Share my health information</strong> to choose which details to include and preview the summary. With an eligible synthetic record, patients can share it by QR code, link or a printed page.</td>
+      <td><strong>Share my health information</strong><br><img src="docs/walkthrough/share.png" width="254" alt="Share my health information"></td>
+      <td>Choose what to include and preview the summary. With an eligible synthetic record, share it by QR code, link or printed page.</td>
     </tr>
   </tbody>
 </table>
