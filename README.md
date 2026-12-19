@@ -375,48 +375,92 @@ Read the timeline from left to right. Find a medication change, then look above 
 
 A **condition milestone** can show a change in cancer stage, rheumatoid arthritis activity or heart failure symptom class. For heart failure, **Improved**, **Worse** or **No change** appears alongside an explanation of how symptoms affect daily activities.
 
-A nearby test result can prompt a question, but timing alone cannot explain a prescription change. Look for a documented reason in the original note and check any **Suggested connection** with the care team.
+> **Did a test result lead to a prescription change?** Timing alone can’t tell you why a prescription changed. Look for the reason in the care team’s note and ask about any **Suggested connection**.
 
 ### Reading prescriptions and reported use
 
-An **Active** order shows what was prescribed. Patients report what they take at home separately. The app checks the care setting and order type before including an active order in the current list.
-
-- **Order status and date.** The medication list and sharing preview use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** or **Unknown**. Complete order dates appear as **MM/DD/YYYY**. Order details also show the original code when available, such as **Paused (on-hold)**. Missing or unfamiliar statuses never count as active. Reported use has its own wording, such as **Use unknown**.
-- **When records disagree.** If one clinic lists a medicine as active and another lists it as stopped, finished, cancelled or paused, **Medication records differ** shows both statuses and asks the patient to check with the care team. The discrepancy counts once. Sharing the current medicine flags the conflict for the clinician while leaving the stopped order out.
-- **Which orders appear.** The app skips drafts, entries marked in error and instructions not to perform an order. It groups orders by RxNorm code and strength when available. Otherwise it matches names regardless of capitalization or extra spaces and keeps the first display name. Combination products, including extended-release medicines, show every ingredient.
-- **What needs review.** The app carries these flags into the preview and shared summary.
-  - multiple strengths (aspirin 81 mg and aspirin 325 mg stay on separate rows), possible duplicates and conflicting directions
-  - brand and generic versions of the same medicine, using RxNorm ingredient and strength information when available
-  - orders that share an RxNorm base ingredient, even across strengths or combination products. The browser saves the patient’s answer. It appears on both medication cards and in the IPS `MedicationStatement` note.
-- **Refill timing.** Active prescriptions show the last fill and, when days of supply are reliable, when the supply may run out. A red last-fill date in the summary flags a possible gap based on available fills. The medicine may appear under **Overdue refill** or another review group.
-- **When a patient has passed away.** The app shows the medicines as records on file and doesn't ask whether they're being taken.
+An **Active** order tells you what was prescribed. You can record what you take at home separately. These examples use fictional records.
 
 <table>
-  <tr>
-    <td width="50%" valign="top"><img src="docs/records-differ.png" alt="Atorvastatin card showing Medication records differ: Active in the SMART sandbox, Stopped at Riverbend Clinic, with the Do you take this medicine? question open" width="100%"><br><sub><b>Records that disagree.</b> The app shows both clinics and asks the patient. The chart never changes.</sub></td>
-    <td width="50%" valign="top"><img src="docs/record-availability.png" alt="Record availability listing how many records each FHIR resource type returned, including zero immunizations" width="100%"><br><sub><b>Honest about gaps.</b> Zero records means none came back, not that none exist.</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" valign="top"><img src="docs/same-ingredient.png" alt="Same ingredient in more than one medicine: macitentan and Opsynvi side by side, the patient's answer, and a note that Opsynvi also contained tadalafil" width="100%"><br><sub><b>Same ingredient, one question.</b> The patient answers once: which one they take, both, neither or not sure. Shown with the app's fictional test records.</sub></td>
-  </tr>
+<tr>
+<td width="33%" valign="middle"><img src="docs/records-differ.png" width="100%" alt="Atorvastatin 40 mg is active in the SMART FHIR sandbox and stopped at Riverbend Clinic. The patient can answer yes, no or not sure."></td>
+<td valign="middle">
+<h4>Two clinics disagree about atorvastatin</h4>
+<p><b>What the records say</b><br>The SMART FHIR sandbox lists atorvastatin 40 mg as <b>Active</b>. Riverbend Clinic lists it as <b>Stopped</b>. The app shows both under <b>Medication records differ</b>.</p>
+<p><b>What you can do</b><br>Choose <b>Yes, taking</b>, <b>No, not taking</b> or <b>Not sure</b>. You can also describe how you take it. Confirm the plan with your care team. Your answer leaves both clinics’ records unchanged.</p>
+<p><b>What the clinician sees</b><br>If you share the current medicine, the summary flags the disagreement once and leaves out the stopped order.</p>
+</td>
+</tr>
 </table>
+
+#### Two medicines share an ingredient
+
+The app shows **macitentan** and **Opsynvi** together because both contain macitentan. You answer once for the pair. You can select either medicine, both, neither or **Not sure**.
+
+<img src="docs/same-ingredient.png" width="690" alt="The patient reports taking macitentan alone. The app points out that Opsynvi also contained tadalafil and suggests asking the care team about it.">
+
+#### Other medication details to check
+
+| What you see | What it means |
+| :--- | :--- |
+| **Different&nbsp;strengths** | Aspirin 81 mg and aspirin 325 mg stay on separate rows so you can compare the orders. |
+| **Review&nbsp;flags** | The preview and shared summary flag possible duplicates, including brand and generic versions, as well as shared ingredients and conflicting directions. |
+| **Red&nbsp;last-fill&nbsp;date** | Available fills suggest a possible gap. The medicine may appear under **Overdue refill** or another review group. Active prescriptions show the last fill and an estimate of when the supply may run out when the days of supply are reliable. |
+
+<details>
+<summary><strong>How to read order statuses and dates</strong></summary>
+
+The medication list and sharing preview use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** and **Unknown**. Order details include the original code when available, such as **Paused (on-hold)**. Complete order dates use **MM/DD/YYYY**.
+
+Missing or unfamiliar statuses never count as active. Reported use has its own labels, such as **Use unknown**. If one clinic lists an active order and another lists it as stopped, finished, cancelled or paused, the app shows both statuses for review.
+
+</details>
+
+<details>
+<summary><strong>How the app groups prescriptions and saves answers</strong></summary>
+
+- **Current medicines.** The app checks the care setting and order type. It skips drafts, entries marked in error and instructions not to perform an order. For a patient who has died, it shows records on file without asking about current use.
+- **Matching orders.** The app groups orders by RxNorm code and strength when available. Otherwise, it matches names while ignoring capitalization and extra spaces, keeping the first display name.
+- **Comparing ingredients.** The app uses RxNorm ingredient and strength data when available to compare brands and generics. It checks for shared base ingredients across strengths and lists every ingredient in combination products, including extended-release medicines.
+- **One answer for a pair.** The browser saves the answer for medicines that share an ingredient. It appears on both cards and in the International Patient Summary (IPS) `MedicationStatement` note.
+
+</details>
 
 ### Comparing lab results
 
-The app checks units, reference ranges, methods and sources before connecting readings. If a unit is missing or a result may change, the app explains why it displays that value separately.
-
-The summary shows the latest result for each test from each clinic, with its date, source and a High, Low or Normal flag when a range is available. It marks results that may change, such as **Preliminary**, and retains older selected results in the structured data.
+| Where&nbsp;to&nbsp;look | What the app shows |
+| :--- | :--- |
+| **Timeline** | Before drawing a line, the app compares units, reference ranges, methods and sources. It explains why it keeps some results separate, such as a reading with missing units or a result that may change. |
+| **Shared&nbsp;summary** | Each clinic’s latest result for each test appears with its date, source and **High**, **Low** or **Normal** flag when a range is available. **Preliminary** means the result may change. Older selected results remain in the structured data. |
 
 ### When something seems to be missing
 
-Choose **All time** and check which rows are visible. An empty row or missing report alone cannot tell you whether a visit or test took place.
+<table>
+<tr>
+<td width="38%" valign="middle"><img src="docs/record-availability.png" width="100%" alt="Record availability shows 17 prescriptions and zero vaccine records returned."></td>
+<td valign="middle">
+<h4>Check what the app received</h4>
+<p><b>1. Check the timeline.</b><br>Choose <b>All time</b> and make sure the relevant rows are visible. A blank row or missing report alone can’t tell you whether a visit or test took place.</p>
+<p><b>2. Open Record availability.</b><br>Each request shows a plain name and its FHIR resource, such as <b>Prescriptions (MedicationRequest)</b>. Here, the clinic returned 17 prescriptions and zero vaccine records. The patient may still have received vaccines.</p>
+<p><b>3. Look for a notice at the top.</b><br>If a request failed, the notice names the missing information, such as lab results and vital signs. Condition cards show <b>Couldn't load</b>.</p>
+</td>
+</tr>
+</table>
 
-- **Open Record availability** to see which requests succeeded or failed. Each line gives a plain name first, such as **Prescriptions**, with the FHIR resource name in parentheses.
-- **Look for a notice near the top.** If a record type couldn't be loaded, it names what's missing, such as lab results and vital signs, and condition cards show **Couldn't load** instead of an empty row.
+#### How to interpret allergy records
 
-For example, **no known allergies** requires an explicit statement in the record. An empty search means no entries came back. A failed request leaves the allergy history unknown. The allergy view, preview and shared summary distinguish these cases and flag incomplete or conflicting records. A statement about drug allergies alone doesn’t rule out food or other allergies.
+| What&nbsp;the&nbsp;record&nbsp;shows | What you can conclude |
+| :--- | :--- |
+| **No&nbsp;known&nbsp;allergies** | The clinic explicitly documented this. A note about drug allergies alone says nothing about food or other allergies. |
+| **No&nbsp;entries&nbsp;returned** | The search succeeded but found no entries. That alone doesn’t confirm the patient has no allergies. |
+| **Couldn't load** | The request failed. The app could not check the allergy history. |
 
-**In the code.** The app checks granted scopes before searching. If the server omits the scope list, the app attempts all record types. ([assets/fhir-data.js, lines 709–715](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/fhir-data.js#L709-L715))
+The allergy view, preview and shared summary distinguish these cases and flag incomplete or conflicting records.
+
+<details>
+<summary><strong>Show code · How the app checks permission to read records</strong></summary>
+
+The app checks granted scopes before searching. If the server omits the scope list, the app attempts all record types. ([assets/fhir-data.js, lines 709–715](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/fhir-data.js#L709-L715))
 
 ```js
 function scopeGranted(scope, resourceType) {
@@ -427,6 +471,8 @@ function scopeGranted(scope, resourceType) {
   });
 }
 ```
+
+</details>
 
 ## Requirement 5 — Responsible development
 
