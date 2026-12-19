@@ -693,91 +693,117 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 ## How it was tested
 
-- All 272 automated tests passed. They cover FHIR mapping, medication review, sharing, privacy and sign-in behavior.
-- All four teaching data files passed the HL7 FHIR R4 Validator with zero errors.
-- Shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
-- An automated WCAG 2.1 AA accessibility scan found no issues on the welcome page, launch page, timeline and sharing screen.
-- A manual check with the VoiceOver screen reader on a Mac confirmed that sign-in, the timeline and the sharing screen can be used with only a keyboard and spoken labels.
-- The app was also tested in WebKit, the engine behind Safari, using Playwright with iPhone 13 emulation in portrait and landscape and a desktop window. All three teaching patients completed sign-in, medication review, visit questions, sharing, printing and the expired sign-in flow. Emulation approximates an iPhone but isn't the same as testing on a physical device.
-- Beyond the teaching patients, the app was tested with regular SMART sandbox patients, including a 9-week-old baby, a patient whose record shows they passed away, a patient over 100 years old and a record with more than 600 lab results and vital signs.
-- Testing also covered a failed record request, an expired sign-in, dates in a US time zone, phone screens and 200% zoom.
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/guide/tests.png" width="38" alt=""><br><strong>272 of 272 tests passed</strong><p>Automated checks covered FHIR mapping, medication review, sharing, privacy and sign-in.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/files.png" width="38" alt=""><br><strong>4 teaching files validated</strong><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
+<td width="34%" valign="top"><img src="docs/guide/ips.png" width="38" alt=""><br><strong>3 summaries validated</strong><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
+</tr>
+</table>
+
+### Phone emulation and desktop testing
+
+<table>
+<tr>
+<td width="31%" valign="middle"><img src="docs/guide/iPhone-timeline.png" width="100%" alt="Portrait test showing the fictional patient Maya Reyes, sharing controls and timeline filters."></td>
+<td valign="middle"><img src="docs/guide/iPhone-timeline-wide.png" width="100%" alt="Landscape test of the same teaching record with the patient and sharing buttons side by side."><p><b>iPhone 13 emulation in Playwright</b></p>These screenshots show the same fictional patient in portrait and landscape during an earlier WebKit test. A physical iPhone was not used.</td>
+</tr>
+</table>
+
+For all three teaching patients, testing covered sign-in, medication review, visit questions, sharing, printing and recovery after sign-in expired. Playwright ran WebKit, the browser engine behind Safari, in both phone orientations and a desktop window.
+
+### Accessibility and additional test cases
+
+- **Keyboard and screen reader.** A manual VoiceOver check on a Mac confirmed that users could sign in, explore the timeline and share a summary using the keyboard and spoken labels.
+- **Automated accessibility scan.** A WCAG 2.1 AA scan reported no issues on the welcome page, launch page, timeline or sharing screen.
+
+<details>
+<summary><strong>Which other patients and situations were tested?</strong></summary>
+
+Regular SMART sandbox records included a 9-week-old baby, a patient who had died, a patient over 100 and a record with more than 600 lab results and vital signs. Additional checks covered a failed record request, expired authorization, dates in a US time zone, phone layouts and 200% zoom.
+
+</details>
+
+[Browse the automated tests](tests) · Run locally with `npm test`
 
 ## Future Improvements
 
-Bringing Health Through Time™ into clinical practice would require several additional capabilities.
+The classroom demo uses fictional records and a public sharing service. The changes below would help prepare it for clinical use.
 
-- **More than one health system.** Real patients often have records in several portals. Each EHR vendor, such as Epic or Oracle Health, requires the app to be registered before patients can connect. Riverbend Clinic shows how two sources could work together, but it uses a sample file.
-- **Saving work between visits.** Questions and saved views last only for the browser tab's session. Keeping them longer would need patient accounts, encryption and a privacy policy. Consumer health apps that aren't covered by HIPAA can fall under the FTC's Health Breach Notification Rule.
-- **Getting patient reports into the chart.** Patient-reported medication use reaches the care team only when the patient shares a summary. Support for importing SMART Health Links and International Patient Summaries varies by health system. A clinician may need to view the summary in a browser and update the chart by hand.
-- **A production sharing service.** Sharing uses a public demo service. A real version would need a production SMART Health Link host, a passcode option and a record of when a link is opened.
-- **Spanish and plain language.** The app is in English only. Many patients would need Spanish and other languages, with wording at a plain reading level.
-- **Longer sign-in and newer SMART scopes.** Patients sign in each session. A real version could request longer-lived access with the patient's permission and use SMART App Launch 2.0 scopes, which newer certified EHRs expect.
-- **Complex directions.** Cycles, tapers and sliding-scale doses are hard to compare with what a patient reports taking. These still need review with the care team.
-- **Sorting medicines given in the hospital.** The table shows the latest dose of each medicine from each clinic. The structured data retains earlier doses. Hospital records may also include tablets and inhaled treatments. A future version could use the recorded route to separate them from infusions and injections.
-- **A mobile-friendly recipient view.** The public SMART Health Link viewer used for this demo is wider than a phone screen, so recipients on a phone may need to rotate it or zoom out. A production version could use a viewer designed for phones.
+![Three proposals for clinical use. Full text follows in the expandable sections.](docs/guide/priorities.png)
+
+<details>
+<summary><strong>Connecting clinics · EHR registration, SMART permissions and chart updates</strong></summary>
+
+<table>
+<thead><tr><th align="left" width="39%">What&nbsp;the&nbsp;demo&nbsp;does&nbsp;today</th><th align="left" width="61%">Proposed change</th></tr></thead>
+<tbody>
+<tr><td>Riverbend Clinic uses a sample file.</td><td>Register the app with each EHR vendor, such as Epic or Oracle Health, so patients can connect records from multiple portals.</td></tr>
+<tr><td>Patients sign in each session.</td><td>Request longer access with patient permission and support SMART App Launch 2.0 scopes for newer EHRs.</td></tr>
+<tr><td>Clinicians may need to copy patient-reported medication updates from the browser into the chart.</td><td>Support importing SMART Health Links and International Patient Summaries where the health system allows it.</td></tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary><strong>Between visits · Storage, privacy and mobile sharing</strong></summary>
+
+<table>
+<thead><tr><th align="left" width="39%">What&nbsp;the&nbsp;demo&nbsp;does&nbsp;today</th><th align="left" width="61%">Proposed change</th></tr></thead>
+<tbody>
+<tr><td>Questions and saved views last for one tab session.</td><td>Add patient accounts, encryption and a privacy policy for longer storage. Assess whether the FTC’s Health Breach Notification Rule applies if HIPAA does not.</td></tr>
+<tr><td>Sharing uses a public demo service.</td><td>Use a production SMART Health Link host with an optional passcode and a record of when each link is opened.</td></tr>
+<tr><td>Phone users may need to rotate the screen or zoom out.</td><td>Design the recipient’s view to fit a phone screen.</td></tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary><strong>Treatment details · Languages, dosing and hospital medicines</strong></summary>
+
+<table>
+<thead><tr><th align="left" width="39%">What&nbsp;the&nbsp;demo&nbsp;does&nbsp;today</th><th align="left" width="61%">Proposed change</th></tr></thead>
+<tbody>
+<tr><td>The app is available in English only.</td><td>Add Spanish and other languages and use plain language throughout.</td></tr>
+<tr><td>Cycles, tapers and sliding scales are hard to compare with reported doses.</td><td>Show how the prescribed dose changes over time so patients and clinicians can review differences together.</td></tr>
+<tr><td>The table shows each clinic’s latest dose of each medicine. Earlier doses stay in the structured data.</td><td>Use the recorded route to separate tablets and inhaled treatments from infusions and injections in hospital records.</td></tr>
+</tbody>
+</table>
+
+</details>
 
 ## Sequence diagram
 
-The diagram follows a patient from choosing a teaching patient, through SMART sign-in, to visit preparation. Patients can keep their draft in the current tab or continue through the optional steps to preview a summary, choose an expiration and share a QR code.
+Patients can keep their visit draft in this tab or share a summary with their care team.
+
+![Choose a patient and sign in, review records, prepare questions, then optionally preview and share by QR code.](docs/guide/journey.png)
+
+[Open the full-size sequence diagram ↗](health-through-time-sequence.svg)
+
+<details>
+<summary><strong>See the full SMART and FHIR sequence here</strong></summary>
 
 ![Sequence diagram from teaching patient setup and SMART sign-in through record retrieval, visit preparation, summary preview, IPS document creation, QR code creation and recipient scan](health-through-time-sequence.svg)
 
+</details>
+
 ## Repository guide
 
+Select a file below to open it on GitHub.
+
 <table>
-  <thead>
-    <tr><th align="left" width="170">File</th><th align="left" width="70%">Responsibility</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong><a href="launch.html">Launch page</a> · <a href="assets/authorize.js">authorize.js</a></strong></td>
-      <td>Lists the teaching patients, restores a missing one to the sandbox and starts SMART authorization. authorize.js is shared with Sign in again.</td>
-    </tr>
-    <tr>
-      <td><strong><a href="assets/cases">Teaching patients</a></strong></td>
-      <td>FHIR bundles for the three teaching patients and the Riverbend Clinic sample record</td>
-    </tr>
-    <tr>
-      <td><strong><a href="index.html">App page</a> · <a href="assets/start.js">start.js</a></strong></td>
-      <td>Open the app, restore the session and load records</td>
-    </tr>
-    <tr>
-      <td><strong><a href="assets/fhir-data.js">FHIR mapping</a></strong></td>
-      <td>Maps FHIR resources into condition histories and timeline entries</td>
-    </tr>
-    <tr>
-      <td><strong><a href="assets/record-sources.js">Record sources</a> · <a href="assets/allergy-record.js">Allergy review</a></strong></td>
-      <td>Check patient identity across sample records, compare medications across sources and look up RxNorm ingredients. Interpret allergy information.</td>
-    </tr>
-    <tr>
-      <td><strong><a href="assets/ingredient-review.js">ingredient-review.js</a></strong></td>
-      <td>Shows the same-ingredient review box, asks which of the medicines the patient takes and saves the answer.</td>
-    </tr>
-    <tr>
-      <td><strong><a href="assets/app.js">app.js</a> · <a href="assets/app-template.json">template</a></strong></td>
-      <td>Build the patient views, visit draft and sharing preview</td>
-    </tr>
-    <tr>
-      <td><strong><a href="assets/app.css">app.css</a></strong></td>
-      <td>Defines timeline, panel and responsive layout styles</td>
-    </tr>
-    <tr>
-      <td><strong><a href="assets/print.js">print.js</a> · <a href="assets/print.css">print.css</a></strong></td>
-      <td>Build the printed summary and print layouts</td>
-    </tr>
-    <tr>
-      <td><strong><a href="assets/privacy.js">privacy.js</a></strong></td>
-      <td>Handle sign-out, inactivity, expired sign-ins and clearing saved work</td>
-    </tr>
-    <tr>
-      <td><strong><a href=".github/workflows/restore-teaching-patients.yml">Restore workflow</a></strong></td>
-      <td>Checks every 3 hours and restores any missing teaching patient to the sandbox</td>
-    </tr>
-    <tr>
-      <td><strong><a href="assets/health-link.js">Health link</a></strong></td>
-      <td>Builds and encrypts the selected summary and manages link expiration and early withdrawal</td>
-    </tr>
-  </tbody>
+<tr>
+<td width="33%" valign="top"><img src="docs/guide/teaching-records.png" width="38" alt=""><br><strong>Teaching&nbsp;records</strong><p>Check every three hours and restore missing teaching records from sample FHIR bundles.</p><a href="assets/cases">FHIR bundles</a><br><a href=".github/workflows/restore-teaching-patients.yml">Restore workflow</a></td>
+<td width="33%" valign="top"><img src="docs/guide/sign-in.png" width="38" alt=""><br><strong>Sign‑in&nbsp;and&nbsp;privacy</strong><p>Patient selection, record restoration, sign-in, timeouts and clearing saved work.</p><a href="launch.html">Launch page</a><br><a href="assets/authorize.js">authorize.js</a><br><a href="assets/privacy.js">privacy.js</a></td>
+<td width="33%" valign="top"><img src="docs/guide/loading-records.png" width="38" alt=""><br><strong>Loading records</strong><p>Restore the session, retrieve records and map FHIR data to the timeline.</p><a href="index.html">App page</a><br><a href="assets/start.js">start.js</a><br><a href="assets/fhir-data.js">fhir-data.js</a></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/guide/clinical-review.png" width="38" alt=""><br><strong>Clinical review</strong><p>Check identity, compare medicines and ingredients, save answers and review allergies.</p><a href="assets/record-sources.js">record-sources.js</a><br><a href="assets/ingredient-review.js">ingredient-review.js</a><br><a href="assets/allergy-record.js">allergy-record.js</a></td>
+<td width="33%" valign="top"><img src="docs/guide/patient-views.png" width="38" alt=""><br><strong>Patient views</strong><p>Build the timeline, visit draft, summary preview and responsive layout.</p><a href="assets/app.js">app.js</a><br><a href="assets/app-template.json">app-template.json</a><br><a href="assets/app.css">app.css</a></td>
+<td width="33%" valign="top"><img src="docs/guide/sharing.png" width="38" alt=""><br><strong>Sharing and print</strong><p>Encrypt summaries, manage link expiration and withdrawal, and format printouts.</p><a href="assets/health-link.js">health-link.js</a><br><a href="assets/print.js">print.js</a><br><a href="assets/print.css">print.css</a></td>
+</tr>
 </table>
 
 ## Copyright
