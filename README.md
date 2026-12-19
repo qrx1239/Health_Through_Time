@@ -330,12 +330,12 @@ The app supplies these settings automatically. Select a setting to see the exact
 
 | Setting | App value | What it does |
 | :--- | :--- | :--- |
-| [Launch type](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L3-L10) | `3` (patient standalone) | Tells the R4 sandbox how to start. The app includes the patient ID and skips a second patient picker. |
-| [FHIR server](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L11-L13) | `iss: sandboxIss` | Gives the SMART library the server address for this launch. |
-| [Client ID](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L16) | `my_web_app` | Identifies Health Through Time™ to the sandbox. |
-| [Client secret](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L15-L20) | None | A browser app cannot keep an app secret private. |
-| [Redirect URI](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L18) | `index.html` | Sends the browser back to the [app’s return page](https://qrx1239.github.io/Health_Through_Time/index.html) after authorization. |
-| [Client library](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/index.html#L14) | `fhirclient` 3.0.1 | Loads from jsDelivr, handles sign-in and sends the access token with authorized FHIR requests. |
+| [Launch&nbsp;type](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L3-L10) | `3` (patient standalone) | Tells the R4 sandbox how to start. The app includes the patient ID and skips a second patient picker. |
+| [FHIR&nbsp;server](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L11-L13) | `iss: sandboxIss` | Gives the SMART library the server address for this launch. |
+| [Client&nbsp;ID](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L16) | `my_web_app` | Identifies Health Through Time™ to the sandbox. |
+| [Client&nbsp;secret](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L15-L20) | None | A browser app cannot keep an app secret private. |
+| [Redirect&nbsp;URI](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L18) | `index.html` | Sends the browser back to the [app’s return page](https://qrx1239.github.io/Health_Through_Time/index.html) after authorization. |
+| [Client&nbsp;library](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/index.html#L14) | `fhirclient` 3.0.1 | Loads from jsDelivr, handles sign-in and sends the access token with authorized FHIR requests. |
 
 <details>
 <summary><strong>How the library protects the sign-in code</strong></summary>
