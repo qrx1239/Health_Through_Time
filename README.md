@@ -61,7 +61,9 @@ This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone 
 
 ## Requirement 1 — Working app and clear purpose
 
-Patients can start with a question about their health, explore the records that help answer it and make a note of anything they still want to ask their provider.
+The original [starter app](prompts/observations-and-ui.md) allowed patients to sign in and view basic health information. I expanded that foundation into Health Through Time™, a patient-facing application that brings together records from multiple sources, helps patients understand changes in their health and prepares them for conversations with their care team.
+
+Patients can explore their health history, review their records for accuracy and share selected information with their provider through three main features.
 
 ### 1. Explore your health timeline
 
@@ -127,22 +129,6 @@ Open the dropdown at the top of the side panel to switch between health records,
     </tr>
   </tbody>
 </table>
-
-### What's new beyond the starter app provided at the start of the course
-
-The [starter app](prompts/observations-and-ui.md) let patients sign in and see their basic information. Health Through Time™ adds the following ways to review and share records.
-
-- Follow visits, medications and results together on a condition timeline or choose **Read my story** for a written account.
-- Compare prescriptions with how they take medicines at home.
-- Flag medicines whose status differs between connected records, such as active at one clinic and stopped at another.
-- Build the shared summary as an International Patient Summary (IPS) FHIR document that passed HL7 validation.
-- Follow changes in lab results and vital signs over time.
-- Save timeline views and collect questions and records in **Questions for my next visit**.
-- Connect the Riverbend Clinic sample record for the complex care teaching patient.
-- Preview selected information and share it by QR code or SMART Health Link.
-- Show all ingredients in combination medicines and flag possible duplicates, including brand and generic versions, for review.
-- Flag current medicines that share an ingredient, such as Opsynvi and macitentan, in one review box where the patient answers which one they take, both, neither or not sure. If the medicine they stopped had an ingredient the other doesn't, the app tells them to ask their care team about it.
-- Print a clean summary with the QR code on the first page.
 
 ## Requirement 2 — FHIR data retrieval and use
 
