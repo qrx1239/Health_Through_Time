@@ -67,13 +67,7 @@ function freshnessSection(generatedAt,retrievedAt,sections,exp){
    '</p><ul>'+bullets.map(item=>'<li>'+escapeXml(item)+'</li>').join('')+'</ul></div>';
  return {title:'About this summary',text:{status:'generated',div}};
 }
-const colors={
- conflict:'background:#fde6cf;color:#9a4a07', duplicate:'background:#fdf0c4;color:#7a4b00',
- discuss:'background:#ede4fb;color:#5b21b6', missing:'background:#dbeafe;color:#1e40af',
- patient:'background:#eceff3;color:#374151', high:'background:#fde2dc;color:#a3261b'
-};
-const tag=(type,text)=>'<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-weight:600;'+
- colors[type]+'">'+escapeXml(text)+'</span>';
+const highRisk='<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-weight:600;background:#fde2dc;color:#a3261b">Risk: High</span>';
 const small=text=>'<span style="font-size:smaller;color:#555">'+escapeXml(text)+'</span>';
 const bold=text=>'<b>'+escapeXml(text)+'</b>';
 const lines=(...values)=>values.filter(Boolean).join('<br/>');
@@ -90,47 +84,74 @@ function shortDate(value,monthOnly=false){
  if(!Number.isFinite(date.getTime()))return '';
  return monthOnly||day.length===7?date.toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'}):labDateFormat.format(date);
 }
-function table(headers,rows){
- return '<table><thead><tr>'+headers.map(h=>'<th style="text-align:left">'+escapeXml(h)+'</th>').join('')+
-   '</tr></thead><tbody>'+rows.map(cells=>'<tr><td>'+cells.join('</td><td>')+'</td></tr>').join('')+'</tbody></table>';
+function tableHead(headers){
+ return '<thead><tr>'+headers.map(h=>'<th style="text-align:left">'+escapeXml(h)+'</th>').join('')+
+   '</tr></thead>';
 }
-function bullets(sections,extra=[]){
+function table(headers,rows){
+ return '<table>'+tableHead(headers)+'<tbody>'+rows.map(cells=>'<tr><td>'+cells.join('</td><td>')+'</td></tr>').join('')+'</tbody></table>';
+}
+function bullets(sections){
  const notes=sections.flatMap(s=>s.otherMissing?[s,s.otherMissing]:[s])
    .map(s=>sectionNote(s.wholeUnavailable&&s.missing?.length?{...s,wholeUnavailable:false}:s))
-   .filter(Boolean).map(html=>html.replace(/^<p>|<\/p>$/g,'')).concat(extra.map(escapeXml));
+   .filter(Boolean).map(html=>html.replace(/^<p>|<\/p>$/g,''));
  return notes.length?'<ul>'+notes.map(n=>'<li>'+n+'</li>').join('')+'</ul>':'';
 }
 const byName=(a,b)=>a.name.localeCompare(b.name,'en',{numeric:true,sensitivity:'base'});
-function clinicianTag(row){
+const shortName=n=>String(n||'').replace(/\bOral Tablet\b/gi,'tablet').replace(/\bOral Capsule\b/gi,'capsule')
+ .replace(/\bMCG\b/g,'mcg').replace(/\bMG\b/g,'mg').replace(/\bML\b/g,'mL');
+const reviewGroups={
+ duplicate:'Possible duplicates',dose:'Dose or directions differ',stop:'Patient may have stopped',
+ refill:'Overdue refill',ask:'Patient unsure or didn’t answer'
+};
+function clinicianAction(row){
  const status=row.answer?.status||row.report?.status;
- if(row.standalone)return tag('discuss','Confirm with patient');
+ const ask={group:'ask',text:'Confirm with patient'};
+ if(row.standalone)return status==='active'?null:ask;
  const active=row.records.some(r=>r.status==='active')||(!row.records.length&&(!row.orderStatus||row.orderStatus==='Active'));
  const stopped=['not-taken','stopped'].includes(status);
  if(row.statusConflict||stopped&&(active||row.fills?.some(f=>f.coversToday)))
-   return tag('conflict','Confirm if patient should have stopped');
- if(row.differentDose||row.competingDirections)return tag('conflict','Confirm the correct dose');
- if(row.multipleStrengths)return tag('discuss','Confirm the total dose with patient');
- if(!status||status==='unknown'||row.fills?.some(f=>f.gap))return tag('discuss','Confirm with patient');
- if(row.duplicateMedicine)return tag('duplicate','Confirm which '+row.duplicateMedicine+' order is current');
- if(row.clinicianReview||row.brandWarning||status==='on-hold')return tag('discuss','Confirm with patient');
- return '';
+   return {group:'stop',text:'Confirm if patient should have stopped'};
+ if(row.differentDose)return {group:'dose',text:'Clarify correct dose'};
+ if(row.competingDirections){
+   const count=row.records.filter(r=>r.status==='active').length;
+   const orders=count?count+' active orders':row.orderStatus||'More than one active order';
+   return {group:'dose',text:orders+' with different directions'};
+ }
+ const overdue=row.fills?.some(f=>f.gap);
+ if(status!=='active'){
+   if(row.multipleStrengths)return {group:'dose',text:'Confirm the total dose with patient'};
+   if(!status||status==='unknown'||overdue)return ask;
+ }else{
+   if(row.sharedIngredient)return {group:'duplicate',key:'ingredient:'+row.sharedIngredient,text:'Same ingredient: '+row.sharedIngredient};
+   if(row.brandWarning){
+     const partner=shortName(row.brandPartner).replace(/\s+\d.*$/,'');
+     const key=[row.name,row.brandPartner].sort().join('|');
+     return {group:'duplicate',key:'brand:'+key,text:'Possible duplicate'+(partner?': '+partner:''),paired:'Possible duplicate: brand and generic'};
+   }
+ }
+ if(row.duplicateMedicine)return {group:'duplicate',key:'order:'+row.duplicateMedicine,text:'Confirm which '+row.duplicateMedicine+' order is current'};
+ if(status==='active')return overdue?{group:'refill',text:'Overdue refill'}:null;
+ return row.clinicianReview||row.brandWarning||status==='on-hold'?ask:null;
 }
-function takingHtml(row){
+function takingHtml(row,reviewDay){
  const answer=row.answer;
  if(answer){
    const yes=answer.status==='active';
-   return lines(yes?'<b style="color:#1b7a3a">Yes</b>':answer.status==='not-taken'?'No':'Unsure',
-     yes&&row.differentDose&&escapeXml(answer.dose),answer.when&&small(shortDate(answer.when)),answer.note&&small(answer.note));
+   const day=shortDate(answer.when);
+   return lines(yes?'<b style="color:#1b7a3a">&#10003; Yes</b>':bold(answer.status==='not-taken'?'No':'Unsure'),
+     yes&&row.differentDose&&escapeXml(answer.dose),day&&day!==reviewDay&&small(day),
+     !row.sharedIngredient&&answer.note&&small(answer.note));
  }
  const r=row.report;
  if(!r)return small('Not answered');
- const label=({active:'Taking','on-hold':'Paused',stopped:'Not taking','not-taken':'Not taking',completed:'Finished',unknown:'Unsure'})[r.status]||titleCase(r.status);
- return lines(escapeXml(label),small([r.clinic&&'Told '+r.clinic.replace(/ \(sample\)$/,''),shortDate(r.date)].filter(Boolean).join(', ')));
+ const label=({active:'Yes','on-hold':'Paused',stopped:'No','not-taken':'No',completed:'Finished',unknown:'Unsure'})[r.status]||titleCase(r.status);
+ return lines(bold(label),small([r.clinic&&'Told '+r.clinic.replace(/ \(sample\)$/,''),shortDate(r.date)].filter(Boolean).join(', ')));
 }
 function fillHtml(row){
  const fills=row.fills?.length?row.fills:[{}];
  const status=row.orderStatus||({'on-hold':'Paused',stopped:'Stopped',completed:'Finished'})[row.records[0]?.status];
- return lines(...fills.map(f=>f.date?lines(f.clinicDose?'Given in clinic':'',escapeXml(shortDate(f.date)),f.days&&small(f.days+'-day supply')):
+ return lines(...fills.map(f=>f.date?lines(f.clinicDose?'Given in clinic':'',f.gap?'<span style="color:#c62828;font-weight:bold">'+escapeXml(shortDate(f.date))+'</span>':escapeXml(shortDate(f.date)),f.days&&small(f.days+'-day supply')):
    small('Fill data unavailable')),status&&!/^(Active|\d+ active orders)$/i.test(status)&&small(status));
 }
 function medicationRows(sections){
@@ -161,17 +182,59 @@ function medicationRows(sections){
  }
  return rows.sort((a,b)=>byName({name:a.sortName||a.name},{name:b.sortName||b.name})||byName(a,b));
 }
+function duplicateRows(items){
+ // Insert pairs in the order of their first medicine in the alphabetized list.
+ const pairs=new Map();
+ for(const item of items){
+   if(!pairs.has(item.key))pairs.set(item.key,[]);
+   pairs.get(item.key).push(item);
+ }
+ const border='border-top:2px solid #8a8a8a';
+ return [...pairs.values()].map(pair=>pair.map(({cells,text,paired},i)=>{
+   const style=i?'':' style="'+border+'"';
+   const review=i?'':'<td rowspan="'+pair.length+'" style="vertical-align:middle;'+border+'">'+
+     escapeXml(pair.length>1&&paired?paired:text)+'</td>';
+   return '<tr>'+cells.map(x=>'<td'+style+'>'+x+'</td>').join('')+review+'</tr>';
+ }).join('')).join('');
+}
 function medicationTable(sections){
  const rows=medicationRows(sections);
  if(!rows.length)return sections.map(sectionNote).join('');
- const notes=bullets(sections,medicationNotes);
- const headers=['Medication','Directions (original prescription)','Origin','Last recorded fill','Patient reports taking','Needs clinician review'];
- const body=rows.map(row=>[bold(row.name),escapeXml(row.directions||'—').replace(/\n/g,'<br/>'),
-   row.patientEntered?bold('Patient entered'):escapeXml(row.clinic||'—'),fillHtml(row),takingHtml(row),clinicianTag(row)]);
+ const notes=bullets(sections);
+ const headers=['Medication','Patient reports taking','Last recorded fill','Origin','Needs clinician review'];
+ const counts=new Map();
+ for(const row of rows){
+   const day=shortDate(row.answer?.when);
+   if(day)counts.set(day,(counts.get(day)||0)+1);
+ }
+ const reviewDay=[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0];
+ const intro=reviewDay?'<p>Patient reviewed this list on '+bold(reviewDay)+'.</p>':'';
+ const groups=new Map(Object.keys(reviewGroups).map(k=>[k,[]])),clear=[];
+ for(const row of rows){
+   // Multiple orders are already newest first. Keep multiline instructions for a single order.
+   const directions=(row.directions||'').replace(/^(?:\d{2}\/\d{2}\/\d{4}|\d{2}\/\d{4}|\d{4}|Date not recorded) — ([^\n]*)[\s\S]*$/,'$1');
+   const cells=[lines(bold(shortName(row.name)),escapeXml(directions).replace(/\n/g,'<br/>')),
+     takingHtml(row,reviewDay),fillHtml(row),row.patientEntered?bold('Patient entered'):escapeXml(row.clinic||'—')];
+   const action=clinicianAction(row);
+   if(action)groups.get(action.group).push({...action,cells});
+   else clear.push(cells);
+ }
+ const groupRows=[...groups].map(([key,items])=>{
+   if(!items.length)return '';
+   const label=reviewGroups[key]+' ('+items.length+')';
+   const heading='<tr><td colspan="5" style="background:#d6d6d6;border-top:3px solid #222;padding:7px 8px;font-size:1.2em;text-align:left">'+bold(label)+'</td></tr>';
+   return heading+(key==='duplicate'?duplicateRows(items):items.map(({cells,text})=>
+     '<tr><td>'+[...cells,escapeXml(text)].join('</td><td>')+'</td></tr>').join(''));
+ }).join('');
+ const reviewCount=rows.length-clear.length;
+ const tables=(reviewCount?'<p style="font-size:1.25em;margin:14px 0 6px"><b><span style="color:#c62828">&#9888;&#65038;</span> Needs clinician review ('+reviewCount+')</b></p>'+
+     '<table>'+tableHead(headers)+'<tbody>'+groupRows+'</tbody></table>':'')+
+   (clear.length?'<p style="font-size:1.25em;margin:18px 0 6px"><b><span style="color:#1b7a3a">&#10003;</span> No review needed ('+clear.length+')</b></p>'+
+     table(headers.slice(0,4),clear):'');
  const footer=rows.some(row=>row.fills?.some(f=>!f.clinicDose))?
    '<div style="font-size:smaller;color:#555"><b>'+fillNote.title+'</b><ul>'+
    fillNote.reasons.map(reason=>'<li>'+escapeXml(reason)+'</li>').join('')+'</ul></div>':'';
- return notes+table(headers,body)+footer;
+ return notes+intro+tables+footer;
 }
 function recordsFor(sections){
  return sections.flatMap(section=>section.rows.map(row=>({row,section,name:row.name,
@@ -181,7 +244,7 @@ function recordsFor(sections){
 function allergyCells({row,name,r,clinic,section},sections){
  const risk={high:'High',low:'Low','unable-to-assess':'Unable to assess'}[r.criticality];
  const categories=r.category?.map(titleCase).join(', ');
- const substance=lines(bold(name),categories&&small(categories),risk&&tag(r.criticality==='high'?'high':'patient','Risk: '+risk));
+ const substance=lines(bold(name),categories&&small(categories),risk&&(r.criticality==='high'?highRisk:escapeXml('Risk: '+risk)));
  const reactions=r.reaction?.length?r.reaction:[{}];
  const signs=reactions.map(e=>row.added?row.reaction:e.manifestation?.map(concept).filter(Boolean).join(', '));
  const missing=small('Not recorded');
@@ -197,21 +260,21 @@ function allergyCells({row,name,r,clinic,section},sections){
  const review=lines(agrees?bold('Agrees'):disagrees?bold('Disagrees'):unsure?bold('Unsure'):small('Not reviewed'),
    ...(disagrees?[v.correction,v.reactionText].filter(Boolean).map(t=>small('"'+t+'"')):[]),reviewDate&&small(reviewDate));
  const issues=new Set();
- if(v.allergen==='no')issues.add(tag('conflict','Patient disagrees with record'));
- if(v.reaction==='no')issues.add(tag('conflict','Patient reports a different reaction'));
+ if(v.allergen==='no')issues.add(escapeXml('Patient disagrees with record'));
+ if(v.reaction==='no')issues.add(escapeXml('Patient reports a different reaction'));
  if(!agrees)for(const other of sections){
    if(other===section)continue;
    for(const past of other.source?.()?.allergyHistory||[]){
      const sameCode=past.code?.coding?.some(a=>a.code&&a.system&&r.code?.coding?.some(b=>b.system===a.system&&b.code===a.code));
      if(!sameCode&&concept(past.code)?.toLowerCase()!==name.toLowerCase())continue;
      const state=code(past.verificationStatus)==='refuted'?'refuted':code(past.clinicalStatus);
-     issues.add(tag('duplicate','Records differ: '+other.clinic+' lists this as '+state));
+     issues.add(escapeXml('Records differ: '+other.clinic+' lists this as '+state));
    }
  }
- if(signs.some(s=>!s))issues.add(tag('missing','Obtain reaction'));
- if(unsure)issues.add(tag('discuss','Discuss with patient'));
+ if(signs.some(s=>!s))issues.add(escapeXml('Obtain reaction'));
+ if(unsure)issues.add(escapeXml('Discuss with patient'));
  if(row.added&&!sections.some(s=>s.rows.some(a=>!a.added&&a.name.toLowerCase()===name.toLowerCase())))
-   issues.add(tag('patient','Only reported by patient'));
+   issues.add(escapeXml('Only reported by patient'));
  return [substance,lines(...signs.map(t=>t?escapeXml(t):missing)),
    lines(...reactions.map(e=>e.severity?escapeXml(titleCase(e.severity)):missing)),status,source,review,lines(...issues)];
 }
@@ -282,6 +345,13 @@ function eventTable(sections,visits){
      escapeXml(dateRange(e.date,i===0?e.end:null)),escapeXml(e.name+(e.kind==='VR'?' (virtual)':'')),escapeXml(e.clinic)])):
      '<p>'+small('None recorded.')+'</p>');
  }).join('');
+}
+function vaccineTable(sections){
+ const items=recordsFor(sections).map(({r,row,name,clinic})=>({name,clinic,dose:row.dose,
+   date:row.date||r.occurrenceDateTime||''}));
+ if(!items.length)return emptyTableNotes(sections);
+ return bullets(sections)+table(['Date','Vaccine','Origin'],items.sort((a,b)=>(!a.date)-(!b.date)||a.date.localeCompare(b.date)).map(v=>
+   [escapeXml(shortDate(v.date)||'—'),lines(bold(v.name),v.dose&&small(v.dose)),escapeXml(v.clinic)]));
 }
 function clinicDoseTable(sections){
  const rows=sections.flatMap(s=>s.rows.map(row=>({row,clinic:s.clinic})));
@@ -545,7 +615,7 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  const order=['visitPrep','meds','medEvents','allergies','conds','tests','procs','visits','vax'];
  const titles={visits:'Hospital stays and visits',medEvents:'Medication given during visits',vax:'Immunizations',procs:'Procedures'};
  const renderers={meds:medicationTable,tests:labTable,allergies:allergyTable,conds:problemTable,
-   medEvents:clinicDoseTable,procs:g=>eventTable(g,false),visits:g=>eventTable(g,true)};
+   medEvents:clinicDoseTable,vax:vaccineTable,procs:g=>eventTable(g,false),visits:g=>eventTable(g,true)};
  for(const kind of new Set([...order,...groups.keys()])){
    const group=groups.get(kind);
    if(!group)continue;

@@ -19,13 +19,19 @@ test('two active orders for atorvastatin and Lipitor stay separate and prompt du
  const sources=setup(),local=record('Sandbox',order(generic),order(brand));
  assert.equal(meds(local).length,2);
  await sources.resolveProducts(local);
- const {brands}=sources.medicationReview(local);
+ const {brands,brandPartners}=sources.medicationReview(local);
+ assert.equal(brandPartners.get(brand),generic);
+ assert.equal(brandPartners.get(generic),brand);
  for(const med of meds(local))assert.equal(brands.get(med.name),'Possibly the same medicine (brand and generic)');
  assert.equal(meds(local).length,2);
 });
 test('active atorvastatin and stopped Lipitor trigger Medication records differ across sources',async()=>{
  const sources=setup(),local=record('Sandbox',order(generic)),other=record('Riverbend Clinic',order(brand,'stopped'));
  await Promise.all([sources.resolveProducts(local),sources.resolveProducts(other)]);
+ for(const {brandPartners} of [sources.medicationReview(local,other),sources.medicationReview(other,local)]){
+   assert.equal(brandPartners.get(brand),generic);
+   assert.equal(brandPartners.get(generic),brand);
+ }
  const conflicts=sources.medicationConflicts(local,other);
  assert.equal(conflicts.has(generic),true);
  assert.deepEqual([...conflicts.get(generic)],['Sandbox — Active','Riverbend Clinic — Stopped']);

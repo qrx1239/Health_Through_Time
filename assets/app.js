@@ -966,7 +966,7 @@ class Component extends DCLogic {
     const badgeFor = (ref, ctx) => { const r = revFor(ref); const key = (ctx || 'x') + '|' + ref; return r ? { show: true, text: RVS[r.status].text, style: RVS[r.status].style, aria: RVS[r.status].text.slice(2) + ': ' + r.title + '. Open the review here.',
       pick: () => this.setState({ revPop: this.state.revPop === key ? null : key, rd: { response: '', outcome: '' }, rdErr: '' }) } : { show: false, text: '', style: '', aria: '', pick: null }; };
     const CONF = st.conf[pid] || {};
-    const {conflicts,brands,overlaps,conflictPairs=[]}=recordSource && window.HTT_SOURCES?.medicationReview
+    const {conflicts,brands,brandPartners=new Map(),overlaps,conflictPairs=[]}=recordSource && window.HTT_SOURCES?.medicationReview
       ? window.HTT_SOURCES.medicationReview(recordSource,peer?.record)
       : {conflicts:new Map(),brands:new Map(),overlaps:[]};
     const ingredientNames=new Set(overlaps.flatMap(g=>g.members.filter(m=>m.source===recordSource).map(m=>m.name)));
@@ -2748,7 +2748,7 @@ class Component extends DCLogic {
         orderStatus:med.orderList?orders.length+' active orders':orders.at(-1)?.statusText,
         differentDose:!!different, multipleStrengths:med.reviewReason?.startsWith('Multiple strengths'),
         competingDirections:med.reviewReason?.startsWith('Different directions'),
-        reviewReason:med.reviewReason, discrepancy, brandWarning:brands.get(name),
+        reviewReason:med.reviewReason, discrepancy, brandWarning:brands.get(name), brandPartner:brandPartners.get(name),
         sources:()=>orders.map(o=>({resource:o.resource})),
         answer:status?{status,dose,when:answer?.when||edit?.when}:null};
     });
@@ -3063,7 +3063,7 @@ class Component extends DCLogic {
         ipsLab:{date:v[4],value:v[2],unit:L.unit,flag:v[3],low:L.lo,high:L.hi},
         extra:labContext(L,v),right:labFlag(L,v),color:labStatusInk(labFlag(L,v))
       }))))],
-      ['procs', 'Procedures and devices', uOf('procs').map((u) => ({ date:u.vals.date,added:true,name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').map((u) => ({ name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
+      ['procs', 'Procedures and devices', uOf('procs').map((u) => ({ date:u.vals.date,added:true,name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').map((u) => ({ date:u.vals.date,dose:u.vals.dose,added:true,name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
       ['visits', 'Hospital stays and visits', uOf('visits').map((u) => ({ date:u.vals.date,added:true,name: u.vals.kind + ': ' + u.vals.name, sub: fullD(u.vals.date), right: uTag(u), color: 'var(--link)' })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => ({ sources:fromRecord(PT.acute.find(row=>row.id===e.id)),name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m), right: '', color: 'var(--text-2)' })))]];
     if(useReports.length||useUnavailable)SHARE_CATS.push(['medUse','Reported medication use',useReports.map(r=>({name:r.name,sub:r.sub,extra:r.extra,fromPatient:r.fromPatient,codes:r.codes,sources:fromRecord(r)}))]);
     // Imported non-numeric results and documented events have their own
@@ -3259,7 +3259,10 @@ class Component extends DCLogic {
     }
     // Match the exact selected orders, including brand/generic pairs and repeat prescriptions.
     const sharedOrders=new Map();
+    const selectedMedicines=new Set(shareSecs.filter(s=>s.kind==='meds').flatMap(s=>s.rows.map(r=>r.name)));
     for(const section of shareSecs)for(const row of section.rows){
+      // Keep the warning, but never name a partner the patient left out of the summary.
+      if(row.brandPartner&&!selectedMedicines.has(row.brandPartner))delete row.brandPartner;
       if(row.brandWarning)row.reviewReason=[row.brandWarning,row.reviewReason].filter(Boolean).join('\n');
       if(section.kind==='meds'){
         for(const {resource} of row.sources?.()||[])sharedOrders.set(resource,row);

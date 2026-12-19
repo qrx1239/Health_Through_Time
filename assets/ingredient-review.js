@@ -86,6 +86,7 @@
         if(!row?.answer)continue;
         // A partial selection may disclose only the answer for the selected order.
         let note;
+        if(complete&&group.choice==='both')row.sharedIngredient=group.shared.join(' and ').toLowerCase();
         if(complete)note=describe(group,group.choice).note;
         else if(group.choice==='both')note='Patient reports taking this medicine. Review possible ingredient overlap.';
         else if(group.choice==='unsure')note='Patient is not sure whether they take this medicine. Review with the care team.';

@@ -239,19 +239,24 @@
   }
   // Compare source orders independently of the current list and patient answers.
   function medicationReview(record,other){
-    const conflicts=new Map(),brands=new Map(),conflictPairs=[];
+    const conflicts=new Map(),brands=new Map(),brandPartners=new Map(),conflictPairs=[];
+    function markBrand(a,b){
+      brands.set(a.name,brandWarning);
+      brandPartners.set(a.name,b.name);
+      brandPartners.set(b.name,a.name);
+    }
     const local=orders(record),opposite=other && other!==record?orders(other):[];
     const relevant=new Set(['active','stopped','completed','cancelled','on-hold']);
     const matches=(a,b)=>a.key?.startsWith('rx:') && b.key?.startsWith('rx:')
       ? a.key===b.key : normalize(a.name)===normalize(b.name);
     for(const a of local){
       if(!relevant.has(a.status) || /^(?:medication|medication name not supplied|unknown)$/i.test(a.name))continue;
-      if(products.has(a.code) && local.some(b=>b.name!==a.name && relevant.has(b.status) && brandPair(a,b)))
-        brands.set(a.name,brandWarning);
+      const partner=products.has(a.code) && local.find(b=>b.name!==a.name && relevant.has(b.status) && brandPair(a,b));
+      if(partner)markBrand(a,partner);
       for(const b of opposite){
         if(!relevant.has(b.status))continue;
         const pair=brandPair(a,b);
-        if(pair)brands.set(a.name,brandWarning);
+        if(pair)markBrand(a,b);
         if((a.status==='active')===(b.status==='active') || !(pair||matches(a,b)))continue;
         const label=(source,status)=>source.sourceName.replace(' (sample)','')+' — '+root.HTT_FHIR.orderStatusText(status);
         const lines=conflicts.get(a.name)||new Set();
@@ -261,7 +266,7 @@
         conflictPairs.push(a.status==='active'?[a,b]:[b,a]);
       }
     }
-    return {conflicts,brands,conflictPairs,overlaps:ingredientOverlaps(local,opposite)};
+    return {conflicts,brands,brandPartners,conflictPairs,overlaps:ingredientOverlaps(local,opposite)};
   }
   const medicationConflicts=(record,other)=>medicationReview(record,other).conflicts;
   function markOverlap(sections) {
