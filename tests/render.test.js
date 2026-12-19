@@ -757,14 +757,18 @@ for(const oncology of [true,false]){
      labels.forEach((label,i)=>assert(label.textContent.includes(expected[i][0])));
      picker().querySelector('button[role="checkbox"]').click();await settle();
      button(w,'Create health link').click();await settle();
-     const section=doc.entry[0].resource.section.find(s=>s.title==='Medication given during visits');
+     const section=doc.entry[0].resource.section.find(s=>s.title==='Infusions and injections given');
      const xml=new w.DOMParser().parseFromString(section.text.div,'application/xhtml+xml');
      assert.deepEqual([...xml.querySelectorAll('th')].map(c=>c.textContent),
        ['Medication','Last dose given','Dose given','First dose given','Origin']);
      assert.deepEqual([...xml.querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(c=>c.textContent)),
        expected.map(row=>[...row,'SMART FHIR sandbox']));
      assert.doesNotMatch(section.text.div,/Retrieved|Listed in alphabetical order|Each row shows/);
-     assert.deepEqual([...xml.documentElement.children].map(el=>el.localName),oncology?['ul','table','p']:['table']);
+     assert.deepEqual([...xml.documentElement.children].map(el=>el.localName),oncology?['ul','p','table','p']:['p','table']);
+     assert.equal(section.code.coding[0].display,section.title);
+     const description=xml.querySelector('table').previousElementSibling.querySelector('span');
+     assert.equal(description.getAttribute('style'),'font-size:smaller;color:#555');
+     assert.equal(description.textContent,'Given in an office, infusion center or hospital. These are not prescriptions.');
      if(oncology)assert.match(xml.querySelector('ul > li').textContent,/Second clinic: Doses given in the clinic couldn't be retrieved/);
      assert.doesNotMatch(section.text.div,/From SMART|\d{4}-\d\d-\d\dT/);
      assert.equal(section.text.div.includes('Earlier doses are not shown'),oncology);
@@ -801,7 +805,7 @@ for(const includeDoses of [true,false]){
        return 'https://example.org/test';
      };
      button(w,'Share my health information').click();await settle();
-     const title='Medication given during visits';
+     const title='Infusions and injections given';
      const picker=d.querySelector('[data-pick="medEvents"]');
      assert.equal(!!picker,includeDoses);
      assert.doesNotMatch(d.body.textContent,/Dispensing and administration|Dispensed ·/);
@@ -815,6 +819,12 @@ for(const includeDoses of [true,false]){
      button(w,'Create health link').click();await settle();
      const section=doc.entry[0].resource.section.find(s=>s.title===title);
      assert.equal(!!section,includeDoses);
+     const meds=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary');
+     const xml=new w.DOMParser().parseFromString(meds.text.div,'application/xhtml+xml');
+     const description=xml.querySelector('p span');
+     assert.equal(description.getAttribute('style'),'font-size:smaller;color:#555');
+     assert.equal(description.textContent,'Prescriptions and what the patient reports taking.'+
+       (includeDoses?' Infusions and injections given are listed in their own section.':''));
      assert.doesNotMatch(JSON.stringify(doc),/Dispensing and administration|Dispensed ·|MedicationDispense/);
      if(section){
        assert.match(section.text.div,/Aspirin.*Apr 1, 2024.*Furosemide.*May 1, 2024.*20 mg · IV.*May 1, 2024/s);
@@ -3391,7 +3401,7 @@ test('IPS sorts and groups encounters, procedures and problems, with source-spec
      {kind:'allergies',clinic:'South',wholeUnavailable:true,missing:[{type:'AllergyIntolerance',notShared:false}],rows:[]},
      group('medEvents',[]),group('visitPrep',[])];
    const result=w.HTT_HEALTH_LINK.bundle({name:'Demo'},sections).entry[0].resource.section;
-   assert.deepEqual(Array.from(result,s=>s.title),['About this summary','visitPrep','Medication Summary','Medication given during visits',
+   assert.deepEqual(Array.from(result,s=>s.title),['About this summary','visitPrep','Medication Summary','Infusions and injections given',
      'Allergies and Intolerances','Problems','tests','Procedures','Hospital stays and visits','Immunizations']);
    const text=i=>new w.DOMParser().parseFromString(result[i].text.div,'application/xhtml+xml').documentElement.textContent;
    assert.match(text(4),/South: Allergy records couldn't be retrieved.*No intolerances found in the shared records/);

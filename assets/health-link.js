@@ -194,7 +194,7 @@ function duplicateRows(items){
    return '<tr>'+cells.map(x=>'<td'+style+'>'+x+'</td>').join('')+review+'</tr>';
  }).join('')).join('');
 }
-function medicationTable(sections){
+function medicationTable(sections,hasMedEvents){
  const rows=medicationRows(sections);
  if(!rows.length)return sections.map(sectionNote).join('');
  const notes=bullets(sections);
@@ -231,7 +231,9 @@ function medicationTable(sections){
  const footer=rows.some(row=>row.fills?.some(f=>!f.clinicDose))?
    '<div style="font-size:smaller;color:#555"><b>'+fillNote.title+'</b><ul>'+
    fillNote.reasons.map(reason=>'<li>'+escapeXml(reason)+'</li>').join('')+'</ul></div>':'';
- return notes+intro+tables+footer;
+ const description='Prescriptions and what the patient reports taking.'+
+   (hasMedEvents?' Infusions and injections given are listed in their own section.':'');
+ return notes+'<p>'+small(description)+'</p>'+intro+tables+footer;
 }
 function recordsFor(sections){
  return sections.flatMap(section=>section.rows.map(row=>({row,section,name:row.name,
@@ -363,6 +365,7 @@ function clinicDoseTable(sections){
  const footer=rows.some(({row})=>row.hasEarlier)?
    `<p style="font-size:smaller;color:#555">Earlier doses are not shown in this table but are included in this summary's data.</p>`:'';
  return bullets(sections)+
+   '<p>'+small('Given in an office, infusion center or hospital. These are not prescriptions.')+'</p>'+
    '<table><thead><tr>'+headers.map(h=>'<th style="text-align:left">'+h+'</th>').join('')+
    '</tr></thead><tbody>'+body.join('')+'</tbody></table>'+footer;
 }
@@ -610,8 +613,8 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  }
  for(const kind of Object.keys(required))if(!groups.has(kind))groups.set(kind,[]);
  const order=['visitPrep','meds','medEvents','allergies','conds','tests','procs','visits','vax'];
- const titles={visits:'Hospital stays and visits',medEvents:'Medication given during visits',vax:'Immunizations',procs:'Procedures'};
- const renderers={meds:medicationTable,tests:labTable,allergies:allergyTable,conds:problemTable,
+ const titles={visits:'Hospital stays and visits',medEvents:'Infusions and injections given',vax:'Immunizations',procs:'Procedures'};
+ const renderers={meds:g=>medicationTable(g,groups.has('medEvents')),tests:labTable,allergies:allergyTable,conds:problemTable,
    medEvents:clinicDoseTable,vax:vaccineTable,procs:g=>eventTable(g,false),visits:g=>eventTable(g,true)};
  for(const kind of new Set([...order,...groups.keys()])){
    const group=groups.get(kind);

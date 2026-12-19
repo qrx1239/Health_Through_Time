@@ -3087,7 +3087,7 @@ class Component extends DCLogic {
         sub:'Last dose given '+lastDose+' · '+doseGiven+' · First dose given '+firstDose,
         sources:()=>ordered.map(({r})=>({resource:r}))}];
     });
-    if(events.length) SHARE_CATS.push(['medEvents','Medication given during visits',events]);
+    if(events.length) SHARE_CATS.push(['medEvents','Infusions and injections given',events]);
     const sharingOrder=['meds','medUse','medEvents',...TOPIC_INFO.slice(1)];
     SHARE_CATS.sort((a,b)=>sharingOrder.indexOf(a[0])-sharingOrder.indexOf(b[0]));
     // Keep query failures, empty searches and filtered results distinct. Do not turn
