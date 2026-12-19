@@ -1761,6 +1761,42 @@ test('sample lines require the matching teaching identifier', async () => {
   } finally { dom.window.close(); }
 });
 
+test('Overlapping potassium markers let patients choose the exact dated result only in that row',async()=>{
+ const data={};
+ for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
+ const {dom,w,errors}=await open({data,patientRecord:data.Patient[0]});
+ try{
+  const d=w.document;
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
+  const row=d.querySelector('[aria-label^="Potassium, 5.7"]').closest('.tlrow');
+  const marks=[...row.querySelectorAll('.dot[data-lab-flag]')];
+  const may=['05/08/2024','05/10/2024','05/14/2024','05/21/2024'];
+  marks.forEach((mark,i)=>{
+   const clustered=may.some(day=>mark.getAttribute('aria-label').includes(day));
+   mark.getBoundingClientRect=()=>({left:clustered?100+i:200+i*40,top:20,width:8,height:8});
+  });
+  const picker=()=>d.querySelector('dialog.lab-picker');
+  marks[5].click();
+  const options=[...picker().querySelectorAll('button')];
+  assert.deepEqual(options.map(el=>el.textContent),may.map((day,i)=>day+[5.7,5.2,4.8,4.7][i]+' mmol/L').concat('Cancel'));
+  options.at(-1).click();
+  assert(!picker());
+  marks[5].click();
+  picker().querySelector('button').click();
+  await settle();
+  assert(!picker());
+  const detail=d.querySelector('#sidecard').textContent;
+  assert.match(detail,/5\.7 mmol\/L/);
+  assert(detail.includes(may[0]));
+  marks[0].click();
+  await settle();
+  assert(!picker());
+  assert(d.querySelector('#sidecard').textContent.includes('4.1 mmol/L'));
+  assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
 test('Clicking consecutive timeline results reveals each detail and keeps tall headings visible',async()=>{
  const data={};
  for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);

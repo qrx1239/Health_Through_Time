@@ -201,7 +201,27 @@ button{font-family:inherit}
 .rowlbl.compact-lab{gap:2px;padding-top:4px;padding-bottom:4px;justify-content:center;min-width:0}
 .compact-lab .row-remove-view { align-self: center; }
 /* The marker's own box includes any border, which differs by symbol. */
-.dot[data-lab-flag] { translate: -50% -50%; }
+.dot[data-lab-flag] { translate: -50% -50%; --lab-target:24px; }
+.dot[data-lab-flag]::after {
+  content:""; position:absolute; left:50%; top:50%; translate:-50% -50%;
+  width:var(--lab-target); height:var(--lab-target);
+}
+.lab-picker {
+  box-sizing:border-box; width:min(25rem,92vw); max-height:85dvh; padding:20px;
+  background:var(--card-bg); color:var(--text); border:0; border-radius:16px;
+  font:1rem/1.4 Inter, system-ui, sans-serif; overflow-wrap:anywhere; overscroll-behavior:contain;
+}
+.lab-picker::backdrop { background:rgba(10,35,34,.5); }
+.lab-picker h2 { margin:0; font-size:1.25rem; }
+.lab-picker p { margin:6px 0 16px; color:var(--text-2); }
+.lab-picker button {
+  display:flex; justify-content:space-between; align-items:center; gap:12px;
+  width:100%; min-height:48px; margin-top:8px; padding:10px 12px; cursor:pointer;
+  border:1px solid var(--primary); border-radius:9px; font:inherit; font-size:1rem;
+  background:var(--card-bg); color:var(--primary);
+}
+.lab-picker button:last-child { justify-content:center; border-color:var(--border); }
+.lab-picker button:is(:hover,:focus-visible) { background:var(--selected-bg); }
 .compact-lab .row-title{display:flex;align-items:center;gap:2px;min-width:0;max-width:100%;min-height:24px;line-height:24px}
 .compact-lab .lab-name-button {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;

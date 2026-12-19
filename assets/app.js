@@ -30,6 +30,70 @@ function layoutMilestones(track) {
   });
 }
 
+// Measure on activation so zoom, rotation and time range changes need no cached layout.
+function withLabPicker(row) {
+  if (!row.isLab) return row;
+  // Touch browsers synthesize mouse events before click. Redrawing a tooltip
+  // during that sequence can swallow the tap in WebKit. Keep keyboard focus cues.
+  const hoverHandler = action => event => {
+    if (event.type.startsWith('mouse') && window.matchMedia('(hover: none)').matches) return;
+    action(event);
+  };
+  const dots = row.dots.map((dot, index) => ({
+    ...dot,
+    enter: hoverHandler(dot.enter),
+    leave: hoverHandler(dot.leave),
+    pick(event) {
+      const target = event?.currentTarget;
+      const markers = target?.closest('.tlrow')?.querySelectorAll('button.dot[data-lab-flag]');
+      if (!target || markers?.length !== row.dots.length || markers[index] !== target) return dot.pick(event);
+      const origin = target.getBoundingClientRect();
+      if (!origin.width) return dot.pick(event);
+      const size = parseFloat(getComputedStyle(target).getPropertyValue('--lab-target')) || 24;
+      const nearby = row.dots.filter((_, i) => {
+        const rect = markers[i].getBoundingClientRect();
+        return Math.abs(rect.left + rect.width/2 - origin.left - origin.width/2) < size &&
+               Math.abs(rect.top + rect.height/2 - origin.top - origin.height/2) < size;
+      });
+      if (nearby.length < 2) return dot.pick(event);
+      showLabPicker(row.label, nearby, target);
+    }
+  }));
+  return {...row, dots};
+}
+
+function showLabPicker(label, results, target) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'lab-picker';
+  dialog.setAttribute('aria-labelledby', 'lab-picker-title');
+  const title = document.createElement('h2');
+  title.id = 'lab-picker-title';
+  title.textContent = label;
+  const prompt = document.createElement('p');
+  prompt.textContent = 'Choose a result to see its details.';
+  dialog.append(title, prompt);
+  for (const result of results) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const value = document.createElement('strong');
+    value.textContent = result.resultValue;
+    button.append(result.resultDate, value);
+    button.onclick = () => {
+      dialog.close();
+      result.pick({currentTarget:target});
+    };
+    dialog.append(button);
+  }
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = 'Cancel';
+  cancel.onclick = () => dialog.close();
+  dialog.append(cancel);
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -1573,7 +1637,7 @@ class Component extends DCLogic {
         putDet(id, {t:shortLabName, c:resultColor === '#FFFFFF' ? 'var(--text)' : resultColor,
           isLabPoint:true, l:rows, n:''}, 'lab:' + k);
         return Object.assign(dotBase(id, left, 14, resultColor, v + (l.unit ? ' '+String(l.unit).replace(/\{1\.73_m2\}/g,'1.73 m²') : '') + '\n' + ML(mm)),
-          { size: 8, top: cy, ml: 0, cy, tipTop: cy - 8, valTop: cy - 20, v: String(v), showVal: i === vis.length - 1, labFlag:resultFlag, aria:[shortLabName,withUnit(v),resultDay(vis[i]),flagText,guide?'general reference for this example':''].filter(Boolean).join(', '), radius:'50%', rot:'0deg', border:resultFlag==='unknown'?'1.5px solid var(--lab-neutral)':'1.5px solid #fff' });
+          { size: 8, top: cy, ml: 0, cy, tipTop: cy - 8, valTop: cy - 20, v: String(v), showVal: i === vis.length - 1, labFlag:resultFlag, resultDate:resultDay(vis[i]), resultValue:withUnit(v), aria:[shortLabName,withUnit(v),resultDay(vis[i]),flagText,guide?'general reference for this example':''].filter(Boolean).join(', '), radius:'50%', rot:'0deg', border:resultFlag==='unknown'?'1.5px solid var(--lab-neutral)':'1.5px solid #fff' });
       });
 
       const summaryId = 'lab-summary:' + ctx + ':' + k;
@@ -1899,7 +1963,8 @@ class Component extends DCLogic {
       return {legendRow,eventLegend,medicationLegend,labLegend,studyLegend,contributionLegend};
     })();
     // Group legends with their own Health Records rows, even when those rows have no dated markers.
-    const withRecordLegends = (records, conditionCard=false) => {
+    const withRecordLegends = (rows, conditionCard=false) => {
+      const records = rows.map(withLabPicker);
       const groups = [
         ['Labs and vitals','labs',records.filter(r=>r.isLab).concat(conditionCard ? loadErrors(['Observation']) : []),labLegend],
         ['Tests and procedures','procedures',records.filter(r=>r.isStudy).concat(conditionCard ? loadErrors(['DiagnosticReport','Procedure']) : []),studyLegend],
