@@ -25,7 +25,7 @@ Patients can compare a prescription with what they take at home, see how test re
 </tr>
 </table>
 
-**Designed by a pharmacist** with more than 15 years in retail, hospital, infusion and specialty pharmacy.
+**Designed by a pharmacist** with more than 15 years in retail, hospital, infusion, and specialty pharmacy.
 
 <details>
 <summary><strong>How the app handles medication conflicts, missing records, privacy and accessibility</strong></summary>
@@ -905,6 +905,4 @@ Select a file below to open it on GitHub.
 </tr>
 </table>
 
-## Copyright
 
-Copyright © 2026 Christina Corona. All rights reserved. Health Through Time™ is a trademark of Christina Corona. The code in this repository is shared for review and learning. Please ask before copying or reusing it.
