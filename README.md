@@ -783,7 +783,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/tests.png" width="38" alt=""><br><strong>272 of 272 tests passed</strong><p>Automated checks covered FHIR mapping, medication review, sharing, privacy and sign-in.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/tests.png" width="38" alt=""><br><strong>273 of 273 tests passed</strong><p>Automated checks covered FHIR mapping, medication review, sharing, privacy and sign-in.</p></td>
 <td width="33%" valign="top"><img src="docs/guide/files.png" width="38" alt=""><br><strong>4 teaching files validated</strong><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
 <td width="34%" valign="top"><img src="docs/guide/ips.png" width="38" alt=""><br><strong>3 summaries validated</strong><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
 </tr>
