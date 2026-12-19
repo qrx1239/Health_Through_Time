@@ -57,6 +57,12 @@ No setup is required. The demo uses the SMART Health IT R4 sandbox in **patient 
 2. **Explore the timeline.** Select a condition, then open a visit, medication bar or test result. The timeline starts with the last five years. Choose **All time** for older records.
 3. **Prepare for a visit.** Open **Questions for my next visit**, add a question and select a related record. **Save note** keeps the draft in this tab without sending it.
 
+**Quick tour of the medication features (about 3 minutes)**
+
+1. **See a conflict.** Connect Riverbend Clinic (steps below). Under **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**.
+2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. The chart doesn't change.
+3. **Share it.** Select **Share my health information**. Under **Riverbend Clinic (sample)**, add **Medications** and **Reported medication use**. Select **Create health link**, then **Open shared summary**. Atorvastatin appears under **Patient may have stopped**, and the two metformin orders appear together under **Possible duplicates**.
+
 <details>
 <summary><strong>How to connect Eleanor’s second clinic</strong></summary>
 
@@ -675,7 +681,7 @@ At check-in, the clinician opens a dated **International Patient Summary (IPS)**
 
 ### International Patient Summary (IPS) examples
 
-Choose an example below or scroll through all three. Select any screenshot to open it at full size.
+Choose an example below. The colon cancer summary and the illustration open from their dropdowns. Select any screenshot to open it at full size.
 
 <table>
 <tr>
@@ -697,7 +703,13 @@ The two metformin orders appear together under **Possible duplicates**. The clin
 
 The **Medication** table shows the chemotherapy prescriptions. **Infusions and injections given** shows the most recent dose of each medicine and the first and last dates it was given. This patient shared vaccinations and left out allergies.
 
+<details>
+<summary><b>Show the colon cancer summary</b></summary>
+<br>
+
 [![Colon cancer IPS showing two tablet strengths for dose review and five injected medicines with their administration dates.](docs/ips-past-medications.png)](docs/ips-past-medications.png)
+
+</details>
 
 [Back to IPS examples](#international-patient-summary-ips-examples) · [Skip to the label guide](#how-to-read-the-labels)
 
@@ -705,7 +717,13 @@ The **Medication** table shows the chemotherapy prescriptions. **Infusions and i
 
 This illustration uses fictional records to show duplicate medicines, an overdue refill and differences between the patient’s account and the allergy list. At the bottom, compare four ways an empty section can appear, including the difference between unavailable records and a documented **No known allergies** entry.
 
+<details>
+<summary><b>Show the illustration</b> (made-up records)</summary>
+<br>
+
 [![Illustrated IPS with medication and allergy review flags, followed by examples of information left out, records unavailable, no matches found and no known allergies.](docs/summary-situations.png)](docs/summary-situations.png)
+
+</details>
 
 [Back to IPS examples](#international-patient-summary-ips-examples)
 
