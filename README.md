@@ -6,10 +6,10 @@ It's built for anyone whose health story is spread across different visits and d
 
 Patients can compare a prescription with what they take at home, see how test results changed around a visit and open the care team’s notes for context. **Questions for my next visit** keeps questions alongside the records that prompted them. Patients can preview exactly what they’ve selected and share a dated summary by QR code or link.
 
+[Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
+
 ![Health Through Time for a fictional patient: the heart failure timeline with visits, milestones, medication dose changes, lab trends and test reports; places to add questions, medications and missing items; the medication list in the side panel; and the share screen's QR code in the corner](docs/timeline-screenshot.png)
 *Fictional teaching patient on the SMART Health IT sandbox. The QR code is from the share screen.*
-
-[Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
 
 **Jump to:** [Try it in 3 minutes](#try-it-in-3-minutes) · [Launch instructions](#launch-instructions) · [Requirement 1](#requirement-1--working-app-and-clear-purpose) · [2](#requirement-2--fhir-data-retrieval-and-use) · [3](#requirement-3--smart-workflow-and-settings) · [4](#requirement-4--accurate-and-understandable-information) · [5](#requirement-5--responsible-development) · [6](#requirement-6--kill-the-clipboard) · [How it was tested](#how-it-was-tested) · [Future Improvements](#future-improvements)
 
@@ -380,7 +380,7 @@ An **Active** order tells the patient what was prescribed. It doesn’t confirm 
   - brand and generic versions of the same medicine, using RxNorm ingredient and strength information when available
   - current orders that share an RxNorm base ingredient, even at different strengths or in a combination product. The patient's confirmed answer is saved privately in the browser, shown on both medication cards and included in the shared summary and the IPS MedicationStatement note.
 
-  Active prescriptions show the last fill and, when days of supply are reliable, about when the medicine should run out. If the last fill should already have run out, the shared summary shows that date in red and lists the medicine under **Overdue refill**. This is based only on the fills the app can see.
+  Active prescriptions show the last fill and, when days of supply are reliable, about when the medicine should run out. In the shared summary, a red last-fill date flags a possible refill gap. The medicine may appear under **Overdue refill** or another review group. This is based only on the fills the app can see.
 
   Patients can check the individual orders before sharing. The original orders never change.
 - **When a patient has passed away.** The app shows the medicines as records on file and doesn't ask whether they're being taken.
@@ -602,7 +602,7 @@ The features above are what the app does today. The ideas below are not part of 
 - **Spanish and plain language.** The app is in English only. Many patients would need Spanish and other languages, with wording at a plain reading level.
 - **Longer sign-in and newer SMART scopes.** Patients sign in each session. A real version could request longer-lived access with the patient's permission and use SMART App Launch 2.0 scopes, which newer certified EHRs expect.
 - **Complex directions.** Cycles, tapers and sliding-scale doses are hard to compare with what a patient reports taking. These still need review with the care team.
-- **Sorting medicines given in the hospital.** The **Infusions and injections given** table includes every completed dose the care team recorded. A hospital record can also include tablets and inhaled treatments given during a stay. A real version could use the route in each record to list infusions and injections separately from other medicines given.
+- **Sorting medicines given in the hospital.** The **Infusions and injections given** table shows the most recent dose of each medicine from each clinic. Earlier doses are included in the summary’s structured data. A hospital record can also include tablets and inhaled treatments given during a stay. A real version could use the route in each record to list infusions and injections separately from other medicines given.
 - **A mobile-friendly recipient view.** The public SMART Health Link viewer used for this demo is wider than a phone screen, so recipients on a phone may need to rotate it or zoom out. A production version could use a viewer designed for phones.
 
 ## Sequence diagram
