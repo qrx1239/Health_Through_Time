@@ -119,20 +119,17 @@ function clinicianAction(row){
    return {group:'dose',text:orders+' with different directions'};
  }
  const overdue=row.fills?.some(f=>f.gap);
- if(status!=='active'){
-   if(row.multipleStrengths)return {group:'dose',text:'Confirm the total dose with patient'};
-   if(!status||status==='unknown'||overdue)return ask;
- }else{
-   if(row.sharedIngredient)return {group:'duplicate',key:'ingredient:'+row.sharedIngredient,text:'Same ingredient: '+row.sharedIngredient};
-   if(row.brandWarning){
-     const partner=shortName(row.brandPartner).replace(/\s+\d.*$/,'');
-     const key=[row.name,row.brandPartner].sort().join('|');
-     return {group:'duplicate',key:'brand:'+key,text:'Possible duplicate'+(partner?': '+partner:''),paired:'Possible duplicate: brand and generic'};
-   }
+ if(status!=='active'&&row.multipleStrengths)return {group:'dose',text:'Confirm the total dose with patient'};
+ if(status==='active'&&row.sharedIngredient)return {group:'duplicate',key:'ingredient:'+row.sharedIngredient,text:'Same ingredient: '+row.sharedIngredient};
+ // Keep duplicate orders together even when only one has a patient answer.
+ if(row.brandWarning){
+   const partner=shortName(row.brandPartner).replace(/\s+\d.*$/,'');
+   const key=[row.name,row.brandPartner].sort().join('|');
+   return {group:'duplicate',key:'brand:'+key,text:'Possible duplicate'+(partner?': '+partner:''),paired:'Possible duplicate: brand and generic'};
  }
  if(row.duplicateMedicine)return {group:'duplicate',key:'order:'+row.duplicateMedicine,text:'Confirm which '+row.duplicateMedicine+' order is current'};
  if(status==='active')return overdue?{group:'refill',text:'Overdue refill'}:null;
- return row.clinicianReview||row.brandWarning||status==='on-hold'?ask:null;
+ return !status||status==='unknown'||overdue||row.clinicianReview||status==='on-hold'?ask:null;
 }
 function takingHtml(row,reviewDay){
  const answer=row.answer;

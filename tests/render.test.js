@@ -1058,7 +1058,8 @@ test('secondary clinic stays separate, requires selection and carries provenance
  const names=rows.map(r=>r.children[0].querySelector('b').textContent);
  assert.deepEqual(names,[...names].sort((a,b)=>a.localeCompare(b,'en',{numeric:true,sensitivity:'base'})));
  assert.deepEqual(new Set(rows.map(r=>r.children[3].textContent)),new Set(['SMART FHIR sandbox','Riverbend Clinic (sample)']));
- assert(rows.filter(r=>/Metformin/i.test(r.children[0].textContent)).every(r=>r.children[4].textContent==='Confirm with patient'));
+ assert.equal(xml.querySelector('[colspan="5"]').textContent,'Possible duplicates (2)');
+ assert.equal(xml.querySelector('[rowspan="2"]').textContent,'Confirm which metformin order is current');
  assert.match(both[0],/SMART FHIR sandbox · Retrieved \d\d\/\d\d\/\d{4}/);
  assert.match(both[1],/Riverbend Clinic/);
  assert(both.every(s=>s.includes('Listed by both sources')));
@@ -2281,13 +2282,13 @@ test('IPS medication answers, origins and clinician actions are concise and prio
    assert.equal(cells('B')[1].querySelector('b').textContent,'No');
    assert.equal(cells('B')[4].textContent,'Confirm if patient should have stopped');
    assert.equal(cells('C')[1].querySelector('b').textContent,'Unsure');
-   assert.equal(cells('C')[4].textContent,'Confirm with patient');
+   assert.equal(cells('C')[4].textContent,'Confirm which c order is current');
    assert.equal(cells('D')[4].textContent,'Confirm the total dose with patient');
    assert.equal(cells('E')[1].querySelector('span').textContent,'Not answered');
    assert.equal(cells('E')[4].textContent,'Confirm with patient');
    assert.equal(cells('F')[4].textContent,'Overdue refill');
    assert.match(cells('F')[2].innerHTML,/#c62828;font-weight:bold">Jan 1, 2025/);
-   assert.doesNotMatch(JSON.stringify(doc),/Needs review by clinician|Please confirm what you currently take|Confirm which/);
+   assert.doesNotMatch(JSON.stringify(doc),/Needs review by clinician|Please confirm what you currently take|Confirm which d order/);
  }finally{w.close();}
 });
 
@@ -3540,5 +3541,47 @@ test('IPS immunizations are oldest first with patient doses, source warnings and
      ['Oct 6, 2026','Flu','North'],['—','Unknown date','Patient stated in app']]);
    assert.match(html,/#555">Dose 2 of 2/);
    assert.doesNotMatch(html,/Added by you/);
+ }finally{w.close();}
+});
+
+test('IPS pairs a paused metformin report with an unanswered order and keeps both answers visible',async()=>{
+ const {w}=await open();
+ try{
+   const sections=[
+     {kind:'meds',clinic:'North',rows:[{name:'Metformin 500 MG Oral Tablet',duplicateMedicine:'metformin'}]},
+     {kind:'meds',clinic:'Riverbend Clinic',rows:[{name:'Metformin 1000 MG Oral Tablet',duplicateMedicine:'metformin'}]},
+     {kind:'medUse',clinic:'Riverbend Clinic',rows:[{name:'Metformin 1000 MG Oral Tablet',fromPatient:true,
+       sources:()=>[{resource:{resourceType:'MedicationStatement',id:'paused',status:'on-hold',dateAsserted:'2026-12-11',
+         medicationCodeableConcept:{text:'Metformin 1000 MG Oral Tablet'}}}]}]}
+   ];
+   const doc=w.HTT_HEALTH_LINK.bundle({name:'Demo'},sections);
+   const html=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
+   const xml=new w.DOMParser().parseFromString(html,'application/xhtml+xml');
+   const [group,first,second]=xml.querySelectorAll('tbody tr');
+   assert.equal(group.textContent,'Possible duplicates (2)');
+   assert.equal(first.children[1].textContent,'Not answered');
+   assert.equal(second.children[1].textContent,'PausedTold Riverbend Clinic, Dec 11, 2026');
+   assert.equal(first.querySelector('[rowspan="2"]').textContent,'Confirm which metformin order is current');
+   assert.equal(second.children.length,4);
+   assert.doesNotMatch(html,/Confirm with patient/);
+ }finally{w.close();}
+});
+
+test('IPS keeps a brand and generic together when only one has a Yes answer',async()=>{
+ const {w}=await open();
+ try{
+   const {brand,generic}=require('./rxnav-fixture.js');
+   const rows=[{name:brand,brandWarning:true,brandPartner:generic,answer:{status:'active'}},
+     {name:generic,brandWarning:true,brandPartner:brand}];
+   const doc=w.HTT_HEALTH_LINK.bundle({name:'Demo'},[{kind:'meds',clinic:'North',rows}]);
+   const html=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
+   const xml=new w.DOMParser().parseFromString(html,'application/xhtml+xml');
+   const [group,first,second]=xml.querySelectorAll('tbody tr');
+   assert.equal(group.textContent,'Possible duplicates (2)');
+   assert.equal(first.children[1].textContent,'Not answered');
+   assert.equal(second.children[1].textContent,'✓ Yes');
+   assert.equal(first.querySelector('[rowspan="2"]').textContent,'Possible duplicate: brand and generic');
+   assert.equal(second.children.length,4);
+   assert.doesNotMatch(html,/Confirm with patient/);
  }finally{w.close();}
 });
