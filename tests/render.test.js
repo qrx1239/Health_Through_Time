@@ -3597,3 +3597,83 @@ test('IPS keeps a brand and generic together when only one has a Yes answer',asy
    assert.doesNotMatch(html,/Confirm with patient/);
  }finally{w.close();}
 });
+
+async function medicationChanges(w) {
+  const menu=w.document.querySelector('#sidecard select');
+  menu.value='changed';
+  menu.dispatchEvent(new w.Event('change',{bubbles:true}));
+  await settle();
+  return w.document.querySelector('#sidecard .sidescroll');
+}
+
+function monthStartAgo(months) {
+  const now=new Date();
+  return new Date(Date.UTC(now.getFullYear(),now.getMonth()-months,1)).toISOString().slice(0,10);
+}
+
+test('What changed shows connected orders and changed directions newest first, with original details',async()=>{
+  const rx=input.MedicationRequest[0];
+  const data={MedicationRequest:[
+    {...rx,id:'new',authoredOn:monthStartAgo(1),dosageInstruction:[{text:'Two tablets daily'}]},
+    {...rx,id:'prior',authoredOn:monthStartAgo(11),status:'stopped'},
+    {...rx,id:'old',authoredOn:monthStartAgo(12)},
+    {...rx,id:'future',authoredOn:monthStartAgo(-1)},
+    input.MedicationRequest[1]
+  ]};
+  const {dom,w,errors}=await open({data});
+  try {
+    const side=await medicationChanges(w);
+    const rows=side.querySelectorAll('button');
+    assert.equal(rows.length,2);
+    assert.match(rows[0].textContent,/Directions changed.*One tablet daily → Two tablets daily/);
+    assert.match(rows[1].textContent,/Order recorded.*Order status: Stopped/);
+    assert.doesNotMatch(side.textContent,/Started|Restarted|Last one|Undated example/);
+    rows[0].click();await settle();
+    assert.match(w.document.querySelector('#sidecard').textContent,/Previous recorded directions/);
+    assert.deepEqual(errors,[]);
+  } finally {dom.window.close();}
+});
+
+test('What changed uses the latest completed fill and administration without inferring medication use',async()=>{
+  const {subject,medicationCodeableConcept}=input.MedicationRequest[0];
+  const common={subject,medicationCodeableConcept,status:'completed'};
+  const data={
+    MedicationDispense:[3,2].map(i=>({...common,resourceType:'MedicationDispense',id:'fill'+i,whenHandedOver:monthStartAgo(i),daysSupply:{value:90,unit:'days'}})),
+    MedicationAdministration:[4,1].map(i=>({...common,resourceType:'MedicationAdministration',id:'dose'+i,effectiveDateTime:monthStartAgo(i),dosage:{text:'Dose '+i}}))
+  };
+  const {dom,w,errors}=await open({data});
+  try {
+    const side=await medicationChanges(w);
+    const rows=side.querySelectorAll('button');
+    assert.equal(rows.length,2);
+    assert.match(rows[0].textContent,/Last dose given.*Dose 1/);
+    assert.match(rows[1].textContent,/Last recorded fill/);
+    assert.doesNotMatch(side.textContent,/Started|Restarted|Stopped|Order recorded/);
+    rows[1].click();await settle();
+    assert.match(w.document.querySelector('#sidecard').textContent,/Fill .*MedicationDispense\/fill2/);
+    assert.deepEqual(errors,[]);
+  } finally {dom.window.close();}
+});
+
+test('What changed limits the empty message to available records',async()=>{
+  const {dom,w,errors}=await open({data:{MedicationRequest:[input.MedicationRequest[1]]}});
+  try {
+    const side=await medicationChanges(w);
+    assert.match(side.textContent,/No medication updates found in the available records/);
+    assert.deepEqual(errors,[]);
+  } finally {dom.window.close();}
+});
+
+test('What changed opens a dated patient update even when the connected order has no date',async()=>{
+  const {dom,w,errors}=await open({data:{MedicationRequest:[{...input.MedicationRequest[0],authoredOn:undefined}]}});
+  try {
+    w.document.querySelector('#sidecard .medication-card-button').click();await settle();
+    button(w,'? Not sure').click();await settle();
+    const side=await medicationChanges(w);
+    const row=side.querySelector('button');
+    assert.match(row.textContent,/Your update.*not sure/);
+    row.click();await settle();
+    assert.match(w.document.querySelector('#sidecard').textContent,/Reported.*not sure|not sure.*Reported/);
+    assert.deepEqual(errors,[]);
+  } finally {dom.window.close();}
+});

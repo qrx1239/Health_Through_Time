@@ -534,7 +534,7 @@
             }
           }
           const id='supply-'+first.id.replace('/','-');
-          const details={t:med.name+(p.hasSupply?' · estimated medication supply':' · recorded fill'),c:'#067647',sourceType:'MedicationDispense',sourceOrderId:o?.id||'',orderStatus,orderDate:o?.authoredOn||'',orderNote:note,statusReason,startMonth:preciseMonth(p.start),endMonth:preciseMonth(p.end),fillStart:iso(p.start),fillEnd:p.hasSupply?iso(p.end):'',hasSupply:p.hasSupply,
+          const details={t:med.name+(p.hasSupply?' · estimated medication supply':' · recorded fill'),c:'#067647',sourceType:'MedicationDispense',sourceOrderId:o?.id||'',orderStatus,orderDate:o?.authoredOn||'',orderNote:note,statusReason,startMonth:preciseMonth(p.start),endMonth:preciseMonth(p.end),fillStart:iso(p.start),lastFillDate:iso(last.t),fillEnd:p.hasSupply?iso(p.end):'',hasSupply:p.hasSupply,
             l:[['Source','MedicationDispense'],['Directions',first.sig],['First fill',iso(p.start)],['Estimated supply end (exclusive)',p.hasSupply?iso(p.end):'Not supplied'],['Recorded fills',String(p.fills.length)]],
             n:'Supply is estimated from recorded handover dates and days of supply. Early refills can extend the estimated supply for a scheduled prescription with the same directions. Dispensing is not proof of taking the medication.'};
           if(o) details.l.push(['Authorizing prescription','MedicationRequest/'+o.id],['Order status',orderStatusText(orderStatus, true)],['Order date',o.authoredOn||'Not supplied']);

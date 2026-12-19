@@ -1245,6 +1245,16 @@ class Component extends DCLogic {
     MEDORDER.forEach((n) => {
       const M = MEDS[n];
       [...new Map(M.segs.concat(M.supplySegments || [],M.administrationSegments || []).map(g=>[g[0],g])).values()].forEach((g) => { const d = g[5]; putDet(g[0], Object.assign({}, d, { l: (P && M.why ? [['What it’s for', M.why]] : []).concat(d.l).concat([['Prescribed by', presOf(n, g[0])]]).concat(g[4] === 'man' || g[4] === 'gap' || d.sourceType ? [] : [['Source', SRC[M.src || 'rx']]]).concat(M.links.length ? M.links.map((l) => [T('Grouped under ', 'Shown under ') + condName(l.key), T(REL[l.rel][0].slice(2) + ': ' + l.why, RELP[l.rel])]) : [['Grouped under', 'Not assigned to a condition']]).concat(deceased ? [] : [[T('Patient confirmation', 'Confirmed by you?'), confText(n)]]).concat((st.pedit[pid] || {})[n] ? [[T('Patient update', 'Your update'), (st.pedit[pid][n].dose || '') + ' · ' + (st.pedit[pid][n].status === 'active' ? 'taking' : 'not taking') + ' · ' + st.pedit[pid][n].by + ', ' + st.pedit[pid][n].when]] : []).concat(addedViewIn(n).length ? [['Added to view in', addedViewIn(n).join(', ') + ' (display only; source, indication, and review status unchanged)']] : []) }), 'med:' + n); });
+      if (recordSource && (CONF[n] || st.pedit[pid]?.[n])) {
+        const answer = CONF[n];
+        const edit = peInfo(n);
+        const report = answer?.status === 'no' ? 'You reported not taking this medicine' :
+          answer?.status === 'unsure' ? 'You’re not sure whether you take this medicine' :
+          edit.has ? edit.youFull : 'You reported taking this medicine';
+        const when = answer?.when || edit.when;
+        putDet(n + '-pe', { t: n + ' · Your update', c: 'var(--link)', reportedWhen: when, report,
+          l: [['Your update', report], ['Reported', when]], n: answer?.detail || '' }, 'med:' + n);
+      }
       (M.adm || []).forEach((a, i) => putDet(n + '-adm' + i, { t: n + ' · given', c: 'var(--selected-text)', l: [['Date', MN[a[1] - 1] + ' ' + a[2] + ', ' + a[0]], ['Administration', a[3]], ['Source', 'Administration record (MedicationAdministration)']], n: '' }, 'med:' + n));
     });
     NOTES.forEach((x) => putDet(x.id, x.d, 'med:' + x.med));
@@ -2471,19 +2481,66 @@ class Component extends DCLogic {
     // what changed (last 12 months)
     const CHG_FROM = NOWM - 11;
     const chgList = [];
-    MEDORDER.forEach((n) => { const M = MEDS[n]; const sg = M.segs.filter((g2) => g2[4] !== 'gap' && g2[4] !== 'pe');
-      const doseOf2 = (g2) => pfd(g2[3] || M.sub.split(' · ')[0]);
-      sg.forEach((g2, i) => { const sm = MI(g2[1][0], g2[1][1]); if (sm < CHG_FROM || sm > NOWM) return;
-        const prev = sg[i - 1], prevEnd = prev && prev[2] ? MI(prev[2][0], prev[2][1]) : null, raw = M.segs.indexOf(g2), afterGap = raw > 0 && M.segs[raw - 1][4] === 'gap';
-        const endDose = (g3) => { const d = doseOf2(g3); return d.indexOf('→') >= 0 ? d.split('→').pop().trim() : d; };
-        if (!prev) chgList.push({ m: sm, kind: 'add', n, id: g2[0], text: doseOf2(g2) + (g2[4] === 'man' ? ' · added by hand' : '') });
-        else if (afterGap || (prevEnd !== null && sm - prevEnd > 1)) chgList.push({ m: sm, kind: 'restart', n, id: g2[0], text: doseOf2(g2) });
-        else if (endDose(prev) !== doseOf2(g2)) chgList.push({ m: sm, kind: 'dose', n, id: g2[0], text: endDose(prev) + ' → ' + doseOf2(g2) }); });
-      const last = sg[sg.length - 1];
-      if (last && last[2]) { const em = MI(last[2][0], last[2][1]); if (em >= CHG_FROM && em <= NOWM && !M.active) chgList.push({ m: em, kind: 'stop', n, id: last[0], text: T('Last fill/dose ', 'Last one ') + ML(em) }); }
-      const PE0 = (st.pedit[pid] || {})[n]; if (PE0) chgList.push({ m: NOWM, kind: 'pt', n, id: n + '-pe', text: (PE0.status === 'stopped' ? T('Patient says stopped', 'You said you stopped') : T('Patient reported ', 'You reported ') + pfd(PE0.dose)) + ' · ' + (PE0.when || '').split(' · ')[0] }); });
-    const CHGK = { add: [T('Started', 'Started'), 'var(--confirmed-text)', 'var(--confirmed-bg)'], restart: [T('Restarted', 'Restarted'), 'var(--confirmed-text)', 'var(--confirmed-bg)'], dose: [T('Dose changed', 'Dose changed'), 'var(--link)', 'var(--selected-bg)'], stop: [T('Stopped (DC)', 'Stopped'), 'var(--text-2)', 'var(--med-stopped)'], pt: [T('Patient update', 'Your update'), 'var(--link)', 'var(--selected-bg)'] };
-    const chgItems = (recordSource ? [] : chgList).sort((a, b) => b.m - a.m).map((c) => ({ name: c.n, text: c.text, when: c.kind === 'pt' ? '' : ML(c.m), tag: CHGK[c.kind][0], tagStyle: 'color:' + CHGK[c.kind][1] + ';background:' + CHGK[c.kind][2], edge: CHGK[c.kind][1],
+    // Connected records date orders, fills and administrations independently.
+    // Neither an order date nor the end of estimated supply establishes use.
+    if (recordSource) {
+      const now = new Date();
+      const currentMonth = MI(now.getFullYear(), now.getMonth() + 1);
+      const localDay = d => toStr(MI(d.getFullYear(), d.getMonth() + 1)) + '-' + String(d.getDate()).padStart(2, '0');
+      const today = localDay(now);
+      const firstMonth = toStr(currentMonth - 11);
+      const recent = day => day && day >= firstMonth && day <= today;
+      for (const n of MEDORDER) {
+        const med = MEDS[n];
+        const addEvent = (id, day, kind, text) => {
+          if (recent(day)) chgList.push({ n, id, day, kind, text });
+        };
+        for (const [id, , , directions, , details] of med.segs) {
+          if (details.sourceType !== 'MedicationRequest') continue;
+          const changed = details.directionsChange;
+          const sig = changed ? details.previousDirections + ' → ' + directions : directions;
+          addEvent(id, details.orderDate.slice(0, 10), changed ? 'directions' : 'order',
+            sig + ' · Order status: ' + window.HTT_FHIR.orderStatusText(details.orderStatus));
+        }
+        // Keep routine refills and repeated doses from crowding out order changes.
+        const latest = (segments, field, kind) => {
+          let last;
+          for (const segment of segments || []) {
+            const day = segment[5][field];
+            if (recent(day) && (!last || day > last[5][field])) last = segment;
+          }
+          if (last) addEvent(last[0], last[5][field], kind, last[3]);
+        };
+        latest(med.supplySegments, 'lastFillDate', 'fill');
+        latest(med.administrationSegments, 'adminEnd', 'given');
+        const update = det[n + '-pe'];
+        if (update?.reportedWhen) {
+          const updated = new Date(update.reportedWhen.split(' · ')[0]);
+          if (!Number.isNaN(updated.getTime())) addEvent(n + '-pe', localDay(updated), 'pt', update.report);
+        } else if (med.manBy && med.reportedStart) {
+          addEvent(med.segs[0][0], med.reportedStart, 'pt', med.sub);
+        }
+      }
+    } else {
+      MEDORDER.forEach((n) => { const M = MEDS[n]; const sg = M.segs.filter((g2) => g2[4] !== 'gap' && g2[4] !== 'pe');
+        const doseOf2 = (g2) => pfd(g2[3] || M.sub.split(' · ')[0]);
+        sg.forEach((g2, i) => { const sm = MI(g2[1][0], g2[1][1]); if (sm < CHG_FROM || sm > NOWM) return;
+          const prev = sg[i - 1], prevEnd = prev && prev[2] ? MI(prev[2][0], prev[2][1]) : null, raw = M.segs.indexOf(g2), afterGap = raw > 0 && M.segs[raw - 1][4] === 'gap';
+          const endDose = (g3) => { const d = doseOf2(g3); return d.indexOf('→') >= 0 ? d.split('→').pop().trim() : d; };
+          if (!prev) chgList.push({ m: sm, kind: 'add', n, id: g2[0], text: doseOf2(g2) + (g2[4] === 'man' ? ' · added by hand' : '') });
+          else if (afterGap || (prevEnd !== null && sm - prevEnd > 1)) chgList.push({ m: sm, kind: 'restart', n, id: g2[0], text: doseOf2(g2) });
+          else if (endDose(prev) !== doseOf2(g2)) chgList.push({ m: sm, kind: 'dose', n, id: g2[0], text: endDose(prev) + ' → ' + doseOf2(g2) }); });
+        const last = sg[sg.length - 1];
+        if (last && last[2]) { const em = MI(last[2][0], last[2][1]); if (em >= CHG_FROM && em <= NOWM && !M.active) chgList.push({ m: em, kind: 'stop', n, id: last[0], text: T('Last fill/dose ', 'Last one ') + ML(em) }); }
+        const PE0 = (st.pedit[pid] || {})[n]; if (PE0) chgList.push({ m: NOWM, kind: 'pt', n, id: n + '-pe', text: (PE0.status === 'stopped' ? T('Patient says stopped', 'You said you stopped') : T('Patient reported ', 'You reported ') + pfd(PE0.dose)) + ' · ' + (PE0.when || '').split(' · ')[0] }); });
+    }
+    const CHGK = {
+      order: ['Order recorded', 'var(--link)', 'var(--selected-bg)'],
+      directions: ['Directions changed', 'var(--link)', 'var(--selected-bg)'],
+      fill: ['Last recorded fill', 'var(--text-2)', 'var(--med-stopped)'],
+      given: ['Last dose given', 'var(--text-2)', 'var(--med-stopped)'],
+      add: [T('Started', 'Started'), 'var(--confirmed-text)', 'var(--confirmed-bg)'], restart: [T('Restarted', 'Restarted'), 'var(--confirmed-text)', 'var(--confirmed-bg)'], dose: [T('Dose changed', 'Dose changed'), 'var(--link)', 'var(--selected-bg)'], stop: [T('Stopped (DC)', 'Stopped'), 'var(--text-2)', 'var(--med-stopped)'], pt: [T('Patient update', 'Your update'), 'var(--link)', 'var(--selected-bg)'] };
+    const chgItems = chgList.sort((a, b) => recordSource ? b.day.localeCompare(a.day) : b.m - a.m).map((c) => ({ name: c.n, text: c.text, when: c.day ? fmtD(c.day) : c.kind === 'pt' ? '' : ML(c.m), tag: CHGK[c.kind][0], tagStyle: 'color:' + CHGK[c.kind][1] + ';background:' + CHGK[c.kind][2], edge: CHGK[c.kind][1],
       under: MEDS[c.n].links.length ? MEDS[c.n].links.map((l) => condName(l.key)).join(', ') : T('Not assigned', 'Not tied to a condition'), pick: () => this.setState({ picked: c.id, hover: c.id, rTab: 'details', sDet: null }) }));
     const spans = [[NOWM - 11, 'Last 1 yr'], [NOWM - 59, 'Last 5 yrs'], [NOWM - 119, 'Last 10 yrs'], [MI(PT.since, 1), 'All (since ' + PT.since + ')']];
     // All time can match a fixed range. Prefer the clicked preset, then the first matching range.
@@ -3580,7 +3637,7 @@ class Component extends DCLogic {
       clearFocus: () => this.setState({ focus: null, spanChoice:null, rFrom: NOWM - 59, rTo: NOWM }),
       isByCond: !isBuild, isBuild, byCondNote: T('You’re viewing tables the app built automatically from the record, one per condition. Use Build my view to make your own.', 'These tables were built automatically from your records, one per health condition. Use Build my view to make your own.'),
       mlPressed: String(topic === 'meds'), mlStyle: topic === 'meds' ? on : off, openMedList: () => { this.setState({ sTopic: 'meds', sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }); },
-      chgPressed: String(topic === 'changed'), chgStyle: topic === 'changed' ? on : off, toggleChanged: () => { this.setState({ sTopic: 'changed', sDet: null, rTab: 'meds', revOpen: false, changed: true, mTab: 'meds' }); }, chgItems, chgEmpty: chgItems.length === 0, chgOpen: !!st.changed, chgClose: () => this.setState({ changed: false }), chgNote: T('Based on pharmacy and medical claims, plus anything added or updated in this app. Lined-up dates don’t prove cause.', 'Based on your records and anything you updated. Tap one to see details.'),
+      chgPressed: String(topic === 'changed'), chgStyle: topic === 'changed' ? on : off, toggleChanged: () => { this.setState({ sTopic: 'changed', sDet: null, rTab: 'meds', revOpen: false, changed: true, mTab: 'meds' }); }, chgItems, chgEmpty: chgItems.length === 0, chgOpen: !!st.changed, chgClose: () => this.setState({ changed: false }), chgNote: recordSource ? 'Past 12 months. Order dates and fills do not show when you started or stopped taking a medicine. Select an entry for details.' : T('Based on pharmacy and medical claims, plus anything added or updated in this app. Lined-up dates don’t prove cause.', 'Based on your records and anything you updated. Tap one to see details.'),
       notePressed: String(st.notes), noteStyle: st.notes ? on : off, toggleNotes: () => this.setState({ notes: !this.state.notes }),
       expandLabel: allOpen ? 'Collapse all' : 'Expand all', toggleAll: () => { const o = Object.assign({}, open); condTables.forEach((t) => { o[t.ckey] = !allOpen; }); this.setState({ [openKey]: Object.assign({}, this.state[openKey], { [pid]: o }) }); },
       conditionDropdownValue: st.conditionChooser ? 'custom' : st.conditionMode==='all' ? 'all' : 'main',

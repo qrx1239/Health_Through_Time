@@ -94,7 +94,7 @@ Open the dropdown at the top of the side panel to switch between health records,
 <img src="docs/walkthrough/side-panel.png" width="354" alt="Expanded side panel menu showing Your health information and Summaries and reviews, with Medications selected">
 
 | Side panel selection | What patients can do |
-| --- | --- |
+| :--- | :--- |
 | **Medications** | Compare prescription directions with the dose and schedule they follow at home. Report a difference, mark a medicine as stopped or add a missing medicine. |
 | **Allergies** | Review allergies, intolerances and reactions. Flag a disagreement, explain what happened or add a missing entry. |
 | **Health conditions** | Review long-term diagnoses or select **Show all recorded conditions** to see the full list. |
@@ -103,7 +103,7 @@ Open the dropdown at the top of the side panel to switch between health records,
 | **Procedures and devices** | Review recorded procedures and devices or add a missing entry with its date and outcome. |
 | **Hospitalizations and urgent care visits** | Check dates and reasons for hospital stays, emergency visits and urgent care visits. Add care received elsewhere. |
 | **Read the story** | Choose a condition from the list to open its plain-language summary. |
-| **What changed** | Check for medication changes from the past 12 months. |
+| **What changed** | Review medication orders, changes in directions and personal updates from the past 12 months. See the latest recorded fill and dose given for each medicine when available. |
 | **Completed reviews** | Revisit reviews completed during the session. |
 | **What I added** | Look back at personal notes and additions to discuss with the care team. |
 | **Connected records** | See which sources are connected, when records were last updated and which records could be retrieved. |
@@ -607,7 +607,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 ## How it was tested
 
-- All 268 automated tests passed. They cover FHIR mapping, medication review, sharing, privacy and sign-in behavior.
+- All 272 automated tests passed. They cover FHIR mapping, medication review, sharing, privacy and sign-in behavior.
 - All four teaching data files passed the HL7 FHIR R4 Validator with zero errors.
 - Shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
 - An automated WCAG 2.1 AA accessibility scan found no issues on the welcome page, launch page, timeline and sharing screen.
