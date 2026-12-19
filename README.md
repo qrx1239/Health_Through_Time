@@ -11,7 +11,7 @@ Patients can compare a prescription with what they take at home, see how test re
 ![Health Through Time for a fictional patient: the heart failure timeline with visits, milestones, medication dose changes, lab trends and test reports; places to add questions, medications and missing items; the medication list in the side panel; and the share screen's QR code in the corner](docs/timeline-screenshot.png)
 *Fictional teaching patient on the SMART Health IT sandbox. The QR code is from the share screen.*
 
-**Explore the app** · [Launch instructions](#launch-instructions) · [Testing](#how-it-was-tested) · [Future improvements](#future-improvements)
+**Explore the app** · [Launch instructions](#launch-instructions) · [IPS examples](#international-patient-summary-ips-examples) · [Testing](#how-it-was-tested) · [Future improvements](#future-improvements)
 
 **Class requirements** · [1. Features](#requirement-1--working-app-and-clear-purpose) · [2. FHIR data](#requirement-2--fhir-data-retrieval-and-use) · [3. Sign-in](#requirement-3--smart-workflow-and-settings) · [4. Reading records](#requirement-4--accurate-and-understandable-information) · [5. Privacy](#requirement-5--responsible-development) · [6. Sharing](#requirement-6--kill-the-clipboard)
 
@@ -673,15 +673,41 @@ At check-in, the clinician opens a dated **International Patient Summary (IPS)**
 
 ---
 
-### Explore the full summaries
+### International Patient Summary (IPS) examples
+
+Choose an example below or scroll through all three. Select any screenshot to open it at full size.
 
 <table>
 <tr>
-<td width="33%" valign="top"><a href="docs/ips-everything.png"><img src="docs/Guide-clinics.png" width="44" alt=""><br><b>Two clinics, one list ↗</b></a><p>Compare prescriptions with the patient’s answers across both clinics.</p></td>
-<td width="33%" valign="top"><a href="docs/ips-past-medications.png"><img src="docs/Guide-infusion.png" width="44" alt=""><br><b>Colon cancer care ↗</b></a><p>Compare chemotherapy orders with the first and last doses given.</p></td>
-<td width="34%" valign="top"><a href="docs/summary-situations.png"><img src="docs/Guide-records.png" width="44" alt=""><br><b>Flags and gaps ↗</b></a><p>See fictional examples of refill gaps, allergy reviews and four ways a section can appear empty.</p></td>
+<td width="33%" align="center"><a href="#complex-care--records-from-two-clinics"><img src="docs/Guide-clinics.png" width="44" alt=""><br><b>Complex care</b></a></td>
+<td width="33%" align="center"><a href="#colon-cancer--prescriptions-and-doses-given"><img src="docs/Guide-infusion.png" width="44" alt=""><br><b>Colon cancer</b></a></td>
+<td width="34%" align="center"><a href="#review-flags-and-missing-records"><img src="docs/Guide-records.png" width="44" alt=""><br><b>Review flags</b></a></td>
 </tr>
 </table>
+
+#### Complex care — Records from two clinics
+
+The two metformin orders appear together under **Possible duplicates**. The clinician can compare the patient’s answers with each clinic’s prescription, then review allergies, active problems, lab results, procedures and visits.
+
+[![Two-clinic IPS showing six medications flagged for review, five with no discrepancies found and a separate table for infusions and injections.](docs/ips-everything.png)](docs/ips-everything.png)
+
+[Back to IPS examples](#international-patient-summary-ips-examples) · [Skip to the label guide](#how-to-read-the-labels)
+
+#### Colon cancer — Prescriptions and doses given
+
+The **Medication** table shows the chemotherapy prescriptions. **Infusions and injections given** shows the most recent dose of each medicine and the first and last dates it was given. This patient shared vaccinations and left out allergies.
+
+[![Colon cancer IPS showing two tablet strengths for dose review and five injected medicines with their administration dates.](docs/ips-past-medications.png)](docs/ips-past-medications.png)
+
+[Back to IPS examples](#international-patient-summary-ips-examples) · [Skip to the label guide](#how-to-read-the-labels)
+
+#### Review flags and missing records
+
+This illustration uses fictional records to show duplicate medicines, an overdue refill and differences between the patient’s account and the allergy list. At the bottom, compare four ways an empty section can appear, including the difference between unavailable records and a documented **No known allergies** entry.
+
+[![Illustrated IPS with medication and allergy review flags, followed by examples of information left out, records unavailable, no matches found and no known allergies.](docs/summary-situations.png)](docs/summary-situations.png)
+
+[Back to IPS examples](#international-patient-summary-ips-examples)
 
 ### How to read the labels
 
