@@ -870,7 +870,7 @@ The classroom demo uses fictional records and a public sharing service. The chan
 <table>
 <thead><tr><th align="left" width="39%">What&nbsp;the&nbsp;demo&nbsp;does&nbsp;today</th><th align="left" width="61%">Proposed change</th></tr></thead>
 <tbody>
-<tr><td>The app is available in English only.</td><td>Add Spanish and other languages and use plain language throughout.</td></tr>
+<tr><td>The app is available in English only.</td><td>Next in development: an Español button that switches the app’s own words to Spanish, starting with Read my story. Medicine names, directions and other record details stay as the clinic sent them, and a bilingual clinician reviews the medical wording. Other languages and plain language throughout would follow.</td></tr>
 <tr><td>Cycles, tapers and sliding scales are hard to compare with reported doses.</td><td>Show how the prescribed dose changes over time so patients and clinicians can review differences together.</td></tr>
 <tr><td>The table shows each clinic’s latest dose of each medicine. Earlier doses stay in the structured data.</td><td>Use the recorded route to separate tablets and inhaled treatments from infusions and injections in hospital records.</td></tr>
 </tbody>
