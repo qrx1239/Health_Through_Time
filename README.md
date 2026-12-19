@@ -476,58 +476,42 @@ function scopeGranted(scope, resourceType) {
 
 ## Requirement 5 — Responsible development
 
-### Synthetic data
-
-Use only fictional information. The demo includes three sandbox teaching patients and a [sample Riverbend Clinic file](assets/cases/riverbend.json).
-
-### Secret protection
-
-- **Credentials.** The browser app has no client secret. The repository contains no live tokens, passwords or private keys.
-- **Access token.** The SMART client keeps the token in this tab’s `sessionStorage` until sign-out. Shared summaries exclude it.
-- **Integrity checks.** The FHIR client and QR code library load with integrity checks, so the browser refuses copies that have been changed.
-
-The app uses two National Library of Medicine services. Neither receives patient identifiers or SMART access tokens.
-
-- **RxNav** receives RxNorm codes to check for brand and generic matches and shared ingredients. If unavailable, the app keeps its existing medication matching and skips the ingredient check.
-- **RxTerms** receives the search words patients enter when adding a medicine.
+**Use fictional information only.** This classroom demo includes three sandbox teaching patients, a [sample Riverbend Clinic file](assets/cases/riverbend.json) and a public sharing service. It helps patients prepare questions and does not provide medical advice.
 
 ### What stays in this tab
 
-Patients can personalize their view without changing the medical record. Most information stays in this tab. Choosing **Remember my answers on this device** saves medication and allergy reviews in this browser for up to 90 days after the last visit to the app. The app asks again if a prescription changes. Remove saved answers at sign-out or under **About your records**.
+You can review medicines, save a timeline view and prepare for a visit without changing the clinic’s record. By default, the app keeps your work in this tab for the selected patient.
 
 <table>
-  <thead>
-    <tr><th align="left" width="187">Saved item</th><th align="left" width="67%">Where it goes by default</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>Medi&shy;cation review</strong></td>
-      <td>Answers and dose edits survive a reload in this tab. <strong>Refresh</strong> preserves reviews for unchanged medicines.</td>
-    </tr>
-    <tr>
-      <td><strong>Allergy review</strong></td>
-      <td>Answers stay in this tab for the selected patient until sign-out.</td>
-    </tr>
-    <tr>
-      <td><strong>Connected records</strong></td>
-      <td>The tab remembers the Riverbend connection for this patient and reloads the sample file as needed. Removing the connection or signing out clears it.</td>
-    </tr>
-    <tr>
-      <td><strong>Timeline pref&shy;erences</strong></td>
-      <td>Named views and condition preferences stay in this tab for the selected patient.</td>
-    </tr>
-    <tr>
-      <td><strong>Visit draft</strong></td>
-      <td>Questions, concerns and selected records stay in this tab. Select <strong>Clear visit draft</strong> and confirm to remove them sooner.</td>
-    </tr>
-  </tbody>
+<tr>
+<td width="44%" align="center"><img src="docs/privacy/remember.png" width="100%" alt="Remember my answers on this device is unchecked. The app warns against using it on a shared or public computer."></td>
+<td><b>Saving answers on your own device</b><br><img src="docs/privacy/about.png" width="123" alt="About your records"><p>If you choose <b>Remember my answers on this device</b>, the browser keeps medication and allergy reviews for up to <b>90 days</b> after your last visit. The app asks again if a prescription changes.</p>Leave it off on shared devices. You can remove saved answers at sign-out or under <b>About your records</b>.</td>
+</tr>
+<tr>
+<td width="44%" align="center"><img src="docs/privacy/idle.png" width="100%" alt="Still here? The 60-second warning offers Stay signed in and Sign out now."></td>
+<td><b>Signing out after inactivity</b><br><img src="docs/privacy/signout.png" width="100" alt="Sign out"><p>After 14 minutes of inactivity, a warning appears. Choose <b>Stay signed in</b> within one minute or the app signs you out at <b>15 minutes</b>.</p>Sign-out clears this tab’s reviews, drafts, views and connections. Answers you chose to remember stay in the browser unless you remove them. Sign out of your health portal separately.</td>
+</tr>
 </table>
 
-**On a shared device**, leave the remember option off. Stop any links you want to withdraw before signing out. Sign out of the health portal separately.
+<details>
+<summary><strong>How the app stores reviews, connections, views and visit drafts</strong></summary>
 
-**Sign-out** clears this tab’s session storage, including drafts, views, reviews and connections. After **15 minutes of inactivity**, the app signs out automatically unless you choose **Stay signed in** during the warning. Answers you chose to remember persist. If authorization expires during active use, signing in again preserves your work in this tab.
+| Saved&nbsp;item&nbsp;and&nbsp;app&nbsp;control | Default behavior in this tab |
+| :--- | :--- |
+| **Medication&nbsp;review**<br><img src="docs/privacy/meds.png" width="198" alt="Medications"> | Answers and dose edits survive a reload. **Refresh** keeps reviews for unchanged medicines.<br><img src="docs/privacy/refresh.png" width="67" alt="Refresh"> |
+| **Allergy&nbsp;review**<br><img src="docs/privacy/allergies.png" width="198" alt="Allergies"> | Answers stay with the selected patient until sign-out. |
+| **Connected&nbsp;records**<br><img src="docs/privacy/connected.png" width="139" alt="See connected records"> | The app remembers the Riverbend connection and reloads the sample file as needed. Disconnecting or signing out clears the connection. |
+| **Timeline&nbsp;preferences**<br><img src="docs/privacy/build.png" width="186" alt="Build my own timeline"> | Named views and condition preferences stay with the selected patient until sign-out. |
+| **Visit&nbsp;draft**<br><img src="docs/privacy/visit.png" width="194" alt="Questions for my next visit"> | Questions, concerns and selected records stay here until sign-out. To remove them sooner, choose **Clear visit draft** and confirm. |
 
-**In the code.** The warning appears one minute before sign-out. Only user activity resets the timer. ([assets/privacy.js, line 4](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/privacy.js#L4) and [lines 150–158](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/privacy.js#L150-L158))
+If authorization expires while you’re using the app, signing in again preserves your work in this tab.
+
+</details>
+
+<details>
+<summary><strong>Show code · How the inactivity timer works</strong></summary>
+
+The warning appears one minute before sign-out. Only user activity resets the timer. ([assets/privacy.js, line 4](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/privacy.js#L4) and [lines 150–158](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/privacy.js#L150-L158))
 
 ```js
 const IDLE=15*60*1000, WARNING=60000, deadlineKey='htt:idle-until';
@@ -544,19 +528,49 @@ function activity(e){
 }
 ```
 
-### What happens when patients share a summary
+</details>
 
-- **Preview.** Patients check their selections in **Summary preview** before sharing.
-- **Upload.** When patients select **Create health link**, the browser encrypts the selected FHIR records and narrative locally. The public demo service at `api.vaxx.link` receives only the encrypted snapshot.
-- **Document contents.** The app preserves clinical values, replaces references with document-local identifiers and excludes source patient IDs, references to unselected records, chart notes, attachments and extensions. Selected visit questions appear as text. The **Problems** section includes the most recent record for each selected diagnosis.
-- **Access.** Anyone with the QR code or link can open or forward the snapshot while the link is active. The link includes the decryption key. Refreshing the timeline leaves the snapshot unchanged.
-- **Withdrawal.** In the same tab, open **Manage links**, choose **Stop sharing** and confirm before signing out or closing the tab. Signing out or closing the tab removes access to these controls but leaves active links valid until expiration. Stopping a link cannot erase saved copies. Printouts warn that they cannot be withdrawn.
+### What happens when you share a summary
+
+<img src="docs/privacy/share.png" width="250" alt="Share my health information">
+
+> **Shared links stay active after sign-out.** To withdraw a link, open **Manage links** in the same tab, choose **Stop sharing** and confirm before signing out or closing the tab.
+
+| Step&nbsp;and&nbsp;sharing&nbsp;control | What happens |
+| :--- | :--- |
+| **1. Preview**<br><img src="docs/privacy/jump.png" width="141" alt="Jump to preview"> | Check which records and visit questions you’ve included in **Summary preview**. |
+| **2.&nbsp;Create&nbsp;health&nbsp;link**<br><img src="docs/privacy/create.png" width="258" alt="Create health link"> | Your browser encrypts the selected FHIR records and narrative. The public demo service at `api.vaxx.link` receives the encrypted snapshot. |
+| **3. Share**<br><img src="docs/privacy/copy.png" width="184" alt="Copy link"> | Anyone with the QR code or link can open or forward the summary while the link is active. The link contains the decryption key. Refreshing your timeline leaves the snapshot unchanged. |
+| **4. Stop&nbsp;sharing**<br><img src="docs/privacy/manage.png" width="248" alt="Manage links (1 active)"><br><img src="docs/privacy/stop.png" width="105" alt="Stop sharing"> | Stopping the link blocks future access through it. Saved copies and printouts remain. If you sign out or close the tab first, you lose the controls and the link stays active until it expires. |
+
+<details>
+<summary><strong>What the shared document includes and leaves out</strong></summary>
+
+- **Included.** The document preserves clinical values and includes selected visit questions as text. **Problems** shows the most recent record for each selected diagnosis.
+- **Left out.** The app excludes source patient IDs, references to unselected records, chart notes, attachments, extensions and the SMART access token. It replaces references between selected records with identifiers local to the document.
+- **Printed copies.**<br><img src="docs/privacy/print.png" width="141" alt="Print summary"><br> A warning on the printout explains that it cannot be withdrawn.
+
+</details>
+
+### How the app protects credentials and uses external services
+
+The app uses two National Library of Medicine services. The app leaves patient identifiers and SMART access tokens out of these requests. The screenshots show where you review or add medicines. The services work in the background.
+
+| Service&nbsp;and&nbsp;app&nbsp;control | What the app sends | Why |
+| :--- | :--- | :--- |
+| **RxNav**<br><img src="docs/privacy/meds.png" width="175" alt="Medications"> | RxNorm codes | Compare brand and generic medicines and check for shared ingredients. If RxNav is unavailable, the app keeps its existing medication matching and skips the ingredient check. |
+| **RxTerms**<br><img src="docs/privacy/addmed.png" width="175" alt="Add a medication"> | Words you type into the medicine search | Find a medicine to add to your list. |
+
+<details>
+<summary><strong>How the app handles credentials and checks libraries</strong></summary>
+
+- **Credentials.** The browser app has no client secret. The repository contains no live tokens, passwords or private keys.
+- **Access token.** The SMART client keeps the token in this tab’s `sessionStorage` until sign-out. The token stays out of shared summaries.
+- **Integrity checks.** The browser checks the FHIR client and QR code library against their expected hashes and refuses altered copies.
+
+</details>
 
 [Browser storage and preview](assets/app.js) · [Health link creation](assets/health-link.js) · [Sign-out and inactivity](assets/privacy.js)
-
-### Limitations
-
-This classroom demo uses synthetic data, a sample file for the second clinic and a public sharing service. It helps patients prepare questions and does not provide medical advice.
 
 ## Requirement 6 — Kill the Clipboard
 
