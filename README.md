@@ -232,62 +232,59 @@ The app connects vital signs to a visit when the reading identifies that visit. 
 
 ## Requirement 3 — SMART workflow and settings
 
-In a **patient standalone launch**, patients start in Health Through Time™, choose a sandbox patient and authorize the app to read that record.
+### How the app connects
 
-<table>
-  <thead>
-    <tr><th align="left" width="170">Launch setting</th><th align="left" width="70%">How Health Through Time™ uses it</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>Launch type</strong></td>
-      <td><code>3</code> selects patient standalone mode in the SMART Health IT R4 sandbox. The launch options include the chosen patient ID and skip the sandbox’s second patient picker.</td>
-    </tr>
-    <tr>
-      <td><strong>FHIR server (<code>iss</code>)</strong></td>
-      <td>The launch page builds the server address from encoded sandbox options. To find the sign-in and token endpoints, <code>fhirclient</code> checks <code>.well-known/smart-configuration</code>, then the server’s capability statement if discovery fails.</td>
-    </tr>
-    <tr>
-      <td><strong>Client ID, client secret and access token</strong></td>
-      <td>The public client ID <code>my_web_app</code> identifies the app. A browser app can’t keep a client secret, so this app has none. With PKCE (Proof Key for Code Exchange, S256), <code>fhirclient</code> sends a hash of a one-time random value at sign-in. Exchanging the authorization code for a temporary access token requires the original value.</td>
-    </tr>
-    <tr>
-      <td><strong>Redirect URI</strong></td>
-      <td><code>index.html</code> is the return page after authorization. On GitHub Pages it resolves to <a href="https://qrx1239.github.io/Health_Through_Time/index.html">the hosted return page</a>. Under the <a href="https://hl7.org/fhir/smart-app-launch/app-launch.html">SMART launch rules</a>, this address must match one registered for the app so the authorization code can’t be redirected somewhere else.</td>
-    </tr>
-    <tr>
-      <td><strong>Client library</strong></td>
-      <td><code>fhirclient</code> version 3.0.1, loaded from jsDelivr, handles the authorization flow and sends the access token with authorized FHIR requests.</td>
-    </tr>
-  </tbody>
-</table>
+You start in Health Through Time™ and choose a fictional patient. SMART calls this a **patient standalone launch**. The sandbox asks for permission to read the selected patient’s records. You can approve or deny the request.
 
-**FHIR server address pattern**
+[![Sign-in demo showing patient selection, read-only approval and the timeline for fictional patient Eleanor Smith](docs/SMART-sign-in.gif)](https://qrx1239.github.io/Health_Through_Time/docs/SMART-sign-in.mp4)
+
+[Watch the full-size video](https://qrx1239.github.io/Health_Through_Time/docs/SMART-sign-in.mp4) · 18 seconds · Silent with captions
+
+### How the sign-in code works
+
+#### 1. Why do you choose a patient only once?
+
+The app includes Eleanor Smith’s patient ID in the server address. The sandbox uses that ID to skip its second patient picker.
+
+<details>
+<summary><strong>Show code · Build the server address</strong></summary>
+
+[launch.html, lines 189–197](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/launch.html#L189-L197) passes the selected ID to [authorize.js, lines 5–13](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L5-L13). The part in braces represents the encoded launch options.
 
 ```text
 https://launch.smarthealthit.org/v/r4/sim/{encoded-launch-options}/fhir
 ```
 
-**In the code.** The launch options are encoded in `iss`. The full scope list appears under **Requested permissions**. ([assets/authorize.js, lines 15–20](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/authorize.js#L15-L20))
+The SMART library finds the sign-in and token endpoints by checking `.well-known/smart-configuration`. If discovery fails, it checks the server’s FHIR capability statement.
+
+</details>
+
+---
+
+#### 2. What happens when you select “Approve”?
+
+The sandbox grants **read-only access** to the approved records, such as prescriptions, allergies and lab results. The app cannot edit Eleanor’s chart.
+
+<details>
+<summary><strong>Show code · Request read access</strong></summary>
+
+[authorize.js, lines 15–20](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L15-L20) calls `authorize()` to start sign-in. The `scope` line is abbreviated here.
 
 ```js
 return FHIR.oauth2.authorize({
   clientId: "my_web_app",
-  scope: "launch/patient openid fhirUser patient/Patient.read … patient/DiagnosticReport.read",
+  scope: "launch/patient openid fhirUser …",
   redirectUri: "index.html",
   iss: sandboxIss
 });
 ```
 
-On return, `ready()` checks `state`, completes the PKCE exchange and returns an authorized client. ([assets/start.js, line 255](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/start.js#L255))
+</details>
 
-```js
-try { client = await FHIR.oauth2.ready(); }
-```
+<details>
+<summary><strong>See the full list of requested permissions</strong></summary>
 
-### Requested permissions
-
-A *scope* describes what the app asks the sandbox to allow. `launch/patient` requests the selected patient’s ID. `openid` and `fhirUser` request the signed-in user’s identity. The following scopes request read access to the resources used in Requirement 2.
+Each permission is called a *scope*. In [authorize.js L17](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L17), `launch/patient` asks for the selected patient’s ID. The scopes `openid` and `fhirUser` ask who signed in. The remaining scopes request read access to the record types in [Requirement 2](#requirement-2--fhir-data-retrieval-and-use).
 
 ```text
 patient/Patient.read
@@ -304,28 +301,61 @@ patient/Procedure.read
 patient/DiagnosticReport.read
 ```
 
-**Granted permissions can differ from the request.** The app checks the scopes the sandbox grants. **Record availability** distinguishes denied access, failed requests and successful searches with zero matches. Other records remain visible.
+The sandbox may grant fewer permissions. **Record availability** shows whether access was denied, a request failed or a search found no records. Other results remain visible.
 
-### From sign-in to timeline
+</details>
 
-**Teaching patient setup.** Before sign-in, the launch page checks `GET https://r4.smarthealthit.org/Patient/{id}`. Only a missing record (`404` or `410`) triggers a `POST` of that patient’s FHIR transaction bundle to `https://r4.smarthealthit.org`. Other sandbox patients skip this setup.
+---
 
-1. **Choose a patient.** The launch page includes the synthetic patient ID in the sandbox options and calls `FHIR.oauth2.authorize()`.
-2. **Return to the app.** The sandbox redirects to `index.html` with a short-lived code and a `state` value tying the response to this launch. The app calls `FHIR.oauth2.ready()`.
-3. **Verify the record.** A missing session patient ID or a mismatch with `client.patient.read()` stops the launch.
-4. **Load the timeline.** The authorized client runs the patient searches in Requirement 2 using `client.request()`.
+#### 3. How does the app know it has the right chart?
 
-### Connecting and refreshing records
+After approval, the sandbox sends you back to the app. The app checks that the patient ID in the returned chart matches the ID from sign-in. **If either ID is missing or they differ, the timeline stays closed.**
 
-For the complex care teaching patient, **Riverbend Clinic (sample)** provides a second fictional record from a [sample file](assets/cases/riverbend.json). Only one live SMART sign-in is needed.
+<details>
+<summary><strong>Show code · Finish sign-in and check the patient</strong></summary>
 
-- **Matching.** Before asking the patient whether to connect it, the app checks the shared synthetic identifier, official name and date of birth.
-- **Using both.** Patients can switch between the two timelines and choose information from each for one summary.
-- **How long it lasts.** The connection stays after a reload. It's cleared when the patient removes Riverbend Clinic or signs out.
+[start.js, lines 251–262](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/start.js#L251-L262) calls `ready()` to complete sign-in. The library checks that `state` matches the original request and exchanges a short-lived authorization code for a temporary access token.
 
-**Refresh records** checks the selected source for updates. If a reviewed medicine or allergy changes, the app asks before clearing that answer. A failed refresh leaves earlier records visible with a warning. Retrieval dates show when records were fetched. The summary date shows when the shared copy was created.
+```js
+try { client = await FHIR.oauth2.ready(); }
+```
 
-[Launch configuration](launch.html) · [Session initialization](assets/start.js) · [Sequence diagram](#sequence-diagram)
+[start.js, lines 122–126](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/start.js#L122-L126) uses `client.patient.read()` to check the chart. Only then does [client.request()](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/start.js#L128-L146) retrieve the permitted records for the timeline.
+
+</details>
+
+### SMART settings in the code
+
+The app supplies these settings automatically. Select a setting to see the exact lines in the project.
+
+| Setting | App value | What it does |
+| :--- | :--- | :--- |
+| [Launch type](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L3-L10) | `3` (patient standalone) | Tells the R4 sandbox how to start. The app includes the patient ID and skips a second patient picker. |
+| [FHIR server](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L11-L13) | `iss: sandboxIss` | Gives the SMART library the server address for this launch. |
+| [Client ID](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L16) | `my_web_app` | Identifies Health Through Time™ to the sandbox. |
+| [Client secret](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L15-L20) | None | A browser app cannot keep an app secret private. |
+| [Redirect URI](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/authorize.js#L18) | `index.html` | Sends the browser back to the [app’s return page](https://qrx1239.github.io/Health_Through_Time/index.html) after authorization. |
+| [Client library](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/index.html#L14) | `fhirclient` 3.0.1 | Loads from jsDelivr, handles sign-in and sends the access token with authorized FHIR requests. |
+
+<details>
+<summary><strong>How the library protects the sign-in code</strong></summary>
+
+The [SMART launch rules](https://hl7.org/fhir/smart-app-launch/app-launch.html) require the return address to match a registered address. When the server advertises `S256`, the library uses Proof Key for Code Exchange (PKCE). It sends a hash of a one-time random value at sign-in and the original value when requesting the token. Someone with only the authorization code lacks that value.
+
+</details>
+
+<details>
+<summary><strong>Teaching patient setup, Riverbend Clinic and record refresh</strong></summary>
+
+**Restoring a teaching patient.** Before sign-in, [launch.html L112–148](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/launch.html#L112-L148) checks `GET https://r4.smarthealthit.org/Patient/{id}`. Only a missing patient (`404` or `410`) triggers a `POST` of that patient’s FHIR transaction bundle to `https://r4.smarthealthit.org`. This setup is separate from read-only chart access. Other sandbox patients skip it.
+
+**Connecting Riverbend Clinic.** For the complex care teaching patient, the app [matches the synthetic ID, official name and birth date](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/record-sources.js#L11-L35) before offering a second record. Riverbend uses a [sample file](assets/cases/riverbend.json), so you sign in only once. Switch between timelines or choose records from both for one summary. The connection survives a reload until you remove it or sign out.
+
+**Refreshing records.** [Refresh records](https://github.com/qrx1239/Health_Through_Time/blob/c98b148cc201f879bc12370d7fbc80cbf4eb864d/assets/app.js#L837-L909) checks the selected source. If a reviewed prescription or allergy changes, the app asks before clearing the affected answers. If the refresh fails, earlier records stay visible with a warning. The retrieval date shows when the app fetched the records. The summary date shows when you created the shared copy.
+
+</details>
+
+[View the sequence diagram](#sequence-diagram)
 
 ## Requirement 4 — Accurate and understandable information
 
