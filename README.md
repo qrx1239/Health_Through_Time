@@ -19,9 +19,9 @@ Patients can compare a prescription with what they take at home, see how test re
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/patient-views.png" alt="" width="38"><br><strong>Follow a condition</strong><p>Compare results before and after a prescription change. Open the care team’s notes or select <b>Read my story</b> for a plain-language account.</p></td>
-<td width="33%" valign="top"><img src="docs/guide/clinical-review.png" alt="" width="38"><br><strong>Check medicines</strong><p>Compare prescriptions with what you take at home. Review conflicting orders, possible duplicates and shared ingredients.</p></td>
-<td width="34%" valign="top"><img src="docs/guide/sharing.png" alt="" width="38"><br><strong>Prepare for a visit</strong><p>Save a question beside the record that prompted it. Share a dated International Patient Summary (IPS) by QR code, link or printout.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/highlight-condition.png" width="100%" alt="Heart failure timeline showing visits, condition milestones and medication dose changes."><br><strong>Follow a condition</strong><p>Compare results before and after a prescription change. Open the care team’s notes or select <b>Read my story</b> for a plain-language account.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/highlight-medicines.png" width="100%" alt="Atorvastatin card showing Medication records differ: active at one clinic and stopped at Riverbend Clinic."><br><strong>Check medicines</strong><p>Compare prescriptions with what you take at home. Review conflicting orders, possible duplicates and shared ingredients.</p></td>
+<td width="34%" valign="top"><img src="docs/guide/highlight-visit.png" width="100%" alt="Share screen with a QR code and buttons to enlarge it, print the summary, copy the link or open the shared summary."><br><strong>Prepare for a visit</strong><p>Save a question beside the record that prompted it. Share a dated International Patient Summary (IPS) by QR code, link or printout.</p></td>
 </tr>
 </table>
 
@@ -174,7 +174,7 @@ FHIR organizes health information into records called *resources*. The app reque
 
 ### Four ways a medicine can appear
 
-![Prescribed, reported, dispensed and given. Each answers a different question about a medicine.](docs/guide/medication-resources.png)
+![Prescribed, dispensed, reported and given. Each answers a different question about a medicine, with an example of how the app shows it.](docs/guide/medication-resources.png)
 
 **Why it matters.** A patient can fill a prescription and later stop taking it. The fill date and the patient’s answer tell you different things.
 
@@ -546,23 +546,21 @@ function scopeGranted(scope, resourceType) {
 
 **Use fictional information only.** This classroom demo includes three sandbox teaching patients, a [sample Riverbend Clinic file](assets/cases/riverbend.json) and a public sharing service. It helps patients prepare questions and does not provide medical advice.
 
-### What stays in this tab
+### How long your work is kept
 
-You can review medicines, save a timeline view and prepare for a visit without changing the clinic’s record. By default, the app keeps your work in this tab for the selected patient.
+The app reads your records but never changes them. Your work is kept until you sign out. If you choose, medication and allergy answers can be saved in your browser for next time.
+
+![Work is kept until you sign out, 15 minutes pass with no activity or you close the tab. If you choose, medication and allergy answers, dose changes and medicines you add are saved in this browser for up to 90 days. The clinic’s record never changes, and shared links stay active after sign-out.](docs/guide/work-kept.png)
 
 <table>
 <tr>
-<td width="44%" align="center"><img src="docs/privacy/remember.png" width="100%" alt="Remember my answers on this device is unchecked. The app warns against using it on a shared or public computer."></td>
-<td><b>Saving answers on your own device</b><br><img src="docs/privacy/about.png" width="123" alt="About your records"><p>If you choose <b>Remember my answers on this device</b>, the browser keeps medication and allergy reviews for up to <b>90 days</b> after your last visit. The app asks again if a prescription changes.</p>Leave it off on shared devices. You can remove saved answers at sign-out or under <b>About your records</b>.</td>
-</tr>
-<tr>
-<td width="44%" align="center"><img src="docs/privacy/idle.png" width="100%" alt="Still here? The 60-second warning offers Stay signed in and Sign out now."></td>
-<td><b>Signing out after inactivity</b><br><img src="docs/privacy/signout.png" width="100" alt="Sign out"><p>After 14 minutes of inactivity, a warning appears. Choose <b>Stay signed in</b> within one minute or the app signs you out at <b>15 minutes</b>.</p>Sign-out clears this tab’s reviews, drafts, views and connections. Answers you chose to remember stay in the browser unless you remove them. Sign out of your health portal separately.</td>
+<td width="50%" valign="top"><img src="docs/privacy/remember.png" width="100%" alt="Remember my answers on this device is unchecked. The app warns against using it on a shared or public computer."><p><b>Choosing to remember answers.</b> Leave this off on a shared or public computer.</p></td>
+<td width="50%" valign="top"><img src="docs/privacy/idle.png" width="100%" alt="Still here? The 60-second warning offers Stay signed in and Sign out now."><p><b>The 1-minute warning.</b> Choose <b>Stay signed in</b> or the app signs you out at 15 minutes. Sign out of your health portal separately.</p></td>
 </tr>
 </table>
 
 <details>
-<summary><strong>How the app stores reviews, connections, views and visit drafts</strong></summary>
+<summary><strong>Details for each saved item</strong></summary>
 
 | Saved&nbsp;item&nbsp;and&nbsp;app&nbsp;control | Default behavior in this tab |
 | :--- | :--- |
@@ -685,9 +683,9 @@ Choose an example below. The colon cancer summary and the illustration open from
 
 <table>
 <tr>
-<td width="33%" align="center"><a href="#complex-care--records-from-two-clinics"><img src="docs/Guide-clinics.png" width="44" alt=""><br><b>Complex care</b></a></td>
-<td width="33%" align="center"><a href="#colon-cancer--prescriptions-and-doses-given"><img src="docs/Guide-infusion.png" width="44" alt=""><br><b>Colon cancer</b></a></td>
-<td width="34%" align="center"><a href="#review-flags-and-missing-records"><img src="docs/Guide-records.png" width="44" alt=""><br><b>Review flags</b></a></td>
+<td width="33%" align="center"><a href="#complex-care--records-from-two-clinics"><img src="docs/guide/ips-complex-care.png" width="100%" alt=""><br><b>Complex care</b></a></td>
+<td width="33%" align="center"><a href="#colon-cancer--prescriptions-and-doses-given"><img src="docs/guide/ips-colon-cancer.png" width="100%" alt=""><br><b>Colon cancer</b></a></td>
+<td width="34%" align="center"><a href="#review-flags-and-missing-records"><img src="docs/guide/ips-review-flags.png" width="100%" alt=""><br><b>Review flags</b></a></td>
 </tr>
 </table>
 
@@ -801,9 +799,9 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/tests.png" width="38" alt=""><br><strong>273 of 273 tests passed</strong><p>Automated checks covered FHIR mapping, medication review, sharing, privacy and sign-in.</p></td>
-<td width="33%" valign="top"><img src="docs/guide/files.png" width="38" alt=""><br><strong>4 teaching files validated</strong><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
-<td width="34%" valign="top"><img src="docs/guide/ips.png" width="38" alt=""><br><strong>3 summaries validated</strong><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="147" alt="273 of 273 tests passed"><p>Automated checks covered FHIR mapping, medication review, sharing, privacy and sign-in.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/check-files.png" width="153" alt="4 teaching files validated"><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
+<td width="34%" valign="top"><img src="docs/guide/check-ips.png" width="141" alt="3 summaries validated"><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
 </tr>
 </table>
 
@@ -901,14 +899,14 @@ Select a file below to open it on GitHub.
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/teaching-records.png" width="38" alt=""><br><strong>Teaching&nbsp;records</strong><p>Check every three hours and restore missing teaching records from sample FHIR bundles.</p><a href="assets/cases">FHIR bundles</a><br><a href=".github/workflows/restore-teaching-patients.yml">Restore workflow</a></td>
-<td width="33%" valign="top"><img src="docs/guide/sign-in.png" width="38" alt=""><br><strong>Sign‑in&nbsp;and&nbsp;privacy</strong><p>Patient selection, record restoration, sign-in, timeouts and clearing saved work.</p><a href="launch.html">Launch page</a><br><a href="assets/authorize.js">authorize.js</a><br><a href="assets/privacy.js">privacy.js</a></td>
-<td width="33%" valign="top"><img src="docs/guide/loading-records.png" width="38" alt=""><br><strong>Loading records</strong><p>Restore the session, retrieve records and map FHIR data to the timeline.</p><a href="index.html">App page</a><br><a href="assets/start.js">start.js</a><br><a href="assets/fhir-data.js">fhir-data.js</a></td>
+<td width="33%" valign="top"><img src="docs/guide/label-teaching-records.png" width="127" alt="Teaching records"><p>Check every three hours and restore missing teaching records from sample FHIR bundles.</p><a href="assets/cases">FHIR bundles</a><br><a href=".github/workflows/restore-teaching-patients.yml">Restore workflow</a></td>
+<td width="33%" valign="top"><img src="docs/guide/label-sign-in-privacy.png" width="137" alt="Sign-in and privacy"><p>Patient selection, record restoration, sign-in, timeouts and clearing saved work.</p><a href="launch.html">Launch page</a><br><a href="assets/authorize.js">authorize.js</a><br><a href="assets/privacy.js">privacy.js</a></td>
+<td width="33%" valign="top"><img src="docs/guide/label-loading-records.png" width="120" alt="Loading records"><p>Restore the session, retrieve records and map FHIR data to the timeline.</p><a href="index.html">App page</a><br><a href="assets/start.js">start.js</a><br><a href="assets/fhir-data.js">fhir-data.js</a></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/clinical-review.png" width="38" alt=""><br><strong>Clinical review</strong><p>Check identity, compare medicines and ingredients, save answers and review allergies.</p><a href="assets/record-sources.js">record-sources.js</a><br><a href="assets/ingredient-review.js">ingredient-review.js</a><br><a href="assets/allergy-record.js">allergy-record.js</a></td>
-<td width="33%" valign="top"><img src="docs/guide/patient-views.png" width="38" alt=""><br><strong>Patient views</strong><p>Build the timeline, visit draft, summary preview and responsive layout.</p><a href="assets/app.js">app.js</a><br><a href="assets/app-template.json">app-template.json</a><br><a href="assets/app.css">app.css</a></td>
-<td width="33%" valign="top"><img src="docs/guide/sharing.png" width="38" alt=""><br><strong>Sharing and print</strong><p>Encrypt summaries, manage link expiration and withdrawal, and format printouts.</p><a href="assets/health-link.js">health-link.js</a><br><a href="assets/print.js">print.js</a><br><a href="assets/print.css">print.css</a></td>
+<td width="33%" valign="top"><img src="docs/guide/label-clinical-review.png" width="113" alt="Clinical review"><p>Check identity, compare medicines and ingredients, save answers and review allergies.</p><a href="assets/record-sources.js">record-sources.js</a><br><a href="assets/ingredient-review.js">ingredient-review.js</a><br><a href="assets/allergy-record.js">allergy-record.js</a></td>
+<td width="33%" valign="top"><img src="docs/guide/label-patient-views.png" width="101" alt="Patient views"><p>Build the timeline, visit draft, summary preview and responsive layout.</p><a href="assets/app.js">app.js</a><br><a href="assets/app-template.json">app-template.json</a><br><a href="assets/app.css">app.css</a></td>
+<td width="33%" valign="top"><img src="docs/guide/label-sharing-print.png" width="128" alt="Sharing and print"><p>Encrypt summaries, manage link expiration and withdrawal, and format printouts.</p><a href="assets/health-link.js">health-link.js</a><br><a href="assets/print.js">print.js</a><br><a href="assets/print.css">print.css</a></td>
 </tr>
 </table>
 
