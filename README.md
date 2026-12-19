@@ -17,13 +17,13 @@ Patients can compare a prescription with what they take at home, see how test re
 
 - **Your health history, told as a story.** Each condition gets its own timeline that lines up visits, milestones, medication changes and test results, so patients can see what changed and when. **Read my story** turns it into a plain-language written account, and **Questions for my next visit** keeps questions next to the records that raised them.
 - **The patient is the final voice on their medication list.** Patients can say whether they take each medicine, how they actually take it, or that they stopped. The original chart never changes, and the care team sees the prescription and the patient's answer side by side.
-- **It catches the medication problems clinicians look for.** The app flags a medicine that's active at one clinic and stopped at another, brand and generic versions of the same medicine, multiple strengths and conflicting directions. When a combination medicine shares an ingredient with another current medicine, such as Opsynvi and macitentan, the patient picks which one they take and confirms it. Combination medicines show every ingredient.
+- **It catches the medication problems clinicians look for.** The app flags a medicine that's active at one clinic and stopped at another, brand and generic versions of the same medicine, multiple strengths and conflicting directions. When a combination medicine shares an ingredient with another current medicine, such as Opsynvi and macitentan, the patient answers once: which one they take, both, neither or not sure. Combination medicines show every ingredient.
 - **It kills the clipboard with a validated health summary.** Patients choose exactly what to share, including current medications and infusions and injections given. The summary is an International Patient Summary (IPS) FHIR document that passed the HL7 FHIR Validator, shared by QR code, link or a printed page.
 - **It's honest about missing information.** The app tells patients when records couldn't be loaded, when a record says "none," and when nothing came back, so an empty row is never mistaken for a clean history.
 - **It's built for real families.** Baby ages show in days, weeks or months. When a record shows a patient has passed away, the app shows the medicines as records only instead of asking questions. If a sign-in expires, patients sign in again without losing their work.
 - **Privacy comes first.** After sign-in, the app has read-only access to the patient's chart. Patients review and can change the selected records before sharing. Nothing is sent automatically. Questions are excluded unless the patient chooses to include them. Shared summaries contain no patient IDs or sign-in tokens, the FHIR client and QR code library are integrity-checked, and the app signs out after 15 minutes without activity.
 - **Designed for accessibility.** It works with a keyboard and screen readers, respects reduced motion, and adjusts for phones and 200% zoom.
-- **Designed by a pharmacist** with more than 15 years in retail, hospital, infusion, and specialty pharmacy.
+- **Designed by a pharmacist** with more than 15 years in retail, hospital, infusion and specialty pharmacy.
 
 ## Try it in 3 minutes
 
@@ -116,7 +116,7 @@ The [starter app](prompts/observations-and-ui.md) let patients sign in and see t
 - Connect the Riverbend Clinic sample record for the complex care teaching patient.
 - Preview selected information and share it by QR code or SMART Health Link.
 - Show all ingredients in combination medicines and flag possible duplicates, including brand and generic versions, for review.
-- Flag current medicines that share an ingredient, such as Opsynvi and macitentan, in one review box where the patient picks which one they take and confirms it. If the medicine they stopped had an ingredient the other doesn't, the app tells them to ask their care team about it.
+- Flag current medicines that share an ingredient, such as Opsynvi and macitentan, in one review box where the patient answers which one they take, both, neither or not sure. If the medicine they stopped had an ingredient the other doesn't, the app tells them to ask their care team about it.
 - Print a clean summary with the QR code on the first page.
 
 ## Requirement 2 — FHIR data retrieval and use
@@ -150,7 +150,7 @@ The timeline brings together several kinds of records from the same patient’s 
     </tr>
     <tr>
       <td><code>Medi&#8203;cation&#8203;Admin&#8203;istration</code></td>
-      <td>Shows when a medicine was given.</td>
+      <td>Shows when the care team gave a medicine, such as an infusion or injection (shared as <strong>Infusions and injections given</strong>).</td>
     </tr>
     <tr>
       <td><code>Allergy&#8203;Intol&#8203;erance</code></td>
@@ -262,7 +262,7 @@ Patients start in Health Through Time™ and choose a teaching patient or anothe
 https://launch.smarthealthit.org/v/r4/sim/{encoded-launch-options}/fhir
 ```
 
-**In the code.** The sign-in starts here. This one call sends the launch type, client ID, scopes, redirect URI and iss to the SMART library. The full scope list is in the table above. ([assets/authorize.js, lines 15–20](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/authorize.js#L15-L20))
+**In the code.** The sign-in starts here. This one call sends the launch type, client ID, scopes, redirect URI and iss to the SMART library. The full scope list is under **Requested permissions** below. ([assets/authorize.js, lines 15–20](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/authorize.js#L15-L20))
 
 ```js
 return FHIR.oauth2.authorize({
@@ -380,7 +380,7 @@ An **Active** order tells the patient what was prescribed. It doesn’t confirm 
   - brand and generic versions of the same medicine, using RxNorm ingredient and strength information when available
   - current orders that share an RxNorm base ingredient, even at different strengths or in a combination product. The patient's confirmed answer is saved privately in the browser, shown on both medication cards and included in the shared summary and the IPS MedicationStatement note.
 
-  Active prescriptions show the last fill and, when days of supply are reliable, about when the medicine should run out. The app flags a possible gap for clinician review based only on the fills it can see.
+  Active prescriptions show the last fill and, when days of supply are reliable, about when the medicine should run out. If the last fill should already have run out, the shared summary shows that date in red and lists the medicine under **Overdue refill**. This is based only on the fills the app can see.
 
   Patients can check the individual orders before sharing. The original orders never change.
 - **When a patient has passed away.** The app shows the medicines as records on file and doesn't ask whether they're being taken.
@@ -391,7 +391,7 @@ An **Active** order tells the patient what was prescribed. It doesn’t confirm 
     <td width="50%" valign="top"><img src="docs/record-availability.png" alt="Record availability listing how many records each FHIR resource type returned, including zero immunizations" width="100%"><br><sub><b>Honest about gaps.</b> Zero records means none came back, not that none exist.</sub></td>
   </tr>
   <tr>
-    <td colspan="2" valign="top"><img src="docs/same-ingredient.png" alt="Same ingredient in more than one medicine: macitentan and Opsynvi side by side, the patient's answer, and a note that Opsynvi also contained tadalafil" width="100%"><br><sub><b>Same ingredient, one question.</b> The patient picks which medicine they take and confirms it. Shown with the app's fictional test records.</sub></td>
+    <td colspan="2" valign="top"><img src="docs/same-ingredient.png" alt="Same ingredient in more than one medicine: macitentan and Opsynvi side by side, the patient's answer, and a note that Opsynvi also contained tadalafil" width="100%"><br><sub><b>Same ingredient, one question.</b> The patient answers once: which one they take, both, neither or not sure. Shown with the app's fictional test records.</sub></td>
   </tr>
 </table>
 
@@ -580,7 +580,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 ## How it was tested
 
-- All 243 automated tests passed. They cover FHIR mapping, medication review, sharing, privacy and sign-in behavior.
+- All 268 automated tests passed. They cover FHIR mapping, medication review, sharing, privacy and sign-in behavior.
 - All four teaching data files passed the HL7 FHIR R4 Validator with zero errors.
 - Shared summaries for all three teaching patients passed the HL7 FHIR Validator against the IPS profiles with terminology checking on and no errors.
 - An automated WCAG 2.1 AA accessibility scan found no issues on the welcome page, launch page, timeline and sharing screen.
@@ -637,7 +637,7 @@ The diagram follows a patient from choosing a teaching patient, through SMART si
     </tr>
     <tr>
       <td><strong><a href="assets/ingredient-review.js">ingredient-review.js</a></strong></td>
-      <td>Shows the same-ingredient review box, asks which medicine the patient takes and saves the confirmed answer.</td>
+      <td>Shows the same-ingredient review box, asks which of the medicines the patient takes and saves the answer.</td>
     </tr>
     <tr>
       <td><strong><a href="assets/app.js">app.js</a> · <a href="assets/app-template.json">template</a></strong></td>
