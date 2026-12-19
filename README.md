@@ -574,7 +574,14 @@ The app uses two National Library of Medicine services. The app leaves patient i
 
 ## Requirement 6 — Kill the Clipboard
 
-Patients can bring a SMART Health Link to check-in so they and their provider can review medicines, allergies and conditions together without copying them onto another form.
+At check-in, a patient can show one QR code instead of copying medicines, allergies and conditions onto another form. The patient and clinician can then review the same summary together.
+
+[![Five steps from selecting records to showing a simulated QR code](docs/Check-in.gif)](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4)
+
+[Watch the 20-second walkthrough](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4) · Silent with captions · Fictional patient and simulated QR code
+
+<details>
+<summary><strong>Try it with a teaching patient · Step-by-step instructions</strong></summary>
 
 **To try QR sharing**, sign in with any of the three teaching patients. The app checks for a teaching patient’s synthetic identifier before creating a link. Other sandbox patients can still use the timeline.
 
@@ -585,38 +592,78 @@ Patients can bring a SMART Health Link to check-in so they and their provider ca
 5. **Review it together.** Use **Enlarge QR code** for easier scanning, **Open shared summary** to see the recipient’s view or **Copy link** to share the same snapshot.
 6. **Print if needed.** Select **Print summary** for a clean printout. When a link exists, the QR code and expiration print at the top of page 1.
 
-To correct a shared summary, stop the earlier link in **Manage links**, review the corrected preview and create a new link. Creating a replacement alone leaves the earlier link active until it expires.
+</details>
+
+> **Need to correct a summary?** Open **Manage links** and stop the earlier link before signing out or closing the tab. Review the corrected preview and create a new link. A replacement alone leaves the earlier link active.
 
 ### What the recipient sees
 
-The recipient receives a dated International Patient Summary (IPS) FHIR document with the patient’s name, date of birth when available, selected records and any questions the patient included. The three required sections are Medication Summary, Allergies and Intolerances, and Problems. Past prescriptions remain on the timeline and stay out of the shared summary.
+At check-in, the clinician opens a dated **International Patient Summary (IPS)**. In this fictional example, the patient’s question and medication list point to the same issue.
 
-- **Medications.** Each row shows the medicine, latest directions, patient’s answer, last recorded fill or clinic dose, and source. **✓ Yes** means the patient confirmed it in the app. Patient reports appear alongside the original prescriptions.
-  - **Needs clinician review** groups possible duplicates, differing doses or directions, medicines the patient may have stopped, overdue refills and uncertain or missing answers. Possible duplicates sit together and share one note.
-  - **No discrepancies found** means the app found nothing to flag. A clinician may still need to review these medicines.
-  - The **Infusions and injections given** table separates doses administered in an office, infusion center or hospital from prescriptions.
-- **Allergies and intolerances** have separate tables. Each row shows the reaction, severity, clinical and verification status, source, recorded date, patient review (Agrees, Disagrees, Unsure or Not reviewed) and any follow-up needed. Recorded criticality appears as **Risk** (High, Low or Unable to assess). Only high risk appears in red.
-- **Problems, procedures, visits and immunizations** appear in short tables. Problems show when they started and who recorded them. Procedures and immunizations are listed oldest first, and a vaccine the patient added says **Patient stated in app**. Visits are grouped into hospital stays, emergency and urgent care, and office visits.
-- **Color and text.** Red marks high-risk allergies, high lab results, possible refill gaps and the **Needs clinician review** warning. Green marks patient confirmations and normal results. Blue marks low results. Written labels keep the summary readable in black and white.
-- **Dates and limits.** The summary shows any available retrieval dates and warns that information may be missing or out of date. It won't update automatically.
-- **Missing information.** **Not included in this summary** means the patient left a section out. A failed request triggers a warning about missing records. A successful search with no matches can show **No intolerances found in the shared records**.
+![The patient asks whether to keep taking atorvastatin because Riverbend says it was stopped. The prescription says 40 mg once daily. The patient reports no. The clinician is asked to confirm whether the medicine should have been stopped.](docs/Check-in-example.png)
 
-<img src="docs/ips-everything.png" alt="SMART Health Link viewer showing the complex care patient's IPS from two clinics, with medicines split into Needs clinician review and No discrepancies found, the allergy table, and problems, lab results, procedures and visits as tables" width="100%">
-<sub><b>Complex care.</b> This teaching patient’s summary combines medications, allergies, problems, lab results, procedures and visits from two clinics.</sub>
+<sub>Adapted from the two-clinic summary. The patient’s answer leaves the original prescription unchanged.</sub>
 
-<img src="docs/ips-past-medications.png" alt="IPS for the colon cancer teaching patient: the medication tables with chemotherapy prescriptions, a separate Infusions and injections given table with each chemotherapy medicine's last and first dose, allergies marked Not included in this summary, and immunizations listed oldest first" width="100%">
-<sub><b>Colon cancer.</b> Chemotherapy prescriptions appear separately from administered doses. Each infusion or injection row shows the most recent dose and the first and last dates it was given. The patient included vaccinations and left out allergies.</sub>
+#### Two more questions for the visit
+
+- **Which metformin order is current?** The clinics list 500 mg and 1,000 mg. The summary puts the two orders together under **Possible duplicates** with one shared note.
+- **How often is the patient taking furosemide?** The prescription says twice daily. The patient reports once a day. The summary flags **Dose or directions differ**.
+
+---
+
+### Explore the full summaries
+
+<table>
+<tr>
+<td width="33%" valign="top"><a href="docs/ips-everything.png"><img src="docs/Guide-clinics.png" width="44" alt=""><br><b>Two clinics, one list ↗</b></a><p>Compare prescriptions with the patient’s answers across both clinics.</p></td>
+<td width="33%" valign="top"><a href="docs/ips-past-medications.png"><img src="docs/Guide-infusion.png" width="44" alt=""><br><b>Colon cancer care ↗</b></a><p>Compare chemotherapy orders with the first and last doses given.</p></td>
+<td width="34%" valign="top"><a href="docs/summary-situations.png"><img src="docs/Guide-records.png" width="44" alt=""><br><b>Flags and gaps ↗</b></a><p>See fictional examples of refill gaps, allergy reviews and four ways a section can appear empty.</p></td>
+</tr>
+</table>
+
+### How to read the labels
+
+- **✓ Yes** means the patient confirmed taking the medicine in the app.
+- **⚠ Needs clinician review** flags possible duplicates, differing doses or directions, medicines the patient may have stopped, overdue refills and uncertain or missing answers.
+- **✓ No discrepancies found** means the app found nothing to flag. A clinician may still need to review these medicines.
 
 <details>
-<summary><b>See every situation the summary can show</b> (illustration with made-up records)</summary>
-<br>
-<img src="docs/summary-situations.png" alt="Illustration of a shared summary with made-up records showing every situation: each patient answer, each medication review group and note, duplicate pairs, an overdue refill, every allergy review note, problems, lab results, procedures, visits, immunizations, and the four ways an empty section can look" width="100%">
-<sub>The app generated this illustration from fictional records to show additional review and missing-data scenarios.</sub>
+<summary><strong>Why a section might be empty</strong></summary>
+
+- **Not included in this summary** means the patient left the section out.
+- **No intolerances found in the shared records** means the search succeeded and returned no matches.
+- **A warning about missing records** means a request failed. The app could not confirm what was on file.
+
 </details>
 
-[Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
+<details>
+<summary><strong>Clinical tables, dates and color key</strong></summary>
 
-**In the code.** A separate `MedicationStatement` identifies the patient as the source of each answer and links it to the original prescription when available. ([assets/health-link.js, lines 116–124](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/health-link.js#L116-L124))
+In the colon cancer example, the patient included vaccinations and left out allergies.
+
+The summary includes the patient’s name, date of birth when available, selected records and any questions they included. Retrieval dates appear when available. The summary warns about incomplete or outdated information. Refreshing the timeline won’t change an existing snapshot.
+
+- **Medications.** Each row shows the medicine, latest directions, patient’s answer, last recorded fill or clinic dose, and source. Past prescriptions stay on the timeline and out of the shared summary.
+- **Infusions and injections given.** A separate table shows the most recent dose and the first and last administration dates for each medicine given in an office, infusion center or hospital.
+- **Allergies and intolerances.** Separate tables show reaction, severity, clinical and verification status, source, recorded date, patient review and any follow-up needed. Reviews can say **Agrees**, **Disagrees**, **Unsure** or **Not reviewed**. Recorded criticality appears as **Risk** with **High**, **Low** or **Unable to assess**. Only high risk appears in red.
+- **Problems, procedures and immunizations.** Problems show when they started and who recorded them. Procedures and vaccines appear oldest first. Vaccines added by the patient say **Patient stated in app**.
+- **Hospital stays and visits.** Encounters are grouped by care setting, including hospital stays, emergency and urgent care, and office visits.
+- **Color and text.** Red marks high-risk allergies, high lab results, possible refill gaps and the clinician review warning. Green marks patient confirmations and normal results. Blue marks low results. Written labels keep the summary readable in black and white.
+
+</details>
+
+---
+
+### How the app builds the summary
+
+The app creates a FHIR document with three required sections — **Medication Summary**, **Allergies and Intolerances**, and **Problems**. It links patient answers to prescriptions and encrypts the snapshot before uploading it.
+
+<details>
+<summary><strong>View both code examples</strong></summary>
+
+#### Linking the patient’s answer to the prescription
+
+A separate `MedicationStatement` identifies the patient as the source of each answer and links it to the original prescription when available. ([assets/health-link.js, lines 444–452](https://github.com/qrx1239/Health_Through_Time/blob/897a296ba6e82df7f182afa2d300ac5f9fd87eec/assets/health-link.js#L444-L452))
 
 ```js
 if(section.kind==='meds' && row.answer){
@@ -630,13 +677,19 @@ if(section.kind==='meds' && row.answer){
   addRef(section,statement);
 ```
 
-The browser generates a fresh encryption key for each summary. The key travels in the QR code or link and stays out of the upload. ([assets/health-link.js, lines 314–316](https://github.com/qrx1239/Health_Through_Time/blob/ebf7746077c5bd46cab49673277be856a31b42ba/assets/health-link.js#L314-L316))
+#### Encrypting the snapshot
+
+The browser generates a fresh encryption key for each summary. The key travels in the QR code or link and stays out of the upload. ([assets/health-link.js, lines 711–713](https://github.com/qrx1239/Health_Through_Time/blob/897a296ba6e82df7f182afa2d300ac5f9fd87eec/assets/health-link.js#L711-L713))
 
 ```js
 const key=crypto.getRandomValues(new Uint8Array(32));
 const bytes=new TextEncoder().encode(JSON.stringify(documentBundle));
 const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',enc:'A256GCM',cty:'application/fhir+json'}).encrypt(key);
 ```
+
+</details>
+
+[Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
 
 ## How it was tested
 
