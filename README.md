@@ -79,7 +79,7 @@ Select **See where my records come from** → **Add Riverbend Clinic (sample)** 
 
 ## Requirement 1 — Working app and clear purpose
 
-The original [starter app](prompts/observations-and-ui.md) allowed patients to sign in and view basic health information. I expanded that foundation into Health Through Time™, an application that helps patients understand their health history, review records from multiple sources and prepare for conversations with their care team.
+As described in the [original course prompt](prompts/observations-and-ui.md), the starter app allowed patients to sign in and view basic health information. I expanded that foundation into Health Through Time™, an application that helps patients understand their health history, review records from multiple sources and prepare for conversations with their care team.
 
 ### 1. Explore your health timeline
 
@@ -603,7 +603,7 @@ function activity(e){
 | **1. Preview**<br><img src="docs/privacy/jump.png" width="141" alt="Jump to preview"> | Check which records and visit questions you’ve included in **Summary preview**. |
 | **2.&nbsp;Create&nbsp;health&nbsp;link**<br><img src="docs/privacy/create.png" width="258" alt="Create health link"> | Your browser encrypts the selected FHIR records and narrative. The public demo service at `api.vaxx.link` receives the encrypted snapshot. |
 | **3. Share**<br><img src="docs/privacy/copy.png" width="184" alt="Copy link"> | Anyone with the QR code or link can open or forward the summary while the link is active. The link contains the decryption key. Refreshing your timeline leaves the snapshot unchanged. |
-| **4. Stop&nbsp;sharing**<br><img src="docs/privacy/manage.png" width="248" alt="Manage links (1 active)"><br><img src="docs/privacy/stop.png" width="105" alt="Stop sharing"> | Stopping the link blocks future access through it. Saved copies and printouts remain. If you sign out or close the tab first, you lose the controls and the link stays active until it expires. |
+| **4. Stop&nbsp;sharing**<br><img src="docs/privacy/manage.png" width="248" alt="Manage links (1 active)"><br><img src="docs/privacy/stop.png" width="105" alt="Stop sharing"> | Patients can request that sharing be stopped. The demo cannot independently verify expiration or revocation. Previously saved copies and printouts remain available. Signing out or closing the tab removes the sharing controls. |
 
 <details>
 <summary><strong>What the shared document includes and leaves out</strong></summary>
