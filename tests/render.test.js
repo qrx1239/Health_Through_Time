@@ -3500,6 +3500,8 @@ test('IPS groups review actions, combines duplicate cells and dates only excepti
    assert.match(html,/&#9888;&#65038;.*Needs clinician review \(8\)/);
    const xml=new w.DOMParser().parseFromString(html,'application/xhtml+xml');
    const [review,clear]=xml.querySelectorAll('table');
+   assert.equal(clear.previousElementSibling.textContent,'✓ No discrepancies found (1)');
+   assert.equal(clear.previousElementSibling.querySelector('span').getAttribute('style'),'color:#1b7a3a');
    assert.deepEqual([...review.querySelectorAll('[colspan="5"]')].map(x=>x.textContent),[
      'Possible duplicates (4)','Dose or directions differ (1)','Patient may have stopped (1)',
      'Overdue refill (1)','Patient unsure or didn’t answer (1)']);

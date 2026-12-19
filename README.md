@@ -21,7 +21,7 @@ Patients can compare a prescription with what they take at home, see how test re
 - **It kills the clipboard with a validated health summary.** Patients choose exactly what to share, including current medications and infusions and injections given. The summary is an International Patient Summary (IPS) FHIR document that passed the HL7 FHIR Validator, shared by QR code, link or a printed page.
 - **It's honest about missing information.** The app tells patients when records couldn't be loaded, when a record says "none," and when nothing came back, so an empty row is never mistaken for a clean history.
 - **It's built for real families.** Baby ages show in days, weeks or months. When a record shows a patient has passed away, the app shows the medicines as records only instead of asking questions. If a sign-in expires, patients sign in again without losing their work.
-- **Privacy comes first.** After sign-in, the app has read-only access to the patient's chart. Patients review and can change the selected records before sharing. Nothing is sent automatically. Questions are excluded unless the patient chooses to include them. Shared summaries contain no patient IDs or sign-in tokens, the FHIR client and QR code library are integrity-checked, and the app signs out after 15 minutes without activity.
+- **Privacy comes first.** After sign-in, the app has read-only access to the patient's chart. Patients review and can change the selected records before sharing. Patients decide when to share a summary and which records to include. Questions are excluded unless the patient chooses to include them. Shared summaries contain no patient IDs or sign-in tokens, the FHIR client and QR code library are integrity-checked, and the app signs out after 15 minutes without activity.
 - **Designed for accessibility.** It works with a keyboard and screen readers, respects reduced motion, and adjusts for phones and 200% zoom.
 - **Designed by a pharmacist** with more than 15 years in retail, hospital, infusion and specialty pharmacy.
 
@@ -397,7 +397,7 @@ An **Active** order tells the patient what was prescribed. It doesn’t confirm 
 
 ### Comparing lab results
 
-The app checks details such as units, reference ranges, methods and sources before connecting readings. If a result is missing its unit or may still change, patients can see the value and an explanation of why it’s shown separately. The preview and shared summary preserve that context for selected results.
+The app checks details such as units, reference ranges, methods and sources before connecting readings. If a result is missing its unit or may still change, patients can see the value and an explanation of why it’s shown separately. The shared summary shows the most recent result for each test from each clinic, with its date, source and a High, Low or Normal flag when a range is available, and marks results that may still change, such as **Preliminary**. Older selected results stay in the summary's data.
 
 ### When something seems to be missing
 
@@ -435,6 +435,8 @@ The demo uses three fictional teaching patients that the launch page restores to
 - **Integrity checks.** The FHIR client and QR code library load with integrity checks, so the browser refuses copies that have been changed.
 
 To compare brand and generic medicines and find shared ingredients, the app looks up RxNorm codes through the National Library of Medicine's RxNav API. It sends only medication codes, without patient information or SMART access tokens. If the service is unavailable, the app continues using its existing medication matching and skips the ingredient check.
+
+When a patient searches for a medicine to add, the app sends only the search words to the National Library of Medicine's RxTerms service, without patient information or SMART access tokens.
 
 ### What stays in this tab
 
@@ -534,8 +536,8 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 
 **What the recipient sees.** A dated summary with the patient's name, date of birth when available, the selected sections and any included questions.
 - **Records stay as they are.** The summary includes copies of the selected FHIR records with their clinical values unchanged. Patient reports appear in the medication table, with the original prescriptions preserved.
-- **Medicines** appear in two tables. **Needs clinician review** groups medicines by what needs attention: possible duplicates, a dose or directions that differ, a medicine the patient may have stopped, an overdue refill, or a medicine the patient was unsure about or didn't answer. Possible duplicates sit together and share one note. **No review needed** lists the rest. Each row shows the medicine with its most recent directions, the patient's answer, the last recorded fill or clinic dose, and where it came from. **✓ Yes** means the patient confirmed it in the app. Infusions and injections given in an office, infusion center or hospital have their own table, so they aren't mistaken for prescriptions.
-- **Allergies and intolerances** appear in separate tables. Each row shows the reaction and its severity, the record’s clinical and verification status, who supplied the record and when it was recorded. It also shows the patient’s review (Agrees, Disagrees, Unsure or Not reviewed) and what needs follow-up. A “Risk” badge appears only when the record includes the allergy’s criticality. Only “Risk: High” is shown in red.
+- **Medicines** appear in up to two tables. **Needs clinician review** groups medicines by what needs attention: possible duplicates, a dose or directions that differ, a medicine the patient may have stopped, an overdue refill, or a medicine the patient was unsure about or didn't answer. Possible duplicates sit together and share one note. **No discrepancies found** lists the rest. That means the app found nothing to flag, not that a clinician reviewed them. Each row shows the medicine with its most recent directions, the patient's answer, the last recorded fill or clinic dose, and where it came from. **✓ Yes** means the patient confirmed it in the app. Infusions and injections given in an office, infusion center or hospital have their own table, so they aren't mistaken for prescriptions.
+- **Allergies and intolerances** appear in separate tables. Each row shows the reaction and its severity, the record’s clinical and verification status, who supplied the record and when it was recorded. It also shows the patient’s review (Agrees, Disagrees, Unsure or Not reviewed) and what needs follow-up. When the record includes the allergy’s criticality, it shows as Risk: High, Low or Unable to assess. Only “Risk: High” is shown in red.
 - **Problems, procedures, visits and immunizations** appear in short tables. Problems show when they started and who recorded them. Procedures and immunizations are listed oldest first, and a vaccine the patient added says **Patient stated in app**. Visits are grouped into hospital stays, emergency and urgent care, and office visits.
 - **Color is used sparingly.** Red marks a high-risk allergy, a high lab result, an overdue refill and the warning sign on **Needs clinician review**. Green marks a medicine the patient confirmed and a normal lab result, and blue marks a low lab result. Every review note is written out in plain text, so the summary still makes sense printed in black and white.
 - **Dates and limits.** The summary shows any available retrieval dates and warns that information may be missing or out of date. It won't update automatically.
@@ -545,7 +547,7 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 <sub><b>Everything a patient can share.</b> This fictional teaching patient's summary combines records from two clinics. It shows the medication tables, the allergy table, and problems, lab results, procedures and visits as tables.</sub>
 
 <img src="docs/ips-past-medications.png" alt="IPS for the colon cancer teaching patient: the medication tables with chemotherapy prescriptions, a separate Infusions and injections given table with each chemotherapy medicine's last and first dose, allergies marked Not included in this summary, and immunizations listed oldest first" width="100%">
-<sub><b>Chemotherapy prescriptions, infusions and injections given, vaccines and a section left out.</b> The medication table lists prescriptions. Infusions and injections given lists each dose the care team gave. A section the patient didn't choose says "Not included in this summary."</sub>
+<sub><b>Chemotherapy prescriptions, infusions and injections given, vaccines and a section left out.</b> The medication table lists prescriptions. Infusions and injections given shows one row per medicine, with its most recent dose and the first and last dates it was given. A section the patient didn't choose says "Not included in this summary."</sub>
 
 <details>
 <summary><b>See every situation the summary can show</b> (illustration with made-up records)</summary>
@@ -600,6 +602,7 @@ The features above are what the app does today. The ideas below are not part of 
 - **Spanish and plain language.** The app is in English only. Many patients would need Spanish and other languages, with wording at a plain reading level.
 - **Longer sign-in and newer SMART scopes.** Patients sign in each session. A real version could request longer-lived access with the patient's permission and use SMART App Launch 2.0 scopes, which newer certified EHRs expect.
 - **Complex directions.** Cycles, tapers and sliding-scale doses are hard to compare with what a patient reports taking. These still need review with the care team.
+- **Sorting medicines given in the hospital.** The **Infusions and injections given** table includes every completed dose the care team recorded. A hospital record can also include tablets and inhaled treatments given during a stay. A real version could use the route in each record to list infusions and injections separately from other medicines given.
 - **A mobile-friendly recipient view.** The public SMART Health Link viewer used for this demo is wider than a phone screen, so recipients on a phone may need to rotate it or zoom out. A production version could use a viewer designed for phones.
 
 ## Sequence diagram

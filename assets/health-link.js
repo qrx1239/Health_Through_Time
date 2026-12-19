@@ -226,7 +226,7 @@ function medicationTable(sections,hasMedEvents){
  const reviewCount=rows.length-clear.length;
  const tables=(reviewCount?'<p style="font-size:1.25em;margin:14px 0 6px"><b><span style="color:#c62828">&#9888;&#65038;</span> Needs clinician review ('+reviewCount+')</b></p>'+
      '<table>'+tableHead(headers)+'<tbody>'+groupRows+'</tbody></table>':'')+
-   (clear.length?'<p style="font-size:1.25em;margin:18px 0 6px"><b><span style="color:#1b7a3a">&#10003;</span> No review needed ('+clear.length+')</b></p>'+
+   (clear.length?'<p style="font-size:1.25em;margin:18px 0 6px"><b><span style="color:#1b7a3a">&#10003;</span> No discrepancies found ('+clear.length+')</b></p>'+
      table(headers.slice(0,4),clear):'');
  const footer=rows.some(row=>row.fills?.some(f=>!f.clinicDose))?
    '<div style="font-size:smaller;color:#555"><b>'+fillNote.title+'</b><ul>'+
