@@ -543,7 +543,7 @@ To correct a shared summary, stop the earlier link in **Manage links**, review t
 - **Dates and limits.** The summary shows any available retrieval dates and warns that information may be missing or out of date. It won't update automatically.
 - **Missing information is explained.** A section the patient didn't choose says **Not included in this summary**. When a clinic's records couldn't be retrieved, the section names that clinic and says some records may be missing. When records were retrieved and none were found, it says so, for example **No intolerances found in the shared records**.
 
-<img src="docs/ips-everything.png" alt="SMART Health Link viewer showing the complex care patient's IPS from two clinics, with medicines split into Needs clinician review and No review needed, the allergy table, and problems, lab results, procedures and visits as tables" width="100%">
+<img src="docs/ips-everything.png" alt="SMART Health Link viewer showing the complex care patient's IPS from two clinics, with medicines split into Needs clinician review and No discrepancies found, the allergy table, and problems, lab results, procedures and visits as tables" width="100%">
 <sub><b>Everything a patient can share.</b> This fictional teaching patient's summary combines records from two clinics. It shows the medication tables, the allergy table, and problems, lab results, procedures and visits as tables.</sub>
 
 <img src="docs/ips-past-medications.png" alt="IPS for the colon cancer teaching patient: the medication tables with chemotherapy prescriptions, a separate Infusions and injections given table with each chemotherapy medicine's last and first dose, allergies marked Not included in this summary, and immunizations listed oldest first" width="100%">
