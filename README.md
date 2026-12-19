@@ -48,7 +48,7 @@ This classroom demo uses the SMART Health IT R4 sandbox in **patient standalone 
 4. Choose a condition. Select a visit, medication bar or test result to see the details behind it. The timeline opens to the last five years. Choose **All time** to see earlier records.
 5. Open **Questions for my next visit** to jot down a question and select a record to go with it. Select **Save note** to keep it in this tab during the session. Saving it doesn't send it to anyone.
 
-**After the nightly reset.** The open sandbox clears custom patients each night. The launch page checks whether the patient you chose is still there. If the record is missing, the page restores only that patient from the saved sample file. This can take about a minute. A scheduled GitHub Action also checks every few hours and restores any missing teaching patient, so the wait is rare.
+**After the nightly reset.** The SMART Health IT sandbox clears custom patients nightly. The app automatically restores missing teaching patients, which may take about a minute. A scheduled GitHub Action helps minimize this delay.
 
 **To use another patient**, select **Choose a different sandbox patient**. The SMART patient browser opens in a popup. Select a patient and submit your choice. If the popup is blocked, allow popups for this site and try again.
 
