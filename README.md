@@ -8,8 +8,8 @@ Patients can compare a prescription with what they take at home, see how test re
 
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
 
-![Health Through Time for a fictional patient: the heart failure timeline with visits, milestones, medication dose changes, lab trends and test reports; places to add questions, medications and missing items; the medication list in the side panel; and the share screen's QR code in the corner](docs/timeline-screenshot.png)
-*Fictional teaching patient on the SMART Health IT sandbox. The QR code is from the share screen.*
+![Health Through Time for a fictional patient: the heart failure timeline with visits, milestones, medication dose changes, lab trends and test reports; places to add questions, medications and missing items; the medication list in the side panel; and the share screen's QR code and 6-digit passcode in the corner](docs/timeline-screenshot.png)
+*Fictional teaching patient on the SMART Health IT sandbox. The QR code and passcode are from the share screen.*
 
 **Explore the app** · [Launch instructions](#launch-instructions) · [IPS examples](#international-patient-summary-ips-examples) · [Testing](#how-it-was-tested) · [Future improvements](#future-improvements)
 
