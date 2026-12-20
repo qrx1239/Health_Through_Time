@@ -2914,7 +2914,7 @@ test('print uses only selected IPS narratives, adding the actual QR and expiry o
     w.QRCode.CorrectLevel={M:0};
     await click(button(w,'Share my health information'));
     const print=()=>button(w,'Print summary');
-    assert(print().closest('.flow-stage').querySelector('#share-step-2'));
+    assert(print().closest('.flow-stage').querySelector('#share-step-1'));
     await click(d.querySelector('[data-pick=allergies] button'));
     await click(print());
     assert.equal(uploads,0);
@@ -3906,7 +3906,7 @@ for(const mode of ['manual','idle']){
  });
 }
 
-test('Choose and Check show the selected records, partial counts and only eight tags',async()=>{
+test('Check lists all chosen records by clinic and returns to the selected category',async()=>{
  const [person,...entries]=require('../assets/cases/eleanor.json').entry;
  const data={};
  for(const {resource:r} of entries)(data[r.resourceType]??=[]).push(r);
@@ -3927,15 +3927,30 @@ test('Choose and Check show the selected records, partial counts and only eight 
    await nextStep(w);
    const check=d.getElementById('share-step-2').parentNode;
    assert.match(check.textContent,/SMART FHIR sandbox.*Riverbend Clinic.*Reported medication use/s);
-   assert.equal(check.querySelector('.flow-card').querySelectorAll('.flow-tags span').length,8);
-   assert.match(check.querySelector('.flow-card').textContent,/and 2 more/);
+   assert.equal(check.querySelector('.sheet-section').querySelectorAll('li').length,10);
+   assert.match(check.textContent,/Aspirin 81 mg tablet/);
+   assert.doesNotMatch(check.textContent,/and 2 more|Good to know|See it the way they will|Print summary/);
+   const omitted=check.querySelector('.sheet-omitted').textContent;
+   assert.match(omitted,/Allergies.*Lab results.*Procedures and devices.*Hospital stays and visits/);
+   assert.doesNotMatch(omitted,/Vaccinations|Chronic diagnoses/);
+   const questions=panel.querySelector('.visit-choice');
+   assert(!questions.closest('[role=group]'));
+   assert.equal(questions.previousElementSibling.textContent,'Your questions');
+   assert(panel.querySelector('[aria-label="Optional second source"]').compareDocumentPosition(questions)&4);
+   let target;
+   w.HTMLElement.prototype.scrollIntoView=function(){target=this;};
+   await click(check.querySelector('.sheet-section:last-of-type button'));
+   assert.equal(target,panel.querySelector('[aria-label="Optional second source"] [data-pick=medUse]'));
+   assert.equal(d.activeElement,target.querySelector('button'));
+   await nextStep(w);
    await click(button(w,'Change'));
    const row=panel.querySelector('[data-pick=meds]');
+   assert.equal(target,row);
    await click(row.querySelector('button'));await click(row.querySelector('summary'));
    for(const el of [...row.querySelectorAll('input')].slice(0,4))await click(el);
    assert.match(row.textContent,/4 of 10 chosen/);
    await nextStep(w);
-   assert.equal(check.querySelector('.flow-card').querySelectorAll('.flow-tags span').length,4);
+   assert.equal(check.querySelector('.sheet-section').querySelectorAll('li').length,4);
  }finally{w.close();}
 });
 
@@ -3953,13 +3968,13 @@ test('share questions sync with the visit draft and leave existing snapshots unc
    await share();
    const add=async text=>{d.getElementById('share-new-question').value=text;await click(button(w,'+ Add'));};
    await add('First question?');
-   assert(!d.querySelector('.question-line input').checked);
-   await click(d.querySelector('.question-line input'));
+   assert(d.querySelector('.question-line input').checked);
+   assert.equal(d.querySelector('.visit-choice .flow-toggle').getAttribute('aria-checked'),'true');
    await click(button(w,'Edit'));
    d.getElementById('share-edit-question').value='Updated question?';
    await click(d.querySelector('#share-edit-question + button'));
    await nextStep(w);
-   assert.match(d.querySelector('.flow-card').textContent,/“Updated question\?”/);
+   assert.match(d.querySelector('.sheet-section:last-of-type').textContent,/My questions \(1\).*Updated question\?/);
    await nextStep(w);await nextStep(w);
    assert.match(JSON.stringify(snapshot),/Updated question/);
    await share();await share();await add('Later question?');

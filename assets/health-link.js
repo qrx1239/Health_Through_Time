@@ -755,7 +755,7 @@ function createOriginal(data,documentBundle,duration,onProgress){
 }
 root.addEventListener('focus',check);
 document.addEventListener('visibilitychange',check);
-root.HTT_HEALTH_LINK={displayTime,create,createOriginal,bundle,medicationNote,fillNote,freshness,freshnessSection,begin,clear,list,stop};
+root.HTT_HEALTH_LINK={shortName,displayTime,create,createOriginal,bundle,medicationNote,fillNote,freshness,freshnessSection,begin,clear,list,stop};
 function codeLabel(id){
  const link=links.find(l=>l.id===id && l.status==='Active' && l.exp*1000>Date.now());
  const code=link?.passcode;

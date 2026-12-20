@@ -1075,13 +1075,26 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .flow-footer {border-top:1px solid var(--border);padding-top:10px}
 .flow-nav {font-size:14px}
 .flow-nav .flow-primary {flex:1}
-.flow-nav .linkbtn,.flow-card .linkbtn {font-weight:700}
-.flow-card,.flow-note {border-radius:12px;border:1px solid var(--border);padding:4px 14px 12px;margin:8px 0}
-.card-line {justify-content:space-between}
-.flow-tags {display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
-.flow-tags span {background:var(--page-bg);border-radius:20px;padding:4px 10px;min-width:0}
-.flow-note {border:0;padding:14px;background:var(--page-bg);font-size:14px}
-.flow-note p,.flow-card p {margin:5px 0 0;line-height:1.45}
+.flow-nav .linkbtn,.sheet-section .linkbtn {font-weight:700}
+.card-line,.sheet-banner {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.check-sheet {background:var(--card-bg);border:1px solid var(--border);border-radius:7px;overflow:hidden;overflow-wrap:anywhere;box-shadow:0 4px 10px rgba(23,53,80,.12)}
+.sheet-banner {background:var(--banner);color:var(--card-bg);padding:12px 16px;font-size:14px;flex-wrap:wrap}
+.sheet-banner strong {font-size:18px}
+.sheet-clinic,.sheet-info,.sheet-omitted {font-size:14px;color:var(--text-muted);line-height:1.45}
+.sheet-clinic {margin:14px 0 4px}
+.check-sheet .sheet-clinic {padding-inline:16px}
+.sheet-section {padding:2px 16px 12px}
+.sheet-section + .sheet-section {border-top:1px solid var(--border)}
+.sheet-section h4 {margin:0;font-size:16px}
+.sheet-section ul {margin:0;padding:0;line-height:1.55;font-size:15px}
+.sheet-section li {margin-left:1.2em;break-inside:avoid}
+.sheet-omitted {background:var(--page-bg);border-top:1px dashed var(--border);padding:10px 16px}
+.sheet-info {display:flex;gap:8px}
+.sheet-info span {color:var(--link)}
+@media(min-width:600px){.sheet-columns {columns:2;column-gap:24px}}
+@media(max-width:599px){.sheet-banner {flex-direction:column;align-items:flex-start}}
+.flow-note {border-radius:12px;margin:8px 0;padding:14px;background:var(--page-bg);font-size:14px}
+.flow-note p {margin:5px 0 0;line-height:1.45}
 .flow-details:not([open]) {display:inline-block;margin-right:20px;vertical-align:middle}
 .flow-stage .htt-expiry {display:grid;grid-template-columns:repeat(3,1fr);font-size:16px;margin:20px 0}
 .flow-note.protected {background:var(--selected-bg);border-left:4px solid var(--link)}

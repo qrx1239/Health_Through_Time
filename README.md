@@ -33,7 +33,7 @@ Patients can compare a prescription with what they take at home, see how test re
 - **Medication review.** Opsynvi and macitentan appear together because they share an ingredient. Patients can choose either medicine, both, neither or **Not sure**. Clinicians can see answers alongside prescriptions in a shared summary.
 - **Missing records.** The app distinguishes an explicit finding of “none” from an empty search or a failed request.
 - **Different circumstances.** Infant ages appear in days, weeks or months. For deceased patients, the app displays medication history without asking about current use.
-- **Privacy.** The app has read-only chart access. Patients choose what to share. Questions are excluded by default and the app signs out after 15 minutes of inactivity.
+- **Privacy.** The app has read-only chart access. Patients choose what to share. Visit drafts stay private unless selected. Questions added while sharing start checked. The app signs out after 15 minutes of inactivity.
 - **Accessibility.** The app supports keyboards and screen readers, respects reduced motion and adjusts for phones and 200% zoom.
 
 </details>
@@ -472,13 +472,13 @@ The app shows **macitentan** and **Opsynvi** together because both contain macit
 | What you see | What it means |
 | :--- | :--- |
 | **Different&nbsp;strengths** | Aspirin 81 mg and aspirin 325 mg stay on separate rows so you can compare the orders. |
-| **Review&nbsp;flags** | The preview and shared summary flag possible duplicates, including brand and generic versions, as well as shared ingredients and conflicting directions. |
+| **Review&nbsp;flags** | The record details and shared summary flag possible duplicates, including brand and generic versions, as well as shared ingredients and conflicting directions. |
 | **Red&nbsp;last-fill&nbsp;date** | Available fills suggest a possible gap. The medicine may appear under **Overdue refill** or another review group. Active prescriptions show the last fill and an estimate of when the supply may run out when the days of supply are reliable. |
 
 <details>
 <summary><strong>How to read order statuses and dates</strong></summary>
 
-The medication list and sharing preview use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** and **Unknown**. Order details include the original code when available, such as **Paused (on-hold)**. Complete order dates use **MM/DD/YYYY**.
+The medication list and record details use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** and **Unknown**. Order details include the original code when available, such as **Paused (on-hold)**. Complete order dates use **MM/DD/YYYY**.
 
 Missing or unfamiliar statuses never count as active. Reported use has its own labels, such as **Use unknown**. If one clinic lists an active order and another lists it as stopped, finished, cancelled or paused, the app shows both statuses for review.
 
@@ -523,7 +523,7 @@ Missing or unfamiliar statuses never count as active. Reported use has its own l
 | **No&nbsp;entries&nbsp;returned** | The search succeeded but found no entries. That alone doesn’t confirm the patient has no allergies. |
 | **Couldn't load** | The request failed. The app could not check the allergy history. |
 
-The allergy view, preview and shared summary distinguish these cases and flag incomplete or conflicting records.
+The allergy view, record details and shared summary distinguish these cases and flag incomplete or conflicting records.
 
 <details>
 <summary><strong>Show code · How the app checks permission to read records</strong></summary>
@@ -606,8 +606,8 @@ The button images below show the earlier layout. Follow the step names in the ta
 
 | Step&nbsp;and&nbsp;sharing&nbsp;control | What happens |
 | :--- | :--- |
-| **1. Choose**<br><img src="docs/privacy/jump.png" width="141" alt="Preview shortcut in the earlier layout"> | Select topics or individual records by clinic. Check each question you want to include. |
-| **2. Check**<br><img src="docs/privacy/create.png" width="258" alt="Link button in the earlier layout"> | Review the cards. Use **Change** to revise a selection or **See it the way they will** to read the details. You can print without creating a link. |
+| **1. Choose**<br><img src="docs/privacy/jump.png" width="141" alt="Preview shortcut in the earlier layout"> | Select topics or individual records by clinic. Under **Your questions**, check any saved questions you want to include. Open **Review record details** to see warnings or print without creating a link. |
+| **2. Check**<br><img src="docs/privacy/create.png" width="258" alt="Link button in the earlier layout"> | Review the summary sheet by clinic, then check your questions and the **Not included** list. Select **Change** to return to that topic. |
 | **3. Share**<br><img src="docs/privacy/copy.png" width="184" alt="Copy link"> | Choose how long the link should work and select **Create my link**. The browser encrypts the selected FHIR records and narrative before sending the snapshot to `api.vaxx.link`. Every link requires a random **6-digit passcode**. The patient says it out loud to the recipient. The QR code and link contain the decryption key but never the passcode. The service locks the link after five wrong tries. Refreshing your timeline leaves the snapshot unchanged. |
 | **Stop&nbsp;sharing**<br><img src="docs/privacy/manage.png" width="248" alt="Manage links (1 active)"><br><img src="docs/privacy/stop.png" width="105" alt="Stop sharing"> | Patients can request that sharing be stopped. The demo cannot independently verify expiration or revocation. Previously saved copies and printouts remain available. Signing out or closing the tab removes the sharing controls. |
 
@@ -654,9 +654,9 @@ At check-in, the patient shows a QR code and says the **6-digit passcode** out l
 **To try QR sharing**, sign in with any of the three teaching patients. The app checks for a teaching patient’s synthetic identifier before creating a link. Other sandbox patients can still use the timeline.
 
 1. **Choose.** Open **Share my health information**. Check a topic to include the whole category, or use **Choose** to pick individual records. If two clinics are connected, check the clinic name above each group. **Infusions and injections given** covers doses given in an office, infusion center or hospital. **Hospital stays and visits** groups encounters by care setting.
-2. **Add a question if you like.** Under **My questions for the visit**, type a question and press Enter or **+ Add**. It also appears in **Questions for my next visit**. Check the questions you want to share.
-3. **Check.** Select **Next: Check what you're sharing →**. Review the name, birth date, item counts and questions. **Change** takes you back to your choices. Expand **See it the way they will** for the detailed preview, including source information and warnings.
-4. **Share.** Select **Next: Create my link →**. Pick **24 hours** (the default), **7 days** or **30 days**. Only **Create my link** sends the encrypted summary to the demo service.
+2. **Add a question if you like.** Under **My questions for the visit**, type a question and press Enter or **+ Add**. New questions start checked and also appear in **Questions for my next visit**. Uncheck a question to keep it out of the summary.
+3. **Check.** Select **Next: Check what you're sharing →**. Verify the name and birth date. The sheet lists every selected item and question. **Not included** lists available topics you left out. Use **Change** to edit a topic.
+4. **Share.** Select **Looks right · Create my link →**. Pick **24 hours** (the default), **7 days** or **30 days**. Only **Create my link** sends the encrypted summary to the demo service.
 5. **Say the passcode out loud.** The recipient scans the QR code and enters the six digits shown beneath it. The passcode is separate from the QR code and link. After five wrong tries the service locks the link. Use **Open shared summary** to try the recipient view, or **Copy link** to share the same snapshot. Reopen sharing in the same signed-in tab to find active codes under **Manage links**.
 6. **Print if needed.** Select **Print summary** for a clean printout. When a link exists, the QR code and expiration print at the top of page 1. The passcode stays off the printout.
 

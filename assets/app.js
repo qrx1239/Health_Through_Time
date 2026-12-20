@@ -3485,20 +3485,26 @@ class Component extends DCLogic {
     const sharedDate=peer && shareSecs.some(sec=>sec.sourceStamp===window.HTT_SOURCES.stamp(peer.record))
       ? (shareSecs.some(sec=>sec.sourceStamp===window.HTT_SOURCES.stamp(recordSource)) ? 'by-source' : peer.record.retrievedAt)
       : recordSource?.retrievedAt;
+    const sheetName=recordSource?.shareIdentity?.name||'';
+    const birthDate=recordSource?.shareIdentity?.birthDate?.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$2/$3/$1');
     const stage=st.healthLink?3:st.shareStep||1;
-    const goToStep=shareStep=>{
+    const goToStep=(shareStep,target)=>{
       if(this.state.healthLinkBusy)return;
       this.setState({shareStep,healthLinkMessage:'',editingQuestion:null},()=>{
         const pane=document.querySelector('#htt-sharing-dialog .flow-body');
         if(pane)pane.scrollTop=0;
-        document.getElementById('share-step-'+shareStep)?.focus({preventScroll:true});
+        const row=target && pane?.querySelector(target);
+        if(row){
+          (row.querySelector('button:enabled, input') || row).focus({preventScroll:true});
+          row.scrollIntoView?.({block:'center'});
+        }else document.getElementById('share-step-'+shareStep)?.focus({preventScroll:true});
       });
     };
     const saveQuestions=(next,removed=-1)=>{
-      // Rebuild the explicit selection after an edit. Newly typed questions stay private.
+      // Rebuild the explicit selection after an edit. Only questions added here are selected automatically.
       const flags=visitChoice.items.map(item=>item.checked);
       if(removed>=0)flags.splice(removed,1);
-      else if(next.length>questions.length)flags.splice(questions.length,0,false);
+      else if(next.length>questions.length)flags.splice(questions.length,0,true);
       const rows=[...next.map(questionRow),...draftOnly.slice(questions.length)];
       const visitPrep=shareKeys(rows).filter((_,i)=>flags[i]);
       const updated=persistVisit({...visitDraft,question:next.join('\n')});
@@ -3523,14 +3529,30 @@ class Component extends DCLogic {
       remove:()=>saveQuestions(questions.filter((q,n)=>n!==i),i),
       save:submitQuestion(i)
     }));
-    const cards=shareSecs.map((sec,i)=>({
-      title:sec.kind==='visitPrep'?'My questions':sec.label,
-      clinic:peer && (i===0||i===firstOther)?sec.clinic:'',
-      count:sec.rows.length,notice:sec.note?.title,
-      tags:sec.kind==='visitPrep'?[]:sec.rows.slice(0,8),
-      quotes:sec.kind==='visitPrep'?sec.rows.map(row=>row.sub||row.heading):[],
-      more:sec.kind!=='visitPrep'&&sec.rows.length>8?'and '+(sec.rows.length-8)+' more':''
-    }));
+    // Group the preview without changing the order or contents of the IPS.
+    const cards=[];
+    const omitted=[];
+    const addGroup=(choices,sections,group,clinic)=>{
+      const skipped=choices.filter(c=>!c.none && c.onStr==='false').map(c=>c.prep?'My questions':c.label);
+      if(skipped.length)omitted.push((clinic?clinic+' – ':'')+skipped.join(', '));
+      sections.forEach((sec,i)=>{
+        const items=sec.rows.map(row=>{
+          if(sec.kind==='visitPrep')return row.sub||row.heading;
+          if(['meds','medUse','medEvents'].includes(sec.kind))return window.HTT_HEALTH_LINK?.shortName?.(row.name)||row.name;
+          return row.heading;
+        });
+        cards.push({
+          title:sec.kind==='visitPrep'?'My questions':sec.label,
+          clinic:i===0?clinic:'',count:items.length,notice:sec.note?.title,items,
+          listClass:items.length>4?'sheet-columns':'sheet-list',
+          change:()=>goToStep(1,group+'[data-pick="'+sec.kind+'"]')
+        });
+      });
+    };
+    addGroup(shareCats,shareSecs.slice(0,firstOther).filter(s=>s.kind!=='visitPrep'),
+      '[aria-label="Choose what to share"] ',peer && recordSource.sourceName);
+    if(peer)addGroup(otherCats,shareSecs.slice(firstOther),'[aria-label="Optional second source"] ',peer.record.sourceName);
+    addGroup([visitChoice],shareSecs.filter(s=>s.kind==='visitPrep'),'');
     const totalChosen=shareSecs.reduce((n,c)=>n+Math.max(1,c.rows.length),0);
     const srcOrg = (v) => { if (recordSource) return typeof v === 'string' ? v.replace(/Facility claim/g, 'Encounter record').replace(/Pharmacy claims/g, 'Medication orders') + ' · '+(recordSource.sourceName||'SMART FHIR sandbox') : v; if (typeof v !== 'string') return v; const hosp = CONN0.find((c) => c.id === 'h1').name;
       if (/claim/i.test(v)) return v + ' · ' + PLAN; if (/Encounter diagnosis|Problem-list|Administration|Lab result|Imaging report|Echo report/i.test(v)) return v + ' · ' + hosp; return v; };
@@ -3693,7 +3715,8 @@ class Component extends DCLogic {
         try{await window.HTT_HEALTH_LINK.stop(st.linkId);}
         catch(_){this.setState({healthLinkMessage:'Couldn’t confirm. The link may still work.'});}
       },
-      identitySummary:[recordSource?.shareIdentity?.name,recordSource?.shareIdentity?.birthDate?.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$2/$3/$1')].filter(Boolean).join(' · '),
+      identitySummary:[sheetName,birthDate].filter(Boolean).join(' · '),
+      omitted:omitted.join(' · '),sheetName,sheetBorn:birthDate?'Born '+birthDate+' · ':'',
       healthLinkAllowed: !!(recordSource?.shareIdentity?.synthetic),
       healthLinkNotAllowed: !recordSource?.shareIdentity?.synthetic, healthLinkNoSelection: !shareSecs.length,
       healthLinkDisabled: !recordSource?.shareIdentity?.synthetic || !shareSecs.length || !!st.refreshing || !!st.healthLinkBusy,
