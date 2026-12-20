@@ -3256,7 +3256,7 @@ test('Forgetting by checkbox, About your records or sign-out removes only saved 
         assert.doesNotMatch(d.querySelector('.htt-patient-notice').textContent,/Your answers and notes/);
         assert.equal(d.querySelectorAll('.htt-patient-notice strong').length,2);
         await rememberClick(d.querySelector('.htt-record-toggle'));
-        assert.match(d.querySelector('.htt-patient-notice').textContent,/Your medical records won’t change/);
+        assert.match(d.querySelector('.htt-patient-notice').textContent,/What you add here won’t change your medical records/);
         assert.equal(toggle().getAttribute('aria-expanded'),'false');
         await rememberClick(toggle());
         assert.match(d.querySelector('.htt-patient-notice').textContent,/Your answers and notes/);

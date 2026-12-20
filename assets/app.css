@@ -737,9 +737,18 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-patient-notice p + p { margin-top: 4px; }
 @media (min-width: 900px) {
   .htt-patient-notice:has(.htt-notice-toggle[aria-expanded="false"]) > div {
-    display: flex; flex-wrap: wrap; gap: 6px 24px;
+    display: flex; flex-wrap: wrap; gap: 6px var(--notice-gap, 24px);
   }
   .htt-patient-notice:has(.htt-notice-toggle[aria-expanded="false"]) p { margin: 0; }
+  .htt-patient-notice:has(.htt-notice-toggle[aria-expanded="false"]) p + p::before {
+    content: "·"; display: inline-block; width: var(--notice-gap, 24px); margin-left: calc(-1 * var(--notice-gap, 24px));
+    text-align: center; color: var(--text-2); font-weight: 700;
+  }
+}
+@media (min-width: 900px) and (max-width: 939px) {
+  .htt-patient-notice:has(.htt-notice-toggle[aria-expanded="false"]) {
+    --notice-gap: 14px; gap: 6px; padding-inline: 10px;
+  }
 }
 @media (max-width: 600px) {
   .htt-patient-notice { display: grid; grid-template-columns: auto 1fr; padding: 10px; gap: 0 8px; }
