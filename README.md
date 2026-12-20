@@ -642,9 +642,9 @@ The app uses two National Library of Medicine services. The app leaves patient i
 
 At check-in, the patient shows a QR code and says the **6-digit passcode** out loud. The clinician scans the code and enters the passcode to open the summary. The patient and clinician can then review the same summary together.
 
-[![Five steps from selecting records to showing a simulated QR code](docs/Check-in.gif)](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4)
+[![Five steps: open Share my health information, choose what to share and add a question, check what they'll see, choose how long the link works, then show the QR code and say the passcode](docs/Check-in.gif)](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4)
 
-[Watch the 20-second walkthrough](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4) · Silent with captions · Fictional patient and simulated QR code · Shows the earlier layout, before the three steps and passcode were added
+[Watch the 20-second walkthrough](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4) · Silent with captions · Fictional patient · The link was stopped after recording
 
 <details>
 <summary><strong>Try it with a teaching patient · Step-by-step instructions</strong></summary>
