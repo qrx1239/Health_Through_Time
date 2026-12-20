@@ -21,7 +21,7 @@ Patients can compare a prescription with what they take at home, see how test re
 <tr>
 <td width="33%" valign="top"><img src="docs/guide/highlight-condition.png" width="100%" alt="Heart failure timeline showing visits, condition milestones and medication dose changes."><br><strong>Follow a condition</strong><p>Compare results before and after a prescription change. Open the care team’s notes or select <b>Read my story</b> for a plain-language account.</p></td>
 <td width="33%" valign="top"><img src="docs/guide/highlight-medicines.png" width="100%" alt="Atorvastatin card showing Medication records differ: active at one clinic and stopped at Riverbend Clinic."><br><strong>Check medicines</strong><p>Compare prescriptions with what you take at home. Review conflicting orders, possible duplicates and shared ingredients.</p></td>
-<td width="34%" valign="top"><img src="docs/guide/highlight-visit.png" width="100%" alt="Share screen with a QR code and buttons to enlarge it, print the summary, copy the link or open the shared summary."><br><strong>Prepare for a visit</strong><p>Save a question beside the record that prompted it. Share a dated International Patient Summary (IPS) by QR code, link or printout.</p></td>
+<td width="34%" valign="top"><img src="docs/guide/highlight-visit.png" width="100%" alt="&quot;Your link is ready&quot; screen with a QR code, a 6-digit passcode to say out loud, and buttons to enlarge the QR code, open the shared summary, copy the link or print the summary."><br><strong>Prepare for a visit</strong><p>Save a question beside the record that prompted it. Share a dated International Patient Summary (IPS) by QR code, link or printout. Every link is protected by a 6-digit passcode.</p></td>
 </tr>
 </table>
 
@@ -598,16 +598,14 @@ function activity(e){
 
 ### What happens when you share a summary
 
-The button images below show the earlier layout. Follow the step names in the table for the current version.
-
 <img src="docs/privacy/share.png" width="250" alt="Share my health information">
 
 > **Shared links stay active after sign-out.** To withdraw a link, open **Manage links** in the same tab, choose **Stop sharing** and confirm before signing out or closing the tab.
 
 | Step&nbsp;and&nbsp;sharing&nbsp;control | What happens |
 | :--- | :--- |
-| **1. Choose**<br><img src="docs/privacy/jump.png" width="141" alt="Preview shortcut in the earlier layout"> | Select topics or individual records by clinic. Under **Your questions**, check any saved questions you want to include. Open **Review record details** to see warnings or print without creating a link. |
-| **2. Check**<br><img src="docs/privacy/create.png" width="258" alt="Link button in the earlier layout"> | Review the summary sheet by clinic, then check your questions and the **Not included** list. Select **Change** to return to that topic. |
+| **1. Choose**<br><img src="docs/privacy/next-check.png" width="250" alt="Next: Check what you're sharing"> | Select topics or individual records by clinic. Under **Your questions**, check any saved questions you want to include. Open **Review record details** to see warnings or print without creating a link. |
+| **2. Check**<br><img src="docs/privacy/looks-right.png" width="217" alt="Looks right · Create my link"> | Review the summary sheet by clinic, then check your questions and the **Not included** list. Select **Change** to return to that topic. |
 | **3. Share**<br><img src="docs/privacy/copy.png" width="184" alt="Copy link"> | Choose how long the link should work and select **Create my link**. The browser encrypts the selected FHIR records and narrative before sending the snapshot to `api.vaxx.link`. Every link requires a random **6-digit passcode**. The patient says it out loud to the recipient. The QR code and link contain the decryption key but never the passcode. The service locks the link after five wrong tries. Refreshing your timeline leaves the snapshot unchanged. |
 | **Stop&nbsp;sharing**<br><img src="docs/privacy/manage.png" width="248" alt="Manage links (1 active)"><br><img src="docs/privacy/stop.png" width="105" alt="Stop sharing"> | Patients can request that sharing be stopped. The demo cannot independently verify expiration or revocation. Previously saved copies and printouts remain available. Signing out or closing the tab removes the sharing controls. |
 
