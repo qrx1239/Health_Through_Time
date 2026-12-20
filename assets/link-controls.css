@@ -6,3 +6,11 @@ htt-link-manager details>div{justify-content:space-between;margin:6px 0}
 htt-link-manager button{color:#963f2b;border-color:#dfbdb3;background:#fff9f7}
 htt-link-manager p{margin:6px 0 0;line-height:1.4;font-size:13px}
 htt-link-manager details[open]{max-height:165px;overflow:auto}
+.htt-passcode {white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--primary)}
+htt-link-code {display:block;text-align:center;line-height:1.4;font-size:14px}
+htt-link-code .htt-passcode {display:block;font-size:24px;margin-bottom:4px}
+.htt-print-code-note {display:none}
+@media print {
+  htt-link-code,.htt-passcode,htt-link-manager {display:none!important}
+  .htt-print-code-note {display:block}
+}

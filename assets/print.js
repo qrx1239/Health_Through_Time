@@ -30,6 +30,7 @@
       copy.getContext('2d').drawImage(bitmap, 0, 0);
     }
     append(figure, 'figcaption', 'Scan to view this summary');
+    append(figure, 'p', 'A 6-digit passcode is required. The patient will tell you the code.');
     append(figure, 'p', 'Link expires ' + window.HTT_HEALTH_LINK.displayTime(expires * 1000));
   }
 

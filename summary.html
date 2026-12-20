@@ -45,7 +45,7 @@
     @media(max-width:760px){textarea,select,input{font-size:1rem}label:has(input[type=checkbox]){min-height:44px}}
   </style>
   <link rel="stylesheet" href="./assets/privacy.css?v=1">
-  <link rel="stylesheet" href="./assets/link-controls.css?v=1">
+  <link rel="stylesheet" href="./assets/link-controls.css?v=passcode1">
 </head>
 <body>
   <main>
@@ -120,7 +120,7 @@
 
       <section class="card" id="share-section" aria-labelledby="share-heading" hidden>
         <h2 id="share-heading">SMART Health Link</h2>
-        <p>Choose individual results and medication reports for this QR summary. Name and birth date are included when available. The app uploads the encrypted summary to the public SMART Health Link demo server when you select Create health link.</p>
+        <p>Choose individual results and medication reports for this QR summary. Name and birth date are included when available. The app uploads the encrypted summary to the public SMART Health Link demo server when you select Create health link. Opening this link requires the 6-digit passcode. After 5 wrong tries, the link stops working. Expiration and revocation are not verified.</p>
         <p id="summary-date" style="padding:.6rem .8rem;border-left:3px solid #0f6e68;background:#e6f2ef;color:#234440;font-size:.9rem"></p>
         <fieldset id="pick-results"><legend>Choose results and medication reports</legend></fieldset>
         <p id="picked-results" role="status"></p>
@@ -133,6 +133,8 @@
           <textarea id="share-link" readonly></textarea>
           <a id="open-summary" target="_blank" rel="noopener noreferrer">Open shared summary in a new tab</a>
           <div id="qr" role="img" aria-label="QR code for the SMART Health Link" hidden></div>
+          <htt-link-code></htt-link-code>
+          <p class="htt-print-code-note">A 6-digit passcode is required. The patient will tell you the code.</p>
           <button type="button" id="qr-size" aria-controls="qr">Enlarge QR code</button>
         </div>
       </section>
@@ -143,7 +145,7 @@
   </main>
   <script src="./assets/privacy.js?v=med-reviews-ips1"></script>
   <script src="./assets/fhir-data.js?v=med-reviews-ips1"></script>
-  <script src="./assets/health-link.js?v=med-reviews-ips1"></script>
+  <script src="./assets/health-link.js?v=passcode1"></script>
   <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
     const loinc = "http://loinc.org";
@@ -538,6 +540,7 @@
       if(HTT_PRIVACY.ended)return;
       const viewer=link.url;
       node('share-output').dataset.id=link.id;
+      document.querySelector('htt-link-code').dataset.linkId=link.id;
       var box = document.getElementById("share-link");
       document.getElementById("share-output").hidden = false;
       showSummaryDate(bundle.timestamp,data.retrievedAt);

@@ -1236,7 +1236,19 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
  const patientRecord={...patient,identifier:[{system:'https://health-through-time.example/synthetic',value:'test'}]};
  const {w,dom,errors}=await open({simulateHosting:true,patientRecord,serverUrl:'https://r4.smarthealthit.org'});
  try{
-   let now=Date.now(),count=0,reject=true,document,expiry;
+   let now=Date.now(),count=0,reject=true,document,expiry,qrValue;
+   const random=w.crypto.getRandomValues.bind(w.crypto);
+   const draws=[4294000000,4293042917,1000000,999999];
+   w.crypto.getRandomValues=buffer=>{
+     if(buffer instanceof w.Uint32Array && buffer.length===1){
+       assert(draws.length);
+       buffer[0]=draws.shift();
+       return buffer;
+     }
+     return random(buffer);
+   };
+   w.QRCode=function(holder,options){qrValue=options.text;};
+   w.QRCode.CorrectLevel={M:0};
    w.Date.now=()=>now;
    let expiryCheck;
    const schedule=w.setTimeout.bind(w);
@@ -1266,6 +1278,18 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    const url=d.querySelector('.htt-share-ready a').href;
    const payload=JSON.parse(Buffer.from(url.split('shlink:/')[1],'base64url').toString());
    assert.equal(payload.exp,expiry);
+   const codes=()=>calls.filter(([url,opts])=>opts.method==='POST'&&!url.endsWith('/file')).map(([,opts])=>JSON.parse(opts.body).passcode);
+   assert.deepEqual(codes(),['042917']);
+   assert.equal(payload.flag,'P');
+   assert.equal(qrValue,url);
+   assert(!('passcode' in payload));
+   for(const value of [payload,url,qrValue,document,w.localStorage])assert(!JSON.stringify(value).includes('042917'));
+   const ready=d.querySelector('.htt-share-ready htt-link-code');
+   assert.match(ready.textContent,/Passcode: 042 917/);
+   assert.equal(ready.querySelector('strong').getAttribute('aria-label'),'Passcode: 0 4 2 9 1 7');
+   assert.match(ready.textContent,/Say this code out loud.*After 5 wrong tries/);
+   assert.match(manage().textContent,/042 917/);
+   assert.deepEqual(Object.keys(w.sessionStorage).filter(k=>w.sessionStorage[k].includes('042917')).map(k=>k.endsWith(':links')),[true]);
    assert.equal(payload.label,'Health Through Time™ demo summary');
    assert.equal(document.entry.find(e=>e.resource.resourceType==='Organization').resource.name,'Health Through Time™ (synthetic demonstration)');
    assert(!JSON.stringify(payload).includes('secret'));
@@ -1284,6 +1308,8 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    assert.match(manage().textContent,/1 active/);
    await share();await share();await click('24 hours');await create();
    assert.match(manage().textContent,/2 active/);
+   assert.deepEqual(codes(),['042917','000000']);
+   assert.match(manage().textContent,/000 000/);
    await click('Stop sharing link 2');
    assert.match(manage().textContent,/Couldn’t confirm/);
    assert(d.getElementById('htt-health-qr'));
@@ -1294,11 +1320,17 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    assert.match(manage().textContent,/Link 1 · Active/);
    assert(!d.getElementById('htt-health-qr'));
    assert(!JSON.stringify(w.sessionStorage).includes('secret-demo2'));
+   assert.doesNotMatch(manage().textContent,/000 000/);
+   assert(!JSON.stringify(w.sessionStorage).includes('"passcode":"000000"'));
+   assert.match(manage().textContent,/042 917/);
    await click('30 days');await create();
    assert.equal(expiry,Math.floor(now/1000)+2592000);
+   assert.deepEqual(codes(),['042917','000000','999999']);
    now=expiry*1000;
    expiryCheck();await settle();
    assert.match(manage().textContent,/Link 3 · Expired/);
+   assert(!JSON.stringify(w.sessionStorage).includes('"passcode"'));
+   assert(!d.querySelector('.htt-passcode'));
    assert(!d.getElementById('htt-health-qr'));
    assert(!JSON.stringify(w.sessionStorage).includes('secret-demo'));
    assert.deepEqual(errors,[]);
@@ -2890,13 +2922,17 @@ test('print uses only selected IPS narratives, adding the actual QR and expiry o
     assert(print().closest('.htt-share-ready'));
     await click(print());
     assert.equal(uploads,2);
+    const printedCode=d.querySelector('htt-link-code strong').textContent.split(': ')[1];
+    assert(!paper.textContent.includes(printedCode));
+    assert(!paper.innerHTML.includes(printedCode.replace(' ','')));
+    assert.match(paper.textContent,/A 6-digit passcode is required. The patient will tell you the code./);
     const qr=paper.querySelector('h1 + p + figure');
     assert.equal(paper.querySelectorAll('figure').length,1);
     assert.equal(qr.previousElementSibling.textContent,'Class Demo · Date of birth: 03/15/1960');
     assert.equal(qr.nextElementSibling.textContent,'About this summary');
     assert.equal(qr.querySelector('img').src,d.querySelector('#htt-health-qr img').src);
     assert.equal(qr.querySelector('figcaption').textContent,'Scan to view this summary');
-    assert.equal(qr.querySelector('p').textContent,'Link expires '+w.HTT_HEALTH_LINK.displayTime(exp*1000));
+    assert.equal(qr.querySelector('p:last-child').textContent,'Link expires '+w.HTT_HEALTH_LINK.displayTime(exp*1000));
     assert.equal(paper.lastChild.textContent,"Printed copies can't be withdrawn. Synthetic demonstration only.");
     assert(paper.textContent.includes('Ask about <test> results'));
     assert(!paper.querySelector('test'));
@@ -3818,3 +3854,38 @@ test('What changed opens a dated patient update even when the connected order ha
     assert.deepEqual(errors,[]);
   } finally {dom.window.close();}
 });
+
+test('both sharing steps explain required passcodes and the attempt limit',()=>{
+ const template=fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8');
+ assert.equal(template.split('Opening this link requires the 6-digit passcode. After 5 wrong tries, the link stops working. Expiration and revocation are not verified.').length,3);
+ assert.doesNotMatch(template,/Anyone with (this|the) link can decrypt/i);
+});
+
+for(const mode of ['manual','idle']){
+ test('active passcodes are cleared on '+mode+' sign-out',async()=>{
+   const patientRecord={...patient,identifier:[{system:'https://health-through-time.example/synthetic',value:'test'}]};
+   const {w}=await rememberOpen({},{simulateHosting:true,patientRecord,serverUrl:'https://r4.smarthealthit.org'});
+   try{
+     const d=w.document;
+     const saved=await saveExample(w);
+     w.mockJose={CompactEncrypt:class{setProtectedHeader(){return this;}async encrypt(){return 'opaque';}}};
+     w.fetch=async()=>({ok:true,json:async()=>({id:'demo',managementToken:'credential'})});
+     button(w,'Share my health information').click();await settle();
+     button(w,'Create health link').click();await settle();
+     assert(d.querySelector('htt-link-code strong'));
+     assert(JSON.stringify(w.sessionStorage).includes('passcode'));
+     assert.deepEqual({...w.localStorage},saved);
+     if(mode==='manual'){
+       w.HTT_PRIVACY.confirmSignOut();
+       d.querySelector('dialog[aria-labelledby="htt-signout-title"] button').click();
+     }else{
+       w.Date.now=()=>Date.now()+16*60000;
+       w.dispatchEvent(new w.Event('focus'));
+     }
+     assert(w.HTT_PRIVACY.ended);
+     assert(!JSON.stringify(w.sessionStorage).includes('passcode'));
+     assert(!d.querySelector('.htt-passcode'));
+     assert.equal(w.HTT_HEALTH_LINK.list().length,0);
+   }finally{w.close();}
+ });
+}

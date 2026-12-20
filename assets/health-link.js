@@ -643,7 +643,7 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
  if(/(?:access_token=|Bearer [A-Za-z0-9._~-]{12,})/i.test(serialized))throw Error('Credential in selected content');
  return document;
 }
-// Keep only the host's management credential in this signed-in tab.
+// Keep the management credential and passcode in this signed-in tab.
 // The recipient URL, its decryption key and the record are never stored here.
 const periods={'24 hours':86400,'7 days':604800,'30 days':2592000};
 let storageKey,links=[],timer,temporary=false;
@@ -662,7 +662,7 @@ function check(){
    if(link.status!=='Active')continue;
    const remaining=link.exp*1000-Date.now();
    if(remaining<=0){
-     link.status='Expired';delete link.token;changed=true;
+     link.status='Expired';delete link.token;delete link.passcode;changed=true;
    }else wait=Math.min(wait,remaining);
  }
  if(changed){save();notify();}
@@ -679,7 +679,9 @@ function begin(patientKey){
  check();
 }
 function clear(){
- clearTimeout(timer);links=[];storageKey=null;
+ clearTimeout(timer);
+ try{if(storageKey)sessionStorage.removeItem(storageKey);}catch(_){}
+ links=[];storageKey=null;notify();
 }
 function list(){
  return links.map(({id,number,exp,status})=>({id,number,exp,status,until:displayTime(exp*1000)}));
@@ -697,9 +699,16 @@ async function stop(id){
  try{
    await disable(id,link.token);
    if(!links.includes(link)||root.HTT_PRIVACY?.ended)return;
-   link.status='Sharing stopped';delete link.token;
+   link.status='Sharing stopped';delete link.token;delete link.passcode;
    save();check();notify();
  }finally{pending.delete(id);}
+}
+function newPasscode(){
+ // Reject the incomplete final group of one million possible outcomes.
+ const random=new Uint32Array(1);
+ const limit=Math.floor(2**32/1000000)*1000000;
+ do{crypto.getRandomValues(random);}while(random[0]>=limit);
+ return String(random[0]%1000000).padStart(6,'0');
 }
 async function publish(documentBundle,duration,onProgress,retrievedAt,sections){
  if(!storageKey||root.HTT_PRIVACY?.ended||!Object.hasOwn(periods,duration))throw Error('No active session or invalid duration');
@@ -714,7 +723,8 @@ async function publish(documentBundle,duration,onProgress,retrievedAt,sections){
  const valid=()=>session===storageKey && !root.HTT_PRIVACY?.ended && Date.now()<exp*1000;
  if(!valid())throw Error('Session ended');
  onProgress('Creating your demo health link…');
- const created=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({exp}),redirect:'error'});
+ const passcode=newPasscode();
+ const created=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({exp,passcode}),redirect:'error'});
  if(!created.ok)throw Error('Could not create the link');
  const {id,managementToken}=await created.json();
  if(typeof id!=='string'||!id||id==='.'||id==='..'||typeof managementToken!=='string'||!managementToken)throw Error('Unexpected demo service response');
@@ -724,9 +734,9 @@ async function publish(documentBundle,duration,onProgress,retrievedAt,sections){
    const uploaded=await fetch(manifest+'/file',{method:'POST',headers:{'content-type':'application/fhir+json',authorization:'Bearer '+managementToken},body:token,redirect:'error'});
    if(uploaded.status===413)throw Error('Summary too large');
    if(!uploaded.ok||!valid())throw Error('Could not host the summary');
-   const url='https://viewer.tcpdev.org/shlink.html#shlink:/'+base64url(JSON.stringify({url:manifest,key:base64url(key),exp,label:'Health Through Time™ demo summary'}));
+   const url='https://viewer.tcpdev.org/shlink.html#shlink:/'+base64url(JSON.stringify({url:manifest,key:base64url(key),exp,flag:'P',label:'Health Through Time™ demo summary'}));
    const number=(links[0]?.number||0)+1;
-   links.unshift({id,exp,number,token:managementToken,status:'Active'});
+   links.unshift({id,exp,number,passcode,token:managementToken,status:'Active'});
    save();check();notify();
    return {url,id,number,exp};
  }catch(e){await disable(id,managementToken).catch(()=>{});throw e;}
@@ -746,6 +756,38 @@ function createOriginal(data,documentBundle,duration,onProgress){
 root.addEventListener('focus',check);
 document.addEventListener('visibilitychange',check);
 root.HTT_HEALTH_LINK={displayTime,create,createOriginal,bundle,medicationNote,fillNote,freshness,freshnessSection,begin,clear,list,stop};
+function codeLabel(id){
+ const link=links.find(l=>l.id===id && l.status==='Active' && l.exp*1000>Date.now());
+ const code=link?.passcode;
+ if(typeof code!=='string'||!/^\d{6}$/.test(code))return null;
+ const label=document.createElement('strong');
+ label.className='htt-passcode';
+ label.setAttribute('role','group');
+ label.setAttribute('aria-label','Passcode: '+code.split('').join(' '));
+ const visible=document.createElement('span');
+ visible.setAttribute('aria-hidden','true');
+ visible.textContent='Passcode: '+code.slice(0,3)+' '+code.slice(3);
+ label.append(visible);
+ return label;
+}
+if(root.customElements)customElements.define('htt-link-code',class extends HTMLElement{
+ static get observedAttributes(){return ['data-link-id'];}
+ connectedCallback(){
+   this.update=()=>this.draw();
+   root.addEventListener('htt-links-changed',this.update);
+   this.draw();
+ }
+ disconnectedCallback(){root.removeEventListener('htt-links-changed',this.update);}
+ attributeChangedCallback(){if(this.isConnected)this.draw();}
+ draw(){
+   this.replaceChildren();
+   const label=codeLabel(this.dataset.linkId);
+   if(!label)return;
+   const hint=document.createElement('span');
+   hint.textContent="Say this code out loud to the person scanning. The link won't open without it. After 5 wrong tries, the link stops working.";
+   this.append(label,hint);
+ }
+});
 if(root.customElements)customElements.define('htt-link-manager',class extends HTMLElement{
  connectedCallback(){
    this.update=()=>this.draw();
@@ -781,6 +823,8 @@ if(root.customElements)customElements.define('htt-link-manager',class extends HT
            label.setAttribute('role','alert');
          }
        };
+       const code=codeLabel(l.id);
+       if(code)row.append(code);
        row.append(button);
      }
      details.append(row);

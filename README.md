@@ -606,7 +606,7 @@ function activity(e){
 | :--- | :--- |
 | **1. Preview**<br><img src="docs/privacy/jump.png" width="141" alt="Jump to preview"> | Check which records and visit questions you’ve included in **Summary preview**. |
 | **2.&nbsp;Create&nbsp;health&nbsp;link**<br><img src="docs/privacy/create.png" width="258" alt="Create health link"> | Your browser encrypts the selected FHIR records and narrative. The public demo service at `api.vaxx.link` receives the encrypted snapshot. |
-| **3. Share**<br><img src="docs/privacy/copy.png" width="184" alt="Copy link"> | Anyone with the QR code or link can open or forward the summary while the link is active. The link contains the decryption key. Refreshing your timeline leaves the snapshot unchanged. |
+| **3. Share**<br><img src="docs/privacy/copy.png" width="184" alt="Copy link"> | Every new link requires a random **6-digit passcode**. The patient says it out loud to the recipient. The QR code and link contain the decryption key but never the passcode. The service locks the link after five wrong tries. Refreshing your timeline leaves the snapshot unchanged. |
 | **4. Stop&nbsp;sharing**<br><img src="docs/privacy/manage.png" width="248" alt="Manage links (1 active)"><br><img src="docs/privacy/stop.png" width="105" alt="Stop sharing"> | Patients can request that sharing be stopped. The demo cannot independently verify expiration or revocation. Previously saved copies and printouts remain available. Signing out or closing the tab removes the sharing controls. |
 
 <details>
@@ -640,11 +640,11 @@ The app uses two National Library of Medicine services. The app leaves patient i
 
 ## Requirement 6 — Kill the Clipboard
 
-At check-in, a patient can show one QR code instead of copying medicines, allergies and conditions onto another form. The patient and clinician can then review the same summary together.
+At check-in, the patient shows a QR code and says the **6-digit passcode** out loud. The clinician scans the code and enters the passcode to open the summary. The patient and clinician can then review the same summary together.
 
 [![Five steps from selecting records to showing a simulated QR code](docs/Check-in.gif)](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4)
 
-[Watch the 20-second walkthrough](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4) · Silent with captions · Fictional patient and simulated QR code
+[Watch the 20-second walkthrough](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4) · Silent with captions · Fictional patient and simulated QR code · Recorded before the passcode step was added
 
 <details>
 <summary><strong>Try it with a teaching patient · Step-by-step instructions</strong></summary>
@@ -654,9 +654,9 @@ At check-in, a patient can show one QR code instead of copying medicines, allerg
 1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Choose **Infusions and injections given** to share doses given in an office, infusion center or hospital. **Hospital stays and visits** groups encounters by care setting.
 2. **Add questions if helpful.** Under **Questions for my next visit**, select **Choose items** to include individual questions, concerns and related records.
 3. **Check the summary.** Select **Jump to preview**. Review the patient details, record sources, dates and any warnings. Use **Edit choices** to make changes.
-4. **Set an expiration and create a QR code.** Choose **24 hours** (the default), **7 days** or **30 days**, then select **Create health link**.
-5. **Review it together.** Use **Enlarge QR code** for easier scanning, **Open shared summary** to see the recipient’s view or **Copy link** to share the same snapshot.
-6. **Print if needed.** Select **Print summary** for a clean printout. When a link exists, the QR code and expiration print at the top of page 1.
+4. **Set an expiration and create a QR code.** Choose **24 hours** (the default), **7 days** or **30 days**, then select **Create health link**. The browser generates a random six-digit passcode for each link.
+5. **Say the passcode out loud.** Read the six digits beside the QR code to the person scanning. The viewer asks for them even if you use **Open shared summary** or **Copy link**. The service locks the link after five wrong tries. Find the code again under **Manage links** in the same signed-in tab.
+6. **Print if needed.** Select **Print summary** for a clean printout. When a link exists, the QR code and expiration print at the top of page 1. The passcode stays off the printout.
 
 </details>
 
@@ -781,9 +781,13 @@ if(section.kind==='meds' && row.answer){
   addRef(section,statement);
 ```
 
+#### Protecting the shared summary
+
+The browser sends the passcode to the demo service when creating the link. The SMART Health Link flag `P` tells the viewer to ask for it. The passcode stays out of the QR code, URL and IPS document. The app keeps it in the tab’s active link list in `sessionStorage` and removes it when sharing stops, the link expires or the patient signs out. Signing out leaves existing links active.
+
 #### Encrypting the snapshot
 
-The browser generates a fresh encryption key for each summary. The key travels in the QR code or link and stays out of the upload. ([assets/health-link.js, lines 711–713](https://github.com/qrx1239/Health_Through_Time/blob/897a296ba6e82df7f182afa2d300ac5f9fd87eec/assets/health-link.js#L711-L713))
+The browser generates a fresh encryption key for each summary. The key travels in the QR code or link and stays out of the upload. ([assets/health-link.js, lines 720–722](https://github.com/qrx1239/Health_Through_Time/blob/main/assets/health-link.js#L720-L722))
 
 ```js
 const key=crypto.getRandomValues(new Uint8Array(32));
@@ -799,7 +803,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="147" alt="273 of 273 tests passed"><p>Automated checks covered FHIR mapping, medication review, sharing, privacy and sign-in.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/check-tests.svg" width="147" alt="280 of 280 tests passed"><p>Automated checks covered FHIR mapping, medication review, sharing, privacy and sign-in.</p></td>
 <td width="33%" valign="top"><img src="docs/guide/check-files.png" width="153" alt="4 teaching files validated"><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
 <td width="34%" valign="top"><img src="docs/guide/check-ips.png" width="141" alt="3 summaries validated"><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
 </tr>
@@ -857,7 +861,7 @@ The classroom demo uses fictional records and a public sharing service. The chan
 <thead><tr><th align="left" width="39%">What&nbsp;the&nbsp;demo&nbsp;does&nbsp;today</th><th align="left" width="61%">Proposed change</th></tr></thead>
 <tbody>
 <tr><td>Questions and saved views last for one tab session.</td><td>Add patient accounts, encryption and a privacy policy for longer storage. Assess whether the FTC’s Health Breach Notification Rule applies if HIPAA does not.</td></tr>
-<tr><td>Sharing uses a public demo service.</td><td>Use a production SMART Health Link host with an optional passcode and a record of when each link is opened.</td></tr>
+<tr><td>Sharing uses a public demo service.</td><td>Use a production SMART Health Link host and show patients when their shared link was opened.</td></tr>
 <tr><td>Phone users may need to rotate the screen or zoom out.</td><td>Design the recipient’s view to fit a phone screen.</td></tr>
 </tbody>
 </table>
