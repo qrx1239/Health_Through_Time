@@ -3252,8 +3252,6 @@ test('Forgetting by checkbox, About your records or sign-out removes only saved 
         await rememberClick(rememberBox(w));
       }else if(mode==='about'){
         const toggle = () => d.querySelector('.htt-notice-toggle');
-        assert.equal(toggle().getAttribute('aria-expanded'),'true');
-        await rememberClick(toggle());
         assert.equal(toggle().getAttribute('aria-expanded'),'false');
         assert.doesNotMatch(d.querySelector('.htt-patient-notice').textContent,/Your answers and notes/);
         assert.equal(d.querySelectorAll('.htt-patient-notice strong').length,2);
@@ -3262,6 +3260,9 @@ test('Forgetting by checkbox, About your records or sign-out removes only saved 
         assert.equal(toggle().getAttribute('aria-expanded'),'false');
         await rememberClick(toggle());
         assert.match(d.querySelector('.htt-patient-notice').textContent,/Your answers and notes/);
+        assert.equal(toggle().getAttribute('aria-expanded'),'true');
+        await rememberClick(toggle());
+        assert.equal(toggle().getAttribute('aria-expanded'),'false');
         await rememberClick(button(w,'Forget my saved answers on this device'));
         assert.match(d.querySelector('#htt-record-explanation-body').textContent,/Saved answers removed from this device/);
       }else if(mode==='idle'){
