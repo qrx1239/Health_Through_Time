@@ -746,6 +746,7 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
   border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg);
 }
 .htt-notice-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+.htt-notice-headlines, .htt-notice-toggle, #htt-notice-details { font-size: calc(0.875rem - 1pt); }
 .htt-patient-notice p { margin: 0; }
 .htt-notice-headlines { container-type: inline-size; }
 .htt-notice-headlines p + p { margin-top: 4px; }
@@ -776,6 +777,13 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
   --attention-ink: var(--review-ink); --attention-edge: var(--review-text); --attention-bg: var(--review-bg);
   color: var(--attention-ink); background: var(--attention-bg); border: 1px solid var(--border);
   border-left: 4px solid var(--attention-edge);
+}
+/* Override the shared template’s inline sizes only in the patient view. */
+.htt-patient-notice ~ .htt-review-attention-banner[data-state] > span:not(.clinical-review-empty) {
+  font-size: calc(14px - 1pt) !important;
+}
+.htt-patient-notice ~ .htt-review-attention-banner[data-state] .linkbtn {
+  font-size: calc(15px - 1pt) !important;
 }
 .htt-review-attention-banner[data-state="clear"] {
   --attention-ink: var(--confirmed-text); --attention-edge: var(--confirmed-text); --attention-bg: var(--card-bg);
