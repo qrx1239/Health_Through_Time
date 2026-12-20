@@ -181,7 +181,8 @@ body { margin: 0; background: #f5f5fc; }
 }
 @media (max-width: 480px) {
   .welcome-banner { gap: 8px 12px; padding: 12px; flex-wrap: wrap; }
-  .welcome-health-check { font-size: 0.875rem; }
+  .welcome-banner > div { flex: 1 1 calc(100% - 64px); min-width: 0; }
+  .welcome-health-check { flex-basis: auto; font-size: 0.875rem; }
   .welcome-picture { width: 100%; }
   .welcome-features { grid-template-columns: minmax(0, 1fr); }
   .welcome-banner img { width: 52px; height: 52px; padding: 5px; border-radius: 11px; }

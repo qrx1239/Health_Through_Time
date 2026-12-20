@@ -47,13 +47,13 @@ async function open({clinician=false,beforeStart,readRxNav,readRiverbend,simulat
 test('signed-out landing keeps the supplied title, statement, logo and sign-in link', async()=>{
   const {dom,w,errors}=await open({signedIn:false});
   assert.equal(w.document.querySelector('#welcome-title').textContent,'See your health history as one story.');
-  assert.equal(w.document.querySelector('.welcome-lead').textContent,'Your visits, medications and test results are spread across doctors and portals. See them on one timeline, and how they connect.');
-  assert.equal(w.document.querySelector('.welcome-note').textContent,'Secure sign-in through your health system. Uses fictional patients.');
+  assert.equal(w.document.querySelector('.welcome-lead').textContent,'Bring your visits, medications and test results together on one timeline. See what’s changed, recognize patterns and know what to ask your care team moving forward.');
+  assert.equal(w.document.querySelector('.welcome-note').textContent,'This demonstration uses fictional patients.');
   const privacy=w.document.querySelector('#welcome-privacy');
   assert.equal(privacy.hidden,false);
   assert.equal(privacy.textContent,"For your privacy, you'll be signed out after 15 minutes without activity. Drafts and saved views in this tab are cleared.");
   assert.equal(w.document.querySelector('.welcome-brand-name').textContent,'Health Through Time™');
-  assert.match(w.document.querySelector('.welcome-tagline').textContent,/^Health history, told as a story$/);
+  assert.equal(w.document.querySelector('.welcome-tagline').textContent,'Understand your past. Connect the dots. Shape your future.');
   assert.equal(w.document.querySelector('#welcome header img').getAttribute('src'),'./assets/logo.png');
   assert.equal(w.document.querySelector('.welcome-signin').getAttribute('href'),'./launch.html');
   assert.equal(w.document.getElementById('app').hidden,true);assert.deepEqual(errors,[]);dom.window.close();
