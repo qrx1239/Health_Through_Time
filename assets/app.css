@@ -704,6 +704,39 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-timeline-card .tlrow[data-event-row] { border-top-color: var(--border) !important; }
 .htt-timeline-card { outline-color: var(--border); }
 .tblmin { background: var(--card-bg) !important; }
+.htt-patient-notice {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px; border-left: 4px solid var(--records); border-radius: 10px;
+  background: var(--records-tint); color: var(--text); font-size: 1rem; line-height: 1.5;
+}
+.htt-patient-notice > span {
+  flex: none; box-sizing: border-box; width: 24px; height: 24px;
+  border: 2px solid currentColor; border-radius: 50%; color: var(--records);
+  text-align: center; font-weight: 700; line-height: 20px;
+}
+.htt-notice-toggle {
+  display: inline-flex; align-items: center; gap: 9px; flex: none;
+  margin: -10px 0 -10px auto; padding: 0 5px 0 0; min-height: 44px;
+  background: transparent; border: 0; color: var(--link); cursor: pointer;
+  font: inherit; font-size: 0.9375rem; font-weight: 600; text-decoration: underline;
+}
+.htt-notice-toggle::after {
+  content: ""; width: 7px; height: 7px; border: solid currentColor;
+  border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg);
+}
+.htt-notice-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+.htt-patient-notice p { margin: 0; }
+.htt-patient-notice p + p { margin-top: 10px; }
+@media (min-width: 900px) {
+  .htt-patient-notice:has(.htt-notice-toggle[aria-expanded="false"]) > div {
+    display: flex; flex-wrap: wrap; gap: 6px 24px;
+  }
+  .htt-patient-notice:has(.htt-notice-toggle[aria-expanded="false"]) p { margin: 0; }
+}
+@media (max-width: 600px) {
+  .htt-patient-notice { display: grid; grid-template-columns: auto 1fr; padding: 12px; gap: 6px 9px; }
+  .htt-patient-notice .htt-notice-toggle { grid-column: 2; justify-self: start; margin: 0 0 -8px; }
+}
 .htt-review-attention-banner {
   --attention-ink: var(--review-ink); --attention-edge: var(--review-text); --attention-bg: var(--review-bg);
   color: var(--attention-ink); background: var(--attention-bg); border: 1px solid var(--border);
