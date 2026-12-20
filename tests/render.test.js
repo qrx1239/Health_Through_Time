@@ -6,7 +6,7 @@ const {JSDOM} = require('jsdom');
 const {patient, input} = require('./fixtures.js');
 const root = path.join(__dirname, '..');
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
-async function open({beforeStart,readRxNav,readRiverbend,simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
+async function open({clinician=false,beforeStart,readRxNav,readRiverbend,simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
   const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
   const w=dom.window, errors=[], requests=[];
   for(const [key,value] of Object.entries(storedChoices)) w.sessionStorage.setItem(key,value);
@@ -30,6 +30,10 @@ async function open({beforeStart,readRxNav,readRiverbend,simulateHosting=false,v
   beforeStart?.(w);
   for (const script of w.document.querySelectorAll('script[src^="./assets/"]')) {
     let source=fs.readFileSync(path.join(root, script.getAttribute('src').split('?')[0]), 'utf8');
+    // The shipped app selects patient mode. Exercise the alternate template without changing that default.
+    if (clinician && script.src.includes('/assets/app.js')) {
+      source=source.replace('const P = true, T =','const P = false, T =');
+    }
     if(simulateHosting && script.src.includes('health-link.js')){
       w.TextEncoder=TextEncoder;
       source=source.replace("import('https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm')","window.mockJose");
@@ -2422,6 +2426,42 @@ test('release durations and dosage forms leave all ingredients visible from time
   } finally { w.close(); }
 });
 
+test('patient record controls share one notice and only show relevant details',async()=>{
+  for(const options of [{},{fail:['Condition']},{fixtureOnly:true}]){
+    const {w}=await open(options);
+    try {
+      const d=w.document, notice=()=>d.querySelector('.htt-patient-notice');
+      assert.equal(d.querySelector('.htt-tight-header .htt-inline-records'),null);
+      assert.equal(!!notice().querySelector('.refresh-now'),!options.fixtureOnly);
+      if(!options.fixtureOnly) {
+        assert.match(notice().querySelector('.htt-record-retrieved').textContent,/Records retrieved:/);
+        assert.ok(notice().querySelector('.refresh-now + [role="status"]'));
+      } else assert.equal(notice().querySelector('.htt-record-retrieved'),null);
+      const toggle=notice().querySelector('.htt-notice-toggle');
+      assert.equal(toggle.textContent,'About your records');
+      assert.equal(toggle.getAttribute('aria-controls'),'htt-notice-details');
+      toggle.click(); await settle();
+      assert.match(notice().textContent,/See connected records/);
+      assert.doesNotMatch(notice().textContent,/Forget my saved answers/);
+      assert.doesNotMatch(d.body.textContent,/Medication bars estimate supply|Some information may be missing or incorrect/);
+      assert.equal(notice().textContent.includes('Some record sections are unavailable'),!!options.fail);
+    } finally { w.close(); }
+  }
+});
+
+test('clinician header keeps its original records row and explanation',async()=>{
+  const {w}=await open({clinician:true});
+  try {
+    const d=w.document;
+    assert.equal(d.querySelector('.htt-patient-notice'),null);
+    assert.ok(d.querySelector('.htt-tight-header .htt-inline-records .refresh-now'));
+    d.querySelector('.htt-record-toggle').click(); await settle();
+    const text=d.querySelector('#htt-record-explanation-body').textContent;
+    assert.match(text,/Sandbox records · Medication bars estimate supply/);
+    assert.match(text,/Data exchange limitations may result in incomplete or inaccurate information/);
+  } finally { w.close(); }
+});
+
 test('one header divider remains with or without medications to confirm', async () => {
   for (const data of [input, {}]) {
     const {w} = await open({data});
@@ -3267,7 +3307,6 @@ test('Forgetting by checkbox, About your records or sign-out removes only saved 
         assert.equal(toggle().getAttribute('aria-expanded'),'false');
         assert.doesNotMatch(d.querySelector('.htt-patient-notice').textContent,/Your answers and notes/);
         assert.equal(d.querySelectorAll('.htt-patient-notice strong').length,2);
-        await rememberClick(d.querySelector('.htt-record-toggle'));
         assert.match(d.querySelector('.htt-patient-notice').textContent,/What you add here won’t change your medical records/);
         assert.equal(toggle().getAttribute('aria-expanded'),'false');
         await rememberClick(toggle());
@@ -3280,10 +3319,10 @@ test('Forgetting by checkbox, About your records or sign-out removes only saved 
         assert.equal(icon().getAttribute('aria-expanded'),'false');
         await rememberClick(icon());
         assert.equal(toggle().getAttribute('aria-expanded'),'true');
-        await rememberClick(toggle());
-        assert.equal(toggle().getAttribute('aria-expanded'),'false');
+        assert.ok(d.querySelector('#htt-notice-details').contains(button(w,'Forget my saved answers on this device')));
         await rememberClick(button(w,'Forget my saved answers on this device'));
-        assert.match(d.querySelector('#htt-record-explanation-body').textContent,/Saved answers removed from this device/);
+        assert.match(d.querySelector('#htt-notice-details').textContent,/Saved answers removed from this device/);
+        assert.doesNotMatch(d.querySelector('#htt-notice-details').textContent,/Forget my saved answers/);
       }else if(mode==='idle'){
         w.Date.now=()=>Date.now()+16*60000;
         w.dispatchEvent(new w.Event('focus'));

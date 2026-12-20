@@ -3668,7 +3668,7 @@ class Component extends DCLogic {
       pidBtns, viewBtns, showRecordViewSwitch:false, modeTabs, ptName: PT.name, ptShort: PT.name.split(' · ')[0], ptInitials: PT.name.split(' · ')[0].trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>Array.from(n)[0].toLocaleUpperCase()).join('') || '—', ptAge: PT.ageLabel || 'Age ' + (PT.name.split(' · ')[1] || ''), syntheticDemoPatient: !recordSource || !!PT.syntheticDemo, chips: [ALL.filter((c) => !c.unassigned && c.key !== 'ua').length + ' conditions', deceased ? (curNames.length + pastNames.length) + ' medication records' : curNames.length + ' current meds · ' + pastNames.length + ' past', PT.chips[2]],
       eyebrow: T('Longitudinal clinical history · Synthetic patient', 'Your health timeline · Sample patient (synthetic data)'),
       noticeOpen: !!st.noticeOpen, noticeExpanded: String(!!st.noticeOpen),
-      noticeLabel: st.noticeOpen ? 'Hide details' : 'Show details',
+      sectionsUnavailable: !!recordSource?.unavailable?.length,
       toggleNotice: () => this.setState({noticeOpen: !this.state.noticeOpen}),
       recordExplanationOpen:!!st.recordExplanationOpen, recordExplanationExpanded:String(!!st.recordExplanationOpen), recordExplanationLabel:(st.recordExplanationOpen?'▾ ':'▸ ')+'About your records', toggleRecordExplanation:()=>this.setState({recordExplanationOpen:!this.state.recordExplanationOpen}),
       aboutHead: T('About this data.', 'About this page.'),

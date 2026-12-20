@@ -705,11 +705,23 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-timeline-card { outline-color: var(--border); }
 .tblmin { background: var(--card-bg) !important; }
 .htt-top-divider { height: 2px; background: #D3CCBF; margin: 0 0 10px; border-radius: 1px; }
+.htt-tight-header > .htt-compact-header:not(:has(.htt-inline-records)) { align-items: center; }
+.htt-compact-header:not(:has(.htt-inline-records)) .htt-compact-share-cell:has(.htt-visit-status:empty) { padding-bottom: 0; }
 .htt-patient-notice {
-  display: flex; align-items: flex-start; gap: 10px;
-  padding: 10px 12px; border-left: 4px solid var(--records); border-radius: 10px;
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center; column-gap: 10px;
+  padding: 7px 12px; border-left: 4px solid var(--records); border-radius: 10px;
   background: var(--records-tint); color: var(--text); font-size: 0.875rem; line-height: 1.4;
 }
+.htt-notice-actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+  gap: 4px 10px; max-width: 520px;
+}
+.htt-notice-actions .htt-record-retrieved { display: contents; }
+.htt-notice-actions .refresh-now { margin: 0; min-height: 30px; background: white; color: var(--link); }
+.htt-notice-actions .refresh-now::before { content: "↻ "; }
+.htt-notice-actions .refresh-status { order: 1; flex-basis: 100%; text-align: right; }
+.htt-notice-actions .refresh-status:empty { display: none; }
 .htt-notice-icon {
   display: grid; place-items: center; flex: none; width: 40px; height: 40px;
   margin: -10px; padding: 0; border: 0; border-radius: 50%;
@@ -725,7 +737,7 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 }
 .htt-notice-toggle {
   display: inline-flex; align-items: center; gap: 9px; flex: none;
-  margin: -10px 0 -10px auto; padding: 0 5px 0 0; min-height: 44px;
+  margin: -7px 0; padding: 0 5px 0 0; min-height: 44px;
   background: transparent; border: 0; color: var(--link); cursor: pointer;
   font: inherit; font-weight: 600; text-decoration: underline;
 }
@@ -735,25 +747,30 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 }
 .htt-notice-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
 .htt-patient-notice p { margin: 0; }
-.htt-patient-notice p + p { margin-top: 4px; }
-@media (min-width: 900px) {
-  .htt-patient-notice:has(.htt-notice-toggle[aria-expanded="false"]) > div {
-    display: flex; flex-wrap: wrap; gap: 6px var(--notice-gap, 24px);
-  }
-  .htt-patient-notice:has(.htt-notice-toggle[aria-expanded="false"]) p { margin: 0; }
-  .htt-patient-notice:has(.htt-notice-toggle[aria-expanded="false"]) p + p::before {
-    content: "·"; display: inline-block; width: var(--notice-gap, 24px); margin-left: calc(-1 * var(--notice-gap, 24px));
-    text-align: center; color: var(--text-2); font-weight: 700;
-  }
-}
-@media (min-width: 900px) and (max-width: 939px) {
-  .htt-patient-notice:has(.htt-notice-toggle[aria-expanded="false"]) {
-    --notice-gap: 14px; gap: 6px; padding-inline: 10px;
+.htt-notice-headlines { container-type: inline-size; }
+.htt-notice-headlines p + p { margin-top: 4px; }
+#htt-notice-details { grid-column: 2 / -1; overflow-wrap: anywhere; }
+#htt-notice-details:not(:empty) { display: grid; justify-items: start; gap: 5px; padding: 8px 0 4px; }
+@container (min-width: 51em) {
+  .htt-notice-headlines p { display: inline; }
+  .htt-notice-headlines p + p::before {
+    content: "·"; margin: 0 9px; color: var(--text-2); font-weight: 700;
   }
 }
-@media (max-width: 600px) {
-  .htt-patient-notice { display: grid; grid-template-columns: auto 1fr; padding: 10px; gap: 0 8px; }
-  .htt-patient-notice .htt-notice-toggle { grid-column: 2; justify-self: start; margin: 0 0 -10px; }
+@media (max-width: 1119px) {
+  .htt-patient-notice { grid-template-columns: 20px minmax(0, 1fr); padding: 10px; }
+  .htt-notice-icon { align-self: start; }
+  .htt-notice-actions { grid-column: 2; justify-content: flex-start; margin-top: 6px; }
+  .htt-notice-actions .refresh-status { text-align: left; }
+}
+@media (max-width: 640px) {
+  .htt-notice-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 599px) {
+  .htt-notice-actions { gap: 2px 10px; }
+  .htt-notice-actions .refresh-now { min-height: 44px; }
+  .htt-notice-actions .htt-notice-toggle { margin: 0; }
+  #htt-notice-details { grid-column: 1 / -1; }
 }
 .htt-review-attention-banner {
   --attention-ink: var(--review-ink); --attention-edge: var(--review-text); --attention-bg: var(--review-bg);
