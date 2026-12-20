@@ -3261,6 +3261,13 @@ test('Forgetting by checkbox, About your records or sign-out removes only saved 
         await rememberClick(toggle());
         assert.match(d.querySelector('.htt-patient-notice').textContent,/Your answers and notes/);
         assert.equal(toggle().getAttribute('aria-expanded'),'true');
+        const icon = () => d.querySelector('.htt-notice-icon');
+        assert.equal(icon().getAttribute('aria-expanded'),'true');
+        await rememberClick(icon());
+        assert.equal(toggle().getAttribute('aria-expanded'),'false');
+        assert.equal(icon().getAttribute('aria-expanded'),'false');
+        await rememberClick(icon());
+        assert.equal(toggle().getAttribute('aria-expanded'),'true');
         await rememberClick(toggle());
         assert.equal(toggle().getAttribute('aria-expanded'),'false');
         await rememberClick(button(w,'Forget my saved answers on this device'));

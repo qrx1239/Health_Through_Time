@@ -709,7 +709,15 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
   padding: 10px 12px; border-left: 4px solid var(--records); border-radius: 10px;
   background: var(--records-tint); color: var(--text); font-size: 0.875rem; line-height: 1.4;
 }
-.htt-patient-notice > span {
+.htt-notice-icon {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px;
+  margin: -10px; padding: 0; border: 0; border-radius: 50%;
+  font: inherit; background: transparent; cursor: pointer;
+}
+.htt-notice-icon:hover span, .htt-notice-icon:focus-visible span {
+  background: var(--records); color: white; border-color: var(--records);
+}
+.htt-notice-icon > span {
   flex: none; box-sizing: border-box; width: 20px; height: 20px;
   border: 2px solid currentColor; border-radius: 50%; color: var(--records);
   text-align: center; font-weight: 700; line-height: 16px;
