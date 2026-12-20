@@ -2422,6 +2422,17 @@ test('release durations and dosage forms leave all ingredients visible from time
   } finally { w.close(); }
 });
 
+test('one header divider remains with or without medications to confirm', async () => {
+  for (const data of [input, {}]) {
+    const {w} = await open({data});
+    try {
+      const d = w.document;
+      assert.equal(d.querySelectorAll('.htt-top-divider').length, 1);
+      assert.equal(/medications? to confirm/i.test(d.body.textContent), data === input);
+    } finally { w.close(); }
+  }
+});
+
 for(const [field,expected] of [
   [{deceasedDateTime:'2019-07-01'},'Passed away 07/01/2019 · age 94'],
   [{deceasedBoolean:true},'Deceased']
@@ -2433,6 +2444,7 @@ for(const [field,expected] of [
       const d=w.document;
       assert.ok(d.body.textContent.includes(expected));
       assert.equal(d.querySelector('.htt-review-attention-banner,.htt-sidebar-add-med,.add-medication-row'),null);
+      assert.equal(d.querySelectorAll('.htt-top-divider').length, 1);
       assert.ok(d.querySelector('#sidecard').textContent.includes("These are the medication records on file. This person's record shows they have passed away."));
       assert.ok([...d.querySelectorAll('.tlrow')].some(row=>row.textContent.includes('Example medicine A')));
       const card=d.querySelector('#sidecard .medication-card-button');

@@ -704,6 +704,7 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-timeline-card .tlrow[data-event-row] { border-top-color: var(--border) !important; }
 .htt-timeline-card { outline-color: var(--border); }
 .tblmin { background: var(--card-bg) !important; }
+.htt-top-divider { height: 2px; background: #D3CCBF; margin: 0 0 10px; border-radius: 1px; }
 .htt-patient-notice {
   display: flex; align-items: flex-start; gap: 10px;
   padding: 10px 12px; border-left: 4px solid var(--records); border-radius: 10px;
