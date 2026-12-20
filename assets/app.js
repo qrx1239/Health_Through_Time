@@ -281,7 +281,7 @@ class Component extends DCLogic {
       for(const page of [this,this.peer]){
         if(!page?.state.healthLink || !page.state.linkId)continue;
         const link=window.HTT_HEALTH_LINK.list().find(l=>l.id===page.state.linkId);
-        if(link && link.status!=='Active')page.setState({healthLink:'',healthLinkManual:false,linkId:null,healthLinkMessage:'Link '+link.number+' · '+link.status});
+        if(link && link.status!=='Active')page.setState({shareStep:1,healthLink:'',healthLinkManual:false,linkId:null,healthLinkMessage:'Link '+link.number+' · '+link.status});
       }
     };
     window.addEventListener('htt-links-changed',this.onLinks);
@@ -345,7 +345,7 @@ class Component extends DCLogic {
     if(focus) target.focus({preventScroll:true});
     if (target.getClientRects && !target.getClientRects().length) return;
     const viewport=window.visualViewport?.height || window.innerHeight || Infinity;
-    const pane=target.parentElement?.closest('.sidescroll,.htt-sharing-dialog,.rcol,.htt-contribution-form');
+    const pane=target.parentElement?.closest('.sidescroll,.flow-body,.htt-sharing-dialog,.rcol,.htt-contribution-form');
     const sticky=target.closest?.('.htt-sharing-dialog')?.querySelector?.('.htt-sharing-header');
     const reserved=sticky && window.getComputedStyle(sticky).position==='sticky'?sticky.offsetHeight:0;
     const available=Math.min(viewport,pane?.clientHeight || Infinity)-reserved;
@@ -3318,7 +3318,10 @@ class Component extends DCLogic {
       ['Office visits',(PT.otherVisits || []).map(e=>({name:visitReason(e.name),sub:visitDates(e.date,e.visitEnd)}))]
     ];
     const visitRows = [];
-    if (visitDraft.question?.trim()) visitRows.push({name:'My changes and questions',sub:visitDraft.question.trim(),hasSub:true});
+    // The visit editor and sharing screen use the same tab-scoped note.
+    const questions=(visitDraft.question||'').split(/\r?\n/).map(q=>q.trim()).filter(Boolean);
+    const questionRow=sub=>({name:'My changes and questions',sub,hasSub:true});
+    visitRows.push(...questions.map(questionRow));
     const visitGroups = discussionGroups.filter(([,rows])=>rows.length).map(([label,rows])=>({
       label, items:rows.map(row=>{
         const key=JSON.stringify([label,row.name,row.sub || '']);
@@ -3333,23 +3336,26 @@ class Component extends DCLogic {
     const rowPair=r=>JSON.stringify([r.name,r.sub||'']);
     const chartPairs=new Set(sharing.flatMap(c=>c.rows.map(rowPair)));
     for(const name of curNames)chartPairs.add(rowPair({name,sub:doseOf(name)}));
-    const draftOnly=visitRows.filter(r=>!chartPairs.has(rowPair(r)));
-    const allCategories=draftOnly.length ?
-      [{k:'visitPrep',label:'Questions for my next visit',rows:draftOnly,selection:'visitPrep',enabled:true},...sharing] : sharing;
+    const draftOnly=visitRows.filter((r,i)=>i<questions.length||!chartPairs.has(rowPair(r)));
+    const allCategories=[{k:'visitPrep',label:'Questions for my next visit',rows:draftOnly,
+      selection:'visitPrep',enabled:!!draftOnly.length},...sharing];
     const missingTypes=(source,key)=>sources[key].filter(type=>source?.unavailable?.includes(type))
       .map(type=>({type,notShared:source.notShared?.includes(type) || false}));
-    const shareSecs=[];
-    const categoryButtons=(categories,field)=>categories.map(({k,label,rows,note,selection,enabled,compare})=>{
-      const choice=st[field]?.[selection];
+    const shareKeys=rows=>{
       // Explicit item choices use a snapshot allowlist. Reordering cannot
       // expose a different row, and changed rows require a new selection.
       const seen=new Map();
-      const keys=rows.map(r=>{
+      return rows.map(r=>{
         const key=JSON.stringify([r.name,r.sub,r.extra,r.right,r.reviewReason,r.sources?.().map(x=>x.resource.id)]);
         const occurrence=seen.get(key)||0;
         seen.set(key,occurrence+1);
         return occurrence+'|'+key;
       });
+    };
+    const shareSecs=[];
+    const categoryButtons=(categories,field)=>categories.map(({k,label,rows,note,selection,enabled,compare})=>{
+      const choice=st[field]?.[selection];
+      const keys=shareKeys(rows);
       const allowed=new Set(choice===true?keys:Array.isArray(choice)?choice:[]);
       const selectedOrders=compare?shareSecs.filter(sec=>sec.kind==='meds' && (field==='otherSel'?!!sec.sourceStamp:!sec.sourceStamp))
         .flatMap(sec=>sec.rows.map(row=>row.name)):[];
@@ -3384,24 +3390,29 @@ class Component extends DCLogic {
         if(field==='otherSel')section.sourceStamp=window.HTT_SOURCES.stamp(peer.record);
         shareSecs.push(section);
       }
+      const prep=k==='visitPrep';
+      const unavailable=!rows.length&&note?.tone!=='recorded';
+      const items=rows.map((r,i)=>({
+        name:r.name,detail:[r.sub,r.extra].filter(Boolean).join(' · '),
+        checked:allowed.has(keys[i]),toggle:e=>{
+          const next=new Set(allowed);
+          if(e.target.checked)next.add(keys[i]);else next.delete(keys[i]);
+          update(keys.filter(key=>next.has(key)));
+        }
+      }));
+      const reason=note?.title==='No records returned'?'Your clinic sent none':
+        ['Records unavailable','Reports unavailable'].includes(note?.title)?'Couldn’t load from this clinic':note?.title;
+      const amount=partial?chosen.length+' of '+rows.length+' chosen':rows.length || reason || (prep?'0':'No entries');
       return {
-        k,label:label+(rows.length?' ('+chosen.length+' of '+rows.length+')':note?' · '+note.title:' · no entries'),
-        none:!enabled,has:enabled,on:selected,onStr:partial?'mixed':String(selected),
-        mark:!enabled?'–':partial?'−':selected?'✓':'+',
-        style:!enabled?'background:var(--page-bg);cursor:default':selected?'background:var(--link);color:#fff;border-color:var(--link);font-weight:700':'background:#fff;color:var(--link);border-color:var(--border)',
-        toggle:()=>update(selected?false:rows.length?keys:true),
-        hasItems:!!rows.length,chooseLabel:'Choose individual items in '+label,
-        items:rows.map((r,i)=>({
-          name:r.name,detail:[r.sub,r.extra].filter(Boolean).join(' · '),
-          checked:allowed.has(keys[i]),toggle:e=>{
-            const next=new Set(allowed);
-            if(e.target.checked)next.add(keys[i]);else next.delete(keys[i]);
-            update(keys.filter(key=>next.has(key)));
-          }
-        }))
+        k,label:prep?'My questions for the visit':label,amount,prep,diagnoses:k==='conds',
+        none:!enabled||unavailable||!!st.healthLinkBusy||!!st.refreshing,empty:unavailable&&!prep,
+        onStr:partial?'mixed':String(selected),
+        mark:partial?'−':selected?'✓':'',toggle:()=>update(selected?false:rows.length?keys:true),
+        hasItems:!!rows.length&&!prep,chooseLabel:'Choose individual items in '+label,
+        items,notice:unavailable&&!!note,noticeLabel:selected?'Remove notice':'Include notice'
       };
     });
-    const shareCats=categoryButtons(allCategories,'shareSel');
+    const [visitChoice,...shareCats]=categoryButtons(allCategories,'shareSel');
     if(shareSecs.length)shareSecs[0].refreshWarning=recordSource?.refreshWarning;
     const firstOther=shareSecs.length;
     const otherCats=categoryButtons(secondary,'otherSel');
@@ -3474,6 +3485,53 @@ class Component extends DCLogic {
     const sharedDate=peer && shareSecs.some(sec=>sec.sourceStamp===window.HTT_SOURCES.stamp(peer.record))
       ? (shareSecs.some(sec=>sec.sourceStamp===window.HTT_SOURCES.stamp(recordSource)) ? 'by-source' : peer.record.retrievedAt)
       : recordSource?.retrievedAt;
+    const stage=st.healthLink?3:st.shareStep||1;
+    const goToStep=shareStep=>{
+      if(this.state.healthLinkBusy)return;
+      this.setState({shareStep,healthLinkMessage:'',editingQuestion:null},()=>{
+        const pane=document.querySelector('#htt-sharing-dialog .flow-body');
+        if(pane)pane.scrollTop=0;
+        document.getElementById('share-step-'+shareStep)?.focus({preventScroll:true});
+      });
+    };
+    const saveQuestions=(next,removed=-1)=>{
+      // Rebuild the explicit selection after an edit. Newly typed questions stay private.
+      const flags=visitChoice.items.map(item=>item.checked);
+      if(removed>=0)flags.splice(removed,1);
+      else if(next.length>questions.length)flags.splice(questions.length,0,false);
+      const rows=[...next.map(questionRow),...draftOnly.slice(questions.length)];
+      const visitPrep=shareKeys(rows).filter((_,i)=>flags[i]);
+      const updated=persistVisit({...visitDraft,question:next.join('\n')});
+      this.setState({...updated,editingQuestion:null,shareSel:{...st.shareSel,visitPrep}},()=>{
+        document.getElementById('share-new-question')?.focus({preventScroll:true});
+      });
+    };
+    const submitQuestion=index=>event=>{
+      event.preventDefault();
+      const field=event.currentTarget.elements.namedItem('question');
+      const value=field.value.trim();
+      if(!value)return;
+      const next=questions.slice();
+      next[index]=value;
+      field.value='';
+      saveQuestions(next);
+    };
+    const visitItems=visitChoice.items.map((item,i)=>({
+      ...item,text:item.detail||item.name,editable:i<questions.length,
+      editing:i===st.editingQuestion,reading:i!==st.editingQuestion,
+      edit:()=>this.setState({editingQuestion:i},()=>document.getElementById('share-edit-question')?.focus()),
+      remove:()=>saveQuestions(questions.filter((q,n)=>n!==i),i),
+      save:submitQuestion(i)
+    }));
+    const cards=shareSecs.map((sec,i)=>({
+      title:sec.kind==='visitPrep'?'My questions':sec.label,
+      clinic:peer && (i===0||i===firstOther)?sec.clinic:'',
+      count:sec.rows.length,notice:sec.note?.title,
+      tags:sec.kind==='visitPrep'?[]:sec.rows.slice(0,8),
+      quotes:sec.kind==='visitPrep'?sec.rows.map(row=>row.sub||row.heading):[],
+      more:sec.kind!=='visitPrep'&&sec.rows.length>8?'and '+(sec.rows.length-8)+' more':''
+    }));
+    const totalChosen=shareSecs.reduce((n,c)=>n+Math.max(1,c.rows.length),0);
     const srcOrg = (v) => { if (recordSource) return typeof v === 'string' ? v.replace(/Facility claim/g, 'Encounter record').replace(/Pharmacy claims/g, 'Medication orders') + ' · '+(recordSource.sourceName||'SMART FHIR sandbox') : v; if (typeof v !== 'string') return v; const hosp = CONN0.find((c) => c.id === 'h1').name;
       if (/claim/i.test(v)) return v + ' · ' + PLAN; if (/Encounter diagnosis|Problem-list|Administration|Lab result|Imaging report|Echo report/i.test(v)) return v + ' · ' + hosp; return v; };
     // clinician flag + note (app layer only; the original record never changes)
@@ -3621,19 +3679,29 @@ class Component extends DCLogic {
       visibleReports,showReports:visibleReports.length>0,useUnavailable,
       reportHeading:'Reported medication use ('+visibleReports.length+')',
       reportAlert:visibleReports.some(r=>r.reviewReason)?'A report differs from your prescription':'',
-      clearSharing:()=>{if(!this.state.healthLinkBusy&&!this.state.refreshing)this.setState({shareSel:{},otherSel:{},healthLink:'',healthLinkMessage:''});},
-      selectedCount:shareSecs.reduce((n,c)=>n+Math.max(1,c.rows.length),0)+' selected',
+
+      showManage:stage===1,visitChoice,visitItems,addQuestion:submitQuestion(questions.length),cards,
+      cancelQuestion:()=>this.setState({editingQuestion:null}),
+      shareSteps:['Choose','Check','Share'].map((name,i)=>({name,symbol:i+1<stage?'✓':i+1,
+        state:i+1<stage?'done':i+1===stage?'current':'later',current:i+1===stage?'step':null})),
+      hideChoose:stage!==1,hideCheck:stage!==2,hideShare:stage!==3,
+      chooseStep:()=>goToStep(1),checkStep:()=>goToStep(2),shareStepNext:()=>goToStep(3),
+      selectedCount:totalChosen+(totalChosen===1?' item selected':' items selected'),
+      worksUntil:st.expires?window.HTT_HEALTH_LINK.displayTime(st.expires*1000):'',
+      stopCurrent:async()=>{
+        if(!window.confirm('Stop sharing this link? Saved copies may remain.'))return;
+        try{await window.HTT_HEALTH_LINK.stop(st.linkId);}
+        catch(_){this.setState({healthLinkMessage:'Couldn’t confirm. The link may still work.'});}
+      },
       identitySummary:[recordSource?.shareIdentity?.name,recordSource?.shareIdentity?.birthDate?.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$2/$3/$1')].filter(Boolean).join(' · '),
       healthLinkAllowed: !!(recordSource?.shareIdentity?.synthetic),
       healthLinkNotAllowed: !recordSource?.shareIdentity?.synthetic, healthLinkNoSelection: !shareSecs.length,
       healthLinkDisabled: !recordSource?.shareIdentity?.synthetic || !shareSecs.length || !!st.refreshing || !!st.healthLinkBusy,
       shareDate:window.HTT_HEALTH_LINK?.freshness?.(st.healthLink?st.generatedAt:null,sharedDate,shareSecs,st.healthLink && st.expires),
-      toPreview:()=>this.reveal(document.querySelector('.htt-share-preview'),true),
-      toChoices:()=>this.reveal(document.querySelector('.htt-share-options'),true),
       qrClass:st.largeQr?'large-qr':'standard-qr',
       qrButton:st.largeQr?'Reduce QR code':'Enlarge QR code',
       resizeQr:()=>this.setState({largeQr:!st.largeQr},()=>this.reveal(document.getElementById('htt-health-qr'))),
-      healthLinkBusy: !!st.healthLinkBusy, healthLinkMessage:st.healthLinkMessage||'', healthLinkId:st.linkId, healthLinkUrl:st.healthLink||'', hasHealthLink:!!st.healthLink, healthLinkChoosing:!st.healthLink, healthLinkShowManual:!!st.healthLinkManual, healthLinkTitle:st.healthLink?'Your health link is ready':'Share your health information', healthLinkStep:st.healthLink?'Step 2 of 2 · Share information':'Step 1 of 2 · Choose information', healthLinkProgress:st.healthLink?'100%':'50%', changeHealthLinkSelection:()=>this.setState({healthLink:'',healthLinkMessage:'',healthLinkManual:false}),
+      healthLinkBusy: !!st.healthLinkBusy, healthLinkMessage:st.healthLinkMessage||'', healthLinkId:st.linkId, healthLinkUrl:st.healthLink||'', hasHealthLink:!!st.healthLink, healthLinkChoosing:!st.healthLink, healthLinkShowManual:!!st.healthLinkManual, healthLinkTitle:st.healthLink?'Your link is ready':'Share your health information',
       createHealthLink: async () => {
         const identity=recordSource?.shareIdentity;
         if(!identity?.synthetic || !shareSecs.length || this.state.refreshing || this.state.healthLinkBusy)return;
@@ -3664,7 +3732,7 @@ class Component extends DCLogic {
           const result=await window.HTT_HEALTH_LINK.create(identity,shareSecs,msg=>this.setState({healthLinkMessage:msg}),generatedAt,sharedDate,st.shareExp);
           if(window.HTT_PRIVACY.ended)return;
           const url=result.url||result;
-          this.setState({largeQr:false,healthLink:url,printSections:result.printSections,linkId:result.id,linkNumber:result.number,expires:result.exp,generatedAt,healthLinkBusy:false,healthLinkMessage:'Scan the QR code or open the shared summary.'},()=>{
+          this.setState({largeQr:false,healthLink:url,printSections:result.printSections,linkId:result.id,linkNumber:result.number,expires:result.exp,generatedAt,healthLinkBusy:false,healthLinkMessage:''},()=>{
             const holder=document.getElementById('htt-health-qr');const modal=document.getElementById('htt-sharing-dialog');if(modal)modal.scrollTop=0;if(holder&&window.QRCode){holder.textContent='';try{new QRCode(holder,{text:url,width:512,height:512,correctLevel:QRCode.CorrectLevel.M});holder.removeAttribute("title");
               // The dialog first moves focus to the new step heading.
               window.requestAnimationFrame?.(()=>this.reveal(holder));}catch(_){this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});}}else this.setState({healthLinkMessage:'QR code unavailable. Copy or open the link instead.'});
@@ -3687,7 +3755,7 @@ class Component extends DCLogic {
       visitDraftOpen:P && st.visitDraftOpen && !st.shareOpen, visitOpenStr:String(!!st.visitDraftOpen && !st.shareOpen),
       openVisitDraft:() => showVisitDraft(true),
       toggleVisitDraft:() => showVisitDraft(!this.state.visitDraftOpen),
-      shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareOpen: !this.state.shareOpen,printSections:null,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
+      shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareStep:1,editingQuestion:null,shareOpen: !this.state.shareOpen,printSections:null,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
       canRemember:!!(P&&!deceased&&window.HTT_REMEMBER?.index(recordSource)),remember:!!st.remember,
       rememberMessage:st.rememberMessage||'',forgetAnswers:()=>this.forgetAnswers(),
       toggleRemember:e=>this.toggleRemember(e.target.checked),
@@ -3973,7 +4041,7 @@ window.HTT_MOUNT = function(tree) {
     if (title && title.textContent !== step) {
       step = title.textContent;
       panel.scrollTop = 0;
-      title.focus({preventScroll:true});
+      (panel.querySelector('.flow-stage:not([hidden]) h3')||title).focus({preventScroll:true});
     }
   }).observe(app,{childList:true,subtree:true,characterData:true});
 })();

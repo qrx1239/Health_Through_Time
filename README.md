@@ -61,7 +61,7 @@ No setup is required. The demo uses the SMART Health IT R4 sandbox in **patient 
 
 1. **See a conflict.** Connect Riverbend Clinic (steps below). Under **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**.
 2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. The chart doesn't change.
-3. **Share it.** Select **Share my health information**. Under **Riverbend Clinic (sample)**, add **Medications** and **Reported medication use**. Select **Create health link**, then **Open shared summary**. Atorvastatin appears under **Patient may have stopped**, and the two metformin orders appear together under **Possible duplicates**.
+3. **Share it.** Select **Share my health information**. Under **Riverbend Clinic (sample)**, add **Medications** and **Reported medication use**. Check your selections, continue to **Share** and select **Create my link**. Choose **Open shared summary** and enter the six-digit passcode. Atorvastatin appears under **Patient may have stopped**, and the two metformin orders appear together under **Possible duplicates**.
 
 <details>
 <summary><strong>How to connect Eleanor’s second clinic</strong></summary>
@@ -598,16 +598,18 @@ function activity(e){
 
 ### What happens when you share a summary
 
+The button images below show the earlier layout. Follow the step names in the table for the current version.
+
 <img src="docs/privacy/share.png" width="250" alt="Share my health information">
 
 > **Shared links stay active after sign-out.** To withdraw a link, open **Manage links** in the same tab, choose **Stop sharing** and confirm before signing out or closing the tab.
 
 | Step&nbsp;and&nbsp;sharing&nbsp;control | What happens |
 | :--- | :--- |
-| **1. Preview**<br><img src="docs/privacy/jump.png" width="141" alt="Jump to preview"> | Check which records and visit questions you’ve included in **Summary preview**. |
-| **2.&nbsp;Create&nbsp;health&nbsp;link**<br><img src="docs/privacy/create.png" width="258" alt="Create health link"> | Your browser encrypts the selected FHIR records and narrative. The public demo service at `api.vaxx.link` receives the encrypted snapshot. |
-| **3. Share**<br><img src="docs/privacy/copy.png" width="184" alt="Copy link"> | Every new link requires a random **6-digit passcode**. The patient says it out loud to the recipient. The QR code and link contain the decryption key but never the passcode. The service locks the link after five wrong tries. Refreshing your timeline leaves the snapshot unchanged. |
-| **4. Stop&nbsp;sharing**<br><img src="docs/privacy/manage.png" width="248" alt="Manage links (1 active)"><br><img src="docs/privacy/stop.png" width="105" alt="Stop sharing"> | Patients can request that sharing be stopped. The demo cannot independently verify expiration or revocation. Previously saved copies and printouts remain available. Signing out or closing the tab removes the sharing controls. |
+| **1. Choose**<br><img src="docs/privacy/jump.png" width="141" alt="Preview shortcut in the earlier layout"> | Select topics or individual records by clinic. Check each question you want to include. |
+| **2. Check**<br><img src="docs/privacy/create.png" width="258" alt="Link button in the earlier layout"> | Review the cards. Use **Change** to revise a selection or **See it the way they will** to read the details. You can print without creating a link. |
+| **3. Share**<br><img src="docs/privacy/copy.png" width="184" alt="Copy link"> | Choose how long the link should work and select **Create my link**. The browser encrypts the selected FHIR records and narrative before sending the snapshot to `api.vaxx.link`. Every link requires a random **6-digit passcode**. The patient says it out loud to the recipient. The QR code and link contain the decryption key but never the passcode. The service locks the link after five wrong tries. Refreshing your timeline leaves the snapshot unchanged. |
+| **Stop&nbsp;sharing**<br><img src="docs/privacy/manage.png" width="248" alt="Manage links (1 active)"><br><img src="docs/privacy/stop.png" width="105" alt="Stop sharing"> | Patients can request that sharing be stopped. The demo cannot independently verify expiration or revocation. Previously saved copies and printouts remain available. Signing out or closing the tab removes the sharing controls. |
 
 <details>
 <summary><strong>What the shared document includes and leaves out</strong></summary>
@@ -644,18 +646,18 @@ At check-in, the patient shows a QR code and says the **6-digit passcode** out l
 
 [![Five steps from selecting records to showing a simulated QR code](docs/Check-in.gif)](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4)
 
-[Watch the 20-second walkthrough](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4) · Silent with captions · Fictional patient and simulated QR code · Recorded before the passcode step was added
+[Watch the 20-second walkthrough](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4) · Silent with captions · Fictional patient and simulated QR code · Shows the earlier layout, before the three steps and passcode were added
 
 <details>
 <summary><strong>Try it with a teaching patient · Step-by-step instructions</strong></summary>
 
 **To try QR sharing**, sign in with any of the three teaching patients. The app checks for a teaching patient’s synthetic identifier before creating a link. Other sandbox patients can still use the timeline.
 
-1. **Choose what to share.** Open **Share my health information**. Under **Include in summary**, select categories and individual items. Check the source when including records from both clinics. Choose **Infusions and injections given** to share doses given in an office, infusion center or hospital. **Hospital stays and visits** groups encounters by care setting.
-2. **Add questions if helpful.** Under **Questions for my next visit**, select **Choose items** to include individual questions, concerns and related records.
-3. **Check the summary.** Select **Jump to preview**. Review the patient details, record sources, dates and any warnings. Use **Edit choices** to make changes.
-4. **Set an expiration and create a QR code.** Choose **24 hours** (the default), **7 days** or **30 days**, then select **Create health link**. The browser generates a random six-digit passcode for each link.
-5. **Say the passcode out loud.** Read the six digits beside the QR code to the person scanning. The viewer asks for them even if you use **Open shared summary** or **Copy link**. The service locks the link after five wrong tries. Find the code again under **Manage links** in the same signed-in tab.
+1. **Choose.** Open **Share my health information**. Check a topic to include the whole category, or use **Choose** to pick individual records. If two clinics are connected, check the clinic name above each group. **Infusions and injections given** covers doses given in an office, infusion center or hospital. **Hospital stays and visits** groups encounters by care setting.
+2. **Add a question if you like.** Under **My questions for the visit**, type a question and press Enter or **+ Add**. It also appears in **Questions for my next visit**. Check the questions you want to share.
+3. **Check.** Select **Next: Check what you're sharing →**. Review the name, birth date, item counts and questions. **Change** takes you back to your choices. Expand **See it the way they will** for the detailed preview, including source information and warnings.
+4. **Share.** Select **Next: Create my link →**. Pick **24 hours** (the default), **7 days** or **30 days**. Only **Create my link** sends the encrypted summary to the demo service.
+5. **Say the passcode out loud.** The recipient scans the QR code and enters the six digits shown beneath it. The passcode is separate from the QR code and link. After five wrong tries the service locks the link. Use **Open shared summary** to try the recipient view, or **Copy link** to share the same snapshot. Reopen sharing in the same signed-in tab to find active codes under **Manage links**.
 6. **Print if needed.** Select **Print summary** for a clean printout. When a link exists, the QR code and expiration print at the top of page 1. The passcode stays off the printout.
 
 </details>
@@ -803,7 +805,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/check-tests.svg" width="147" alt="280 of 280 tests passed"><p>Automated checks covered FHIR mapping, medication review, sharing, privacy and sign-in.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/check-tests.svg" width="147" alt="280 of 280 tests passed"><p>The badge shows the previous run. All 282 tests passed after the sharing update, including checks for FHIR mapping, medication review, sharing, privacy and sign-in.</p></td>
 <td width="33%" valign="top"><img src="docs/guide/check-files.png" width="153" alt="4 teaching files validated"><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
 <td width="34%" valign="top"><img src="docs/guide/check-ips.png" width="141" alt="3 summaries validated"><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
 </tr>

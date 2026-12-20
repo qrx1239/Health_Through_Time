@@ -146,6 +146,15 @@ const displayFixture={...input,Condition:[...input.Condition,
   {resourceType:'Condition',id:'employment',subject:{reference:'Patient/'+patient.id},code:{text:'Full-time employment (finding)',coding:[{system:'http://snomed.info/sct',code:'160903007'}]},recordedDate:'2024-01-01',clinicalStatus:{coding:[{code:'active'}]}},
   {resourceType:'Condition',id:'dental',subject:{reference:'Patient/'+patient.id},code:{text:'Fractured dental filling (finding)',coding:[{system:'http://snomed.info/sct',code:'278588009'}]},recordedDate:'2023-01-01',clinicalStatus:{coding:[{code:'resolved'}]}}
 ]};
+async function unselectAll(w){
+ for(const b of w.document.querySelectorAll('.flow-toggle:not([aria-checked=false])')){
+   b.click();await settle();
+ }
+}
+async function nextStep(w){
+ const next=w.document.querySelector('.flow-nav:not([hidden]) .flow-primary');
+ assert(next && !next.disabled);next.click();await settle();
+}
 const button=(w,name)=>[...w.document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===name||b.textContent.trim()===name);
 function selectConditions(w,value){
   const select=w.document.querySelector('.htt-condition-dropdown');
@@ -357,7 +366,7 @@ test('preview and QR document match sidebar order details without sharing past o
     assert.equal(notes[0].querySelector('p').textContent,note);
   }
   assert.equal(w.document.querySelectorAll('.shared-section .medication-note').length,1);
-  button(w,'Create health link').click();await settle();
+  button(w,'Create my link').click();await settle();
   assert.doesNotMatch(documentText,/Medication information is based on|An active prescription does not necessarily/);
   assert.match(documentText,/<td><span [^>]*>Fill data unavailable<\/span><\/td>/);
   assert.doesNotMatch(documentText,/Past medicine/);
@@ -608,7 +617,7 @@ test('allergy history, verification, reaction severity and QR selection stay con
   assert.equal(d.querySelector('[data-share-kind="allergies"]'),null);
   d.querySelectorAll('[role="checkbox"]').forEach(b=>{if(b.textContent.includes('Allergies'))b.click()});await settle();
   const preview=d.querySelector('[data-share-kind="allergies"]');
-  button(w,'Create health link').click();await settle();
+  button(w,'Create my link').click();await settle();
   assert.match(qr,/Penicillin.*Hives.*Moderate.*Clinical: .*Active.*Verification: .*Confirmed/);
   assert.match(qr,/Intolerances.*Lactose.*Unconfirmed/);
   assert.match(qr,/Latex.*Clinical: .*—.*Verification: .*—/);
@@ -643,7 +652,7 @@ test('order review distinguishes different strengths, competing directions and p
     };
     button(w,'Share my health information').click();await settle();
     const preview=d.querySelector('[data-share-kind="meds"]');
-    button(w,'Create health link').click();await settle();
+    button(w,'Create my link').click();await settle();
     if(i===0)assert.equal(qr.split('Confirm the total dose').length,3);
     if(i===1){
       assert.match(qr,/Take 2 tablets daily.*2 active orders with different directions/s);
@@ -706,7 +715,9 @@ test('sidebar, opt-in sharing and QR document distinguish absent, unavailable, p
       return 'https://example.org/test';
     };
     button(w,'Share my health information').click();await settle();
-    const toggle=()=>[...d.querySelectorAll('[role="checkbox"]')].find(b=>b.textContent.includes(label));
+    const row=d.querySelector('[data-pick="'+key+'"]');
+    const toggle=()=>row.querySelector('.share-notice')||row.querySelector('.flow-toggle');
+    if(row.querySelector('.share-notice'))assert(row.querySelector('.flow-toggle').disabled);
     const section=()=>d.querySelector('[data-share-kind="'+key+'"]');
     if(key!=='meds')assert(!section());
     if(!section()){toggle().click();await settle();}
@@ -714,7 +725,7 @@ test('sidebar, opt-in sharing and QR document distinguish absent, unavailable, p
     if(title!=='No matching entries')assert.equal(preview.querySelector('.availability-note').textContent,note.textContent);
     else assert.match(preview.textContent,/No matching entries to share/);
     toggle().click();await settle();assert(!section());toggle().click();await settle();
-    button(w,'Create health link').click();await settle();
+    button(w,'Create my link').click();await settle();
     if(title==='Records unavailable')assert.match(qr,/Not available. These records could not be retrieved./);
     else if(title==='Some records unavailable'){
       assert(qr.includes('<b>SMART FHIR sandbox:</b> Pharmacy fills couldn&apos;t be retrieved, so some may be missing. This doesn&apos;t mean there are none.'));
@@ -751,7 +762,7 @@ test('preview, generated QR and shared document distinguish retrieval and creati
   const bullets=el=>Array.from(el.querySelectorAll('ul li'),li=>li.textContent);
   assert.deepEqual(bullets(preview),expected);
   assert.doesNotMatch(preview.textContent,/Shared by|expir|stop sharing/i);
-  button(w,'Create health link').click();await settle();
+  button(w,'Create my link').click();await settle();
   const ready=d.querySelector('.htt-share-ready .summary-freshness');
   const composition=bundle.entry[0].resource;
   const narrative=composition.section[0].text.div;
@@ -796,7 +807,7 @@ for(const oncology of [true,false]){
      assert.equal(labels.length,expected.length);
      labels.forEach((label,i)=>assert(label.textContent.includes(expected[i][0])));
      picker().querySelector('button[role="checkbox"]').click();await settle();
-     button(w,'Create health link').click();await settle();
+     button(w,'Create my link').click();await settle();
      const section=doc.entry[0].resource.section.find(s=>s.title==='Infusions and injections given');
      const xml=new w.DOMParser().parseFromString(section.text.div,'application/xhtml+xml');
      assert.deepEqual([...xml.querySelectorAll('th')].map(c=>c.textContent),
@@ -856,7 +867,7 @@ for(const includeDoses of [true,false]){
        assert.match(preview,/Aspirin.*Apr 1, 2024.*Furosemide.*May 1, 2024.*20 mg · IV.*May 1, 2024/s);
        assert.doesNotMatch(preview,/Dispensed ·/);
      }else assert(!d.body.textContent.includes(title));
-     button(w,'Create health link').click();await settle();
+     button(w,'Create my link').click();await settle();
      const section=doc.entry[0].resource.section.find(s=>s.title===title);
      assert.equal(!!section,includeDoses);
      const meds=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary');
@@ -912,7 +923,7 @@ test('IPS combines selected lab sources into one table without trimming Observat
    const preview=d.querySelector('[data-share-kind="tests"]').textContent;
    for(const value of ['120 mmHg','70 mmHg'])assert(preview.includes(value),value);
    assert(!preview.includes('mm[Hg]'));
-   await click(button(w,'Create health link'));
+   await click(button(w,'Create my link'));
    const sec=doc.entry[0].resource.section.find(s=>s.title==='Lab results');
    const xml=new w.DOMParser().parseFromString(sec.text.div,'application/xhtml+xml');
    assert.equal(xml.querySelectorAll('table').length,1);
@@ -1028,7 +1039,7 @@ test('lab sidebar and preview explain comparisons while IPS lists concise result
     button(w,'Share my health information').click();await settle();
     [...d.querySelectorAll('[role="checkbox"]')].find(b=>b.textContent.includes('Lab results')).click();await settle();
     const preview=d.querySelector('[data-share-kind="tests"]');
-    button(w,'Create health link').click();await settle();
+    button(w,'Create my link').click();await settle();
     assert.match(qr,/Most recent result.*<table>.*May 12, 2026.*Glucose/);
     assert.match(qr,/SMART FHIR sandbox<br\/>(North|West) Lab/);
     assert.doesNotMatch(qr,/Normal range|Range not supplied|Lab range:|Different |Some test details are missing|with past results|Method A|Feb 7, 2026/);
@@ -1092,13 +1103,13 @@ test('secondary clinic stays separate, requires selection and carries provenance
  const preview=()=>Array.from(d.querySelectorAll('[data-share-kind="meds"]'),s=>s.outerHTML);
  const single=preview();
  assert.equal(single.length,1);
- button(w,'Create health link').click();await settle();
+ button(w,'Create my link').click();await settle();
  assert.doesNotMatch(qr.join(''),/Riverbend|both sources/);
  for(let i=0;i<2;i++){button(w,"Share my health information").click();await settle();}
  d.querySelector('[aria-label="Optional second source"] button').click();await settle();
  const both=preview();
  assert.equal(both.length,2);
- button(w,'Create health link').click();await settle();
+ button(w,'Create my link').click();await settle();
  assert.equal(qr.length,1,'Both clinics share one IPS medication section');
  const xml=new w.DOMParser().parseFromString(qr[0],'application/xhtml+xml');
  assert.equal(xml.querySelectorAll('table').length,1);
@@ -1154,7 +1165,7 @@ test('refresh replaces a complete record, keeps the previous QR static and warns
    const share=()=>click('Share my health information');
    const header=()=>d.querySelector('.htt-record-retrieved').textContent;
    const preview=()=>d.querySelector('.htt-share-preview').textContent;
-   const create=()=>click('Create health link');
+   const create=()=>click('Create my link');
    const documents=[];
    w.HTT_HEALTH_LINK.create=async(id,secs,cb,now,time)=>{
      documents.push(JSON.stringify(w.HTT_HEALTH_LINK.bundle(id,secs,now,time)));
@@ -1174,7 +1185,7 @@ test('refresh replaces a complete record, keeps the previous QR static and warns
    assert.match(preview(),/New example order/);
    fail.push('Observation');
    data.MedicationRequest=[];
-   await click('Refresh records');
+   await share();await click('Refresh');await share();
    assert.equal(w.HTT_RECORD.retrievedAt,updated);
    assert.match(preview(),/Couldn’t refresh/);
    assert.match(preview(),/New example order/);
@@ -1271,9 +1282,9 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    const d=w.document;
    const click=async name=>{const b=button(w,name);assert(b,name);b.click();await settle();};
    const share=()=>click('Share my health information');
-   const create=()=>click('Create health link');
+   const create=()=>click('Create my link');
    const manage=()=>d.querySelector('htt-link-manager');
-   await share();await click('7 days');await create();
+   await share();await nextStep(w);await nextStep(w);await click('7 days');await create();
    assert.equal(expiry,Math.floor(now/1000)+604800);
    const url=d.querySelector('.htt-share-ready a').href;
    const payload=JSON.parse(Buffer.from(url.split('shlink:/')[1],'base64url').toString());
@@ -1306,7 +1317,10 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    assert([...xml.querySelectorAll('li')].some(li=>li.textContent==='The patient can stop sharing early. Saved copies may remain.'));
    assert.doesNotMatch(about,/The sender can stop sharing earlier|See each source|Records from \d+ clinics/);
    assert.match(manage().textContent,/1 active/);
-   await share();await share();await click('24 hours');await create();
+   await share();await share();
+   assert(!manage().hidden);
+   assert.match(manage().textContent,/1 active link/);
+   await nextStep(w);await nextStep(w);await click('24 hours');await create();
    assert.match(manage().textContent,/2 active/);
    assert.deepEqual(codes(),['042917','000000']);
    assert.match(manage().textContent,/000 000/);
@@ -1314,7 +1328,7 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    assert.match(manage().textContent,/Couldn’t confirm/);
    assert(d.getElementById('htt-health-qr'));
    reject=false;
-   await click('Stop sharing link 2');
+   await click('Stop sharing');
    assert.equal(calls.at(-1)[1].headers.authorization,'Bearer secret-demo2');
    assert.match(manage().textContent,/Link 2 · Sharing stopped/);
    assert.match(manage().textContent,/Link 1 · Active/);
@@ -1323,7 +1337,7 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    assert.doesNotMatch(manage().textContent,/000 000/);
    assert(!JSON.stringify(w.sessionStorage).includes('"passcode":"000000"'));
    assert.match(manage().textContent,/042 917/);
-   await click('30 days');await create();
+   await nextStep(w);await nextStep(w);await click('30 days');await create();
    assert.equal(expiry,Math.floor(now/1000)+2592000);
    assert.deepEqual(codes(),['042917','000000','999999']);
    now=expiry*1000;
@@ -1360,16 +1374,16 @@ test('individual selections filter the shared document and survive reordered or 
    assert.equal(d.querySelector('[data-pick="meds"] button').getAttribute('aria-checked'),'mixed');
    assert.doesNotMatch(preview(),/Private medicine B/);
    assert.match(preview(),/Example medicine A/);
-   await click(find('Clear selections'));
-   assert(find('Create health link').disabled);
+   await unselectAll(w);
+   assert(d.querySelector('.flow-nav:not([hidden]) .flow-primary').disabled);
    await click(pick('meds','Example medicine A'));
    await click(pick('tests','Example glucose'));
    data.MedicationRequest.reverse();
    data.MedicationRequest.push(rx('new','New medicine C'));
-   await click(find('Refresh records'));
+   await click(find('Share my health information'));await click(find('Refresh'));await click(find('Share my health information'));
    assert.match(preview(),/Example medicine A/);
    assert.doesNotMatch(preview(),/Private medicine B|New medicine C|diabetes/i);
-   await click(find('Create health link'));
+   await click(find('Create my link'));
    assert.match(doc,/Example medicine A/);assert.match(doc,/Example glucose/);
    assert.match(doc,/A snapshot of what the patient chose to share.*some information may be missing/);
    assert.doesNotMatch(doc,/Private medicine B|New medicine C|diabetes|Example allergy/i);
@@ -1384,7 +1398,7 @@ test('visit questions are opt-in and draft selections cannot add a hidden chart 
  try{
    const d=w.document;
    button(w,'Share my health information').click();await settle();
-   button(w,'Clear selections').click();await settle();
+   await unselectAll(w);
    assert.doesNotMatch(d.querySelector('.htt-share-preview').textContent,/Private question|diabetes/i);
    const group=d.querySelector('[data-pick="visitPrep"]');
    assert.doesNotMatch(group.textContent,/diabetes/i);
@@ -1432,7 +1446,7 @@ test('a second clinic has independent item choices and cannot disclose an unchec
    assert.doesNotMatch(peek,/1000 MG|Listed by both sources/);
    let doc;
    w.HTT_HEALTH_LINK.create=async(identity,sections)=>{doc=JSON.stringify(w.HTT_HEALTH_LINK.bundle(identity,sections));return 'https://example.org/test';};
-   await click(button(w,'Create health link'));
+   await click(button(w,'Create my link'));
    assert.match(doc,/500 MG/);assert.match(doc,/Riverbend selected/);
    assert.doesNotMatch(doc,/1000 MG|Listed by both sources/);
    assert.deepEqual(errors,[]);
@@ -1465,14 +1479,14 @@ test('reported use is independently selectable and order comparisons never discl
   await click(choose());
   assert.match(preview(),/Paused · Source: patient/);
   assert.match(preview(),/Active prescription differs from reported medication use/);
-  await action('Create health link');
+  await action('Create my link');
   assert.match(doc,/Paused.*Confirm with patient/);
   assert.match(doc,/Told SMART FHIR sandbox, Dec 11, 2026/);
   assert.doesNotMatch(doc,/Vitamin D|Practitioner\/test/);
   await action('Share my health information');await action('Share my health information');
-  await action('Clear selections');await click(choose());
+  await unselectAll(w);await click(choose());
   assert.doesNotMatch(preview(),/still listed as active|active order|12\/01\/2026/i);
-  await action('Create health link');
+  await action('Create my link');
   assert.match(doc,/Paused.*SMART FHIR sandbox \(patient report\)/);
   assert.doesNotMatch(doc,/still listed as active|active order|12\/01\/2026|Vitamin D|Take 1 tablet/i);
   assert.deepEqual(errors,[]);
@@ -1486,8 +1500,8 @@ test('denied medication reports are distinct from an empty result and do not pre
    assert.match(d.querySelector('#sidecard').textContent,/couldn’t load reports of medication use/);
    assert.match(d.querySelector('#sidecard').textContent,/Example medicine A/);
    button(w,'Share my health information').click();await settle();
-   const c=d.querySelector('[data-pick="medUse"] button');
-   assert.equal(c.getAttribute('aria-checked'),'false');
+   const c=d.querySelector('[data-pick="medUse"] .share-notice');
+   assert.equal(c.getAttribute('aria-pressed'),'false');
    c.click();await settle();
    assert.match(d.querySelector('.htt-share-preview').textContent,/Reports unavailable/);
    assert.deepEqual(errors,[]);
@@ -1584,7 +1598,7 @@ test('only selected paired records include a match note and changed identity blo
    const share=()=>click('Share my health information');
    const choose=async()=>{d.querySelector('[aria-label="Optional second source"] button').click();await settle();};
    const preview=()=>d.querySelector('.htt-share-preview').textContent;
-   const create=()=>click('Create health link');
+   const create=()=>click('Create my link');
    await share();assert.doesNotMatch(preview(),/Records from \d+ clinics|Riverbend/);
    await create();
    assert.doesNotMatch(JSON.stringify(documents[0]),/Records from \d+ clinics|Riverbend/);
@@ -1647,7 +1661,7 @@ test('Sharing supports keyboard navigation, QR resizing and restoring focus', as
   const trigger=button(w,'Share my health information');
   trigger.focus(); trigger.click(); await settle();
   const press=(key,shiftKey=false)=>d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key,shiftKey,bubbles:true,cancelable:true}));
-  assert.equal(d.activeElement.id,'htt-share-title');
+  assert.equal(d.activeElement.id,'share-step-1');
   assert(trigger.closest('[inert]'));
   press('Tab');
   assert(d.activeElement.closest('.htt-sharing-header'));
@@ -1655,11 +1669,11 @@ test('Sharing supports keyboard navigation, QR resizing and restoring focus', as
   assert(!d.activeElement.closest('.htt-sharing-header'));
   press('Tab');
   assert(d.activeElement.closest('.htt-sharing-header'));
-  button(w,'Jump to preview').click();
-  assert(d.activeElement.matches('.htt-share-preview'));
-  button(w,'Edit choices').click();
-  assert(d.activeElement.matches('.htt-share-options'));
-  button(w,'Create health link').click();await settle();
+  await nextStep(w);
+  assert.equal(d.activeElement.id,'share-step-2');
+  await nextStep(w);
+  assert.equal(d.activeElement.id,'share-step-3');
+  button(w,'Create my link').click();await settle();
   assert.equal(d.activeElement.id,'htt-share-title');
   const qr=d.querySelector('#htt-health-qr'),image=qr.firstChild;
   assert(image && !qr.hasAttribute('title'));
@@ -1807,7 +1821,7 @@ test('oncology blood pressure shows systolic results and keeps unmeasured diasto
     button(w,'Share my health information').click();await settle();
     d.querySelector('[data-pick="tests"] button[role="checkbox"]').click();await settle();
     const preview=d.querySelector('[data-share-kind="tests"]').textContent;
-    button(w,'Create health link').click();await settle();
+    button(w,'Create my link').click();await settle();
     const table=doc.entry[0].resource.section.find(s=>s.title==='Lab results').text.div;
     for(const text of [preview,table]){
       assert.match(text,/Systolic blood pressure/);
@@ -1905,7 +1919,7 @@ test('Clicking consecutive timeline results reveals each detail and keeps tall h
  }finally{dom.window.close();}
 });
 
-test('Share navigation centers the requested region without recentering on checkbox changes',async()=>{
+test('Share navigation focuses the requested step without recentering on checkbox changes',async()=>{
  const {dom,w,errors}=await open({});
  try{
   const d=w.document,calls=[];
@@ -1913,10 +1927,11 @@ test('Share navigation centers the requested region without recentering on check
   w.HTMLElement.prototype.getBoundingClientRect=()=>({height:140});
   w.HTMLElement.prototype.scrollIntoView=function(options){calls.push([this,options.block])};
   button(w,'Share my health information').click();await settle();
-  button(w,'Jump to preview').click();await settle();
-  assert.deepEqual(calls.pop(),[d.querySelector('.htt-share-preview'),'center']);
-  button(w,'Edit choices').click();await settle();
-  assert.deepEqual(calls.pop(),[d.querySelector('.htt-share-options'),'center']);
+  assert.equal(d.querySelector('[aria-current=step]').textContent,'1Choose');
+  await nextStep(w);
+  assert.equal(d.querySelector('[aria-current=step]').textContent,'2Check');
+  d.querySelector('.flow-nav:not([hidden]) .linkbtn').click();await settle();
+  assert.equal(d.activeElement.id,'share-step-1');
   d.querySelector('.htt-share-options [role=checkbox]').click();await settle();
   assert.equal(calls.length,0);
   assert.deepEqual(errors,[]);
@@ -2076,7 +2091,7 @@ test('patient answers survive reload, stay scoped to the patient and export sepa
    };
    button(win,'Share my health information').click();await settle();
    const preview=d.querySelector('[data-share-kind="meds"]').textContent;
-   button(win,'Create health link').click();await settle();
+   button(win,'Create my link').click();await settle();
    const get=t=>doc.entry.find(e=>e.resource.resourceType===t);
    const order=get('MedicationRequest'),report=get('MedicationStatement').resource;
    assert.equal(order.resource.status,'active');
@@ -2120,7 +2135,7 @@ test('required IPS sections distinguish unavailable, withheld and explicitly abs
      button(w,'Share my health information').click();await settle();
      const toggle=[...w.document.querySelectorAll('[role="checkbox"]')].find(el=>el.textContent.includes('Allergies'));
      if((toggle.getAttribute('aria-checked')==='true')!==(reason==='nilknown')){toggle.click();await settle();}
-     button(w,'Create health link').click();await settle();
+     button(w,'Create my link').click();await settle();
      for(const code of ['10160-0','48765-2','11450-4'])assert.equal(sections.filter(s=>s.code.coding[0].code===code).length,1);
      const sec=sections.find(s=>s.title==='Allergies and Intolerances');
      assert.equal(sec.emptyReason.coding[0].code,reason);assert(!sec.entry);
@@ -2149,7 +2164,7 @@ test('only conflicting sources flag active versus historical orders and warn whe
    assert.match(d.querySelector('#sidecard').textContent,/Medication records differ[\s\S]*SMART FHIR sandbox — Active[\s\S]*Riverbend Clinic — Stopped/);
    await click('Share my health information');
    assert.match(d.querySelector('[data-share-kind="meds"]').textContent,/Another record lists a different prescription status for this medicine/);
-   await click('Create health link');
+   await click('Create my link');
    const meds=documents[0].entry[0].resource.section.find(s=>s.title==='Medication Summary');
    const xml=new w.DOMParser().parseFromString(meds.text.div,'application/xhtml+xml');
    assert.equal(xml.querySelector('tbody tr:last-child td:last-child').textContent,'Confirm if patient should have stopped');
@@ -2160,7 +2175,7 @@ test('only conflicting sources flag active versus historical orders and warn whe
    d.querySelector('#sidecard .medication-card-button').click();await settle();
    await click('✕ No, not taking');
    assert.match(d.body.textContent,/1 medication to confirm/);
-   await click('Share my health information');await click('Create health link');
+   await click('Share my health information');await click('Create my link');
    const statement=documents[1].entry.find(e=>e.resource.resourceType==='MedicationStatement');
    assert.equal(statement.resource.status,'not-taken');
    assert.match(documents[1].entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div,/<td><b>No<\/b>/);
@@ -2336,7 +2351,7 @@ test('historical orders are absent from the share picker and IPS',async()=>{
    };
    await click(button(w,'Share my health information'));
    assert(!d.querySelector('[data-pick="pastMeds"],[data-share-kind="pastMeds"]'));
-   await click(button(w,'Create health link'));
+   await click(button(w,'Create my link'));
    assert.doesNotMatch(JSON.stringify(docs[0]),/Older medicine|Private medicine|Past medications|2024-06-01/);
    assert.equal(docs[0].entry.filter(e=>e.resource.resourceType==='MedicationRequest').length,1);
    assert.equal(JSON.stringify(records),before);assert.deepEqual(errors,[]);
@@ -2361,7 +2376,7 @@ test('Riverbend stopped order flags only the shared current order',async()=>{
    await click(button(w,'Share my health information'));
    assert(!d.querySelector('[data-pick="pastMeds"]'));
    assert.match(d.querySelector('.htt-share-preview').textContent,/Another record lists a different prescription status/);
-   await click(button(w,'Create health link'));
+   await click(button(w,'Create my link'));
    const section=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary');
    assert.match(section.text.div,/Atorvastatin.*Confirm if patient should have stopped/);
    assert.doesNotMatch(section.text.div,/Past medications|Please confirm what you currently take/);
@@ -2483,7 +2498,7 @@ test('release durations and dosage forms leave all ingredients visible from time
     await settle();
     const preview=d.querySelector('[data-share-kind="meds"]');
     for(const [,label] of products) assert.ok([...preview.querySelectorAll('strong')].some(el=>el.textContent===label));
-    button(w,'Create health link').click();
+    button(w,'Create my link').click();
     await settle();
     const narrative=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
     for(const [original] of products){
@@ -2591,7 +2606,7 @@ test('IPS names medication and lab records not shared at sign-in',async()=>{
     };
     button(w,'Share my health information').click();await settle();
     w.document.querySelector('[data-pick="tests"] button[role="checkbox"]').click();await settle();
-    button(w,'Create health link').click();await settle();
+    button(w,'Create my link').click();await settle();
     const meds=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary');
     assert(meds.text.div.includes('<b>SMART FHIR sandbox:</b> Pharmacy fills and doses given in the clinic weren&apos;t shared, so some may be missing. This doesn&apos;t mean there are none.'));
     const labs=doc.entry[0].resource.section.find(s=>s.title==='Lab results');
@@ -2899,7 +2914,7 @@ test('print uses only selected IPS narratives, adding the actual QR and expiry o
     w.QRCode.CorrectLevel={M:0};
     await click(button(w,'Share my health information'));
     const print=()=>button(w,'Print summary');
-    assert.equal(button(w,'Jump to preview').nextElementSibling,print());
+    assert(print().closest('.flow-stage').querySelector('#share-step-2'));
     await click(d.querySelector('[data-pick=allergies] button'));
     await click(print());
     assert.equal(uploads,0);
@@ -2918,7 +2933,7 @@ test('print uses only selected IPS narratives, adding the actual QR and expiry o
     assert.equal(paper.lastElementChild.tagName,'FOOTER');
     assert(!d.querySelector('#htt-print-summary'));
     await click(d.querySelector('[data-pick=visitPrep] input'));
-    await click(button(w,'Create health link'));
+    await click(button(w,'Create my link'));
     assert(print().closest('.htt-share-ready'));
     await click(print());
     assert.equal(uploads,2);
@@ -2967,7 +2982,7 @@ test('browser print uses one selected summary and hides the repeated timeline co
     assert.equal(w.getComputedStyle(d.querySelector('#htt-print-summary li')).breakInside,'avoid');
     w.dispatchEvent(new w.Event('afterprint'));
     assert(!d.querySelector('#htt-print-summary'));
-    button(w,'Clear selections').click();await settle();
+    await unselectAll(w);
     assert(button(w,'Print summary').disabled);
     w.dispatchEvent(new w.Event('beforeprint'));
     assert(!d.querySelector('#htt-print-summary'));
@@ -3053,7 +3068,7 @@ for(const [choice,expected,review,report] of [
    await groupClick(button(w,'Print summary'));
    if(choice==='Both')assert.match(paper,/Same ingredient: macitentan/);
    else assert(paper.includes(report));
-   await groupClick(button(w,'Create health link'));
+   await groupClick(button(w,'Create my link'));
    const statements=bundle.entry.map(e=>e.resource).filter(r=>r.resourceType==='MedicationStatement');
    const narrative=bundle.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
    assert.equal((narrative.match(/Confirm if patient should have stopped/g)||[]).length,expected.filter(x=>x==='no').length);
@@ -3121,7 +3136,7 @@ test('Sharing only one group member keeps the other medicine out of the preview 
    const preview=d.querySelector('[data-share-kind="meds"]').textContent;
    assert.match(preview,/macitentan/);
    assert.doesNotMatch(preview,/Opsynvi|tadalafil/);
-   await groupClick(button(w,'Create health link'));
+   await groupClick(button(w,'Create my link'));
    assert(bundle);
    assert.doesNotMatch(JSON.stringify(bundle),/Opsynvi|tadalafil/);
    assert.deepEqual(errors,[]);
@@ -3281,7 +3296,7 @@ test('Teaching example shows ezetimibe gap on the card and in IPS, without shari
      doc=w.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
    };
    button(w,'Share my health information').click();await settle();
-   button(w,'Create health link').click();await settle();
+   button(w,'Create my link').click();await settle();
    assert(!doc.entry.some(e=>e.resource.resourceType==='MedicationDispense'));
    const html=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
    const xml=new w.DOMParser().parseFromString(html,'application/xhtml+xml');
@@ -3476,7 +3491,7 @@ test('Oncology summary distinguishes recent clinic doses, as-needed fills and sc
      doc=w.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
    };
    button(w,'Share my health information').click();await settle();
-   button(w,'Create health link').click();await settle();
+   button(w,'Create my link').click();await settle();
    const html=doc.entry[0].resource.section.find(s=>s.title==='Medication Summary').text.div;
    const xml=new w.DOMParser().parseFromString(html,'application/xhtml+xml');
    const rows=[...xml.querySelectorAll('tbody tr')];
@@ -3619,7 +3634,7 @@ test('Teaching prescriptions confirm as written and a combined IPS notes unavail
      if(toggle.getAttribute('aria-checked')!=='true')await click(toggle);
    }
    await click(d.querySelector('[aria-label="Optional second source"] [data-pick="meds"] button[role="checkbox"]'));
-   await click(button(w,'Create health link'));
+   await click(button(w,'Create my link'));
    const xml=title=>new w.DOMParser().parseFromString(sections.find(s=>s.title===title).text.div,'application/xhtml+xml');
    for(const [title,label] of [['Allergies and Intolerances','Allergy'],['Problems','Problem'],['Procedures','Procedure'],['Hospital stays and visits','Visit']]){
      const doc=xml(title);
@@ -3855,9 +3870,10 @@ test('What changed opens a dated patient update even when the connected order ha
   } finally {dom.window.close();}
 });
 
-test('both sharing steps explain required passcodes and the attempt limit',()=>{
+test('sharing explains the passcode and the attempt limit',()=>{
  const template=fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8');
- assert.equal(template.split('Opening this link requires the 6-digit passcode. After 5 wrong tries, the link stops working. Expiration and revocation are not verified.').length,3);
+ assert.equal(template.split('Opening this link requires the 6-digit passcode. After 5 wrong tries, the link stops working. Expiration and revocation are not verified.').length,2);
+ assert.match(template,/Your link will be protected/);
  assert.doesNotMatch(template,/Anyone with (this|the) link can decrypt/i);
 });
 
@@ -3871,7 +3887,7 @@ for(const mode of ['manual','idle']){
      w.mockJose={CompactEncrypt:class{setProtectedHeader(){return this;}async encrypt(){return 'opaque';}}};
      w.fetch=async()=>({ok:true,json:async()=>({id:'demo',managementToken:'credential'})});
      button(w,'Share my health information').click();await settle();
-     button(w,'Create health link').click();await settle();
+     button(w,'Create my link').click();await settle();
      assert(d.querySelector('htt-link-code strong'));
      assert(JSON.stringify(w.sessionStorage).includes('passcode'));
      assert.deepEqual({...w.localStorage},saved);
@@ -3889,3 +3905,69 @@ for(const mode of ['manual','idle']){
    }finally{w.close();}
  });
 }
+
+test('Choose and Check show the selected records, partial counts and only eight tags',async()=>{
+ const [person,...entries]=require('../assets/cases/eleanor.json').entry;
+ const data={};
+ for(const {resource:r} of entries)(data[r.resourceType]??=[]).push(r);
+ const {w}=await open({patientRecord:person.resource,data,serverUrl:'https://r4.smarthealthit.org',
+   readRiverbend:()=>structuredClone(require('../assets/cases/riverbend.json'))});
+ try{
+   const d=w.document,click=async el=>{assert(el);el.click();await settle();};
+   const select=d.querySelector('#sidecard select');
+   select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+   await click(button(w,'Add Riverbend Clinic (sample)'));await click(button(w,'Connect Riverbend Clinic'));
+   await click(button(w,'Share my health information'));
+   const panel=d.querySelector('#htt-sharing-dialog');
+   assert.doesNotMatch(panel.textContent,/Refresh records|Clear selections|Edit choices|Jump to preview/);
+   assert.equal(panel.querySelectorAll('.flow-steps li').length,3);
+   assert(panel.querySelector('[data-pick=vax] .flow-toggle').disabled);
+   assert.match(panel.querySelector('[data-pick=vax]').textContent,/Your clinic sent none/);
+   await click(panel.querySelector('[aria-label="Optional second source"] [data-pick=medUse] .flow-toggle'));
+   await nextStep(w);
+   const check=d.getElementById('share-step-2').parentNode;
+   assert.match(check.textContent,/SMART FHIR sandbox.*Riverbend Clinic.*Reported medication use/s);
+   assert.equal(check.querySelector('.flow-card').querySelectorAll('.flow-tags span').length,8);
+   assert.match(check.querySelector('.flow-card').textContent,/and 2 more/);
+   await click(button(w,'Change'));
+   const row=panel.querySelector('[data-pick=meds]');
+   await click(row.querySelector('button'));await click(row.querySelector('summary'));
+   for(const el of [...row.querySelectorAll('input')].slice(0,4))await click(el);
+   assert.match(row.textContent,/4 of 10 chosen/);
+   await nextStep(w);
+   assert.equal(check.querySelector('.flow-card').querySelectorAll('.flow-tags span').length,4);
+ }finally{w.close();}
+});
+
+test('share questions sync with the visit draft and leave existing snapshots unchanged',async()=>{
+ const {w}=await open({virtualConsole:new (require('jsdom').VirtualConsole)()});
+ try{
+   const d=w.document,click=async el=>{assert(el);el.click();await settle();};
+   const share=()=>click(button(w,'Share my health information'));
+   w.HTT_RECORD.shareIdentity={synthetic:true,name:'Demo'};
+   let snapshot;
+   w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+     snapshot=w.HTT_HEALTH_LINK.bundle(id,sections);
+     return 'https://example.org/test';
+   };
+   await share();
+   const add=async text=>{d.getElementById('share-new-question').value=text;await click(button(w,'+ Add'));};
+   await add('First question?');
+   assert(!d.querySelector('.question-line input').checked);
+   await click(d.querySelector('.question-line input'));
+   await click(button(w,'Edit'));
+   d.getElementById('share-edit-question').value='Updated question?';
+   await click(d.querySelector('#share-edit-question + button'));
+   await nextStep(w);
+   assert.match(d.querySelector('.flow-card').textContent,/“Updated question\?”/);
+   await nextStep(w);await nextStep(w);
+   assert.match(JSON.stringify(snapshot),/Updated question/);
+   await share();await share();await add('Later question?');
+   assert.doesNotMatch(JSON.stringify(snapshot),/Later question/);
+   await click(button(w,'Remove'));
+   await share();await click(button(w,'Questions for my next visit'));
+   assert.equal(d.getElementById('htt-visit-note').value,'Later question?');
+   w.Date.now=()=>Date.now()+16*60000;w.dispatchEvent(new w.Event('focus'));
+   assert(!JSON.stringify(w.sessionStorage).includes('Later question'));
+ }finally{w.close();}
+});

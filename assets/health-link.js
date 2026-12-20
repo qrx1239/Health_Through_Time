@@ -798,12 +798,14 @@ if(root.customElements)customElements.define('htt-link-manager',class extends HT
  draw(){
    this.replaceChildren();
    const records=list();
-   this.hidden=!records.length;
+   const active=records.filter(l=>l.status==='Active').length;
+   const sharing=this.closest('#htt-sharing-dialog');
+   this.hidden=sharing?active<=(this.closest('.htt-share-ready')?1:0):!records.length;
    if(!records.length)return;
    const details=document.createElement('details');
    const heading=document.createElement('summary');
-   heading.textContent='Manage links ('+records.filter(l=>l.status==='Active').length+' active)';
-   details.open=this.expanded??true;
+   heading.textContent=sharing?'You have '+active+' active '+(active===1?'link':'links')+' · Manage links':'Manage links ('+active+' active)';
+   details.open=this.expanded??!sharing;
    details.ontoggle=()=>{this.expanded=details.open;};
    details.append(heading);
    for(const l of records){

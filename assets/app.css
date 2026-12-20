@@ -1036,3 +1036,93 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .htt-ingredient-dialog button.primary,.htt-ingredient-dialog button:hover{background:var(--link);color:white}
 .htt-ingredient-dialog button:focus-visible,.ingredient-item:focus-visible{outline:3px solid var(--link);outline-offset:3px}
 .htt-ingredient-dialog header button{flex-shrink:0}
+
+/* Choose, check and share. Only the middle pane scrolls. */
+#htt-sharing-dialog {width:min(850px,100%);padding:18px 26px;gap:12px}
+#htt-sharing-dialog:has(.flow-body) {overflow:hidden}
+#htt-sharing-dialog [hidden] {display:none!important}
+#htt-sharing-dialog .htt-sharing-header {position:static;padding:0;border:0}
+#htt-sharing-dialog #htt-share-title {font-size:22px!important}
+.flow-steps,.flow-steps li,.flow-nav,.flow-toggle,.card-line,.question-form,.question-line {display:flex;align-items:center;gap:10px}
+.flow-steps {padding:0;margin:0 0 4px;font-size:14px;font-weight:650;color:var(--text-muted)}
+.flow-steps li:not(:last-child) {flex:1}
+.flow-steps li:not(:last-child)::after {content:"";height:2px;background:var(--border);flex:1}
+.flow-steps b,.pick-box {display:grid;place-items:center;flex:none;width:24px;height:24px;border:2px solid var(--border);border-radius:50%;box-sizing:border-box}
+.flow-steps .done b {background:var(--selected-bg);border-color:var(--link);color:var(--link)}
+.flow-steps .current {color:var(--text)}
+.flow-steps .current b,.share-pick [aria-checked]:not([aria-checked=false]) .pick-box {background:var(--link);border-color:var(--link);color:white}
+#htt-sharing-dialog .flow-body {min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;margin:0 -6px;padding:5px 6px;scroll-padding:6px}
+.flow-stage h3 {margin:0 0 4px;font-size:19px}
+.flow-desc,.flow-disclaimer,.quantity,.flow-until {color:var(--text-muted);font-size:14px;line-height:1.4}
+.flow-desc {margin:0 0 13px}
+.flow-stage .share-pick {border:1px solid var(--border);padding:0 12px 0 0;gap:0;border-radius:11px}
+.flow-stage .share-pick:has(>[aria-checked]:not([aria-checked=false])) {background:var(--selected-bg);border-color:var(--link)}
+.flow-stage .share-pick[data-unavailable=true] {background:var(--page-bg);color:var(--text-muted);border-style:dashed}
+.flow-toggle {padding:9px 12px;width:100%;text-align:left;font:inherit;font-size:15px;color:inherit;cursor:pointer;background:none;border:0}
+.flow-toggle:disabled {cursor:default}
+.pick-box {width:21px;height:21px;border-radius:5px;background:white;border:1px solid var(--text-muted);font-weight:800}
+.flow-toggle:disabled .pick-box {opacity:.4}
+.flow-stage .share-pick summary,.flow-details>summary {display:flex;align-items:center;cursor:pointer;color:var(--link);font-size:14px;text-decoration:underline;font-weight:650}
+.flow-stage .share-pick details[open] {margin:0 0 9px 12px;background:white}
+.flow-stage .shared-diagnosis-note {margin:0 8px 4px;font-size:12px;color:var(--text-muted)}
+.visit-choice {display:block}
+.question-form,.question-line {margin:0 0 8px 12px}
+.question-line {background:white;border-radius:8px;padding:0 8px;flex-wrap:wrap;gap:5px}
+.question-line label {flex:1 1 140px;border:0}
+.question-form input {flex:1;min-width:0!important;width:100%;height:auto;margin:0;border:1px solid var(--border);padding:10px 8px;border-radius:8px;font:inherit;font-size:14px}
+.flow-primary {background:var(--link);color:white;border:0;font:inherit;font-size:15px;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer}
+.flow-primary:disabled {opacity:.5;cursor:default}
+.flow-footer {border-top:1px solid var(--border);padding-top:10px}
+.flow-nav {font-size:14px}
+.flow-nav .flow-primary {flex:1}
+.flow-nav .linkbtn,.flow-card .linkbtn {font-weight:700}
+.flow-card,.flow-note {border-radius:12px;border:1px solid var(--border);padding:4px 14px 12px;margin:8px 0}
+.card-line {justify-content:space-between}
+.flow-tags {display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
+.flow-tags span {background:var(--page-bg);border-radius:20px;padding:4px 10px;min-width:0}
+.flow-note {border:0;padding:14px;background:var(--page-bg);font-size:14px}
+.flow-note p,.flow-card p {margin:5px 0 0;line-height:1.45}
+.flow-details:not([open]) {display:inline-block;margin-right:20px;vertical-align:middle}
+.flow-stage .htt-expiry {display:grid;grid-template-columns:repeat(3,1fr);font-size:16px;margin:20px 0}
+.flow-note.protected {background:var(--selected-bg);border-left:4px solid var(--link)}
+.flow-disclaimer {font-size:13px;margin:16px 0 0}
+.flow-stage .htt-share-preview-scroll {max-height:none;overflow:visible}
+#htt-sharing-dialog .htt-share-ready {max-width:550px;text-align:center}
+#htt-sharing-dialog .htt-share-result-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#htt-sharing-dialog .htt-share-result-actions .share-jump {grid-column:auto;display:grid;place-items:center;text-decoration:none}
+#htt-sharing-dialog .flow-until button {color:#963f2b;font-weight:700}
+#htt-sharing-dialog .htt-passcode {font-size:24px!important}
+#htt-sharing-dialog htt-link-manager {text-align:left;margin-bottom:8px}
+#htt-sharing-dialog htt-link-manager .htt-passcode {font-size:15px!important}
+@media(max-width:760px){
+  #htt-sharing-dialog {width:100%;padding:12px 14px max(12px,env(safe-area-inset-bottom));gap:8px}
+  #htt-sharing-dialog .flow-steps,#htt-sharing-dialog .flow-steps li {gap:5px;font-size:13px}
+  #htt-sharing-dialog .flow-nav span {max-width:86px}
+  #htt-sharing-dialog .flow-primary {padding:8px}
+  #htt-sharing-dialog .flow-toggle {padding:8px;gap:6px}
+  #htt-sharing-dialog .quantity {font-size:13px!important}
+  #htt-sharing-dialog .htt-passcode span {font-size:inherit!important}
+}
+@media(max-width:599px){
+  #htt-sharing-dialog .htt-share-result-actions {grid-template-columns:1fr}
+  .flow-stage .share-pick {padding-right:6px}
+}
+@media(max-width:359px){
+  .flow-stage .share-pick {display:block}
+  .flow-stage .share-pick details {margin-left:34px}
+}
+@media(max-height:480px){
+  #htt-sharing-dialog {padding-block:5px;gap:4px}
+  .flow-footer {padding-top:4px}
+}
+#htt-sharing-dialog .share-notice {font-size:13px!important;max-width:100px}
+#htt-sharing-dialog .flow-body .share-pick[data-unavailable=true] .flow-toggle {cursor:default}
+#htt-sharing-dialog .flow-body .question-form input {box-sizing:border-box}
+#htt-sharing-dialog .flow-body .share-pick .question-line label {border:0}
+#htt-sharing-dialog .flow-stage .share-pick:not(.visit-choice):not(:has(details[open])) {padding-right:0}
+.flow-stage .share-pick:not(.visit-choice) :is(summary,.share-notice) {padding-inline:12px}
+@media(max-width:599px) {
+  #htt-sharing-dialog .question-form:has(#share-new-question) {flex-wrap:wrap}
+  #htt-sharing-dialog #share-new-question {flex-basis:100%}
+  #htt-sharing-dialog .question-form:has(#share-new-question) button {width:100%}
+}
