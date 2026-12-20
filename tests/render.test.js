@@ -474,6 +474,42 @@ test('Editing directions requires missing dose details and accepts half a tablet
   assert.equal(JSON.stringify(data),before);assert.deepEqual(errors,[]);dom.window.close();
 });
 
+test('closing a sidebar medication review restores the selected card and page position',async()=>{
+  const {w,errors}=await open();
+  try {
+    const d=w.document;
+    const card=d.querySelector('#sidecard .medication-card-button');
+    const pane=card.closest('.sidescroll');
+    Object.defineProperty(pane,'clientHeight',{value:500});
+    pane.getBoundingClientRect=()=>({top:100});
+    // jsdom has no layout. Mark the inline prompt and its trigger as visible.
+    w.HTMLElement.prototype.getClientRects=function(){
+      return this===card || this.matches('[data-med-review]') ? [this.getBoundingClientRect()] : [];
+    };
+    card.getBoundingClientRect=()=>({top:480-pane.scrollTop,height:150});
+    w.scrollTo=({top})=>{w.scrollY=top;};
+    pane.scrollTop=325;
+    w.scrollY=120;
+    for(const answer of ['✓ Yes, taking','? Not sure','✕ No, not taking']){
+      card.click(); await settle();
+      // Simulate scrolling the form into view above the original card position.
+      pane.scrollTop=470;
+      w.scrollY=185;
+      button(w,answer).click(); await settle();
+      if(answer==='✕ No, not taking'){
+        assert.equal(pane.scrollTop,470);
+        const prompt=pane.querySelector('[data-med-review="confirm"]');
+        [...prompt.querySelectorAll('button')].find(b=>b.textContent==='Save').click();
+        await settle();
+      }
+      assert.equal(pane.scrollTop,325);
+      assert.equal(w.scrollY,120);
+      assert.equal(d.activeElement,card);
+    }
+    assert.deepEqual(errors,[]);
+  } finally { w.close(); }
+});
+
 test('Yes saves without an amount or frequency and Not sure and Not taking remain available',async()=>{
   const scenarios=[{timing:{repeat:{frequency:1,period:1,periodUnit:'d'}}},{doseAndRate:[{doseQuantity:{value:1,unit:'tablet'}}]},{}];
   for(const dosage of scenarios) {

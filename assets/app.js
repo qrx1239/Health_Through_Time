@@ -415,11 +415,42 @@ class Component extends DCLogic {
     this.lastAddMedicationForm = form;
     this.reveal(form);
   }
+  rememberMedicationPosition(button) {
+    const pane = button?.closest('.sidescroll');
+    if (!pane || !button.getClientRects().length) return;
+    const top = button.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    this.medicationPosition = {
+      pane, name: button.dataset.medicationName, pid: this.state.pid,
+      offset: Math.max(0, top), pageY: window.scrollY
+    };
+  }
+  restoreMedicationPosition() {
+    const saved = this.medicationPosition;
+    this.medicationPosition = null;
+    if (!saved || saved.pid !== this.state.pid || !saved.pane.isConnected) return;
+    const {pane, name, offset, pageY} = saved;
+    const card = Array.from(pane.querySelectorAll('.medication-card-button'))
+      .find(button => button.dataset.medicationName === name);
+    if (!card?.getClientRects().length) return;
+
+    // The review form can scroll both the sidebar and the surrounding page.
+    // Recalculate from the card in case the rows above it changed height.
+    const bounds = card.getBoundingClientRect();
+    const target = Math.min(offset, Math.max(0, pane.clientHeight - bounds.height));
+    pane.scrollTop += bounds.top - pane.getBoundingClientRect().top - target;
+    if (window.scrollY !== pageY) window.scrollTo({top:pageY, behavior:'instant'});
+    card.focus({preventScroll:true});
+  }
   scrollToReviewPrompt() {
     if (typeof document === 'undefined') return;
     const visible = kind => Array.from(document.querySelectorAll('[data-med-review="'+kind+'"]')).find(el=>el.getClientRects().length>0);
     const prompt = visible('edit') || visible('confirm');
-    if (!prompt) { this.lastReviewPromptKey = null; return; }
+    if (!prompt) {
+      this.lastReviewPromptKey = null;
+      if (!this.state.confPop && !this.state.editPop) this.restoreMedicationPosition();
+      else this.medicationPosition = null;
+      return;
+    }
     const key = prompt.getAttribute('data-review-key');
     if (!key || key===this.lastReviewPromptKey) return;
     const previous = this.lastReviewPromptKey;
@@ -2834,7 +2865,10 @@ class Component extends DCLogic {
       .concat(st.showPast?groupedMedItems(pastHit,false,n=>Object.assign({},mkItem(n),{chev:'›'})):[]);
 
     for(const item of medItems)if(item.isMed){
-      item.cardClick=item.openIngredient || item.toggle;
+      item.cardClick=item.openIngredient || (event => {
+        if (!deceased && !item.open) this.rememberMedicationPosition(event?.currentTarget);
+        item.toggle(event);
+      });
       item.hasDialog=item.openIngredient?'dialog':undefined;
       item.cardExpanded=item.openIngredient?undefined:item.openStr;
     }
