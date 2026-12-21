@@ -128,11 +128,9 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 FHIR organizes health information into records called *resources*. The app requests 12 main resource types to build the timeline and side panel. Four of them describe different parts of a medication history.
 
-### Four ways a medicine can appear
+### Four places the same medicine can show up and disagree
 
-![Prescribed, dispensed, reported and given. Each answers a different question about a medicine, with an example of how the app shows it.](docs/guide/medication-resources.png)
-
-**Why it matters.** A patient can fill a prescription and later stop taking it. The fill date and the patient’s answer tell you different things.
+![Eleanor's furosemide in four records, like a pharmacist's medication reconciliation. The doctor's order (MedicationRequest) says 40 mg, 1 tablet twice a day, written May 5, 2024. The pharmacy's fill history (MedicationDispense) shows the last fill on Oct 22, 2026, a 90-day supply. What the patient says (MedicationStatement): Eleanor answers 1 tablet once a day, like her old bottle. What the care team gave (MedicationAdministration): a 40 mg IV furosemide injection in the hospital on May 1, 2024. Why it matters: the order says twice a day but Eleanor says once a day, and a fill shows she picked it up, not how she takes it. The app brings all four together so the difference becomes a question for her next visit.](docs/guide/medication-resources.png)
 
 <details open>
 <summary><strong>Explore all 12 FHIR resources and where they appear in the app</strong></summary>
