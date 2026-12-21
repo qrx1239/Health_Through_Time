@@ -450,6 +450,10 @@ test('dose editor separates amount, unit and frequency and saves a normalized pa
   assert([...w.document.getElementById(form.querySelector('.dose-unit').getAttribute('list')).options].some(x=>x.value==='mg'));
   [...form.querySelectorAll('button')].find(b=>b.textContent==='Save & complete review').click();await settle();
   assert.equal(card().querySelector('.medication-dose').textContent,'2.5 mg once a day');
+  button(w,'Emergency wallet card').click();
+  assert.equal(w.document.querySelector('.wc-med span').textContent,'2.5 mg once a day');
+  assert.match(w.document.querySelector('.wc-paper').textContent,/Reported taking/);
+  w.document.querySelector('.wallet-preview .wc-controls button').click();
   card().querySelector('.medication-card-button').click();await settle();
   button(w,'Taking it differently? Tell us').click();await settle();form=card().querySelector('[role="dialog"]');
   assert.equal(form.querySelector('.dose-amount').value,'2.5');assert.equal(form.querySelector('.dose-unit').value,'mg');
@@ -3467,6 +3471,12 @@ test('Remembered dose, optional reason, patient addition and allergy correction 
     assert.equal(saved.pedit['Example medicine A'].dosage.amount,'2');
     assert.equal(saved.allergyReviews.allergy1.reactionText,'Hives');
     assert.match(next.document.querySelector('#sidecard').textContent,/Personal supplement/);
+    button(next,'Emergency wallet card').click();
+    const wallet=next.document.querySelector('.wc-paper').textContent;
+    assert.match(wallet,/Personal supplement/);
+    assert.match(wallet,/2 tablets daily/);
+    assert.match(wallet,/correction/i);
+    assert.doesNotMatch(wallet,/Too expensive|Undated example medicine/);
     next.HTT_REMEMBER.save(next.HTT_RECORD,{...saved,added:[]});
     assert(!JSON.stringify(next.localStorage).includes('Personal supplement'));
   }finally{next.close();}
@@ -4158,3 +4168,74 @@ test('share questions sync with the visit draft and leave existing snapshots unc
    assert(!JSON.stringify(w.sessionStorage).includes('Later question'));
  }finally{w.close();}
 });
+test('wallet reflects yes, unsure and not taking without changing the prescription',async()=>{
+  const {dom,w,errors}=await open();
+  const d=w.document;
+  const card=()=>d.querySelector('#sidecard .medication-card-button');
+  const preview=()=>{
+    button(w,'Emergency wallet card').click();
+    return d.querySelector('#htt-wallet');
+  };
+  const close=()=>d.querySelector('#htt-wallet .wc-controls button').click();
+  const answer=async label=>{card().click();await settle();button(w,label).click();await settle();};
+  try{
+    const initial=preview();
+    const drug=initial.querySelector('.wc-med b').textContent;
+    assert.match(initial.textContent,/Unconfirmed orders/);
+    let prints=0;
+    w.print=()=>prints++;
+    button(w,'Print wallet card').click();
+    assert.equal(prints,1);
+    close();
+    assert(!d.querySelector('#htt-wallet'));
+    await answer('✓ Yes, taking');
+    assert.match(preview().textContent,/Reported taking/);
+    assert.equal(d.querySelector('.wc-med b').textContent,drug);
+    close();
+    await answer('? Not sure');
+    assert.match(preview().textContent,/Unsure/);
+    assert.doesNotMatch(d.querySelector('.wc-paper').textContent,/Reported taking/);
+    close();
+    await answer('✕ No, not taking');
+    assert(!preview().textContent.includes(drug));
+    close();
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
+test('wallet distinguishes unavailable, empty and documented allergies and safely prints only chart text',async()=>{
+  for(const fail of [[],['AllergyIntolerance','MedicationRequest','Condition']]){
+    const {dom,w,errors}=await open({data:{},fail});
+    try{
+      button(w,'Emergency wallet card').click();
+      const paper=w.document.querySelector('.wc-paper');
+      assert.match(paper.textContent,fail.length?/Allergy records could not load/:/No current entries returned/);
+      assert.doesNotMatch(paper.textContent,/No known allergies/);
+      if(fail.length)assert.match(paper.textContent,/Prescription records could not load/);
+      assert.deepEqual(errors,[]);
+    }finally{dom.window.close();}
+  }
+  const {dom,w}=await open({patientRecord:{...patient,deceasedBoolean:true}});
+  try{assert(!button(w,'Emergency wallet card'));}finally{dom.window.close();}
+});
+
+for(const file of ['eleanor','specialty-ra','oncology-crc','riverbend']){
+  test('wallet uses only the current patient and chart for '+file,async()=>{
+    const data={};
+    for(const {resource:r} of require('../assets/cases/'+file+'.json').entry)(data[r.resourceType]??=[]).push(r);
+    const {dom,w,errors}=await open({data,patientRecord:data.Patient[0]});
+    try{
+      button(w,'Emergency wallet card').click();
+      const paper=w.document.querySelector('.wc-paper');
+      assert(paper.textContent.includes(data.Patient[0].name[0].family));
+      assert.equal(paper.querySelector('img, a, canvas, script'),null);
+      if(file==='eleanor'){
+        assert.match(paper.textContent,/Penicillin · Hives \(moderate\)/);
+        assert.equal(paper.querySelectorAll('.wc-med').length,10);
+        assert.match(paper.textContent,/49 mg \/ 51 mg twice daily/);
+        assert.doesNotMatch(paper.textContent,/Lisinopril/i);
+      }
+      assert.deepEqual(errors,[]);
+    }finally{dom.window.close();}
+  });
+}

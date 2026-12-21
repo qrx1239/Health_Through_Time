@@ -106,6 +106,8 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 ### 2. Review your health information
 
+Select **Emergency wallet card** next to **Questions for my next visit** to preview the current chart. The card separates medicines you report taking from unconfirmed orders. It uses your saved dose changes and leaves out medicines you marked as not taking. Check the preview, then choose **Print wallet card**. Print one-sided at 100%, cut around each pair, and fold along the center line. Write in an emergency contact and reprint after changes. Printing this card does not create a sharing link.
+
 ![Choose a category under Your health information to find records from your clinics. What changed follows the selected timeline dates. What I added collects your notes. Connected records shows each clinic, when its records were updated, and what couldn’t load.](docs/guide/review-health-info.png)
 
 <details>

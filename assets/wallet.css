@@ -1,0 +1,60 @@
+.htt-compact-share-cell:has(.wallet-shortcut) {flex-wrap:wrap}
+#htt-wallet {
+  box-sizing:border-box;width:min(760px,96vw);max-width:none;max-height:92vh;
+  padding:20px;border:0;border-radius:16px;background:#f6f4f0;color:#142421;
+  font:15px/1.4 Arial,sans-serif;overflow:auto;
+}
+#htt-wallet::backdrop {background:#09292999}
+#htt-wallet * {box-sizing:border-box}
+.wc-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wc-controls h2 {margin:0 auto 0 0;font-size:21px}
+.wc-controls button {border:1px solid #106e68;border-radius:8px;padding:10px;color:#106e68;background:white;font-weight:bold;cursor:pointer;min-height:44px}
+.wc-controls .wc-print {background:#106e68;color:white}
+.wc-guide,.wc-help {margin:12px 0;color:#33433f}
+.wc-pair {display:flex;flex-wrap:wrap;justify-content:center;margin:12px auto;break-inside:avoid}
+.wc-face {
+  flex:none;width:3.375in;height:2.125in;background:white;outline:0.5pt solid #73847f;
+  display:flex;flex-direction:column;font:8pt/1.12 Arial,sans-serif;overflow-wrap:anywhere;
+}
+.wc-face+.wc-face {border-left:0.8pt dashed #829a94}
+.wc-band,.wc-foot,.wc-line {display:flex;align-items:center;justify-content:space-between;gap:4pt;padding:0 7pt}
+.wc-band {background:#103b3a;color:white;min-height:18pt;font-size:10pt;flex:none}
+.wc-band b {flex:none}
+.wc-band small {margin-left:auto;font-size:7pt;text-align:right;font-weight:bold}
+.wc-cross {background:#af3949;color:white;font:bold 13pt/14pt Arial;text-align:center;width:14pt;border-radius:3pt}
+.wc-body {flex:1;min-height:0}
+.wc-line {min-height:9.7pt;padding-block:.2pt;break-inside:avoid}
+.wc-line span {text-align:right}
+.wc-id {font-size:14pt;min-height:22pt}
+.wc-id span {font-size:8.3pt;flex:none}
+.wc-alert {color:#932939;background:#fcecee;border-radius:3pt;padding:4pt;margin:0 6pt 1pt;justify-content:flex-start}
+.wc-alert span {font-weight:bold;text-align:left}
+.wc-label,.wc-contact b {color:#106e68;text-transform:uppercase;font-size:7.5pt}
+.wc-group {padding:2pt 7pt}
+.wc-grid {columns:2;column-gap:6pt;margin-top:2pt;line-height:1.15}
+.wc-grid div {break-inside:avoid}
+.wc-contact {display:block;border-top:.6pt solid #ccd9d5;padding-top:3pt}
+.wc-contact span {display:block;text-align:left;padding-top:4pt}
+.wc-info {padding:2pt 7pt}
+.wc-rule {margin:0 7pt;height:16pt;border-bottom:.5pt solid #b4c3bd}
+.wc-pending {background:#fdf1d7;color:#775019;padding:1.4pt 7pt;font-weight:bold}
+.wc-med:nth-child(even) {background:#eff6f4}
+.wc-foot {min-height:10pt;color:#245d59;font-size:7pt;border-top:.4pt solid #ccd9d5}
+@media screen and (max-width:730px) {
+  #htt-wallet {padding:10px}
+  .wc-pair {gap:8px}
+  .wc-paper {min-width:3.375in}
+}
+@media print {
+  body:has(#htt-wallet[open]) {background:white!important}
+  body:has(#htt-wallet[open]) > :not(#htt-wallet),#htt-wallet .wc-help,#htt-wallet .wc-controls {display:none!important}
+  body:has(#htt-wallet[open]) > #htt-wallet[open] {
+    display:block!important;position:static!important;width:auto;max-height:none;height:auto;
+    overflow:visible;padding:0;margin:0;border-radius:0;background:white;
+    print-color-adjust:exact;-webkit-print-color-adjust:exact;
+  }
+  body:has(dialog[open]:not(#htt-wallet)) > #htt-wallet[open] {display:none!important}
+  #htt-wallet::backdrop {display:none}
+  #htt-wallet .wc-pair {margin:1mm auto 3mm;flex-wrap:nowrap}
+  #htt-wallet .wc-guide {font-size:10pt}
+}

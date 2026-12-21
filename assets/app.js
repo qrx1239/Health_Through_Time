@@ -3729,6 +3729,29 @@ class Component extends DCLogic {
         try{await window.HTT_HEALTH_LINK.stop(st.linkId);}
         catch(_){this.setState({healthLinkMessage:'Couldn’t confirm. The link may still work.'});}
       },
+      walletAvailable: !!(P && recordSource && !deceased),
+      openWallet: () => {
+        if (!P || !recordSource || deceased || st.refreshing) return;
+        // Use this chart's review state, independent of sharing choices and timeline filters.
+        const medicines=shareItems.filter(item=>item.answer?.status!=='not-taken').map(item=>{
+          const active=item.answer?.status==='active';
+          const confirmed=active && (item.patientEntered || !needsDoseDetails(item.name) || !!st.pedit[pid]?.[item.name]?.dose);
+          return {name:item.name, confirmed, unsure:item.answer?.status==='unknown',
+            directions:active ? item.answer.dose : item.directions};
+        });
+        window.HTT_WALLET.open({
+          name:sheetName || pname, birthDate, source:recordSource.sourceName,
+          synthetic:PT.syntheticDemo || recordSource.shareIdentity?.synthetic,
+          unavailable:recordSource.unavailable || [], medicines,
+          allergies:shareableAllergies.map(a=>({
+            label:a.kind==='Intolerance'?'INTOLERANCE':'ALLERGY',
+            text:[a.name,a.reaction || 'Reaction not recorded',a.certainty==='Unconfirmed' && a.certainty,
+              a.src==='pt' && 'Patient reported',reviewForSharing(a)].filter(Boolean).join(' · ')
+          })),
+          negatives:negativeAllergies.map(a=>a.negative),
+          conditions:shareDiagnoses.filter(c=>c.displayPolicy?.group!=='history').map(c=>c.name)
+        });
+      },
       identitySummary:[sheetName,birthDate].filter(Boolean).join(' · '),
       omitted:omitted.join(' · '),sheetName,sheetBorn:birthDate?'Born '+birthDate+' · ':'',
       healthLinkAllowed: !!(recordSource?.shareIdentity?.synthetic),
