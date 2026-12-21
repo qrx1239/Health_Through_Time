@@ -27,7 +27,7 @@
     } else if(/^Insulin glargine 100 units\/mL injection pen$/i.test(name)) {
       name='Insulin glargine 100 units/mL pen';
     }
-    return [name,directions];
+    return [name,directions.replace(/\.$/,'')];
   }
 
   function layout(paper,data) {

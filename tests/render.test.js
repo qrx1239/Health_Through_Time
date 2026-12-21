@@ -4197,6 +4197,18 @@ test('share questions sync with the visit draft and leave existing snapshots unc
    assert(!JSON.stringify(w.sessionStorage).includes('Later question'));
  }finally{w.close();}
 });
+test('wallet removes only the final period from directions and preserves the source',async()=>{
+  const text='Take 0.5 mg in the a.m. with food.';
+  const order={...input.MedicationRequest[0],dosageInstruction:[{text}]};
+  const {dom,w,errors}=await open({data:{MedicationRequest:[order]}});
+  try{
+    button(w,'Emergency wallet card').click();
+    assert.equal(w.document.querySelector('.wc-med span').textContent,'Take 0.5 mg in the a.m. with food');
+    assert.equal(order.dosageInstruction[0].text,text);
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
 test('wallet reflects yes, unsure and not taking without changing the prescription',async()=>{
   const {dom,w,errors}=await open();
   const d=w.document;
@@ -4261,6 +4273,8 @@ for(const file of ['eleanor','specialty-ra','oncology-crc','riverbend']){
       if(file==='eleanor'){
         assert.match(paper.textContent,/Penicillin · Hives \(moderate\)/);
         assert.equal(paper.querySelectorAll('.wc-med').length,10);
+        const insulin=[...paper.querySelectorAll('.wc-med')].find(row=>row.textContent.includes('Insulin glargine'));
+        assert.equal(insulin.querySelector('span').textContent,'10 units under the skin at bedtime');
         assert.match(paper.textContent,/49 mg \/ 51 mg twice daily/);
         assert.doesNotMatch(paper.textContent,/Lisinopril/i);
       }
