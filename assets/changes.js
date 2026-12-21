@@ -18,6 +18,7 @@
   };
   const icon = key => h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',
     'stroke-width':1.9,'aria-hidden':true},h('path',{d:icons[key]}));
+  const reading = new Intl.NumberFormat('en-US',{maximumSignificantDigits:21});
   const newest = (a,b) => b.day.localeCompare(a.day);
   const date = s => (s || '').slice(0,10);
 
@@ -114,9 +115,13 @@
         points.every(p=>Number.isFinite(p[2])) ? Math.abs((last[2]-first)/first) : -1;
       const show=compare || lab.demoLine ? points.slice(-3) : [last];
       const values=show.map(x=>String(x[2])).join(compare?' → ':' · ');
-      const when=show.map(x=>x[4]?fmtD(date(x[4])):ML(MI(x[0],x[1]))).join(' · ');
+      const resultDate=x=>x[4]?fmtD(date(x[4])):ML(MI(x[0],x[1]));
+      const when=show.map(resultDate).join(' · ');
+      const since=change>=0 && points.length>show.length
+        ? [reading.format(first),'→',reading.format(last[2]),lab.unit,'since',resultDate(points[0])].filter(Boolean).join(' ')
+        : '';
       const title=[lab.name,lab.seriesLabel].filter(Boolean).join(' · ');
-      const item={title,when,change,text:[values,lab.unit].filter(Boolean).join(' '),
+      const item={title,when,change,since,text:[values,lab.unit].filter(Boolean).join(' '),
         tag:show.length>1 ? (points.length>3?'Last 3 results':'Results') : 'Latest result',
         note:lab.demoLine && show.length>1?'Sample results may not be directly comparable.':
           lab.noTrend ? lab.comparisonNote : '',
@@ -191,7 +196,8 @@
         const selected=state.selected===item.key;
         return h('div',{class:'change-entry',key:item.key},
           h('button',{type:'button','data-sidebar-entry':'','aria-pressed':selected,onClick:e=>this.pick(item,e)},
-            h('b',null,item.title),item.tag && h('strong',null,item.tag),h('span',null,item.text),
+            h('b',null,item.title),item.tag && h('strong',null,item.tag),
+            item.since && h('strong',{class:'change-since',style:{textWrap:'balance'}},item.since),h('span',null,item.text),
             h('small',null,item.when),sparkline(item.points),item.note && h('small',null,item.note)),
           selected && h('button',{type:'button',class:'change-open',onClick:e=>m.open(item,e)},'View record details'));
       };

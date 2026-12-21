@@ -3885,6 +3885,29 @@ test('What changed ranks relative changes before single, zero-baseline and nonco
   }finally{dom.window.close();}
 });
 
+test('What changed shows the first reading only for ranked series with more than three results',async()=>{
+  const Observation=[];
+  for(const [name,values] of Object.entries({
+    Ranked:[8.4,8,7.9,7.4], Three:[9,8,7], Single:[1], Zero:[0,1,2,3], Incomparable:[10,20,30,40]
+  })){
+    values.forEach((value,i)=>Observation.push({...input.Observation[0],id:name+i,
+      effectiveDateTime:'2024-05-'+(10+i),code:{text:name,coding:[{system:'https://example.org',code:name}]},
+      valueQuantity:{value,unit:'mg/dL'},method:name==='Incomparable'?undefined:{text:'Standard'},
+      performer:[{display:'Clinic'}],referenceRange:[{high:{value:100}}]}));
+  }
+  const {dom,w,errors}=await open({data:{Observation}});
+  try{
+    button(w,'All time').click();await settle();
+    const side=await medicationChanges(w);
+    assert.deepEqual([...side.querySelectorAll('.change-since')].map(e=>e.textContent),
+      ['8.4 → 7.4 mg/dL since May 10, 2024']);
+    button(w,'Custom dates').click();await settle();
+    await changeEndpoint(w,'From',2024,5,11);
+    assert.equal(side.querySelector('.change-since'),null);
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
 test('What changed ranks Eleanor’s selected dates and explains collapsed-only sections',async()=>{
   const data={};
   for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
@@ -3896,11 +3919,17 @@ test('What changed ranks Eleanor’s selected dates and explains collapsed-only 
     const side=await medicationChanges(w);
     const top=()=>[...side.querySelectorAll('.labs > .change-entry b')].map(b=>b.textContent);
     assert.deepEqual(top(),['NT-proBNP','LDL cholesterol']);
+    assert.deepEqual([...side.querySelectorAll('.labs > .change-entry .change-since')].map(e=>e.textContent),
+      ['1,450 → 310 pg/mL since May 10, 2022','120 → 60 mg/dL since May 10, 2022']);
+    const headline=side.querySelector('.labs .change-since');
+    assert.equal(headline.previousElementSibling.textContent,'Last 3 results');
+    assert.equal(headline.nextElementSibling.textContent,'410 · 360 · 310 pg/mL');
     assert.match(side.querySelector('.labs .change-more b').textContent,/ejection fraction/i);
     assert.match(side.querySelector('.labs').textContent,/Sample results may not be directly comparable/);
     assert.equal(side.querySelectorAll('.change-empty').length,0);
     button(w,'Last year').click();await settle();
     assert.deepEqual(top(),['NT-proBNP','A1c']);
+    assert.equal(side.querySelectorAll('.change-since').length,0);
     assert.deepEqual([...side.querySelectorAll('summary + .change-empty')].map(e=>e.textContent),[
       'No hospital stays, emergency or urgent care visits, or condition changes in these dates.',
       'No medication changes in these dates.']);
