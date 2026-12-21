@@ -134,7 +134,7 @@ FHIR organizes health information into records called *resources*. The app reque
 
 **Why it matters.** A patient can fill a prescription and later stop taking it. The fill date and the patient’s answer tell you different things.
 
-<details>
+<details open>
 <summary><strong>Explore all 12 FHIR resources and where they appear in the app</strong></summary>
 
 <table>
@@ -201,7 +201,7 @@ FHIR organizes health information into records called *resources*. The app reque
 2. **Collect the records.** Each search requests 100 results per page. The app follows every next-page link.
 3. **Check the results.** The app checks that each record belongs to the patient and filters out draft prescriptions.
 
-<details>
+<details open>
 <summary><strong>See all 12 FHIR requests and the medication search fallback</strong></summary>
 
 Each search uses the authorized patient ID (`{id}`) and requests 100 results per page (`_count=100`). The app follows every next-page link.
@@ -225,7 +225,7 @@ The four medication searches use `_include` to retrieve linked `Medication` reco
 
 </details>
 
-<details>
+<details open>
 <summary><strong>Show code · Patient ID checks, pagination and result filtering</strong></summary>
 
 **In the code.** The app verifies the patient ID before building each search. ([assets/start.js, lines 123–134](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L123-L134))
@@ -270,7 +270,7 @@ You start in Health Through Time™ and choose a fictional patient. SMART calls 
 
 The app includes Eleanor Smith’s patient ID in the server address. The sandbox uses that ID to skip its second patient picker.
 
-<details>
+<details open>
 <summary><strong>Show code · Build the server address</strong></summary>
 
 [launch.html, lines 189–197](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/launch.html#L189-L197) passes the selected ID to [authorize.js, lines 5–13](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L5-L13). The part in braces represents the encoded launch options.
@@ -289,7 +289,7 @@ The SMART library finds the sign-in and token endpoints by checking `.well-known
 
 The sandbox grants **read-only access** to the approved records, such as prescriptions, allergies and lab results. The app cannot edit Eleanor’s chart.
 
-<details>
+<details open>
 <summary><strong>Show code · Request read access</strong></summary>
 
 [authorize.js, lines 15–20](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L15-L20) calls `authorize()` to start sign-in. The `scope` line is abbreviated here.
@@ -305,7 +305,7 @@ return FHIR.oauth2.authorize({
 
 </details>
 
-<details>
+<details open>
 <summary><strong>See the full list of requested permissions</strong></summary>
 
 Each permission is called a *scope*. In [authorize.js L17](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L17), `launch/patient` asks for the selected patient’s ID. The scopes `openid` and `fhirUser` ask who signed in. The remaining scopes request read access to the record types in [Requirement 2](#requirement-2--fhir-data-retrieval-and-use).
@@ -335,7 +335,7 @@ The sandbox may grant fewer permissions. **Record availability** shows whether a
 
 After approval, the sandbox sends you back to the app. The app checks that the patient ID in the returned chart matches the ID from sign-in. **If either ID is missing or they differ, the timeline stays closed.**
 
-<details>
+<details open>
 <summary><strong>Show code · Finish sign-in and check the patient</strong></summary>
 
 [start.js, lines 251–262](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L251-L262) calls `ready()` to complete sign-in. The library checks that `state` matches the original request and exchanges a short-lived authorization code for a temporary access token.
@@ -368,7 +368,7 @@ The [SMART launch rules](https://hl7.org/fhir/smart-app-launch/app-launch.html) 
 
 </details>
 
-<details>
+<details open>
 <summary><strong>Teaching patient setup, Riverbend Clinic and record refresh</strong></summary>
 
 **Restoring a teaching patient.** Before sign-in, [launch.html L112–148](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/launch.html#L112-L148) checks `GET https://r4.smarthealthit.org/Patient/{id}`. Only a missing patient (`404` or `410`) triggers a `POST` of that patient’s FHIR transaction bundle to `https://r4.smarthealthit.org`. This setup is separate from read-only chart access. Other sandbox patients skip it.
@@ -481,7 +481,7 @@ Missing or unfamiliar statuses never count as active. Reported use has its own l
 
 The allergy view, record details and shared summary distinguish these cases and flag incomplete or conflicting records.
 
-<details>
+<details open>
 <summary><strong>Show code · How the app checks permission to read records</strong></summary>
 
 The app checks granted scopes before searching. If the server omits the scope list, the app attempts all record types. ([assets/fhir-data.js, lines 788–794](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/fhir-data.js#L788-L794))
@@ -530,7 +530,7 @@ If authorization expires while you’re using the app, signing in again preserve
 
 </details>
 
-<details>
+<details open>
 <summary><strong>Show code · How the inactivity timer works</strong></summary>
 
 The warning appears one minute before sign-out. Only user activity resets the timer. ([assets/privacy.js, line 4](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/privacy.js#L4) and [lines 168–176](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/privacy.js#L168-L176))
@@ -718,7 +718,7 @@ The summary includes the patient’s name, date of birth when available, selecte
 
 The app creates a FHIR document with three required sections — **Medication Summary**, **Allergies and Intolerances**, and **Problems**. It links patient answers to prescriptions and encrypts the snapshot before uploading it.
 
-<details>
+<details open>
 <summary><strong>View both code examples</strong></summary>
 
 #### Linking the patient’s answer to the prescription
