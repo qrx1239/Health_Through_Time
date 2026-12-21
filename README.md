@@ -173,7 +173,7 @@ FHIR organizes health information into records called *resources*. The app reque
 
 ### Four places the same medicine can show up and disagree
 
-![Eleanor's furosemide in four records, like a pharmacist's medication reconciliation. The doctor's order (MedicationRequest) says 40 mg, 1 tablet twice a day, written May 5, 2024. The pharmacy's fill history (MedicationDispense) shows the last fill on Oct 22, 2026, a 90-day supply. What the patient says (MedicationStatement): Eleanor answers 1 tablet once a day, like her old bottle. What the care team gave (MedicationAdministration): a 40 mg IV furosemide injection in the hospital on May 1, 2024. Why it matters: the order says twice a day but Eleanor says once a day, and a fill shows she picked it up, not how she takes it. The app brings all four together so the difference becomes a question for her next visit.](docs/guide/medication-resources.png)
+![Eleanor's furosemide in four records, like a pharmacist's medication reconciliation. The doctor's order (MedicationRequest) says 40 mg, 1 tablet twice a day, written May 5, 2024. The pharmacy's fill history (MedicationDispense) shows the last fill on Oct 22, 2026, a 90-day supply. What the patient says (MedicationStatement): Eleanor answers 1 tablet once a day, like her old bottle. What the care team gave (MedicationAdministration): a 40 mg IV furosemide injection in the hospital on May 1, 2024. Why it matters: the order says twice a day but Eleanor says once a day, and a fill shows the pharmacy dispensed it. It doesn’t tell us how she takes it. The app brings all four together so the difference becomes a question for her next visit.](docs/guide/medication-resources.png)
 
 ![12 FHIR resources grouped by where they appear in the app. Each is a read permission requested at sign-in. Patient header: patient/Patient.read identifies the patient at the top of the timeline. Key health events: patient/Condition.read shows diagnoses and how they changed; patient/Encounter.read shows hospital stays, urgent care visits, and office visits. Side panel: patient/AllergyIntolerance.read lists allergies and reactions; patient/Immunization.read lists recorded vaccines. Medications: patient/MedicationRequest.read shows what was prescribed, with the order status, directions, and dates; patient/MedicationDispense.read shows when a pharmacy filled it, on the timeline and as the last-fill date; patient/MedicationStatement.read shows what someone reported taking, kept separate from the prescription; patient/MedicationAdministration.read shows when the care team gave a dose, such as an infusion, shared as Infusions and injections given. Health records: patient/Observation.read shows lab results, blood pressure, and other readings; patient/Procedure.read shows tests and procedures that were done; patient/DiagnosticReport.read shows findings and conclusions from reports.](docs/guide/fhir-resources.png)
 
@@ -214,7 +214,7 @@ The four medication searches use `_include` to retrieve linked `Medication` reco
 <details open>
 <summary><img src="docs/guide/bars/r2-code.svg" height="22" alt=""> <strong>Show code · Patient ID checks, pagination, and result filtering</strong></summary>
 
-**In the code.** The app verifies the patient ID before building each search. ([assets/start.js, lines 123–134](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L123-L134))
+**In the code.** The app verifies the patient ID before building each search. ([assets/start.js, lines 123–134](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/start.js#L123-L134))
 
 ```js
 const patient = await fhirRead(()=>client.patient.read({signal}));
@@ -225,7 +225,7 @@ if (type === 'MedicationRequest' || type === 'MedicationStatement' || type === '
 const search=()=>fhirRead(()=>client.request({url:type+'?'+query,signal},{flat:true,pageLimit:0}));
 ```
 
-The result filter checks patient ownership and excludes draft prescriptions. ([assets/start.js, lines 143–144](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L143-L144))
+The result filter checks patient ownership and excludes draft prescriptions. ([assets/start.js, lines 143–144](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/start.js#L143-L144))
 
 ```js
 records[type] = result.filter(r => r.resourceType === type && HTT_FHIR.belongs(r, patient.id)
@@ -269,7 +269,7 @@ The app includes Eleanor Smith’s patient ID in the server address. The sandbox
 <details open>
 <summary><img src="docs/guide/bars/r3-code.svg" height="22" alt=""> <strong>Show code · Build the server address</strong></summary>
 
-[launch.html, lines 189–197](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/launch.html#L189-L197) passes the selected ID to [authorize.js, lines 5–13](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L5-L13). The part in braces represents the encoded launch options.
+[launch.html, lines 189–197](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/launch.html#L189-L197) passes the selected ID to [authorize.js, lines 5–13](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/authorize.js#L5-L13). The part in braces represents the encoded launch options.
 
 ```text
 https://launch.smarthealthit.org/v/r4/sim/{encoded-launch-options}/fhir
@@ -288,7 +288,7 @@ The sandbox grants **read-only access** to the approved records, such as prescri
 <details open>
 <summary><img src="docs/guide/bars/r3-code.svg" height="22" alt=""> <strong>Show code · Request read access</strong></summary>
 
-[authorize.js, lines 15–20](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L15-L20) calls `authorize()` to start sign-in. The `scope` line is abbreviated here.
+[authorize.js, lines 15–20](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/authorize.js#L15-L20) calls `authorize()` to start sign-in. The `scope` line is abbreviated here.
 
 ```js
 return FHIR.oauth2.authorize({
@@ -306,7 +306,7 @@ return FHIR.oauth2.authorize({
 <details open>
 <summary><img src="docs/guide/bars/r3-code.svg" height="22" alt=""> <strong>See the full list of requested permissions</strong></summary>
 
-Each permission is called a *scope*. In [authorize.js L17](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L17), `launch/patient` asks for the selected patient’s ID. The scopes `openid` and `fhirUser` ask who signed in. The remaining scopes request read access to the record types in [Requirement 2](#requirement-2--fhir-data-retrieval-and-use).
+Each permission is called a *scope*. In [authorize.js L17](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/authorize.js#L17), `launch/patient` asks for the selected patient’s ID. The scopes `openid` and `fhirUser` ask who signed in. The remaining scopes request read access to the record types in [Requirement 2](#requirement-2--fhir-data-retrieval-and-use).
 
 ```text
 patient/Patient.read
@@ -336,13 +336,13 @@ After approval, the sandbox sends you back to the app. The app checks that the p
 <details open>
 <summary><img src="docs/guide/bars/r3-code.svg" height="22" alt=""> <strong>Show code · Finish sign-in and check the patient</strong></summary>
 
-[start.js, lines 251–262](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L251-L262) calls `ready()` to complete sign-in. The library checks that `state` matches the original request and exchanges a short-lived authorization code for a temporary access token.
+[start.js, lines 251–262](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/start.js#L251-L262) calls `ready()` to complete sign-in. The library checks that `state` matches the original request and exchanges a short-lived authorization code for a temporary access token.
 
 ```js
 try { client = await FHIR.oauth2.ready(); }
 ```
 
-[start.js, lines 122–126](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L122-L126) uses `client.patient.read()` to check the chart. Only then does [client.request()](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L128-L146) retrieve the permitted records for the timeline.
+[start.js, lines 122–126](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/start.js#L122-L126) uses `client.patient.read()` to check the chart. Only then does [client.request()](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/start.js#L128-L146) retrieve the permitted records for the timeline.
 
 </details>
 
@@ -354,7 +354,7 @@ try { client = await FHIR.oauth2.ready(); }
 
 ![SMART sign-in settings. Launch type 3, standalone: starts a patient standalone launch and adds the patient ID, so there's no second patient picker (in the hotel story, Eleanor is already chosen). FHIR server, iss: sandboxIss: gives the SMART library the server address (the hotel address). Client ID, my_web_app: tells the sandbox which app is asking (the friend's name on the visitor list). Client secret, none: a browser app can't keep a password private (no password to hide). Redirect URI, index.html: brings the browser back to the app's return page after approval (the return address for the claim ticket). Client library, fhirclient 3.0.1: loads from jsDelivr, handles sign-in, and adds the access token to each FHIR request (reads the lobby sign, visits both counters, and holds the room key).](docs/guide/smart-settings.png)
 
-**See the code:** [Launch type](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L3-L10) · [FHIR server](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L11-L13) · [Client ID](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L16) · [Client secret](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L15-L20) · [Redirect URI](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L18) · [Client library](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/index.html#L14)
+**See the code:** [Launch type](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/authorize.js#L3-L10) · [FHIR server](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/authorize.js#L11-L13) · [Client ID](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/authorize.js#L16) · [Client secret](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/authorize.js#L15-L20) · [Redirect URI](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/authorize.js#L18) · [Client library](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/index.html#L15)
 
 <details>
 <summary><img src="docs/guide/bars/r3-details.svg" height="22" alt=""> <strong>How the library protects the sign-in code</strong></summary>
@@ -368,11 +368,11 @@ The [SMART launch rules](https://hl7.org/fhir/smart-app-launch/app-launch.html) 
 <details open>
 <summary><img src="docs/guide/bars/r3-details.svg" height="22" alt=""> <strong>Teaching patient setup, Riverbend Clinic, and record refresh</strong></summary>
 
-**Restoring a teaching patient.** Before sign-in, [launch.html L112–148](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/launch.html#L112-L148) checks `GET https://r4.smarthealthit.org/Patient/{id}`. Only a missing patient (`404` or `410`) triggers a `POST` of that patient’s FHIR transaction bundle to `https://r4.smarthealthit.org`. This setup is separate from read-only chart access. Other sandbox patients skip it.
+**Restoring a teaching patient.** Before sign-in, [launch.html L112–148](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/launch.html#L112-L148) checks `GET https://r4.smarthealthit.org/Patient/{id}`. Only a missing patient (`404` or `410`) triggers a `POST` of that patient’s FHIR transaction bundle to `https://r4.smarthealthit.org`. This setup is separate from read-only chart access. Other sandbox patients skip it.
 
-**Connecting Riverbend Clinic.** For the complex care teaching patient, the app [matches the synthetic ID, official name, and birth date](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/record-sources.js#L11-L35) before offering a second record. Riverbend uses a [sample file](assets/cases/riverbend.json), so you sign in only once. Switch between timelines or choose records from both for one summary. The connection survives a reload until you remove it or sign out.
+**Connecting Riverbend Clinic.** For the complex care teaching patient, the app [matches the synthetic ID, official name, and birth date](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/record-sources.js#L11-L36) before offering a second record. Riverbend uses a [sample file](assets/cases/riverbend.json), so you sign in only once. Switch between timelines or choose records from both for one summary. The connection survives a reload until you remove it or sign out.
 
-**Refreshing records.** [Refresh records](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/app.js#L932-L1004) checks the selected source. If a reviewed prescription or allergy changes, the app asks before clearing the affected answers. If the refresh fails, earlier records stay visible with a warning. The retrieval date shows when the app fetched the records. The summary date shows when you created the shared copy.
+**Refreshing records.** [Refresh records](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/app.js#L932-L1005) checks the selected source. If a reviewed prescription or allergy changes, the app asks before clearing the affected answers. If the refresh fails, earlier records stay visible with a warning. The retrieval date shows when the app fetched the records. The summary date shows when you created the shared copy.
 
 </details>
 
@@ -386,7 +386,7 @@ The [SMART launch rules](https://hl7.org/fhir/smart-app-launch/app-launch.html) 
 
 Read the timeline from left to right. Find a medication change, then look above and below it for visits and test results around the same date. Select an item in the app for details.
 
-![Timeline symbols grouped by section. Key health events: Visit shows the visit type, date, and reason; Condition milestone shows what changed, when, and what the care team wrote. Medications: Supply or reported use means filled or reported taking; Stopped medicine means discontinued or reported stopped; Directions changed marks a dose or directions change; Needs your review marks something to confirm, like records that disagree. Health records, labs and vitals: red triangle above normal, green dot normal, blue square below normal, open circle range varies (no normal range to compare it to), and a line connecting comparable readings. Health records, tests and procedures: test with a report, test done but no report found, and procedure. Your entries: Patient entry is something you added to compare with your care team's record.](docs/guide/timeline-symbols.png)
+![Timeline symbols grouped by section. Key health events: Visit shows the visit type, date, and reason; Condition milestone shows what changed, when, and what the care team wrote. Medications: Recorded supply / taking reported means filled or reported taking; Discontinued / no longer taking means the order ended or you said you stopped taking it; Directions changed marks a dose or directions change; Needs your review marks something to confirm, like records that disagree. Health records, labs and vitals: red triangle above normal, green dot normal, blue square below normal, open circle range varies (no normal range to compare it to), and a line connecting comparable readings. Health records, tests and procedures: test with a report, test done but no report found, and procedure. Your entries: Patient entry is something you added to compare with your care team's record.](docs/guide/timeline-symbols.png)
 
 <img src="docs/guide/bars/r4-sub.svg" width="72" height="6" alt="">
 
@@ -445,6 +445,8 @@ Missing or unfamiliar statuses never count as active. Reported use has its own l
 
 ![Record availability lists what each clinic returned. 1, Check the timeline with All time; a blank row alone can't tell you whether a visit or test took place. 2, Open Record availability; here the clinic sent 17 prescriptions and zero vaccine records, and the patient may still have had vaccines. 3, Look for a notice at the top; if a request failed, it names what's missing and condition cards show Couldn't load.](docs/guide/missing-records.png)
 
+*The counts in this example reflect one sandbox visit. They can vary by patient, clinic, and when the records were retrieved.*
+
 #### How to interpret allergy records
 
 ![Three allergy results. No known allergies: documented on purpose by the clinic; a drug allergy note says nothing about food or other allergies. No entries returned: the search worked but found nothing, which doesn't mean there are no allergies. Couldn't load: the request failed, so the allergy history couldn't be checked.](docs/guide/allergy-records.png)
@@ -454,7 +456,7 @@ The allergy view, record details, and shared summary distinguish these cases and
 <details open>
 <summary><img src="docs/guide/bars/r4-code.svg" height="22" alt=""> <strong>Show code · How the app checks permission to read records</strong></summary>
 
-The app checks granted scopes before searching. If the server omits the scope list, the app attempts all record types. ([assets/fhir-data.js, lines 788–794](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/fhir-data.js#L788-L794))
+The app checks granted scopes before searching. If the server omits the scope list, the app attempts all record types. ([assets/fhir-data.js, lines 788–794](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/fhir-data.js#L788-L794))
 
 ```js
 function scopeGranted(scope, resourceType) {
@@ -506,7 +508,7 @@ If authorization expires while you’re using the app, signing in again preserve
 <details open>
 <summary><img src="docs/guide/bars/r5-code.svg" height="22" alt=""> <strong>Show code · How the inactivity timer works</strong></summary>
 
-The warning appears one minute before sign-out. Only user activity resets the timer. ([assets/privacy.js, line 4](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/privacy.js#L4) and [lines 168–176](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/privacy.js#L168-L176))
+The warning appears one minute before sign-out. Only user activity resets the timer. ([assets/privacy.js, line 4](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/privacy.js#L4) and [lines 168–176](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/privacy.js#L168-L176))
 
 ```js
 const IDLE=15*60*1000, WARNING=60000, deadlineKey='htt:idle-until';
@@ -708,7 +710,7 @@ The app creates a FHIR document with three required sections — **Medication Su
 
 #### Linking the patient’s answer to the prescription
 
-A separate `MedicationStatement` identifies the patient as the source of each answer and links it to the original prescription when available. ([assets/health-link.js, lines 444–452](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/health-link.js#L444-L452))
+A separate `MedicationStatement` identifies the patient as the source of each answer and links it to the original prescription when available. ([assets/health-link.js, lines 444–452](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/health-link.js#L444-L452))
 
 ```js
 if(section.kind==='meds' && row.answer){
@@ -728,7 +730,7 @@ The browser sends the passcode to the demo service when creating the link. The S
 
 #### Encrypting the snapshot
 
-The browser generates a fresh encryption key for each summary. The key travels in the QR code or link and stays out of the upload. ([assets/health-link.js, lines 720–722](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/health-link.js#L720-L722))
+The browser generates a fresh encryption key for each summary. The key travels in the QR code or link and stays out of the upload. ([assets/health-link.js, lines 720–722](https://github.com/qrx1239/Health_Through_Time/blob/7ed39d79c2b1f4a0d8cbddb34c7af36cc5debd67/assets/health-link.js#L720-L722))
 
 ```js
 const key=crypto.getRandomValues(new Uint8Array(32));
