@@ -645,7 +645,7 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
 }
 // Keep the management credential and passcode in this signed-in tab.
 // The recipient URL, its decryption key and the record are never stored here.
-const periods={'24 hours':86400,'7 days':604800,'30 days':2592000};
+const periods={'30 minutes':1800,'24 hours':86400,'7 days':604800,'30 days':2592000};
 let storageKey,links=[],timer,temporary=false;
 const pending=new Set();
 function save(){
@@ -736,7 +736,7 @@ async function publish(documentBundle,duration,onProgress,retrievedAt,sections){
    if(!uploaded.ok||!valid())throw Error('Could not host the summary');
    const url='https://viewer.tcpdev.org/shlink.html#shlink:/'+base64url(JSON.stringify({url:manifest,key:base64url(key),exp,flag:'P',label:'Health Through Time™ demo summary'}));
    const number=(links[0]?.number||0)+1;
-   links.unshift({id,exp,number,passcode,token:managementToken,status:'Active'});
+   links.unshift({id,exp,seconds:periods[duration],number,passcode,token:managementToken,status:'Active'});
    save();check();notify();
    return {url,id,number,exp};
  }catch(e){await disable(id,managementToken).catch(()=>{});throw e;}
@@ -756,6 +756,63 @@ function createOriginal(data,documentBundle,duration,onProgress){
 root.addEventListener('focus',check);
 document.addEventListener('visibilitychange',check);
 root.HTT_HEALTH_LINK={shortName,displayTime,create,createOriginal,bundle,medicationNote,fillNote,freshness,freshnessSection,begin,clear,list,stop};
+// Always read the absolute expiry used in the QR payload, including after tab sleep.
+function remainingTime(seconds){
+ const pad=n=>String(n).padStart(2,'0');
+ const days=Math.floor(seconds/86400);
+ return (days?days+'d ':'')+(seconds>=3600?pad(Math.floor(seconds/3600)%24)+':':'')+
+   pad(Math.floor(seconds/60)%60)+':'+pad(seconds%60);
+}
+if(root.customElements)customElements.define('htt-countdown',class extends HTMLElement{
+ connectedCallback(){
+   const link=links.find(l=>l.id===this.dataset.linkId && l.status==='Active');
+   if(!link)return;
+   const compact=!!this.closest('htt-link-manager');
+   const clock=document.createElement('time');
+   clock.setAttribute('role','timer');
+   clock.setAttribute('aria-live','off');
+   const line=document.createElement('div');
+   line.append(clock,' remaining');
+   const title=document.createElement('b');
+   const meter=document.createElement('progress');
+   meter.setAttribute('aria-hidden','true');
+   if(compact){
+     this.replaceChildren(line);
+   }else{
+     meter.max=link.seconds || Math.max(1,link.exp-Date.now()/1000);
+     const until=document.createElement('small');
+     until.textContent='Expires '+new Date(link.exp*1000).toLocaleString('en-US',{
+       month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'
+     });
+     this.replaceChildren(title,line,meter,until);
+   }
+   this.tick=()=>{
+     clearTimeout(this.timer);
+     if(!this.isConnected || link.status!=='Active')return;
+     const ms=link.exp*1000-Date.now();
+     if(ms<=0){check();return;}
+     const seconds=Math.ceil(ms/1000);
+     clock.textContent=remainingTime(seconds);
+     this.classList.toggle('ending',seconds<=60);
+     if(!compact){
+       title.textContent=seconds<=60?'Sharing ends soon':'Sharing active';
+       meter.value=ms/1000;
+     }
+     this.timer=setTimeout(this.tick,(ms-1)%1000+1);
+   };
+   document.addEventListener('visibilitychange',this.tick);
+   this.tick();
+ }
+ disconnectedCallback(){
+   clearTimeout(this.timer);
+   document.removeEventListener('visibilitychange',this.tick);
+ }
+});
+function countdown(id){
+ const element=document.createElement('htt-countdown');
+ element.dataset.linkId=id;
+ return element;
+}
 function codeLabel(id){
  const link=links.find(l=>l.id===id && l.status==='Active' && l.exp*1000>Date.now());
  const code=link?.passcode;
@@ -785,7 +842,7 @@ if(root.customElements)customElements.define('htt-link-code',class extends HTMLE
    if(!label)return;
    const hint=document.createElement('span');
    hint.textContent="Say this code out loud to the person scanning. The link won't open without it. After 5 wrong tries, the link stops working.";
-   this.append(label,hint);
+   this.append(countdown(this.dataset.linkId),label,hint);
  }
 });
 if(root.customElements)customElements.define('htt-link-manager',class extends HTMLElement{
@@ -825,6 +882,7 @@ if(root.customElements)customElements.define('htt-link-manager',class extends HT
            label.setAttribute('role','alert');
          }
        };
+       row.append(countdown(l.id));
        const code=codeLabel(l.id);
        if(code)row.append(code);
        row.append(button);

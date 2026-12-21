@@ -45,7 +45,7 @@
     @media(max-width:760px){textarea,select,input{font-size:1rem}label:has(input[type=checkbox]){min-height:44px}}
   </style>
   <link rel="stylesheet" href="./assets/privacy.css?v=1">
-  <link rel="stylesheet" href="./assets/link-controls.css?v=passcode1">
+  <link rel="stylesheet" href="./assets/link-controls.css?v=countdown1">
 </head>
 <body>
   <main>
@@ -125,7 +125,7 @@
         <fieldset id="pick-results"><legend>Choose results and medication reports</legend></fieldset>
         <p id="picked-results" role="status"></p>
         <htt-link-manager aria-live="polite"></htt-link-manager>
-        <label>Link expires after <select id="duration"><option>24 hours</option><option>7 days</option><option>30 days</option></select></label>
+        <label>Link expires after <select id="duration"><option>30 minutes</option><option>24 hours</option><option>7 days</option><option>30 days</option></select></label>
         <button id="share" type="button">Create health link</button>
         <p id="share-status" role="status"></p>
         <div id="share-output" hidden>
@@ -145,7 +145,7 @@
   </main>
   <script src="./assets/privacy.js?v=med-reviews-ips1"></script>
   <script src="./assets/fhir-data.js?v=med-reviews-ips1"></script>
-  <script src="./assets/health-link.js?v=sheet1"></script>
+  <script src="./assets/health-link.js?v=countdown1"></script>
   <script src="./assets/allergy-record.js?v=availability"></script>
   <script>
     const loinc = "http://loinc.org";

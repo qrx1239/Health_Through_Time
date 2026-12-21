@@ -14,3 +14,35 @@ htt-link-code .htt-passcode {display:block;font-size:24px;margin-bottom:4px}
   htt-link-code,.htt-passcode,htt-link-manager {display:none!important}
   .htt-print-code-note {display:block}
 }
+
+.flow-stage .htt-expiry {grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.htt-expiry button {min-height:74px;padding:9px 4px;background:white;border-color:var(--border);color:var(--text-2)}
+.htt-expiry button:hover {background:#eff7f5}
+.htt-expiry button[aria-pressed=true] {background:#e3f1ee;color:#07534e;border-color:var(--link);box-shadow:inset 0 0 0 1px var(--link)}
+.htt-expiry small {display:block;font-size:12px;font-weight:500;margin-top:3px;color:#52645f}
+#htt-sharing-dialog .htt-share-ready {max-width:760px}
+.htt-scan-panel {display:grid;grid-template-columns:38% 1fr;align-items:center;gap:18px;margin-bottom:6px}
+.htt-scan-code {display:grid;justify-items:center;min-width:0;font-size:14px}
+.htt-scan-panel htt-link-code {text-align:left;min-width:0}
+.htt-scan-panel:has(.large-qr) {grid-template-columns:1fr}
+.htt-scan-panel:has(.large-qr) .htt-scan-code {width:min(100%,510px);margin:auto}
+.htt-share-ready .flow-until {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#htt-sharing-dialog .flow-until button {background:#fff9f7;border:1px solid #dfbdb3;border-radius:9px;padding:10px 15px;text-decoration:none;flex:none}
+htt-countdown {display:block;font-variant-numeric:tabular-nums;color:#103b3a;--clock-color:#106e68}
+htt-countdown.ending {--clock-color:#a26717;color:#75501a;background:#fdf1d7}
+htt-link-code htt-countdown {padding:14px 18px;background:#e5f3ef;border-radius:14px;margin-bottom:12px;text-align:left;font-size:14px}
+htt-link-code htt-countdown b {font-size:15px}
+htt-link-code htt-countdown b::before {content:'';display:inline-block;width:9px;height:9px;margin-right:9px;border-radius:50%;background:var(--clock-color)}
+htt-link-code htt-countdown time {font-weight:750;font-size:clamp(28px,4vw,39px);letter-spacing:-1px}
+htt-link-code htt-countdown small {display:block;margin-top:8px;font-size:13px}
+htt-countdown progress {display:block;width:100%;height:6px;border:0;border-radius:4px;overflow:hidden;appearance:none;background:#c8ded8}
+htt-countdown progress::-webkit-progress-bar {background:#c8ded8}
+htt-countdown progress::-webkit-progress-value {background:var(--clock-color)}
+htt-countdown progress::-moz-progress-bar {background:var(--clock-color)}
+htt-link-manager htt-countdown {font-weight:700;border-radius:5px;padding:2px 4px}
+@media(max-width:650px){
+  .flow-stage .htt-expiry {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .htt-scan-panel {grid-template-columns:1fr;gap:10px}
+  htt-link-code htt-countdown {padding:10px 14px}
+  .htt-share-ready .flow-until {flex-wrap:wrap}
+}

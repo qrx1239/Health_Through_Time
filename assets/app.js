@@ -121,7 +121,7 @@ class Component extends DCLogic {
     const conf = {}; Object.keys(this.D).forEach((k) => { conf[k] = Object.assign({}, this.D[k].conf || {}); });
     let conditionPrefs = {};
     try { const parsed = JSON.parse(window.sessionStorage.getItem(this.storageKey + ':conditions') || '{}'); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) conditionPrefs = parsed; } catch (_) {}
-    this.state = { visitDrafts, visitErrors, testPicker: {}, manualTests: {}, conditionMode: 'main', conditionChooser: false, conditionQuery: '', conditionPrefs, dxAns: {}, dxOpen: '', medQ: '', medAll: false, custDates: false, openPt: {}, chipOpen: {}, connSt: {}, connAdd: false, howTo: false, caFlags: {}, caNotes: {}, caUI: { mode: '', key: '', reason: '', comment: '', text: '' }, caErr: '', shareExp: '24 hours', allergies: {}, uAdds: {}, addForm: { open: false, vals: {}, kind: '' }, addErr: '', sTopic: 'meds', sDet: null, shareSel: { meds: true, conds: true, allergies: false, tests: false, procs: false, vax: false, visits: false }, mTab: 'timeline', rq: {}, rqEdit: null, rTab: 'meds', showPast: false, shareOpen: false, onsetEd: { dol: {}, bc: {}, mm: {}, pc: {} }, onsetOpen: null, onsetVal: '', pedit: { dol: {}, bc: {}, mm: {}, pc: {} }, editPop: null, pe: { amount: '', unit: '', frequency: '', directions: '', status: 'active', start: '', stop: '' }, peErr: '', conf, confPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', shlDone: {}, pid: 'dol', view: 'pat', mode: 'cond', customRange:null, rFrom: NOW - 59, rTo: NOW, focus: null, changed: false, notes: true, open, labsBy, rev,
+    this.state = { visitDrafts, visitErrors, testPicker: {}, manualTests: {}, conditionMode: 'main', conditionChooser: false, conditionQuery: '', conditionPrefs, dxAns: {}, dxOpen: '', medQ: '', medAll: false, custDates: false, openPt: {}, chipOpen: {}, connSt: {}, connAdd: false, howTo: false, caFlags: {}, caNotes: {}, caUI: { mode: '', key: '', reason: '', comment: '', text: '' }, caErr: '', shareExp: '30 minutes', allergies: {}, uAdds: {}, addForm: { open: false, vals: {}, kind: '' }, addErr: '', sTopic: 'meds', sDet: null, shareSel: { meds: true, conds: true, allergies: false, tests: false, procs: false, vax: false, visits: false }, mTab: 'timeline', rq: {}, rqEdit: null, rTab: 'meds', showPast: false, shareOpen: false, onsetEd: { dol: {}, bc: {}, mm: {}, pc: {} }, onsetOpen: null, onsetVal: '', pedit: { dol: {}, bc: {}, mm: {}, pc: {} }, editPop: null, pe: { amount: '', unit: '', frequency: '', directions: '', status: 'active', start: '', stop: '' }, peErr: '', conf, confPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', shlDone: {}, pid: 'dol', view: 'pat', mode: 'cond', customRange:null, rFrom: NOW - 59, rTo: NOW, focus: null, changed: false, notes: true, open, labsBy, rev,
       picked: null, hover: null, added: mk(() => []), conds: mk(() => []), reports: mk(() => []), hidden: mk(() => ({})), extra: mk(() => ({})),
       imgOn: mk(() => ({})), moreLabs: mk(() => ({})), histOpen: null, histQ: '', flash: null, revPop: null, rdErr: '', bAdded: mk(() => []), cust: null, addPick: '', sel, saved, savedOn: null, saveName: '', bSearch: '', bPanel: true,
       formFor: null, fErr: '', f: this.blank(), revOpen: false, revFilter: 'open', revExp: null, rd: { response: '', outcome: 'Confirmed, no change needed' },
@@ -3310,7 +3310,13 @@ class Component extends DCLogic {
       const selection=rows.length?k:'status-'+k;
       return {k,label,rows,note,selection,enabled:!!(rows.length||note)};
     });
-    const shareExpOpts = ['24 hours', '7 days', '30 days'].map((x) => ({ label: x, on: String(st.shareExp === x), pick: () => {if(!this.state.healthLinkBusy)this.setState({ shareExp: x });}, style: st.shareExp === x ? 'background:var(--link);color:#fff;border-color:var(--link);font-weight:700' : 'background:#fff;color:var(--link);border-color:var(--border)' }));
+    const shareExpOpts = [
+      ['30 minutes','At the front desk'], ['24 hours','Today’s visit'],
+      ['7 days','Upcoming visit'], ['30 days','Ongoing care']
+    ].map(([label,hint]) => ({
+      label, hint, on:String(st.shareExp===label),
+      pick:()=>{if(!this.state.healthLinkBusy)this.setState({shareExp:label});}
+    }));
     // Evaluate differences against orders selected from the same source.
     // Keep the comparison function out of the document and the saved choices.
     const reportCategory=sharing.find(c=>c.k==='medUse');
@@ -3723,7 +3729,6 @@ class Component extends DCLogic {
       hideChoose:stage!==1,hideCheck:stage!==2,hideShare:stage!==3,
       chooseStep:()=>goToStep(1),checkStep:()=>goToStep(2),shareStepNext:()=>goToStep(3),
       selectedCount:totalChosen+(totalChosen===1?' item selected':' items selected'),
-      worksUntil:st.expires?window.HTT_HEALTH_LINK.displayTime(st.expires*1000):'',
       stopCurrent:async()=>{
         if(!window.confirm('Stop sharing this link? Saved copies may remain.'))return;
         try{await window.HTT_HEALTH_LINK.stop(st.linkId);}

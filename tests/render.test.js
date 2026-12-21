@@ -4268,3 +4268,54 @@ for(const file of ['eleanor','specialty-ra','oncology-crc','riverbend']){
     }finally{dom.window.close();}
   });
 }
+
+test('30-minute link uses the same deadline for hosting, QR, countdown, tab resume and expiry',async()=>{
+  const patientRecord={...patient,identifier:[{system:'https://health-through-time.example/synthetic',value:'test'}]};
+  const {w,dom,errors}=await open({simulateHosting:true,patientRecord,serverUrl:'https://r4.smarthealthit.org'});
+  try{
+    const d=w.document;
+    let now=Math.floor(Date.now()/1000)*1000,expiry;
+    w.Date.now=()=>now;
+    w.mockJose={CompactEncrypt:class{setProtectedHeader(){return this;}async encrypt(){return 'mock';}}};
+    w.fetch=async(url,opts)=>{
+      if(url.endsWith('/file'))return {ok:true};
+      expiry=JSON.parse(opts.body).exp;
+      return {ok:true,json:async()=>({id:'front-desk',managementToken:'mock-token'})};
+    };
+    const share=async()=>{button(w,'Share my health information').click();await settle();};
+    await share();await nextStep(w);await nextStep(w);
+    assert.equal(button(w,'30 minutes').getAttribute('aria-pressed'),'true');
+    button(w,'24 hours').click();await settle();
+    button(w,'30 minutes').click();await settle();
+    await nextStep(w);
+    assert.equal(expiry,now/1000+1800);
+    const url=d.querySelector('.htt-share-ready a').href;
+    assert.equal(JSON.parse(Buffer.from(url.split('shlink:/')[1],'base64url')).exp,expiry);
+    const clock=d.querySelector('htt-link-code htt-countdown');
+    const time=()=>clock.querySelector('time').textContent;
+    assert.equal(time(),'30:00');
+    const advance=async seconds=>{
+      now+=seconds*1000;
+      d.dispatchEvent(new w.Event('visibilitychange'));
+      await settle();
+    };
+    // Keep the 15-minute privacy timeout independent of the link deadline.
+    await advance(850);
+    button(w,'Stay signed in').click();
+    await advance(50);
+    assert.equal(time(),'15:00');
+    assert.equal(clock.querySelector('progress').position,0.5);
+    await advance(800);
+    button(w,'Stay signed in').click();
+    await advance(40);
+    assert.equal(time(),'01:00');
+    assert.match(clock.textContent,/Sharing ends soon/);
+    assert(clock.classList.contains('ending'));
+    await share();await advance(50);await share();
+    assert.equal(d.querySelector('htt-link-manager time').textContent,'00:10');
+    await advance(10);
+    assert.match(d.querySelector('htt-link-manager').textContent,/Expired/);
+    assert(!d.querySelector('htt-countdown, .htt-passcode, #htt-health-qr'));
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
