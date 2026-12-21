@@ -10,8 +10,8 @@
   </script>
   <link rel="icon" href="./assets/logo.png">
   <link rel="stylesheet" href="./assets/app.css?v=sheet1">
-  <link rel="stylesheet" href="./assets/welcome.css?v=timeline3">
-  <link rel="stylesheet" href="./assets/welcome-tour.css?v=1">
+  <link rel="stylesheet" href="./assets/welcome.css?v=timeline4">
+  <link rel="stylesheet" href="./assets/welcome-tour.css?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js" integrity="sha384-KCMFUEhPpmBodyBFJ/fdPsY5TQrayEi08dDvK6gTHSvz4BVSRtn8fpbMBFg2nmCJ" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="./assets/privacy.css?v=1">
   <script defer src="./assets/authorize.js?v=1"></script>
@@ -94,11 +94,10 @@
       <section id="how-it-works" aria-labelledby="tour-title">
         <div class="tour-overview">
           <h2 id="tour-title"><button type="button">See how it works <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></h2>
-          <p class="introline">Follow Eleanor, a fictional patient, as she gets ready for her next appointment.</p>
           <div class="sequence">
             <button class="step" type="button">
               <span class="heading"><span class="num">1</span><span class="title">Understand your past</span></span>
-              <span class="desc">See how Eleanor’s heart function changed before and after a hospital stay.</span>
+              <span class="desc">Compare heart function before and after a hospital stay.</span>
               <span class="stage">
                 <span class="mini">
                   <span class="cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v17h18M6 10l5 4L20 5"/></svg>Heart failure</span>
@@ -127,7 +126,7 @@
             </button>
             <button class="step" type="button">
               <span class="heading"><span class="num">3</span><span class="title">Shape your future</span></span>
-              <span class="desc">Save Eleanor’s question and choose what to share with her care team.</span>
+              <span class="desc">Save a question for your next visit and choose what to share with your care team.</span>
               <span class="stage"><span class="mini">
                   <span class="cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v14H9l-6 4zM7 8h10M7 12h6"/></svg><span id="demo-qhead">Questions for my next visit</span></span>
                   <span class="inner"><b>My question</b><span class="question" id="demo-qtext"></span>
@@ -147,33 +146,33 @@
         <p class="foot">Select an example to play, pause, or replay it.</p>
       </section>
       <p id="welcome-privacy" hidden>For your privacy, you'll be signed out after 15 minutes without activity. Drafts and saved views in this tab are cleared.</p>
-      <footer class="welcome-footer">
-        <div>
-          <h2>CREATED BY</h2>
-          <strong>Christina Corona, PharmD</strong>
-          MHIM Student · Texas State University
-          <nav aria-label="Project links">
-            <a href="https://github.com/qrx1239/Health_Through_Time">GitHub</a> ·
-            <a href="https://www.linkedin.com/in/christina-corona-pharmd/">LinkedIn</a> ·
-            <a href="./health.html">Health check</a>
-          </nav>
-        </div>
-        <div>
-          <h2>WHERE THE INFORMATION COMES FROM</h2>
-          <dl>
-            <div><dt>Patient records</dt><dd>SMART Health IT sandbox (fictional patients)</dd></div>
-            <div><dt>Medicine names and ingredients</dt><dd>RxNav and RxTerms, National Library of Medicine</dd></div>
-            <div><dt>Medicine labels</dt><dd>DailyMed</dd></div>
-            <div><dt>Health topics</dt><dd>MedlinePlus</dd></div>
-            <div><dt>Shared summaries</dt><dd>SMART Health Links</dd></div>
-          </dl>
-        </div>
-        <div class="footer-legal">
-          <span>© 2026 Christina Corona. Health Through Time™</span>
-          <span>A demonstration app using fictional patients. Not medical advice.</span>
-        </div>
-      </footer>
     </div>
+    <footer class="welcome-footer">
+      <div>
+        <h2>CREATED BY</h2>
+        <strong>Christina Corona, PharmD</strong>
+        MHIM Student · Texas State University
+        <nav aria-label="Project links">
+          <a href="https://github.com/qrx1239/Health_Through_Time">GitHub</a> ·
+          <a href="https://www.linkedin.com/in/christina-corona-pharmd/">LinkedIn</a> ·
+          <a href="./health.html">Health check</a>
+        </nav>
+      </div>
+      <div>
+        <h2>WHERE THE INFORMATION COMES FROM</h2>
+        <dl>
+          <div><dt>Patient records</dt><dd>SMART Health IT sandbox (fictional patients)</dd></div>
+          <div><dt>Medicine names and ingredients</dt><dd>RxNav and RxTerms, National Library of Medicine</dd></div>
+          <div><dt>Medicine labels</dt><dd>DailyMed</dd></div>
+          <div><dt>Health topics</dt><dd>MedlinePlus</dd></div>
+          <div><dt>Shared summaries</dt><dd>SMART Health Links</dd></div>
+        </dl>
+      </div>
+      <div class="footer-legal">
+        <span>© 2026 Christina Corona. Health Through Time™</span>
+        <span>A demonstration app using fictional patients. Not medical advice.</span>
+      </div>
+    </footer>
   </main>
   <div id="record-tools" hidden>
     <a href="./summary.html">Original FHIR summary &amp; health link</a>

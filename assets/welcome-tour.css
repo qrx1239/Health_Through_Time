@@ -1,7 +1,7 @@
-#how-it-works{margin:14px 0 20px;padding-top:14px;border-top:1px solid #d7d6cb;scroll-margin-top:8px}
+#how-it-works{margin:10px 0 20px;padding-top:10px;border-top:1px solid #d7d6cb;scroll-margin-top:8px}
 #how-it-works h2,#how-it-works h3,#how-it-works .foot{margin:0}
 #how-it-works h2{font-size:clamp(32px,3.2vw,42px);font-weight:800;line-height:1.16;letter-spacing:-.03em}
-#how-it-works .introline{font-size:clamp(16px,1.32vw,19px);color:#405751;margin:10px 0 26px}
+#how-it-works .sequence{margin-top:12px}
 #how-it-works .sequence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,26px)}
 #how-it-works .step{--tone:#0f5953;--pastel:#e3f1ee;--panel:#f1f7f5;display:flex;flex-direction:column;background:white;border:1px solid #deded5;border-radius:19px;overflow:hidden;position:relative;container-type:inline-size;cursor:pointer;text-align:left;color:#14211f;font:inherit;padding:0;box-shadow:0 4px 14px #15383007}
 #how-it-works .step:nth-child(2){--tone:#425f76;--pastel:#e4edf3;--panel:#f0f4f7}
@@ -42,7 +42,7 @@
 #how-it-works .check{display:inline-grid;place-items:center;width:4.7cqw;height:4.7cqw;background:#106e68;border-radius:1cqw;color:white;margin-right:2cqw}
 #how-it-works .check.off{background:white;border:1px solid #80908a;color:transparent}
 
-@media(max-width:940px){#how-it-works .sequence{grid-template-columns:1fr;max-width:490px;margin:auto;gap:22px}#how-it-works h2,#how-it-works .introline{text-align:center}#how-it-works .introline{max-width:510px;margin:10px auto 22px}}
+@media(max-width:940px){#how-it-works .sequence{grid-template-columns:1fr;max-width:490px;margin:16px auto 0;gap:22px}#how-it-works h2{text-align:center}}
 @media(max-width:380px){#how-it-works .desc{font-size:15px}#how-it-works .hint{font-size:11px}}
 
 #tour-title button {
@@ -65,13 +65,13 @@
   grid-template-columns: 2fr 3fr;
   gap: 32px 48px;
   margin-top: 48px;
-  padding: clamp(20px, 3vw, 40px);
-  padding-bottom: 24px;
+  margin-inline: calc(-1 * var(--page-gutter));
+  padding: clamp(20px, 3vw, 40px) max(var(--page-gutter), (100% - 1440px) / 2) 24px;
   background: var(--welcome-deep);
-  border-radius: 16px;
   color: #d6e6e3;
   font-size: 15px;
 }
+#welcome .welcome-footer a:focus-visible { outline-color: white; }
 .welcome-footer h2 { font-size: 12px; font-weight: 800; letter-spacing: .14em; margin: 0 0 12px; color: #e8dcc6; }
 .welcome-footer strong { display: block; font-size: 19px; color: white; margin-bottom: 3px; }
 .welcome-footer nav { margin-top: 16px; color: #6e9894; display: flex; gap: 10px; flex-wrap: wrap; }

@@ -49,6 +49,7 @@ test('signed-out landing keeps the supplied title, statement, logo and sign-in l
   assert.equal(w.document.querySelector('#welcome-title').textContent,'See your health history as one story.');
   assert.equal(w.document.querySelector('.welcome-lead').textContent,'Bring your visits, medications, and test results together on one timeline. See what’s changed, recognize patterns, and know what to ask your care team moving forward.');
   assert.equal(w.document.querySelector('.welcome-note').textContent,'This demonstration uses fictional patients.');
+  assert.doesNotMatch(w.document.querySelector('#welcome').innerHTML,/eleanor/i);
   const tour=w.document.querySelector('#welcome #how-it-works');
   assert.equal(tour.querySelector('h2 button').textContent.trim(),'See how it works');
   assert.equal(tour.querySelectorAll('button.step').length,3);

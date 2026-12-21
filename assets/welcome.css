@@ -10,7 +10,8 @@ body { margin: 0; background: #f5f5fc; }
   --welcome-deep: #0F3B3A;
   min-height: 100vh;
   min-height: 100svh;
-  padding: clamp(12px, 2vh, 24px) clamp(16px, 3vw, 48px);
+  --page-gutter: clamp(16px, 3vw, 48px);
+  padding: clamp(12px, 2vh, 24px) var(--page-gutter) 0;
   background: #F6F4F0;
   color: var(--welcome-ink);
   font: 400 16px/1.5 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -156,6 +157,11 @@ body { margin: 0; background: #f5f5fc; }
   .welcome-picture::after { display: none; }
 }
 /* On short desktop windows give the introduction more line length. */
+@media (min-width: 941px) and (max-height: 850px) {
+  .welcome-layout { row-gap: 12px; margin-top: 12px; }
+  .welcome-picture { width: min(100%, 61svh); }
+  .welcome-features li { padding-block: 10px; }
+}
 @media (min-width: 900px) and (max-height: 700px) {
   .welcome-layout {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
