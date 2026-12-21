@@ -7,7 +7,7 @@
     min-height: calc(100svh - clamp(12px, 2vh, 24px) - 34px - var(--tour-title-height) - var(--card-heading-height));
   }
 }
-#how-it-works h2,#how-it-works h3,#how-it-works .foot{margin:0}
+#how-it-works h2,#how-it-works h3{margin:0}
 #how-it-works h2{font-size:clamp(32px,3.2vw,42px);font-weight:800;line-height:1.16;letter-spacing:-.03em}
 #how-it-works .sequence{margin-top:12px}
 #how-it-works .sequence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,26px)}
@@ -46,7 +46,6 @@
 #how-it-works .layer{position:absolute;inset:11.6cqw 0 0;background:white;padding:3.6cqw}
 #how-it-works .tap{position:absolute;pointer-events:none;display:block;transform:translate(-50%,-50%);width:7cqw;height:7cqw;border-radius:50%;background:#12696124;border:1px solid #116a6190}
 #how-it-works .tap:before{content:"";position:absolute;inset:27%;background:#0e6860;border-radius:50%;box-shadow:0 0 0 2px white}
-#how-it-works .foot{display:flex;align-items:center;justify-content:center;gap:9px;padding:26px 0 0;color:#546762;font-size:15px;text-align:center}
 #how-it-works .check{display:inline-grid;place-items:center;width:4.7cqw;height:4.7cqw;background:#106e68;border-radius:1cqw;color:white;margin-right:2cqw}
 #how-it-works .check.off{background:white;border:1px solid #80908a;color:transparent}
 
