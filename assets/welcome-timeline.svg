@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="918" height="742" viewBox="0 0 918 742" aria-hidden="true" focusable="false">
-  <!-- Decorative sample: the names, dates and values are all placeholders. -->
+<svg id="timeline" xmlns="http://www.w3.org/2000/svg" width="918" height="742" viewBox="0 0 918 742" aria-hidden="true" focusable="false">
+  <!-- Illustrative timeline using fictional data. -->
   <defs>
     <style>
-      text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      text { font-family: system-ui, sans-serif; }
       .section { font-size: 13px; font-weight: 800; letter-spacing: 1px; }
       .rule { fill: none; stroke: #eeece7; }
       .current { fill: #CDE6E2; stroke: #1E7A73; }
@@ -14,7 +14,7 @@
       <rect x="399" y="7" width="40" height="20" rx="4"/>
       <rect x="502" y="7" width="40" height="20" rx="4"/>
       <rect x="604" y="7" width="40" height="20" rx="4"/>
-    </g>
+    <text x="214" y="22" fill="#183533" text-anchor="middle" font-size="14" font-weight="750">2022</text><text x="317" y="22" fill="#183533" text-anchor="middle" font-size="14" font-weight="750">2023</text><text x="419" y="22" fill="#183533" text-anchor="middle" font-size="14" font-weight="750">2024</text><text x="522" y="22" fill="#183533" text-anchor="middle" font-size="14" font-weight="750">2025</text><text x="624" y="22" fill="#183533" text-anchor="middle" font-size="14" font-weight="750">2026</text></g>
     <g id="visit">
       <circle r="11" fill="white" stroke="#edcfc1" stroke-width="1.8"/>
       <path d="m-6-2 6-4.5L6-2v7H-6Z" fill="#B5533A"/>
@@ -42,8 +42,8 @@
 
   <!-- Condition header above the three illustrated timelines. -->
   <rect width="652" height="67" rx="10" fill="#0F3B3A"/>
-  <rect x="18" y="16" width="250" height="16" rx="6" fill="#62807e"/>
-  <rect x="18" y="41" width="170" height="10" rx="5" fill="#416461"/>
+  <text x="18" y="29" font-size="22" font-weight="750" fill="white">Heart failure</text>
+  <text x="18" y="51" font-size="16" fill="#cee7e5">Sample timeline</text>
   <rect x="496" y="18" width="138" height="32" rx="8" fill="#fff"/>
   <path d="M516 32c-3.6-5-10.2-.7-3.5 5.4l3.5 3 3.5-3c6.7-6.1.1-10.4-3.5-5.4Z" fill="#B42318"/>
   <text x="530" y="38.5" font-size="13" font-weight="750" fill="#14211F">Read my story</text>
@@ -56,10 +56,7 @@
     <path d="M2 5v121" stroke="#E8DCC6" stroke-width="4"/>
     <text class="section" x="15" y="22" fill="#4A3A20">KEY HEALTH EVENTS</text>
     <use href="#years"/>
-    <g fill="#e2ded4">
-      <rect x="16" y="50" width="110" height="12" rx="6"/>
-      <rect x="16" y="96" width="130" height="12" rx="6"/>
-    </g>
+    <g font-size="17" fill="#253f3d" font-weight="600"><text x="15" y="60">Hospital stay</text><text x="15" y="106">Milestones</text></g>
     <path class="rule" d="M3 79.5h649M3 125.5h649"/>
     <use href="#visit" x="476" y="57"/>
     <use href="#flag" x="356" y="103"/>
@@ -75,15 +72,10 @@
     <path d="M2 5v213" stroke="#1E7A73" stroke-width="4"/>
     <text class="section" x="15" y="22" fill="white">MEDICATIONS</text>
     <use href="#years"/>
-    <g fill="#d0dedc">
-      <rect x="16" y="50" width="110" height="12" rx="6"/>
-      <rect x="16" y="96" width="90" height="12" rx="6"/>
-      <rect x="16" y="142" width="125" height="12" rx="6"/>
-      <rect x="16" y="188" width="100" height="12" rx="6"/>
-    </g>
+    <g font-size="17" fill="#253f3d" font-weight="600"><text x="15" y="60">Furosemide</text><text x="15" y="106">Carvedilol</text><text x="15" y="152">Lisinopril</text><text x="15" y="198">Spironolactone</text></g>
     <path class="rule" d="M3 79.5h649M3 125.5h649M3 171.5h649M3 217.5h649"/>
-    <rect class="stopped" x="192" y="49" width="239" height="15" rx="7.5"/>
-    <rect class="current" x="436" y="49" width="209" height="15" rx="7.5"/>
+    <rect class="stopped" x="192" y="49" width="279" height="15" rx="7.5"/>
+    <rect class="current" x="478" y="49" width="167" height="15" rx="7.5"/>
     <rect class="current" x="336" y="95" width="309" height="15" rx="7.5"/>
     <rect class="stopped" x="192" y="141" width="119" height="15" rx="7.5"/>
     <rect class="current" x="276" y="187" width="369" height="15" rx="7.5"/>
@@ -97,27 +89,23 @@
     <path d="M2 5v167" stroke="#4A6378" stroke-width="4"/>
     <text class="section" x="15" y="22" fill="white">HEALTH RECORDS</text>
     <use href="#years"/>
-    <g fill="#d3d9dd">
-      <rect x="16" y="50" width="110" height="12" rx="6"/>
-      <rect x="16" y="96" width="90" height="12" rx="6"/>
-      <rect x="16" y="142" width="120" height="12" rx="6"/>
-    </g>
+    <g font-size="17" fill="#253f3d" font-weight="600"><text x="15" y="68">Heart function</text><text x="15" y="114">Lab results</text></g>
     <path class="rule" d="M3 79.5h649M3 125.5h649M3 171.5h649"/>
-    <g stroke="#8FA19D" stroke-opacity=".42" fill="none" stroke-width="1.6">
-      <path d="m211 62 67-1 68-1 67-2 68 3 67-1 68-1"/>
+    <g id="paths" stroke="#728f89" stroke-opacity=".85" fill="none" stroke-width="1.6">
+      <path d="M211 58L278 56 346 59 413 60 476 72 548 55 616 47"/>
       <path d="m211 110 67-1 68-1 67-1 68-2 67 1 68-2"/>
     </g>
-    <use href="#dot" x="211" y="62"/><use href="#dot" x="278" y="61"/>
-    <use href="#dot" x="346" y="60"/><use href="#dot" x="413" y="58"/>
-    <use href="#dot" x="481" y="61"/><use href="#dot" x="548" y="60"/>
-    <use href="#dot" x="616" y="59"/>
+    <use href="#dot" x="211" y="58"/><use href="#dot" x="278" y="56"/>
+    <use href="#dot" x="346" y="59"/><use href="#dot" x="413" y="60"/>
+    <use href="#dot" x="476" y="72"/><use href="#dot" x="548" y="55"/>
+    <use href="#dot" x="616" y="47"/>
     <use href="#triangle" x="211" y="110"/><use href="#triangle" x="278" y="109"/>
     <use href="#triangle" x="346" y="108"/><use href="#triangle" x="413" y="107"/>
-    <use href="#triangle" x="481" y="105"/><use href="#triangle" x="548" y="106"/>
+    <use href="#triangle" x="476" y="105"/><use href="#triangle" x="548" y="106"/>
     <use href="#triangle" x="616" y="104"/>
   </g>
 
-  <g transform="translate(668 0)">
+  <g transform="translate(668 0)" id="side">
     <rect x=".5" y=".5" width="249" height="736" rx="11" fill="white" stroke="#E6E2DA"/>
     <path d="M11 1h228q10 0 10 10v78H1V11Q1 1 11 1Z" fill="#0F3B3A"/>
     <text x="15" y="31" fill="white" font-weight="700" font-size="16">Your health information</text>
@@ -125,9 +113,12 @@
     <rect x="13" y="101" width="223" height="33" rx="7" fill="#E3F1EF" stroke="#acd6d2"/>
     <rect x="13" y="151" width="150" height="14" rx="7" fill="#e4e1da"/>
     <rect x="13" y="175.5" width="223" height="33" rx="7" fill="white" stroke="#E6E2DA"/>
-    <use href="#sidebar-card" x="13" y="219"/>
+    <g id="note"><rect x="13" y="219" width="223" height="94" fill="#fff7e6" rx="7" stroke="#f3ddb0"/><text x="26" y="246" font-weight="750" fill="#795429" font-size="17">Furosemide</text><text x="26" y="273" font-size="16" fill="#533f28">Directions changed</text><text x="26" y="296" font-size="15" fill="#75572f">May 2024</text></g>
     <use href="#sidebar-card" x="13" y="324"/>
     <use href="#sidebar-card" x="13" y="429"/>
     <use href="#sidebar-card" transform="translate(13 534) scale(1 .8)"/>
   </g>
-</svg>
+<g id="dose" font-size="14" fill="#144440" font-weight="650"><text x="200" y="283">Once a day</text><text x="495" y="283">Twice a day</text></g>
+<g id="guide"><rect x="456" y="116" width="40" height="477" rx="18" fill="#eba23a" opacity=".16"/>
+<path stroke="#b77721" stroke-width="2" stroke-dasharray="5 5" d="M476 157V565"/>
+<g stroke="#b77721" fill="none" stroke-width="2.5"><circle cx="476" cy="138" r="17"/><circle cx="476" cy="525" r="11"/></g><path d="M476 267l10 10-10 10-10-10Z" fill="#fff3d3" stroke="#ad691e" stroke-width="2.5"/></g></svg>

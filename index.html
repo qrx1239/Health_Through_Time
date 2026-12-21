@@ -10,7 +10,7 @@
   </script>
   <link rel="icon" href="./assets/logo.png">
   <link rel="stylesheet" href="./assets/app.css?v=sheet1">
-  <link rel="stylesheet" href="./assets/welcome.css?v=story2">
+  <link rel="stylesheet" href="./assets/welcome.css?v=timeline1">
   <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js" integrity="sha384-KCMFUEhPpmBodyBFJ/fdPsY5TQrayEi08dDvK6gTHSvz4BVSRtn8fpbMBFg2nmCJ" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="./assets/privacy.css?v=1">
   <script defer src="./assets/authorize.js?v=1"></script>
@@ -35,6 +35,7 @@
   <script defer src="./assets/ingredient-review.js?v=1"></script>
   <script defer src="./assets/print.js?v=passcode1"></script>
   <script defer src="./assets/app.js?v=sheet1"></script>
+  <script defer src="./assets/welcome-timeline.js?v=1"></script>
   <script defer src="./assets/start.js?v=story2"></script>
   <link rel="stylesheet" href="./assets/link-controls.css?v=passcode1">
   <link rel="stylesheet" href="./assets/print.css?v=passcode1">
@@ -81,9 +82,12 @@
           <li class="welcome-records"><h2>Health records</h2><p>Follow your results over time and recognize changes worth discussing with your care team.</p></li>
           <li class="welcome-share"><h2>Prepare for your next visit</h2><p>Save your questions and share your health summary without having to remember everything.</p></li>
         </ul>
-        <div class="welcome-picture" aria-hidden="true">
-          <img src="./assets/welcome-timeline.svg" width="918" height="742" alt="">
-          <span class="welcome-picture-caption">Your timeline fills in once you sign in</span>
+        <div class="welcome-picture" role="group" aria-label="Sample heart failure timeline">
+          <object data="./assets/welcome-timeline.svg?v=1" type="image/svg+xml" aria-hidden="true" tabindex="-1"></object>
+          <div class="welcome-playback">
+            <span>See what changed around that visit</span>
+            <button type="button" hidden>Play</button>
+          </div>
         </div>
       </div>
       <p id="welcome-privacy" hidden>For your privacy, you'll be signed out after 15 minutes without activity. Drafts and saved views in this tab are cleared.</p>
