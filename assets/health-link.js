@@ -43,7 +43,7 @@ function freshness(generatedAt,retrievedAt,sections=[],exp){
  const clinic=s=>s.clinic||s.sourceStamp?.split(' · ')[0];
  const clinics=new Set(sections.map(clinic).filter(Boolean));
  if(clinics.size>1 && sections.some(s=>s.matchedSources))
-   bullets.push('Records from '+clinics.size+' clinics, matched by name, birth date and sample ID.');
+   bullets.push('Records from '+clinics.size+' clinics, matched by name, birth date, and sample ID.');
  if(expiry)bullets.push('The patient can stop sharing early. Saved copies may remain.');
  const dates=new Map();
  if(retrievedAt==='by-source'){
@@ -365,7 +365,7 @@ function clinicDoseTable(sections){
  const footer=rows.some(({row})=>row.hasEarlier)?
    `<p style="font-size:smaller;color:#555">Earlier doses are not shown in this table but are included in this summary's data.</p>`:'';
  return bullets(sections)+
-   '<p>'+small('Given in an office, infusion center or hospital. These are not prescriptions.')+'</p>'+
+   '<p>'+small('Given in an office, infusion center, or hospital. These are not prescriptions.')+'</p>'+
    '<table><thead><tr>'+headers.map(h=>'<th style="text-align:left">'+h+'</th>').join('')+
    '</tr></thead><tbody>'+body.join('')+'</tbody></table>'+footer;
 }

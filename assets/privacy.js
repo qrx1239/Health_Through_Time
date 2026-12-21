@@ -7,7 +7,7 @@
   const callback=new URLSearchParams(location.search);
   let expiresAt=Infinity, expired=false, expiryDialog, context;
   let timer,deadline=0,active=false,ended=false,dialog,focusBefore,smartKey;
-  const message='Signing out clears medication and allergy reviews, visit drafts and saved views in this tab. It won’t sign you out of your health portal or turn off links you already shared.';
+  const message='Signing out clears medication and allergy reviews, visit drafts, and saved views in this tab. It won’t sign you out of your health portal or turn off links you already shared.';
   function scoped(key,base){
     return key===base || key===base+':conditions' || key.startsWith(base+':visit:');
   }

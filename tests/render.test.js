@@ -47,7 +47,7 @@ async function open({clinician=false,beforeStart,readRxNav,readRiverbend,simulat
 test('signed-out landing keeps the supplied title, statement, logo and sign-in link', async()=>{
   const {dom,w,errors}=await open({signedIn:false});
   assert.equal(w.document.querySelector('#welcome-title').textContent,'See your health history as one story.');
-  assert.equal(w.document.querySelector('.welcome-lead').textContent,'Bring your visits, medications and test results together on one timeline. See what’s changed, recognize patterns and know what to ask your care team moving forward.');
+  assert.equal(w.document.querySelector('.welcome-lead').textContent,'Bring your visits, medications, and test results together on one timeline. See what’s changed, recognize patterns, and know what to ask your care team moving forward.');
   assert.equal(w.document.querySelector('.welcome-note').textContent,'This demonstration uses fictional patients.');
   const privacy=w.document.querySelector('#welcome-privacy');
   assert.equal(privacy.hidden,false);
@@ -819,7 +819,7 @@ for(const oncology of [true,false]){
      assert.equal(section.code.coding[0].display,section.title);
      const description=xml.querySelector('table').previousElementSibling.querySelector('span');
      assert.equal(description.getAttribute('style'),'font-size:smaller;color:#555');
-     assert.equal(description.textContent,'Given in an office, infusion center or hospital. These are not prescriptions.');
+     assert.equal(description.textContent,'Given in an office, infusion center, or hospital. These are not prescriptions.');
      if(oncology)assert.match(xml.querySelector('ul > li').textContent,/Second clinic: Doses given in the clinic couldn't be retrieved/);
      assert.doesNotMatch(section.text.div,/From SMART|\d{4}-\d\d-\d\dT/);
      assert.equal(section.text.div.includes('Earlier doses are not shown'),oncology);
@@ -1603,10 +1603,10 @@ test('only selected paired records include a match note and changed identity blo
    await create();
    assert.doesNotMatch(JSON.stringify(documents[0]),/Records from \d+ clinics|Riverbend/);
    await share();await share();await choose();
-   assert(preview().includes('Records from 2 clinics, matched by name, birth date and sample ID.'));
+   assert(preview().includes('Records from 2 clinics, matched by name, birth date, and sample ID.'));
    await create();
    assert.equal(documents.length,2);
-   assert(JSON.stringify(documents[1]).includes('Records from 2 clinics, matched by name, birth date and sample ID.'));
+   assert(JSON.stringify(documents[1]).includes('Records from 2 clinics, matched by name, birth date, and sample ID.'));
    assert.doesNotMatch(JSON.stringify(documents[1]),/riverbend-884|complex-care|health-through-time.example/);
    await share();await share();await choose();
    other.identifier[0].value='changed';
@@ -3468,7 +3468,7 @@ test('About this summary omits repeated minutes and keeps each clinic warning as
     const xml=new w.DOMParser().parseFromString(about.text.div,'application/xhtml+xml');
     assert.equal(xml.querySelector('p').textContent,'Shared by the patient on Dec 17, 2026 at 10:23 PM UTC · Link expires Dec 18, 2026 at 10:23 PM UTC');
     const list=Array.from(xml.querySelectorAll('li'),li=>li.textContent);
-    assert(list.includes('Records from 3 clinics, matched by name, birth date and sample ID.'));
+    assert(list.includes('Records from 3 clinics, matched by name, birth date, and sample ID.'));
     assert.deepEqual(list.slice(-3),sections.map(s=>s.clinic+': '+s.refreshWarning));
     assert.doesNotMatch(about.text.div,/Records retrieved|See each source|The name, birth date|<records>/);
     assert.doesNotMatch(w.HTT_HEALTH_LINK.freshnessSection(shared,sections[0].retrievedAt,[sections[0]]).text.div,/Records retrieved|matched by|Link expires/);

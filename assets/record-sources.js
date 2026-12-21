@@ -31,7 +31,7 @@
     return Object.assign(new Error(message),{identityMismatch:true});
   }
   function requireMatch(a,b){
-    if(!identity(a)||!identity(b))throw mismatch('We couldn’t check all the patient details. Ask the clinic to check your name, birth date and patient information.');
+    if(!identity(a)||!identity(b))throw mismatch('We couldn’t check all the patient details. Ask the clinic to check your name, birth date, and patient information.');
     if(!matches(a,b))throw mismatch('The patient details don’t match. Check with the clinic before trying again.');
   }
   function remember(record,patient){
