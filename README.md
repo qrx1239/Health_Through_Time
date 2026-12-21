@@ -158,68 +158,7 @@ FHIR organizes health information into records called *resources*. The app reque
 
 ![Eleanor's furosemide in four records, like a pharmacist's medication reconciliation. The doctor's order (MedicationRequest) says 40 mg, 1 tablet twice a day, written May 5, 2024. The pharmacy's fill history (MedicationDispense) shows the last fill on Oct 22, 2026, a 90-day supply. What the patient says (MedicationStatement): Eleanor answers 1 tablet once a day, like her old bottle. What the care team gave (MedicationAdministration): a 40 mg IV furosemide injection in the hospital on May 1, 2024. Why it matters: the order says twice a day but Eleanor says once a day, and a fill shows she picked it up, not how she takes it. The app brings all four together so the difference becomes a question for her next visit.](docs/guide/medication-resources.png)
 
-<details open>
-<summary><img src="docs/guide/bars/r2-details.svg" height="22" alt=""> <strong>Explore all 12 FHIR resources and where they appear in the app</strong></summary>
-
-<table>
-  <thead>
-    <tr><th align="left" width="238">FHIR resource</th><th align="left" width="58%">Used for</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>Patient</code></td>
-      <td>Identifies the patient shown in the timeline header.</td>
-    </tr>
-    <tr>
-      <td><code>Condi&#8203;tion</code></td>
-      <td>Shows diagnoses and changes over time.</td>
-    </tr>
-    <tr>
-      <td><code>Medi&#8203;cation&#8203;Request</code></td>
-      <td>Shows what was prescribed, the order status, directions and dates.</td>
-    </tr>
-    <tr>
-      <td><code>Medi&#8203;cation&#8203;Statement</code></td>
-      <td>Shows what someone reported taking, when available, separately from the prescription.</td>
-    </tr>
-    <tr>
-      <td><code>Medi&#8203;cation&#8203;Dispense</code></td>
-      <td>Shows when a pharmacy dispensed a medicine (timeline and last-fill dates; not shared as a list).</td>
-    </tr>
-    <tr>
-      <td><code>Medi&#8203;cation&#8203;Admin&#8203;istration</code></td>
-      <td>Shows when the care team gave a medicine, such as an infusion or injection (shared as <strong>Infusions and injections given</strong>).</td>
-    </tr>
-    <tr>
-      <td><code>Allergy&#8203;Intol&#8203;erance</code></td>
-      <td>Lists allergies and reported reactions.</td>
-    </tr>
-    <tr>
-      <td><code>Obser&#8203;vation</code></td>
-      <td>Tracks lab results, blood pressure and other readings.</td>
-    </tr>
-    <tr>
-      <td><code>Encoun&#8203;ter</code></td>
-      <td>Shows hospital stays, urgent care visits and office visits.</td>
-    </tr>
-    <tr>
-      <td><code>Immuni&#8203;zation</code></td>
-      <td>Lists recorded vaccines.</td>
-    </tr>
-    <tr>
-      <td><code>Proce&#8203;dure</code></td>
-      <td>Shows tests and procedures that were performed.</td>
-    </tr>
-    <tr>
-      <td><code>Diag&#8203;nostic&#8203;Report</code></td>
-      <td>Shows findings and conclusions from reports.</td>
-    </tr>
-  </tbody>
-</table>
-
-</details>
-
-<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+![12 FHIR resources grouped by where they appear in the app. Each is a read permission requested at sign-in. Patient header: patient/Patient.read identifies the patient at the top of the timeline. Key health events: patient/Condition.read shows diagnoses and how they changed; patient/Encounter.read shows hospital stays, urgent care visits and office visits. Side panel: patient/AllergyIntolerance.read lists allergies and reactions; patient/Immunization.read lists recorded vaccines. Medications: patient/MedicationRequest.read shows what was prescribed, with the order status, directions and dates; patient/MedicationDispense.read shows when a pharmacy filled it, on the timeline and as the last-fill date; patient/MedicationStatement.read shows what someone reported taking, kept separate from the prescription; patient/MedicationAdministration.read shows when the care team gave a dose, such as an infusion, shared as Infusions and injections given. Health records: patient/Observation.read shows lab results, blood pressure and other readings; patient/Procedure.read shows tests and procedures that were done; patient/DiagnosticReport.read shows findings and conclusions from reports.](docs/guide/fhir-resources.png)
 
 <img src="docs/guide/bars/r2-sub.svg" width="72" height="6" alt="">
 
