@@ -5,7 +5,7 @@
   const caption = panel.querySelector('span');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const narrow = matchMedia('(max-width: 899px)');
-  const duration = 10;
+  const duration = 13.5;
 
   function setup() {
     const svg = image.contentDocument?.querySelector('svg#timeline');
@@ -21,7 +21,7 @@
     let elapsed = 0, previous, frame, visible = false, paused = false;
 
     function resize() {
-      svg.setAttribute('viewBox', narrow.matches ? '0 0 652 626' : '0 0 918 742');
+      svg.setAttribute('viewBox', narrow.matches ? '0 0 652 580' : '0 0 918 696');
       svg.querySelector('#side').style.display = narrow.matches ? 'none' : '';
     }
 

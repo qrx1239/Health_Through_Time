@@ -10,7 +10,8 @@
   </script>
   <link rel="icon" href="./assets/logo.png">
   <link rel="stylesheet" href="./assets/app.css?v=sheet1">
-  <link rel="stylesheet" href="./assets/welcome.css?v=timeline2">
+  <link rel="stylesheet" href="./assets/welcome.css?v=timeline3">
+  <link rel="stylesheet" href="./assets/welcome-tour.css?v=1">
   <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js" integrity="sha384-KCMFUEhPpmBodyBFJ/fdPsY5TQrayEi08dDvK6gTHSvz4BVSRtn8fpbMBFg2nmCJ" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="./assets/privacy.css?v=1">
   <script defer src="./assets/authorize.js?v=1"></script>
@@ -35,8 +36,9 @@
   <script defer src="./assets/ingredient-review.js?v=1"></script>
   <script defer src="./assets/print.js?v=passcode1"></script>
   <script defer src="./assets/app.js?v=sheet1"></script>
-  <script defer src="./assets/welcome-timeline.js?v=2"></script>
+  <script defer src="./assets/welcome-timeline.js?v=3"></script>
   <script defer src="./assets/start.js?v=story2"></script>
+  <script defer src="./assets/welcome-tour.js?v=1"></script>
   <link rel="stylesheet" href="./assets/link-controls.css?v=passcode1">
   <link rel="stylesheet" href="./assets/print.css?v=passcode1">
 </head>
@@ -83,13 +85,94 @@
           <li class="welcome-share"><h2>Prepare for your next visit</h2><p>Save your questions and share your health summary without having to remember everything.</p></li>
         </ul>
         <div class="welcome-picture" role="group" aria-label="Sample heart failure timeline">
-          <object data="./assets/welcome-timeline.svg?v=1" type="image/svg+xml" aria-hidden="true" tabindex="-1"></object>
+          <object data="./assets/welcome-timeline.svg?v=2" type="image/svg+xml" aria-hidden="true" tabindex="-1"></object>
           <div class="welcome-playback">
             <span>See what changed around that visit</span>
           </div>
         </div>
       </div>
+      <section id="how-it-works" aria-labelledby="tour-title">
+        <div class="tour-overview">
+          <h2 id="tour-title"><button type="button">See how it works <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></h2>
+          <p class="introline">Follow Eleanor, a fictional patient, as she gets ready for her next appointment.</p>
+          <div class="sequence">
+            <button class="step" type="button">
+              <span class="heading"><span class="num">1</span><span class="title">Understand your past</span></span>
+              <span class="desc">See how Eleanor’s heart function changed before and after a hospital stay.</span>
+              <span class="stage">
+                <span class="mini">
+                  <span class="cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v17h18M6 10l5 4L20 5"/></svg>Heart failure</span>
+                  <span class="inner"><span class="line"><b>Ejection fraction</b><span class="small">2023–2026</span></span>
+                    <svg class="chart" viewBox="0 0 320 157">
+                      <path d="M6 26H314M6 70H314M6 114H314" fill="none" stroke="#e1e9e5"/>
+                      <g id="demo-visitmark"><rect x="52.33" width="42" height="128" rx="8" fill="#fef0d5"/><path d="M73.33 25V122" stroke="#99672a" stroke-dasharray="4 3"/><text x="73.33" y="17" text-anchor="middle" style="fill:#764913;font-size:12px">Hospital stay</text></g>
+                      <path id="demo-trendline" fill="none" stroke="#1e7a73" stroke-width="3.5" stroke-linecap="round" d="M30 70L73.33 108L290 32" pathLength="100"/>
+                      <g fill="#fff" stroke="#1e7a73" stroke-width="3.5"><circle cx="30" cy="70" r="6"/><circle id="demo-dot2" cx="73.33" cy="108" r="6"/><circle id="demo-dot3" cx="290" cy="32" r="6"/></g>
+                      <g text-anchor="middle"><text x="30" y="54">38%</text><text id="demo-val2" x="73.33" y="90">30%</text><text id="demo-val3" x="290" y="17">46%</text><text x="30" y="135">Nov ’23</text><text x="73.33" y="154">May ’24</text><text x="290" y="135">Nov ’26</text></g>
+                </svg></span></span>
+                <span class="statusline"><span class="badge"></span><span class="status">Explore the timeline</span><span class="hint"></span></span></span>
+            </button>
+            <button class="step" type="button">
+              <span class="heading"><span class="num">2</span><span class="title">Connect the dots</span></span>
+              <span class="desc">Compare two clinics’ records and spot where they disagree about a medication.</span>
+              <span class="stage"><span class="mini">
+                  <span class="cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="1" width="10" height="22" rx="5" transform="rotate(45 12 12)"/><path d="M8 8l8 8"/></svg>Medications</span>
+                  <span class="inner">
+                    <span class="line"><b>Atorvastatin 40 mg</b><span id="demo-flagreview" class="pill amber">Needs review</span></span>
+                    <span class="row" style="margin-top:1.2cqw">SMART FHIR sandbox <span class="pill">Active</span></span>
+                    <span class="row" id="demo-second">Riverbend Clinic <span class="pill muted">Stopped</span></span>
+                    <span class="note" id="demo-diff"><strong>Medication records differ</strong><br>Ask your care team which record is current.</span>
+                </span></span>
+                <span class="statusline"><span class="badge"></span><span class="status">Compare records</span><span class="hint"></span></span></span>
+            </button>
+            <button class="step" type="button">
+              <span class="heading"><span class="num">3</span><span class="title">Shape your future</span></span>
+              <span class="desc">Save Eleanor’s question and choose what to share with her care team.</span>
+              <span class="stage"><span class="mini">
+                  <span class="cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v14H9l-6 4zM7 8h10M7 12h6"/></svg><span id="demo-qhead">Questions for my next visit</span></span>
+                  <span class="inner"><b>My question</b><span class="question" id="demo-qtext"></span>
+                    <span class="line"><span class="save" id="demo-save">Save for my visit</span><span id="demo-saved" class="saved">✓ Saved</span></span>
+                    <span class="small" style="display:block;margin-top:2.6cqw">Saving a question doesn’t send it.</span></span>
+                  <span class="layer" id="demo-review"><b>Check what you’re sharing</b><span class="row"><span><span class="check">✓</span>Medications</span></span><span class="row"><span><span class="check" id="demo-include">✓</span>My questions for the visit</span></span>
+                    <span id="demo-finalq" style="display:block;padding:2.5cqw;margin-top:2.5cqw;background:#e7f4f0;border-radius:2cqw;font-size:3.6cqw">Should I be taking atorvastatin? Riverbend says it was stopped.</span></span>
+                  <span class="tap" id="demo-tap"></span>
+            </span><span class="statusline"><span class="badge"></span><span class="status">Prepare for a visit</span><span class="hint"></span></span></span></button>
+          </div>
+        </div>
+        <div class="tour-signin"><a class="welcome-signin" href="./launch.html">
+            <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5M3 12h11m-5-5 5 5-5 5"/></svg>
+            Sign in to see your timeline
+          </a>
+          <p class="welcome-note">This demonstration uses fictional patients.</p></div>
+        <p class="foot">Select an example to play, pause, or replay it.</p>
+      </section>
       <p id="welcome-privacy" hidden>For your privacy, you'll be signed out after 15 minutes without activity. Drafts and saved views in this tab are cleared.</p>
+      <footer class="welcome-footer">
+        <div>
+          <h2>CREATED BY</h2>
+          <strong>Christina Corona, PharmD</strong>
+          MHIM Student · Texas State University
+          <nav aria-label="Project links">
+            <a href="https://github.com/qrx1239/Health_Through_Time">GitHub</a> ·
+            <a href="https://www.linkedin.com/in/christina-corona-pharmd/">LinkedIn</a> ·
+            <a href="./health.html">Health check</a>
+          </nav>
+        </div>
+        <div>
+          <h2>WHERE THE INFORMATION COMES FROM</h2>
+          <dl>
+            <div><dt>Patient records</dt><dd>SMART Health IT sandbox (fictional patients)</dd></div>
+            <div><dt>Medicine names and ingredients</dt><dd>RxNav and RxTerms, National Library of Medicine</dd></div>
+            <div><dt>Medicine labels</dt><dd>DailyMed</dd></div>
+            <div><dt>Health topics</dt><dd>MedlinePlus</dd></div>
+            <div><dt>Shared summaries</dt><dd>SMART Health Links</dd></div>
+          </dl>
+        </div>
+        <div class="footer-legal">
+          <span>© 2026 Christina Corona. Health Through Time™</span>
+          <span>A demonstration app using fictional patients. Not medical advice.</span>
+        </div>
+      </footer>
     </div>
   </main>
   <div id="record-tools" hidden>

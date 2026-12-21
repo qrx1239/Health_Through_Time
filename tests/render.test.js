@@ -49,6 +49,19 @@ test('signed-out landing keeps the supplied title, statement, logo and sign-in l
   assert.equal(w.document.querySelector('#welcome-title').textContent,'See your health history as one story.');
   assert.equal(w.document.querySelector('.welcome-lead').textContent,'Bring your visits, medications, and test results together on one timeline. See what’s changed, recognize patterns, and know what to ask your care team moving forward.');
   assert.equal(w.document.querySelector('.welcome-note').textContent,'This demonstration uses fictional patients.');
+  const tour=w.document.querySelector('#welcome #how-it-works');
+  assert.equal(tour.querySelector('h2 button').textContent.trim(),'See how it works');
+  assert.equal(tour.querySelectorAll('button.step').length,3);
+  const secondSignIn=tour.querySelector('.welcome-signin');
+  assert.equal(secondSignIn.getAttribute('href'),'./launch.html');
+  assert.equal(secondSignIn.textContent.trim(),'Sign in to see your timeline');
+  assert.equal(secondSignIn.querySelector('svg').outerHTML,w.document.querySelector('.welcome-signin svg').outerHTML);
+  assert.equal(tour.querySelector('.welcome-note').textContent,w.document.querySelector('.welcome-note').textContent);
+  const footer=w.document.querySelector('#welcome footer');
+  assert.equal(footer.querySelectorAll('dt').length,5);
+  assert.deepEqual([...footer.querySelectorAll('a')].map(a=>a.getAttribute('href')),[
+    'https://github.com/qrx1239/Health_Through_Time','https://www.linkedin.com/in/christina-corona-pharmd/','./health.html'
+  ]);
   const privacy=w.document.querySelector('#welcome-privacy');
   assert.equal(privacy.hidden,false);
   assert.equal(privacy.textContent,"For your privacy, you'll be signed out after 15 minutes without activity. Drafts and saved views in this tab are cleared.");

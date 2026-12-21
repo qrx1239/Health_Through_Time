@@ -119,7 +119,7 @@ body { margin: 0; background: #f5f5fc; }
 .welcome-picture object {
   display: block;
   width: 100%;
-  aspect-ratio: 918 / 742;
+  aspect-ratio: 918 / 696;
   pointer-events: none;
 }
 .welcome-picture::after {
@@ -183,7 +183,7 @@ body { margin: 0; background: #f5f5fc; }
   .welcome-shell { max-width: 720px; }
   .welcome-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .welcome-picture { width: min(100%, 500px); }
-  .welcome-picture object { aspect-ratio: 652 / 626; }
+  .welcome-picture object { aspect-ratio: 652 / 580; }
 }
 /* In a narrow browser pane, share the row below sign-in with the illustration. */
 @media (min-width: 640px) and (max-width: 899px) {
