@@ -3817,6 +3817,88 @@ function monthStartAgo(months) {
   return new Date(Date.UTC(now.getFullYear(),now.getMonth()-months,1)).toISOString().slice(0,10);
 }
 
+async function changeEndpoint(w,side,year,month,day) {
+  const trigger=w.document.querySelector('.htt-date-trigger[aria-label^="'+side+':"]');
+  trigger.click(); await settle();
+  const picker=trigger.closest('.htt-date-picker');
+  for(const [name,value] of [['Year',year],['Month',month-1]]){
+    const menu=picker.querySelector('select[aria-label="'+name+'"]');
+    menu.value=String(value);
+    menu.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+  }
+  [...picker.querySelectorAll('.htt-date-calendar button')].find(b=>b.textContent===String(day)).click();
+  await settle();
+}
+
+test('What changed follows all presets, includes both selected days, and resets custom dates',async()=>{
+  const rx=input.MedicationRequest[0];
+  const year=new Date().getFullYear()-2;
+  const date=day=>year+'-05-'+String(day).padStart(2,'0');
+  const common={subject:rx.subject,medicationCodeableConcept:rx.medicationCodeableConcept,status:'completed'};
+  const data={
+    MedicationRequest:[4,5,10,11].map(day=>({...rx,id:'order'+day,authoredOn:date(day),dosageInstruction:[{text:'Instruction '+day}]})),
+    MedicationDispense:[3,9,17].map(day=>({...common,resourceType:'MedicationDispense',id:'fill'+day,whenHandedOver:date(day),daysSupply:{value:30,unit:'days'}})),
+    Procedure:[4,5,10,11].map(day=>({resourceType:'Procedure',id:'p'+day,subject:rx.subject,status:'completed',performedDateTime:date(day),code:{text:'Procedure '+day}}))
+  };
+  const {dom,w,errors}=await open({data});
+  try {
+    await medicationChanges(w);
+    const side=()=>w.document.querySelector('.change-list');
+    const period=()=>side().querySelector('.change-period').textContent;
+    assert.match(period(),/Last 5 years/);
+    assert.equal(side().querySelectorAll('.rx .change-entry').length,5);
+    for(const name of ['Last year','Last 10 years','All time','Last 5 years']){
+      button(w,name).click();await settle();
+      assert(period().startsWith(name),period());
+      assert.equal(side().querySelectorAll('.rx .change-entry').length,name==='Last year'?0:5);
+    }
+    button(w,'Custom dates').click();await settle();
+    await changeEndpoint(w,'From',year,5,5);
+    await changeEndpoint(w,'To',year,5,10);
+    assert.equal(period(),'Custom datesMay 5, '+year+' – May 10, '+year);
+    assert.equal(side().querySelectorAll('.labs .change-entry').length,2);
+    const dates=()=>[...side().querySelectorAll('.rx .change-entry small')].map(x=>x.textContent);
+    assert.deepEqual(dates(),[10,5,9].map(day=>'May '+day+', '+year));
+    await changeEndpoint(w,'From',year,5,10);
+    assert.deepEqual(dates(),['May 10, '+year]);
+    button(w,'Last 5 years').click();await settle();
+    assert.match(period(),/Last 5 years/);
+    assert.equal(side().querySelectorAll('.rx .change-entry').length,5);
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
+for(const file of ['eleanor','specialty-ra','oncology-crc','riverbend']){
+  test('What changed groups dated events, medicines, and results for '+file,async()=>{
+    const data={};
+    for(const {resource:r} of require('../assets/cases/'+file+'.json').entry)(data[r.resourceType]??=[]).push(r);
+    const {dom,w,errors}=await open({data,patientRecord:data.Patient?.[0]||patient});
+    try{
+      button(w,'All time').click();await settle();
+      const side=await medicationChanges(w);
+      assert.deepEqual([...side.querySelectorAll('.change-block>summary')].map(e=>e.textContent),
+        ['Key health events','Medications','Health records']);
+      assert(side.querySelector('.rx .change-entry'));
+      if(file==='eleanor'){
+        assert.match(side.querySelector('.events').textContent,/Hospital stay/);
+        assert.match(side.querySelector('.rx').textContent,/Carvedilol.*12.5 MG → 25 MG/i);
+        assert.match(side.querySelector('.rx').textContent,/Furosemide.*Directions changed/);
+        assert.match(side.querySelector('.labs').textContent,/Potassium/);
+        button(w,'Custom dates').click();await settle();
+        await changeEndpoint(w,'From',2024,5,8);
+        await changeEndpoint(w,'To',2024,5,21);
+        assert.doesNotMatch(side.querySelector('.events').textContent,/Hospital stay/);
+        const k=[...side.querySelectorAll('.labs button')].find(b=>b.textContent.includes('Potassium'));
+        assert(k);
+        k.click();await settle();
+        assert.match(side.textContent,/5\.7 mmol/);
+        assert.doesNotMatch(side.textContent,/2025|2026/);
+      }
+      assert.deepEqual(errors,[]);
+    }finally{dom.window.close();}
+  });
+}
+
 test('What changed shows connected orders and changed directions newest first, with original details',async()=>{
   const rx=input.MedicationRequest[0];
   const data={MedicationRequest:[
@@ -3830,7 +3912,9 @@ test('What changed shows connected orders and changed directions newest first, w
   try {
     const side=await medicationChanges(w);
     const rows=side.querySelectorAll('button');
-    assert.equal(rows.length,2);
+    // The default five-year range includes the order just outside the former 12-month cutoff.
+    assert.equal(rows.length,3);
+    assert.match(rows[2].textContent,/Order recorded/);
     assert.match(rows[0].textContent,/Directions changed.*One tablet daily → Two tablets daily/);
     assert.match(rows[1].textContent,/Order recorded.*Order status: Stopped/);
     assert.doesNotMatch(side.textContent,/Started|Restarted|Last one|Undated example/);

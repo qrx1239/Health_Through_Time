@@ -106,7 +106,7 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 ### 2. Review your health information
 
-![Choose a category under Your health information to find records from your clinics. What changed shows medication changes over the past 12 months. What I added collects your notes. Connected records shows each clinic, when its records were updated, and what couldn’t load.](docs/guide/review-health-info.png)
+![Choose a category under Your health information to find records from your clinics. What changed follows the selected timeline dates. What I added collects your notes. Connected records shows each clinic, when its records were updated, and what couldn’t load.](docs/guide/review-health-info.png)
 
 <details>
 <summary><img src="docs/guide/bars/r1-details.svg" height="22" alt=""> <strong>Your health information · 7 record categories</strong></summary>
@@ -131,7 +131,7 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 | Side panel selection | What patients can do |
 | :--- | :--- |
 | **Read the story** | Choose a condition from the list to open its plain-language summary. |
-| **What changed** | Review medication orders, changes in directions, and personal updates from the past 12 months. See the latest recorded fill and dose given for each medicine when available. |
+| **What changed** | Review health events, medication changes, and test results for the selected time frame, including custom dates. Select a highlight to find its timeline row or open the record. Expand **Fills and doses given** to see the latest recorded fill and dose for each medicine in that period. |
 | **Completed reviews** | Revisit reviews completed during the session. |
 | **What I added** | Look back at personal notes and additions to discuss with the care team. |
 | **Connected records** | See which sources are connected, when records were last updated, and which records could be retrieved. |

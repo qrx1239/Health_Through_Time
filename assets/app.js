@@ -121,7 +121,7 @@ class Component extends DCLogic {
     const conf = {}; Object.keys(this.D).forEach((k) => { conf[k] = Object.assign({}, this.D[k].conf || {}); });
     let conditionPrefs = {};
     try { const parsed = JSON.parse(window.sessionStorage.getItem(this.storageKey + ':conditions') || '{}'); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) conditionPrefs = parsed; } catch (_) {}
-    this.state = { visitDrafts, visitErrors, testPicker: {}, manualTests: {}, conditionMode: 'main', conditionChooser: false, conditionQuery: '', conditionPrefs, dxAns: {}, dxOpen: '', medQ: '', medAll: false, custDates: false, openPt: {}, chipOpen: {}, connSt: {}, connAdd: false, howTo: false, caFlags: {}, caNotes: {}, caUI: { mode: '', key: '', reason: '', comment: '', text: '' }, caErr: '', shareExp: '24 hours', allergies: {}, uAdds: {}, addForm: { open: false, vals: {}, kind: '' }, addErr: '', sTopic: 'meds', sDet: null, shareSel: { meds: true, conds: true, allergies: false, tests: false, procs: false, vax: false, visits: false }, mTab: 'timeline', rq: {}, rqEdit: null, rTab: 'meds', showPast: false, shareOpen: false, onsetEd: { dol: {}, bc: {}, mm: {}, pc: {} }, onsetOpen: null, onsetVal: '', pedit: { dol: {}, bc: {}, mm: {}, pc: {} }, editPop: null, pe: { amount: '', unit: '', frequency: '', directions: '', status: 'active', start: '', stop: '' }, peErr: '', conf, confPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', shlDone: {}, pid: 'dol', view: 'pat', mode: 'cond', rFrom: NOW - 59, rTo: NOW, focus: null, changed: false, notes: true, open, labsBy, rev,
+    this.state = { visitDrafts, visitErrors, testPicker: {}, manualTests: {}, conditionMode: 'main', conditionChooser: false, conditionQuery: '', conditionPrefs, dxAns: {}, dxOpen: '', medQ: '', medAll: false, custDates: false, openPt: {}, chipOpen: {}, connSt: {}, connAdd: false, howTo: false, caFlags: {}, caNotes: {}, caUI: { mode: '', key: '', reason: '', comment: '', text: '' }, caErr: '', shareExp: '24 hours', allergies: {}, uAdds: {}, addForm: { open: false, vals: {}, kind: '' }, addErr: '', sTopic: 'meds', sDet: null, shareSel: { meds: true, conds: true, allergies: false, tests: false, procs: false, vax: false, visits: false }, mTab: 'timeline', rq: {}, rqEdit: null, rTab: 'meds', showPast: false, shareOpen: false, onsetEd: { dol: {}, bc: {}, mm: {}, pc: {} }, onsetOpen: null, onsetVal: '', pedit: { dol: {}, bc: {}, mm: {}, pc: {} }, editPop: null, pe: { amount: '', unit: '', frequency: '', directions: '', status: 'active', start: '', stop: '' }, peErr: '', conf, confPop: null, cf: { ans: '', reason: '', detail: '' }, cfErr: '', shlDone: {}, pid: 'dol', view: 'pat', mode: 'cond', customRange:null, rFrom: NOW - 59, rTo: NOW, focus: null, changed: false, notes: true, open, labsBy, rev,
       picked: null, hover: null, added: mk(() => []), conds: mk(() => []), reports: mk(() => []), hidden: mk(() => ({})), extra: mk(() => ({})),
       imgOn: mk(() => ({})), moreLabs: mk(() => ({})), histOpen: null, histQ: '', flash: null, revPop: null, rdErr: '', bAdded: mk(() => []), cust: null, addPick: '', sel, saved, savedOn: null, saveName: '', bSearch: '', bPanel: true,
       formFor: null, fErr: '', f: this.blank(), revOpen: false, revFilter: 'open', revExp: null, rd: { response: '', outcome: 'Confirmed, no change needed' },
@@ -986,7 +986,7 @@ class Component extends DCLogic {
         allergies:{...state.allergies,dol:allergies},allergyReviews:{...state.allergyReviews,dol:Object.fromEntries(keptReviews)},
         conf:{...state.conf,dol:conf},pedit:{...state.pedit,dol:pedit},labsBy:fresh.state.labsBy,open:{...state.open,dol:open},
         picked:null,sDet:null,hover:null,healthLink:'',healthLinkMessage:'',generatedAt:null,
-        ...(state.rTo===previous.maxMonth?{rTo:next.maxMonth,rFrom:state.rFrom+next.maxMonth-previous.maxMonth}:{})
+        ...(!state.customRange && state.rTo===previous.maxMonth?{rTo:next.maxMonth,rFrom:state.rFrom+next.maxMonth-previous.maxMonth}:{})
       };
       this.record=next;
       this.D=fresh.D;
@@ -1378,7 +1378,7 @@ class Component extends DCLogic {
         const tip = ENC[e.type][0] + ' · ' + ML(e.m) + '\n' + e.name + '' + (hosp ? '\nLength: ' + e.stay : '') + (fadeUnlinked ? (link ? '\n' + (link[0] === 'doc' ? 'Linked to this condition in the record' : 'Suggested link (not documented)') : '\nNot linked to this condition') : '');
         return Object.assign(dotBase(e.id, left, hosp ? 12 : 8, ENC[e.type][1], tip), { op: link ? (link[0] === 'sug' ? 0.7 : 1) : 0.3, border: sel ? '2px solid var(--text)' : '1.5px solid #fff', pick: pick(e.id, hid) }, hover(hid, left, tip));
       });
-      return R({ label: T('Hospital, ER & urgent care', 'Visits'), ptEncSub: true, color: 'var(--text)', bg: '#FFFFFF', hasSub: false, sub: '', dots });
+      return R({ domId:'row-'+ctx+'-acute-visits', label: T('Hospital, ER & urgent care', 'Visits'), ptEncSub: true, color: 'var(--text)', bg: '#FFFFFF', hasSub: false, sub: '', dots });
     };
     // Use structured changes only. Keep the original tooltip and accessible name.
     const milestoneValue = events => {
@@ -1836,7 +1836,7 @@ class Component extends DCLogic {
         lblBg: AV ? 'var(--selected-bg)' : 'var(--page-bg)', lblBorder: AV ? '3px solid var(--link)' : '3px solid var(--page-bg)',
         bg: fl ? 'var(--review-bg)' : 'transparent', ring: fl ? 'inset 0 0 0 2px var(--review-text)' : 'none',
         isOutside: !!AV && segs.length === 0,
-        fitDates: () => allM.length && this.setState({ rFrom: Math.max(MI(PT.since, 1), spanLo - 2), rTo: Math.min(NOWM, spanHi + 2), focus: null }),
+        fitDates: () => allM.length && this.setState({ customRange:null, rFrom: Math.max(MI(PT.since, 1), spanLo - 2), rTo: Math.min(NOWM, spanHi + 2), focus: null }),
         canRemoveView: typeof (view && view.remove)==='function', removeView: (view && view.remove) || null, removeAria: 'Remove ' + name + ' from this view' }, rel || {}));
       const outR = Object.assign({}, rowObj);
       outR.isMedSuggestion = !!(recordSource && M.links.some(l=>l.key===ctx && l.rel==='sug'));
@@ -2036,6 +2036,7 @@ class Component extends DCLogic {
     const missingNames = types => new Intl.ListFormat('en').format(types.map(type => typeLabels[type]));
     const loadErrors = types => types.filter(type => unavailable.includes(type))
       .map(type => ({loadError:typeLabels[type], isLine:false}));
+    const medicationRows = new Map();
     const tablesCond = ALL.map((s) => {
       const hid = hiddenAll[s.key] || [], ext = extraAll[s.key] || [];
       const custOn = st.cust === s.key && !P;
@@ -2163,6 +2164,10 @@ class Component extends DCLogic {
       }
       for(const group of grouped.values()){
         const names=group.medMembers;
+        if(st.sTopic==='changed') for(const name of names){
+          if(!medicationRows.has(name)) medicationRows.set(name,[]);
+          medicationRows.get(name).push(group.domId);
+        }
         if(names.length>1){
           group.removeView=()=>{const current=this.state.hidden[pid] || {};this.setState({hidden:setPid('hidden',Object.assign({},current,{[s.key]:[...new Set((current[s.key]||[]).concat(names.map(n=>'med:'+n)))]}))});};
           group.removeAria='Remove '+group.label+' from this view';
@@ -2302,10 +2307,10 @@ class Component extends DCLogic {
     const persist = (savedPid) => { try { const out = {}; Object.keys(savedPid).forEach((k) => { out[k] = savedPid[k].filter((v) => !v.builtin); }); window.sessionStorage.setItem(this.storageKey, JSON.stringify(out)); } catch (e) { /* storage unavailable */ } };
     const savedList = st.saved[pid];
     const savedBtns = savedList.map((v) => ({ label: v.name, pressed: String(st.savedOn === v.id), bg: st.savedOn === v.id ? 'var(--text)' : '#fff', fg: st.savedOn === v.id ? '#fff' : 'var(--text)',
-      load: () => this.setState({ sel: setPid('sel', v.sel.slice()), bAdded: setPid('bAdded', (v.added || []).slice()), rFrom: v.from, rTo: v.to, savedOn: v.id, focus: null, mode: 'build', bPanel: false }),
+      load: () => this.setState({ sel: setPid('sel', v.sel.slice()), bAdded: setPid('bAdded', (v.added || []).slice()), customRange:v.customRange || null, rFrom: v.from, rTo: v.to, savedOn: v.id, focus: null, mode: 'build', bPanel: false }),
       canDelete: !v.builtin, delAria: 'Delete saved view ' + v.name,
       del: () => { const ns = Object.assign({}, this.state.saved, { [pid]: savedList.filter((x) => x.id !== v.id) }); persist(ns); this.setState({ saved: ns, savedOn: null }); } }));
-    const saveView = () => { const nm = this.state.saveName.trim(); if (!nm || !sel.length) return; const v = { id: 'u' + Date.now(), name: nm, sel: sel.slice(), added: (st.bAdded[pid] || []).filter((n) => sel.indexOf('med:' + n) >= 0), from: rFrom, to: rTo };
+    const saveView = () => { const nm = this.state.saveName.trim(); if (!nm || !sel.length) return; const v = { id: 'u' + Date.now(), name: nm, sel: sel.slice(), added: (st.bAdded[pid] || []).filter((n) => sel.indexOf('med:' + n) >= 0), from: rFrom, to: rTo, customRange:st.customRange };
       const ns = Object.assign({}, this.state.saved, { [pid]: savedList.concat([v]) }); persist(ns); this.setState({ saved: ns, savedOn: v.id, saveName: '', saveTimelineOpen:false }); };
 
     // focusing around an encounter
@@ -2316,16 +2321,16 @@ class Component extends DCLogic {
       const imgs = IMGORDER.filter((id) => near(IMGS[id].m, 3)).map((id) => 'img:' + id);
       return ['enc:hosp', 'enc:er', 'enc:uc'].concat(meds, labs, imgs, ['rep:all', 'note:all']).filter((k, i, a) => a.indexOf(k) === i);
     };
-    const focusOn = (e, toBuild) => { const patch = { rFrom: e.m - 3, rTo: Math.min(NOWM, e.m + 3), focus: e.id, picked: e.id };
+    const focusOn = (e, toBuild) => { const patch = { customRange:null, rFrom: e.m - 3, rTo: Math.min(NOWM, e.m + 3), focus: e.id, picked: e.id };
       if (toBuild) Object.assign(patch, { mode: 'build', sel: setPid('sel', aroundSel(e)), savedOn: null, bPanel: false }); this.setState(patch); };
     const lastEv = ACUTE.filter((e) => e.type !== 'uc').sort((a, b) => b.m - a.m)[0] || ACUTE[ACUTE.length - 1];
     const q2 = PT.q2;
     const quickBtns = (P ? [
       { label: 'What changed around my last hospital or ER visit?', pick: () => lastEv && focusOn(lastEv, true) },
-      { label: 'What happened to my results after a treatment change?', pick: () => this.setState({ sel: setPid('sel', q2.meds.map((n) => 'med:' + n).concat(q2.labs.map((k) => 'lab:' + k)).concat(['enc:hosp', 'enc:er', 'rep:all'])), rFrom: q2.from, rTo: NOWM, focus: null, savedOn: null, bPanel: false }) }
+      { label: 'What happened to my results after a treatment change?', pick: () => this.setState({ sel: setPid('sel', q2.meds.map((n) => 'med:' + n).concat(q2.labs.map((k) => 'lab:' + k)).concat(['enc:hosp', 'enc:er', 'rep:all'])), customRange:null, rFrom: q2.from, rTo: NOWM, focus: null, savedOn: null, bPanel: false }) }
     ] : [
       { label: 'Around the last hospital or ER visit', pick: () => lastEv && focusOn(lastEv, true) },
-      { label: 'Treatment changes and results', pick: () => this.setState({ sel: setPid('sel', q2.meds.map((n) => 'med:' + n).concat(q2.labs.map((k) => 'lab:' + k)).concat(['enc:hosp', 'enc:er', 'enc:uc', 'note:all'])), rFrom: q2.from, rTo: NOWM, focus: null, savedOn: null, bPanel: false }) }
+      { label: 'Treatment changes and results', pick: () => this.setState({ sel: setPid('sel', q2.meds.map((n) => 'med:' + n).concat(q2.labs.map((k) => 'lab:' + k)).concat(['enc:hosp', 'enc:er', 'enc:uc', 'note:all'])), customRange:null, rFrom: q2.from, rTo: NOWM, focus: null, savedOn: null, bPanel: false }) }
     ]);
 
     // forms
@@ -2574,22 +2579,31 @@ class Component extends DCLogic {
     });
 
 
-    // what changed (last 12 months)
-    const CHG_FROM = NOWM - 11;
+    // The chart uses month columns. Keep the precise endpoints for the change list.
+    const localDay = d => toStr(MI(d.getFullYear(), d.getMonth()+1)) + '-' + String(d.getDate()).padStart(2,'0');
+    const todayISO = localDay(new Date());
+    const fromDay = st.customRange?.from || toStr(rFrom) + '-01';
+    const toDay = st.customRange?.to || (toStr(rTo) === todayISO.slice(0,7) ? todayISO :
+      localDay(new Date(Math.floor(rTo/12),rTo%12+1,0)));
+    const ptRange = fmtD(fromDay) + ' – ' + fmtD(toDay);
+    const recent = value => {
+      const day = value?.slice(0,10);
+      return !!day && day <= todayISO && day <= toDay &&
+        (day.length===7 ? day >= fromDay.slice(0,7) : day >= fromDay);
+    };
+    const leaveChangeDetail = st.sTopic==='changed' ? {picked:null,hover:null,sDet:null,rTab:'meds'} : {};
+    const setEndpoint = (side, value) => {
+      if (!parseM(value)) return;
+      const from = side === 'from' ? value : value < fromDay ? value : fromDay;
+      const to = side === 'to' ? value : value > toDay ? value : toDay;
+      this.setState({...leaveChangeDetail,rFrom:MI(...parseM(from)),rTo:MI(...parseM(to)),customRange:{from,to},focus:null,spanChoice:null});
+    };
     const chgList = [];
-    // Connected records date orders, fills and administrations independently.
-    // Neither an order date nor the end of estimated supply establishes use.
-    if (recordSource) {
-      const now = new Date();
-      const currentMonth = MI(now.getFullYear(), now.getMonth() + 1);
-      const localDay = d => toStr(MI(d.getFullYear(), d.getMonth() + 1)) + '-' + String(d.getDate()).padStart(2, '0');
-      const today = localDay(now);
-      const firstMonth = toStr(currentMonth - 11);
-      const recent = day => day && day >= firstMonth && day <= today;
+    if (recordSource && st.sTopic === 'changed') {
       for (const n of MEDORDER) {
         const med = MEDS[n];
         const addEvent = (id, day, kind, text) => {
-          if (recent(day)) chgList.push({ n, id, day, kind, text });
+          if (recent(day)) chgList.push({ n, id, day:day.slice(0,10), kind, text });
         };
         for (const [id, , , directions, , details] of med.segs) {
           if (details.sourceType !== 'MedicationRequest') continue;
@@ -2602,13 +2616,14 @@ class Component extends DCLogic {
         const latest = (segments, field, kind) => {
           let last;
           for (const segment of segments || []) {
-            const day = segment[5][field];
-            if (recent(day) && (!last || day > last[5][field])) last = segment;
+            for (const day of segment[5][field] || []) {
+              if (recent(day) && (!last || day > last.day)) last = {day,segment};
+            }
           }
-          if (last) addEvent(last[0], last[5][field], kind, last[3]);
+          if (last) addEvent(last.segment[0], last.day, kind, last.segment[3]);
         };
-        latest(med.supplySegments, 'lastFillDate', 'fill');
-        latest(med.administrationSegments, 'adminEnd', 'given');
+        latest(med.supplySegments, 'fillDates', 'fill');
+        latest(med.administrationSegments, 'adminDates', 'given');
         const update = det[n + '-pe'];
         if (update?.reportedWhen) {
           const updated = new Date(update.reportedWhen.split(' · ')[0]);
@@ -2617,34 +2632,26 @@ class Component extends DCLogic {
           addEvent(med.segs[0][0], med.reportedStart, 'pt', med.sub);
         }
       }
-    } else {
+    } else if (!recordSource && st.sTopic === 'changed') {
       MEDORDER.forEach((n) => { const M = MEDS[n]; const sg = M.segs.filter((g2) => g2[4] !== 'gap' && g2[4] !== 'pe');
         const doseOf2 = (g2) => pfd(g2[3] || M.sub.split(' · ')[0]);
-        sg.forEach((g2, i) => { const sm = MI(g2[1][0], g2[1][1]); if (sm < CHG_FROM || sm > NOWM) return;
+        sg.forEach((g2, i) => { const sm = MI(g2[1][0], g2[1][1]); if (!inR(sm)) return;
           const prev = sg[i - 1], prevEnd = prev && prev[2] ? MI(prev[2][0], prev[2][1]) : null, raw = M.segs.indexOf(g2), afterGap = raw > 0 && M.segs[raw - 1][4] === 'gap';
           const endDose = (g3) => { const d = doseOf2(g3); return d.indexOf('→') >= 0 ? d.split('→').pop().trim() : d; };
           if (!prev) chgList.push({ m: sm, kind: 'add', n, id: g2[0], text: doseOf2(g2) + (g2[4] === 'man' ? ' · added by hand' : '') });
           else if (afterGap || (prevEnd !== null && sm - prevEnd > 1)) chgList.push({ m: sm, kind: 'restart', n, id: g2[0], text: doseOf2(g2) });
           else if (endDose(prev) !== doseOf2(g2)) chgList.push({ m: sm, kind: 'dose', n, id: g2[0], text: endDose(prev) + ' → ' + doseOf2(g2) }); });
         const last = sg[sg.length - 1];
-        if (last && last[2]) { const em = MI(last[2][0], last[2][1]); if (em >= CHG_FROM && em <= NOWM && !M.active) chgList.push({ m: em, kind: 'stop', n, id: last[0], text: T('Last fill/dose ', 'Last one ') + ML(em) }); }
-        const PE0 = (st.pedit[pid] || {})[n]; if (PE0) chgList.push({ m: NOWM, kind: 'pt', n, id: n + '-pe', text: (PE0.status === 'stopped' ? T('Patient says stopped', 'You said you stopped') : T('Patient reported ', 'You reported ') + pfd(PE0.dose)) + ' · ' + (PE0.when || '').split(' · ')[0] }); });
+        if (last && last[2]) { const em = MI(last[2][0], last[2][1]); if (inR(em) && !M.active) chgList.push({ m: em, kind: 'stop', n, id: last[0], text: T('Last fill/dose ', 'Last one ') + ML(em) }); }
+        const PE0 = (st.pedit[pid] || {})[n]; if (PE0 && inR(NOWM)) chgList.push({ m: NOWM, kind: 'pt', n, id: n + '-pe', text: (PE0.status === 'stopped' ? T('Patient says stopped', 'You said you stopped') : T('Patient reported ', 'You reported ') + pfd(PE0.dose)) + ' · ' + (PE0.when || '').split(' · ')[0] }); });
     }
-    const CHGK = {
-      order: ['Order recorded', 'var(--link)', 'var(--selected-bg)'],
-      directions: ['Directions changed', 'var(--link)', 'var(--selected-bg)'],
-      fill: ['Last recorded fill', 'var(--text-2)', 'var(--med-stopped)'],
-      given: ['Last dose given', 'var(--text-2)', 'var(--med-stopped)'],
-      add: [T('Started', 'Started'), 'var(--confirmed-text)', 'var(--confirmed-bg)'], restart: [T('Restarted', 'Restarted'), 'var(--confirmed-text)', 'var(--confirmed-bg)'], dose: [T('Dose changed', 'Dose changed'), 'var(--link)', 'var(--selected-bg)'], stop: [T('Stopped (DC)', 'Stopped'), 'var(--text-2)', 'var(--med-stopped)'], pt: [T('Patient update', 'Your update'), 'var(--link)', 'var(--selected-bg)'] };
-    const chgItems = chgList.sort((a, b) => recordSource ? b.day.localeCompare(a.day) : b.m - a.m).map((c) => ({ name: c.n, text: c.text, when: c.day ? fmtD(c.day) : c.kind === 'pt' ? '' : ML(c.m), tag: CHGK[c.kind][0], tagStyle: 'color:' + CHGK[c.kind][1] + ';background:' + CHGK[c.kind][2], edge: CHGK[c.kind][1],
-      under: MEDS[c.n].links.length ? MEDS[c.n].links.map((l) => condName(l.key)).join(', ') : T('Not assigned', 'Not tied to a condition'), pick: () => this.setState({ picked: c.id, hover: c.id, rTab: 'details', sDet: null }) }));
     const spans = [[NOWM - 11, 'Last 1 yr'], [NOWM - 59, 'Last 5 yrs'], [NOWM - 119, 'Last 10 yrs'], [MI(PT.since, 1), 'All (since ' + PT.since + ')']];
     // All time can match a fixed range. Prefer the clicked preset, then the first matching range.
-    const activeSpan = st.focus || rTo !== NOWM ? -1 :
+    const activeSpan = st.customRange || st.focus || rTo !== NOWM ? -1 :
       spans[st.spanChoice]?.[0] === rFrom ? st.spanChoice : spans.findIndex(([from]) => from === rFrom);
     const spanBtns = spans.map(([from, label], index) => ({
       label, pressed: String(index === activeSpan), style: index === activeSpan ? on : off,
-      pick: () => this.setState({ spanChoice:index, rFrom:from, rTo:NOWM, focus:null })
+      pick: () => this.setState({ ...leaveChangeDetail, spanChoice:index, customRange:null, rFrom:from, rTo:NOWM, focus:null })
     }));
     const condTables = tablesCond.filter(t => {
       const condition = ALL.find(c => c.key === t.ckey);
@@ -2676,7 +2683,7 @@ class Component extends DCLogic {
       }); });
     const allOpen = condTables.length > 0 && condTables.every(t => open[t.ckey]);
     const pidBtns = Object.keys(this.D).map((k) => ({ label: this.D[k].label, pressed: String(pid === k), style: pid === k ? 'background:var(--link);color:#fff;border:1.5px solid var(--link);font-weight:700' : 'background:#fff;color:var(--link);border:1.5px solid var(--border)',
-      pick: () => this.setState({ pid: k, medReviewGuide:false, picked: null, hover: null, formFor: null, revExp: null, respSent: null, cust: null, savedOn: null, focus: null, spanChoice:null, rFrom: NOWM - 59, rTo: NOWM }) }));
+      pick: () => this.setState({ pid: k, medReviewGuide:false, picked: null, hover: null, formFor: null, revExp: null, respSent: null, cust: null, savedOn: null, focus: null, spanChoice:null, customRange:null, rFrom: NOWM - 59, rTo: NOWM }) }));
     const viewBtns = [];
     const modeTabs = [['cond', 'Auto-built by condition'], ['build', 'Build my view']].map(([v, label]) => ({ label, pressed: String(st.mode === v), style: st.mode === v ? 'background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,0.15)' : 'background:transparent;color:var(--text-2)', pick: () => this.setState({ mode: v }) }));
     const focusEv = ACUTE.find((e) => e.id === st.focus);
@@ -3203,6 +3210,13 @@ class Component extends DCLogic {
     if (SD && SD.kind === 'uadd') { const u = UADD.find((x) => x.id === SD.id); if (u) { const cfg = ADDCFG[u.topic];
       sd = { visit:u.topic === 'visits', title: (u.vals.kind && u.topic === 'visits' ? u.vals.kind + ': ' : '') + u.vals.name, color: 'var(--text)', tag: uTag(u), tagStyle: uTagStyle(u), lines: cfg.fields.filter((f0) => f0.k !== 'name' && (u.topic !== 'visits' || u.vals[f0.k])).map((f0) => [f0.label.replace(/ \(optional\)$/, ''), f0.type === 'date' ? (fullD(u.vals[f0.k]) || 'Not given') : (u.vals[f0.k] || 'Not given')]).concat(u.topic === 'visits' ? [] : [[T('Entered by', 'Added by'), u.by], [T('Date entered', 'Date added'), u.when], ['Source', T('Entered in this app, not from the record', 'Added in this app, not from your records')]]), goLabel: '', go: null }; } }
     if (SD && SD.kind === 'allergy') { const a = ALG.find((x) => x.id === SD.id); if (a) sd = { title: a.name, color: 'var(--text-2)', tag: a.kind || 'Allergy', tagStyle: 'background:var(--med-stopped);color:var(--text-2);border:1px solid var(--med-stopped-border)', lines: [['Type', a.kind || 'Type not recorded'], ['Clinical status',a.status || 'Not recorded'], ['Verification',allergySource(a) || 'Not recorded'], [T('Reaction', 'Reaction'), a.reaction || 'Not recorded'], [T('Entered by', 'Added by'), a.by], [T('Date entered', 'Date added'), a.when], [T('Source', 'Source'), a.src === 'fhir' ? 'FHIR AllergyIntolerance' : a.src === 'pt' ? 'Patient reported' : 'Clinician entered']], goLabel: '', go: null }; }
+    if (SD?.kind==='rangeLab') {
+      const lab=LABS.find(l=>l.key===SD.id);
+      if(lab) sd={title:lab.name,color:'var(--records)',tag:ptRange,
+        lines:lab.vals.filter(x=>x[4]?recent(x[4]):inR(MI(x[0],x[1]))).reverse()
+          .map(x=>[resultDay(x),[x[2],lab.unit,x[5] && x[5]!=='final'?x[5]:''].filter(s=>s!==''&&s!=null).join(' ')])
+          .concat(lab.comparisonNote?[['Comparison',lab.comparisonNote]]:[])};
+    }
     if (SD && SD.kind === 'lab') { const L = LABS.find((x) => x.key === SD.id); if (L) { const v = lastVal(L);
       sd = { title: L.name + (L.unit?' ('+L.unit+')':''), color: 'var(--records)', tag: labFlag(L,v), tagStyle: labStatusStyle(labFlag(L,v)), lines: [[T('Latest', 'Latest'), v[2] + ' ' + L.unit + ' · ' + resultDay(v)], ['Result details',labContext(L,v)],...(L.comparisonNote?[['Comparison',L.comparisonNote]]:[])].concat(L.sourceName && L.sourceName!==L.name ? [['Original test name',L.sourceName],['Test code',L.code || 'Not supplied']] : []).concat(L.vals.slice().reverse().slice(0, 12).map((x) => [resultDay(x), x[2] + ' ' + L.unit + (labFlag(L, x) ? ' · ' + labFlag(L, x) : '')])),
         goLabel: '', go: null }; } }
@@ -3822,15 +3836,25 @@ class Component extends DCLogic {
           ptRevAria: 'Review my health information' + (C[3] ? ', ' + C[3] : ''),
           ptRevClick: () => this.openMedicationReviewGuide() }; })(), revBtnLabel: st.revOpen ? 'Hide reviews' : T('All reviews', 'My notes and reviews'), revHead: st.sTopic === 'done' && !st.revOpen ? 'Completed reviews' : T('Reviews', 'Review your health information'), revFilters, revItems, revEmpty: revItems.length === 0, revOpen: st.revOpen,
       rd: st.rd, onRdResp: (e) => this.setState({ rd: Object.assign({}, this.state.rd, { response: e.target.value }) }), onRdOut: (e) => this.setState({ rd: Object.assign({}, this.state.rd, { outcome: e.target.value }) }),
-      spanBtns, rFromStr: toStr(rFrom) + '-01', rToStr: toStr(rTo) + '-01',
-      onFrom: (e) => { const p2 = parseM(e.target.value); if (p2) this.setState({ rFrom: Math.min(MI(p2[0], p2[1]), this.state.rTo), focus: null }); },
-      onTo: (e) => { const p2 = parseM(e.target.value); if (p2) this.setState({ rTo: Math.max(MI(p2[0], p2[1]), this.state.rFrom), focus: null }); },
+      spanBtns, rFromStr:fromDay, rToStr:toDay,
+      onFrom:e=>setEndpoint('from',e.target.value),
+      onTo:e=>setEndpoint('to',e.target.value),
       isFocused: !!focusEv, focusLabel: focusEv ? ENC[focusEv.type][0].toLowerCase() + ' · ' + focusEv.name + ' (' + ML(focusEv.m) + ')' : '',
       focusNote: T('Showing 3 months before and after. Nearby med changes are outlined; nearby items are timing only, not cause.', 'Showing 3 months before and after. Things nearby happened around the same time; that doesn’t mean one caused the other.'),
-      clearFocus: () => this.setState({ focus: null, spanChoice:null, rFrom: NOWM - 59, rTo: NOWM }),
+      clearFocus: () => this.setState({ focus: null, spanChoice:null, customRange:null, rFrom: NOWM - 59, rTo: NOWM }),
       isByCond: !isBuild, isBuild, byCondNote: T('You’re viewing tables the app built automatically from the record, one per condition. Use Build my view to make your own.', 'These tables were built automatically from your records, one per health condition. Use Build my view to make your own.'),
       mlPressed: String(topic === 'meds'), mlStyle: topic === 'meds' ? on : off, openMedList: () => { this.setState({ sTopic: 'meds', sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }); },
-      chgPressed: String(topic === 'changed'), chgStyle: topic === 'changed' ? on : off, toggleChanged: () => { this.setState({ sTopic: 'changed', sDet: null, rTab: 'meds', revOpen: false, changed: true, mTab: 'meds' }); }, chgItems, chgEmpty: chgItems.length === 0, chgOpen: !!st.changed, chgClose: () => this.setState({ changed: false }), chgNote: recordSource ? 'Past 12 months. Order dates and fills do not show when you started or stopped taking a medicine. Select an entry for details.' : T('Based on pharmacy and medical claims, plus anything added or updated in this app. Lined-up dates don’t prove cause.', 'Based on your records and anything you updated. Tap one to see details.'),
+      changeModel: topic === 'changed' && inList ? {
+        range:ptRange, custom:!!st.customRange, otherVisits:PT.otherVisits, label:activeSpan<0 ? (st.focus?'Around this visit':'Custom dates') :
+          ['Last year','Last 5 years','Last 10 years','All time'][activeSpan],
+        recent, inR, MI, ML, fmtD, ACUTE, CONDS, LABS, STUDIES, dated:PT.dated,
+        orders:chgList, medicationRows, medicineParts, patientTestName, visitReason, visitDates, ENC,
+        open:(item,event)=>{
+          if(item.detail && det[item.detail]) {
+            this.setState({picked:item.detail,hover:null,rTab:'details',sDet:null,selectedGrouping:null});
+          } else if(item.fallback) openSD(...item.fallback)(event);
+        }
+      } : null,
       notePressed: String(st.notes), noteStyle: st.notes ? on : off, toggleNotes: () => this.setState({ notes: !this.state.notes }),
       expandLabel: allOpen ? 'Collapse all' : 'Expand all', toggleAll: () => { const o = Object.assign({}, open); condTables.forEach((t) => { o[t.ckey] = !allOpen; }); this.setState({ [openKey]: Object.assign({}, this.state[openKey], { [pid]: o }) }); },
       conditionDropdownValue: st.conditionChooser ? 'custom' : st.conditionMode==='all' ? 'all' : 'main',
@@ -3869,14 +3893,7 @@ class Component extends DCLogic {
       medQ: st.medQ || '', onMedQ: (e) => this.setState({ medQ: e.target.value }), medMoreShow: false, medMoreLbl: st.medAll ? 'Show fewer' : 'View all ' + curNames.length + (P ? ' medications →' : ' medications →'), medMore: () => this.setState({ medAll: !this.state.medAll }), medNoMatch: !!(st.medQ || '').trim() && curHit.length === 0,
       ptSpanBtns: spanBtns.map((b) => ({ label: ({ 'Last 1 yr': 'Last year', 'Last 5 yrs': 'Last 5 years', 'Last 10 yrs': 'Last 10 years' })[b.label] || (b.label.indexOf('All') === 0 ? 'All time' : b.label), pressed: b.pressed, pick: b.pick, style: b.pressed === 'true' ? 'background:var(--selected-bg);color:var(--selected-text);border-color:var(--primary);font-weight:700' : 'background:#fff;color:var(--text-2);border-color:var(--border)' })),
       custOpen: !!st.custDates, custStr: String(!!st.custDates), toggleCust: () => this.setState({ custDates: !this.state.custDates }), custStyle: st.custDates ? 'background:var(--selected-bg);color:var(--selected-text);border-color:var(--primary)' : 'background:#fff;color:var(--text-2);border-color:var(--border)',
-      ptRange: (() => {
-        const today = new Date();
-        const start = new Date(Math.floor(rFrom/12), rFrom%12, 1);
-        const end = rTo === MI(today.getFullYear(), today.getMonth()+1) ? today :
-          new Date(Math.floor(rTo/12), rTo%12+1, 0);
-        const format = date => date.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
-        return format(start) + ' – ' + format(end);
-      })(), tabsStyle: P ? 'display:none' : '', ptModeLbl: st.mode === 'build' ? (P ? 'Back to my conditions' : 'Back to conditions') : (P ? 'Build my own timeline' : 'Build custom view'), ptModeToggle: () => {
+      ptRange, tabsStyle: P ? 'display:none' : '', ptModeLbl: st.mode === 'build' ? (P ? 'Back to my conditions' : 'Back to conditions') : (P ? 'Build my own timeline' : 'Build custom view'), ptModeToggle: () => {
         const opening = this.state.mode !== 'build';
         this.setState({ mode: opening ? 'build' : 'cond', bPanel: false }, () => {
           if (!opening || !P) return;

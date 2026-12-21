@@ -472,7 +472,7 @@
         }
         for(const events of courses){
           const first=events[0],last=events[events.length-1],o=first.order;
-          const details={t:med.name+' · '+(events.length>1?'Recorded administrations':'Recorded administration'),c:'#0F766E',sourceType:'MedicationAdministration',sourceOrderId:o?.id||'',orderStatus:o?.status||'',orderDate:o?.authoredOn||'',orderNote:o?notesOf(o):'',statusReason:o?reasonOf(o):'',startMonth:preciseMonth(first.time),endMonth:preciseMonth(last.time),adminStart:iso(first.time),adminEnd:iso(last.time),adminCount:events.length,
+          const details={t:med.name+' · '+(events.length>1?'Recorded administrations':'Recorded administration'),c:'#0F766E',sourceType:'MedicationAdministration',sourceOrderId:o?.id||'',orderStatus:o?.status||'',orderDate:o?.authoredOn||'',orderNote:o?notesOf(o):'',statusReason:o?reasonOf(o):'',startMonth:preciseMonth(first.time),endMonth:preciseMonth(last.time),adminStart:iso(first.time),adminEnd:iso(last.time),adminCount:events.length, adminDates:events.map(e=>iso(e.time)),
             l:[['Recorded dose',first.sig],['First administration',iso(first.time)],['Last administration',iso(last.time)],['Completed administrations',String(events.length)],...events.map(e=>[iso(e.time),'MedicationAdministration/'+e.r.id+' · '+e.sig+(notesOf(e.r)?' · '+notesOf(e.r):'')])],
             n:'The span connects recorded completed administrations of the same linked order and dose. It is not continuous exposure or proof of treatment between dates.'};
           if(o&&notesOf(o))details.l.push(['Treatment note from record',notesOf(o)]);
@@ -534,7 +534,7 @@
             }
           }
           const id='supply-'+first.id.replace('/','-');
-          const details={t:med.name+(p.hasSupply?' · estimated medication supply':' · recorded fill'),c:'#067647',sourceType:'MedicationDispense',sourceOrderId:o?.id||'',orderStatus,orderDate:o?.authoredOn||'',orderNote:note,statusReason,startMonth:preciseMonth(p.start),endMonth:preciseMonth(p.end),fillStart:iso(p.start),lastFillDate:iso(last.t),fillEnd:p.hasSupply?iso(p.end):'',hasSupply:p.hasSupply,
+          const details={t:med.name+(p.hasSupply?' · estimated medication supply':' · recorded fill'),c:'#067647',sourceType:'MedicationDispense',sourceOrderId:o?.id||'',orderStatus,orderDate:o?.authoredOn||'',orderNote:note,statusReason,startMonth:preciseMonth(p.start),endMonth:preciseMonth(p.end),fillStart:iso(p.start),lastFillDate:iso(last.t), fillDates:p.fills.map(f=>iso(f.t)),fillEnd:p.hasSupply?iso(p.end):'',hasSupply:p.hasSupply,
             l:[['Source','MedicationDispense'],['Directions',first.sig],['First fill',iso(p.start)],['Estimated supply end (exclusive)',p.hasSupply?iso(p.end):'Not supplied'],['Recorded fills',String(p.fills.length)]],
             n:'Supply is estimated from recorded handover dates and days of supply. Early refills can extend the estimated supply for a scheduled prescription with the same directions. Dispensing is not proof of taking the medication.'};
           if(o) details.l.push(['Authorizing prescription','MedicationRequest/'+o.id],['Order status',orderStatusText(orderStatus, true)],['Order date',o.authoredOn||'Not supplied']);

@@ -1,0 +1,28 @@
+.change-list { display:grid; gap:10px; min-width:0; font:400 13px/1.4 Inter,system-ui,sans-serif; color:var(--text-2); overflow-wrap:anywhere; }
+.change-period { display:flex; align-items:center; gap:9px; color:#123b38 }
+.change-period b { display:block; font-size:16px }
+.change-period span { display:block; margin-top:3px; color:#465b58 }
+.change-list svg { width:19px; height:19px; flex:none; stroke-linecap:round; stroke-linejoin:round }
+.change-period svg { width:22px; height:22px }
+.change-block { border-radius:12px; border:1px solid var(--rim); background:white; overflow:hidden; color:#14211f; --tint:#f5ebd8; --rim:#e6d7bc; --tone:#664a1c }
+.change-block.rx { --tint:#dff1ed; --rim:#c3ded8; --tone:#095d56 }
+.change-block.labs { --tint:#e4edf4; --rim:#cedce8; --tone:#385972 }
+.change-block summary { display:flex; align-items:center; gap:8px; background:var(--tint); color:var(--tone); font:750 15px/1.3 Inter,system-ui,sans-serif; cursor:pointer; padding:10px 11px; list-style:none }
+.change-block summary::-webkit-details-marker { display:none }
+.change-block summary::after { content:''; width:7px; height:7px; flex:none; margin:-4px 3px 0 auto; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg) }
+.change-block details[open]>summary::after,.change-block[open]>summary::after { transform:rotate(225deg); margin-top:4px }
+.change-more summary { font-size:13px; font-weight:650; background:white }
+.change-entry+.change-entry,.change-more { border-top:1px solid #e7ebe9 }
+.change-block button { font:inherit; display:block; width:100%; background:white; border:0; padding:8px 24px 8px 11px; position:relative; text-align:left; color:#314743; cursor:pointer; overflow-wrap:anywhere }
+.change-block button b { display:block; font-size:14px; color:#14211f; margin-bottom:2px }
+.change-block button strong { display:block; font-size:12px; color:var(--tone) }
+.change-list small { display:block; font-size:12px; color:#536863; margin-top:3px }
+.change-entry button:first-child::after { content:''; border:solid var(--tone); border-width:0 2px 2px 0; width:6px; height:6px; position:absolute; right:12px; top:46%; transform:rotate(-45deg) }
+.change-block button:hover,.change-block button[aria-pressed=true] { background:color-mix(in srgb,var(--tint) 54%,white) }
+.change-block button[aria-pressed=true] { box-shadow:inset 4px 0 var(--tone) }
+.change-block :focus-visible { outline:2px solid #0c736b; outline-offset:-3px }
+.change-block .change-open { font-weight:700; color:var(--tone); text-decoration:underline }
+.change-empty { padding:10px 11px }
+[data-change-highlight] { outline:3px solid #bc7729; outline-offset:-3px; background:#fff6df!important; position:relative; z-index:1 }
+.change-list .change-trend { display:block; color:var(--tone); width:100%; height:auto; margin-top:6px }
+.change-block summary:hover { text-decoration:underline }
