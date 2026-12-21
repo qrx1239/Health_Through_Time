@@ -3851,6 +3851,58 @@ test('What changed shortcut opens the sidebar for the selected dates and keeps t
   }finally{dom.window.close();}
 });
 
+test('What changed ranks relative changes before single, zero-baseline and noncomparable results',async()=>{
+  const Observation=[];
+  function series(name,days,values,comparable=true){
+    days.forEach((day,i)=>Observation.push({...input.Observation[0],id:'obs'+Observation.length,
+      effectiveDateTime:'2024-05-'+day,code:{text:name,coding:[{system:'https://example.org',code:name}]},
+      valueQuantity:{value:values[i],unit:'mg/dL'},method:comparable?{text:'Standard'}:undefined,
+      performer:[{display:'Clinic'}],referenceRange:[{high:{value:100}}]}));
+  }
+  series('Small',['10','20'],[1000,1010]);
+  series('Large',['10','11','12','13'],[4,2,2,2]);
+  series('Tie',['10','14'],[10,15]);
+  series('Single',['25'],[2]);
+  series('Zero',['10','24'],[0,20]);
+  series('Uncertain',['10','26'],[1,100],false);
+  const {dom,w,errors}=await open({data:{Observation}});
+  try{
+    button(w,'All time').click();await settle();
+    const side=await medicationChanges(w);
+    assert.deepEqual([...side.querySelectorAll('.labs .change-entry b')].map(b=>b.textContent),
+      ['Tie','Large','Small','Uncertain','Single','Zero']);
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
+test('What changed ranks Eleanor’s selected dates and explains collapsed-only sections',async()=>{
+  const data={};
+  for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
+  const {dom,w,errors}=await open({data,patientRecord:data.Patient[0],beforeStart:w=>{
+    const clock=new Date(2026,11,21,12).getTime();
+    w.Date=class extends w.Date{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}};
+  }});
+  try{
+    const side=await medicationChanges(w);
+    const top=()=>[...side.querySelectorAll('.labs > .change-entry b')].map(b=>b.textContent);
+    assert.deepEqual(top(),['NT-proBNP','LDL cholesterol']);
+    assert.match(side.querySelector('.labs .change-more b').textContent,/ejection fraction/i);
+    assert.match(side.querySelector('.labs').textContent,/Sample results may not be directly comparable/);
+    assert.equal(side.querySelectorAll('.change-empty').length,0);
+    button(w,'Last year').click();await settle();
+    assert.deepEqual(top(),['NT-proBNP','A1c']);
+    assert.deepEqual([...side.querySelectorAll('summary + .change-empty')].map(e=>e.textContent),[
+      'No hospital stays, emergency or urgent care visits, or condition changes in these dates.',
+      'No medication changes in these dates.']);
+    assert.equal(side.querySelectorAll('.change-empty + .change-more:not([open])').length,2);
+    button(w,'Custom dates').click();await settle();
+    await changeEndpoint(w,'From',2024,5,1);
+    await changeEndpoint(w,'To',2024,5,5);
+    assert.deepEqual(top(),['Glucose','Heart rate']);
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
 test('What changed follows all presets, includes both selected days, and resets custom dates',async()=>{
   const rx=input.MedicationRequest[0];
   const year=new Date().getFullYear()-2;
@@ -3878,6 +3930,7 @@ test('What changed follows all presets, includes both selected days, and resets 
     await changeEndpoint(w,'To',year,5,10);
     assert.equal(period(),'Custom datesMay 5, '+year+' – May 10, '+year);
     assert.equal(side().querySelectorAll('.labs .change-entry').length,2);
+    assert.equal(side().querySelector('.labs .change-empty').textContent,'No lab or vital sign results in these dates.');
     const dates=()=>[...side().querySelectorAll('.rx .change-entry small')].map(x=>x.textContent);
     assert.deepEqual(dates(),[10,5,9].map(day=>'May '+day+', '+year));
     await changeEndpoint(w,'From',year,5,10);

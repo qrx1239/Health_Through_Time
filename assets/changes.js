@@ -21,6 +21,12 @@
   const newest = (a,b) => b.day.localeCompare(a.day);
   const date = s => (s || '').slice(0,10);
 
+  const noHighlights = {
+    events:'No hospital stays, emergency or urgent care visits, or condition changes in these dates.',
+    rx:'No medication changes in these dates.',
+    labs:'No lab or vital sign results in these dates.'
+  };
+
   function groups(m) {
     const {MI,ML,fmtD,recent,inR} = m;
     const events=[], notes=[], visits=[], meds=[], orders=[], fills=[], labs=[], tests=[];
@@ -101,11 +107,16 @@
       if(!points.length) continue;
       const last=points.at(-1);
       const compare=points.length>1 && !lab.noTrend;
+      // Rank the full date range, even when the card shows only three readings.
+      // demoLine is reserved for the synthetic series with a comparison warning.
+      const first=points[0][2];
+      const change=(compare || lab.demoLine) && points.length>1 && first!==0 &&
+        points.every(p=>Number.isFinite(p[2])) ? Math.abs((last[2]-first)/first) : -1;
       const show=compare || lab.demoLine ? points.slice(-3) : [last];
       const values=show.map(x=>String(x[2])).join(compare?' → ':' · ');
       const when=show.map(x=>x[4]?fmtD(date(x[4])):ML(MI(x[0],x[1]))).join(' · ');
       const title=[lab.name,lab.seriesLabel].filter(Boolean).join(' · ');
-      const item={title,when,text:[values,lab.unit].filter(Boolean).join(' '),
+      const item={title,when,change,text:[values,lab.unit].filter(Boolean).join(' '),
         tag:show.length>1 ? (points.length>3?'Last 3 results':'Results') : 'Latest result',
         note:lab.demoLine && show.length>1?'Sample results may not be directly comparable.':
           lab.noTrend ? lab.comparisonNote : '',
@@ -123,7 +134,7 @@
     return [
       ['events','Key health events',events,['Other visits',visits.sort(newest)],['Notes and earlier stages',notes.sort(newest)]],
       ['rx','Medications',meds,['Other orders',orders],['Fills and doses given',fills.sort(newest)]],
-      ['labs','Health records',labs.sort(newest),['Other tests and procedures',tests.sort(newest)]]
+      ['labs','Health records',labs.sort((a,b)=>b.change-a.change || newest(a,b)),['Other tests and procedures',tests.sort(newest)]]
     ];
   }
 
@@ -192,10 +203,11 @@
         h('span',null,'Select a change to explore it.'),
         m.custom && h('small',null,'This list uses your exact dates. The timeline shows whole months.'),
         groupsNow.map(([key,title,items,...extra])=>{
-          const empty=!items.length && !extra.some(([,entries])=>entries.length);
+          const emptyText=extra.some(([,entries])=>entries.length) ? noHighlights[key] :
+            'No '+({rx:'medication updates',events:'health events',labs:'results or procedures'})[key]+' found in the available records for these dates.';
           return h('details',{key,class:'change-block '+key,open:true},
             h('summary',null,icon(key),title),
-            empty && h('div',{class:'change-empty'},'No '+({rx:'medication updates',events:'health events',labs:'results or procedures'})[key]+' found in the available records for these dates.'),
+            !items.length && h('div',{class:'change-empty'},emptyText),
             items.slice(0,2).map(row),more(['More '+title.toLowerCase(),items.slice(2)]),extra.map(more));
         }),
         h('small',null,'Order dates and fills do not show when you started or stopped taking a medicine. Only dated records are shown.'));
