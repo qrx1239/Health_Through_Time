@@ -108,16 +108,11 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 <table>
 <tr>
-<td width="32%" valign="top"><a href="docs/guide/what-changed.png"><img src="docs/guide/what-changed.png" width="100%" alt="Eleanor’s What changed sidebar for Last 5 years. Health records shows NT-proBNP changing from 1,450 to 310 pg/mL and LDL cholesterol from 120 to 60 mg/dL since May 10, 2022. Both sample results include comparison warnings."></a></td>
+<td width="32%" valign="top"><a href="docs/guide/what-changed.png"><img src="docs/guide/what-changed.png" width="100%" alt="Eleanor’s What changed sidebar for Last 5 years. Health records lists NT-proBNP first, changing from 1,450 to 310 pg/mL since May 10, 2022, with a note that sample results may not be directly comparable."></a></td>
 <td width="68%" valign="top">
 <p><strong>What changed during those dates?</strong></p>
 <p>Select <strong>What changed</strong> beside <strong>Custom dates</strong> or from the side panel menu. Try <strong>Last 5 years</strong> with Eleanor, then narrow the dates. The sidebar updates automatically. Each section shows up to two highlights. Expand the lists below them for more records.</p>
 <p>Under <strong>Health records</strong>, the largest percentage changes come first, whether a result rose or fell. The app ranks results by the change from the first reading to the last. For ranked tests with more than three readings, a bold line shows both values above the three most recent results. The ranking shows the size of a change. It doesn’t tell you which result needs attention first. Check the comparison notes on sample results.</p>
-<p><strong>Print an emergency wallet card</strong></p>
-<p>Select <strong>Emergency wallet card</strong> next to <strong>Questions for my next visit</strong>. The preview uses only the current chart and includes dose changes you saved.</p>
-<p>In this example, Eleanor confirmed she takes carvedilol and marked atorvastatin <strong>No, not taking</strong>. Carvedilol appears under <strong>Reported taking</strong>, the other orders still need confirmation, and atorvastatin stays off the card. Her original prescriptions stay in the chart.</p>
-<p><a href="docs/guide/emergency-wallet-card.png"><img src="docs/guide/emergency-wallet-card.png" width="100%" alt="Eleanor’s fictional emergency wallet card. The front shows her allergy, conditions, and space for an emergency contact. The back separates carvedilol from unconfirmed orders."></a></p>
-<p>Check the preview, then choose <strong>Print wallet card</strong>. Print one-sided at 100%, cut around each pair, and fold along the center line. Write in an emergency contact and reprint after changes. Printing the card doesn’t create a sharing link.</p>
 </td>
 </tr>
 </table>
@@ -161,6 +156,12 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 ### 3. Prepare for your next visit
 
 ![Read my story shows how treatment and test results changed for one condition. Save for my visit keeps a question beside its record without sending it. With any teaching patient, choose and preview what to share by QR code, link, or printout. Each link requires a six-digit passcode. Emergency wallet card prints a credit-card-size summary of allergies, conditions, and medicines, with confirmed medicines kept apart from unconfirmed orders.](docs/guide/prepare-visit.png)
+
+<p><strong>Print an emergency wallet card</strong></p>
+<p>Select <strong>Emergency wallet card</strong> next to <strong>Questions for my next visit</strong>. The preview uses only the current chart and includes dose changes you saved.</p>
+<p>In this example, Eleanor confirmed she takes carvedilol and marked atorvastatin <strong>No, not taking</strong>. Carvedilol appears under <strong>Reported taking</strong>, the other orders still need confirmation, and atorvastatin stays off the card. Her original prescriptions stay in the chart.</p>
+<p><a href="docs/guide/emergency-wallet-card.png"><img src="docs/guide/emergency-wallet-card.png" width="100%" alt="Eleanor’s fictional emergency wallet card. The front shows her allergy, conditions, and space for an emergency contact. The back separates carvedilol from unconfirmed orders."></a></p>
+<p>Check the preview, then choose <strong>Print wallet card</strong>. Print one-sided at 100%, cut around each pair, and fold along the dashed line with the blank sides together. Write in an emergency contact and reprint after changes. Printing the card doesn’t create a sharing link.</p>
 
 <img src="docs/guide/bars/r2.svg" width="100%" height="10" alt="">
 
