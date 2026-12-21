@@ -12,7 +12,7 @@ Patients can spot patterns, flag differences in their records, save questions fo
 
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
 
-![Health Through Time for a fictional patient: the heart failure timeline with visits, milestones, medication dose changes, lab trends, and test reports; places to add questions, medications, and missing items; the medication list in the side panel; and the share screen's QR code and 6-digit passcode in the corner](docs/timeline-screenshot.png)
+![Health Through Time for a fictional patient: the heart failure timeline with visits, milestones, medication dose changes, lab trends, and test reports; places to add questions, medications, and missing items; the Custom dates and What changed buttons; the Emergency wallet card button; the medication list in the side panel; and the share screen's QR code, 30-minute countdown, and 6-digit passcode in the corner](docs/timeline-screenshot.png)
 *Fictional teaching patient on the SMART Health IT sandbox. The QR code and passcode are from the share screen. That link was stopped and no longer opens.*
 
 **Explore the app** · [Launch instructions](#launch-instructions) · [IPS examples](#international-patient-summary-ips-examples) · [Testing](#how-it-was-tested) · [Future improvements](#future-improvements)
@@ -25,9 +25,9 @@ Patients can spot patterns, flag differences in their records, save questions fo
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/highlight-condition.png" width="100%" alt="Heart failure timeline showing visits, condition milestones, and medication dose changes."><br><strong>Follow a condition</strong><p>Compare results before and after a prescription change. Open the care team’s notes or select <b>Read my story</b> for a plain-language account.</p></td>
-<td width="33%" valign="top"><img src="docs/guide/highlight-medicines.png" width="100%" alt="Atorvastatin card showing Medication records differ: active at one clinic and stopped at Riverbend Clinic."><br><strong>Check medicines</strong><p>Compare prescriptions with what you take at home. Review conflicting orders, possible duplicates, and shared ingredients.</p></td>
-<td width="34%" valign="top"><img src="docs/guide/highlight-visit.png" width="100%" alt="&quot;Your link is ready&quot; screen with a QR code, a 6-digit passcode to say out loud, and buttons to enlarge the QR code, open the shared summary, copy the link, or print the summary."><br><strong>Prepare for a visit</strong><p>Save a question beside the record that prompted it. Share a dated International Patient Summary (IPS) by QR code, link, or printout. Every link is protected by a 6-digit passcode.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/highlight-condition.png" width="100%" alt="Heart failure timeline showing visits, condition milestones, and medication dose changes."><br><strong>Follow a condition</strong><p>Select <b>What changed</b> to compare visits, medicines, and results for the dates you choose. Open <b>Read my story</b> for a plain-language account.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/highlight-medicines.png" width="100%" alt="Atorvastatin card showing Medication records differ: active at one clinic and stopped at Riverbend Clinic."><br><strong>Check medicines</strong><p>Compare prescriptions with what you take at home. Review conflicting orders, possible duplicates, and shared ingredients. Print an <b>Emergency wallet card</b> with your answers.</p></td>
+<td width="34%" valign="top"><img src="docs/guide/highlight-visit.png" width="100%" alt="&quot;Sharing active&quot; screen with a QR code, a 30-minute countdown, a 6-digit passcode to say out loud, a Stop sharing button, and buttons to enlarge the QR code, open the shared summary, copy the link, or print the summary."><br><strong>Prepare for a visit</strong><p>Save a question beside the record that prompted it. Share a dated International Patient Summary (IPS) by QR code, link, or printout. Every link is protected by a 6-digit passcode.</p></td>
 </tr>
 </table>
 
@@ -100,19 +100,27 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 ### 1. Explore your health timeline
 
-![Four timeline features, numbered like the app. 1, Choose your time frame: follow a condition's visits, medicines, and test results over time, and pick Custom dates to focus on one period, such as the months around a hospital stay. 2, Build my own timeline: pick the records you want to see together, such as furosemide, potassium results, and a hospital stay, then select Save my timeline to name it and reopen it in this tab until you sign out. 3 and 4, Visits, milestones, and medicines: select a milestone or medicine to read the care team's notes when available, and remove a Suggested connection if a medicine may not belong to the condition; the prescription stays on the medication list. 5, Choose which results to show: add lab results, vital signs, procedures, or studies, such as blood pressure before and after a prescription change.](docs/guide/explore-timeline.png)
+![Four timeline features, numbered like the app. 1, Choose your time frame: follow a condition's visits, medicines, and test results over time, and pick Custom dates to focus on one period, such as the months around a hospital stay, then select What changed to see highlights for those dates. 2, Build my own timeline: pick the records you want to see together, such as furosemide, potassium results, and a hospital stay, then select Save my timeline to name it and reopen it in this tab until you sign out. 3 and 4, Visits, milestones, and medicines: select a milestone or medicine to read the care team's notes when available, and remove a Suggested connection if a medicine may not belong to the condition; the prescription stays on the medication list. 5, Choose which results to show: add lab results, vital signs, procedures, or studies, such as blood pressure before and after a prescription change.](docs/guide/explore-timeline.png)
 
 <img src="docs/guide/bars/r1-sub.svg" width="72" height="6" alt="">
 
 ### 2. Review your health information
 
-**What changed during those dates?** Select **What changed** beside **Custom dates** or from the side panel menu. Try **Last 5 years** with Eleanor, then narrow the dates to see how the highlights change. Each section shows up to two highlights. Expand the lists below them to see more records.
-
-Under **Health records**, the largest percentage changes come first, whether a result rose or fell. The app compares the first and last readings in the selected period when it can calculate a percentage. With more than three readings, a bold line shows the full change and its starting date above the last three results. This ranking measures the size of the change. It doesn’t tell you which result needs attention first. Check any comparison notes on sample results.
-
-**Print an emergency wallet card.** Select **Emergency wallet card** next to **Questions for my next visit**. The preview uses only the current patient’s chart. It separates medicines you report taking from unconfirmed orders, includes dose changes you saved, and leaves out medicines marked **No, not taking**. The card drops the final period from printed directions and leaves the original wording in the chart.
-
-Check the preview, then choose **Print wallet card**. Print one-sided at 100%, cut around each pair, and fold along the center line. Write in an emergency contact and reprint after changes. Printing this card does not create a sharing link.
+<table>
+<tr>
+<td width="32%" valign="top"><a href="docs/guide/what-changed.png"><img src="docs/guide/what-changed.png" width="100%" alt="Eleanor’s What changed sidebar for Last 5 years. Health records shows NT-proBNP changing from 1,450 to 310 pg/mL and LDL cholesterol from 120 to 60 mg/dL since May 10, 2022. Both sample results include comparison warnings."></a></td>
+<td width="68%" valign="top">
+<p><strong>What changed during those dates?</strong></p>
+<p>Select <strong>What changed</strong> beside <strong>Custom dates</strong> or from the side panel menu. Try <strong>Last 5 years</strong> with Eleanor, then narrow the dates. The sidebar updates automatically. Each section shows up to two highlights. Expand the lists below them for more records.</p>
+<p>Under <strong>Health records</strong>, the largest percentage changes come first, whether a result rose or fell. The app ranks results by the change from the first reading to the last. For ranked tests with more than three readings, a bold line shows both values above the three most recent results. The ranking shows the size of a change. It doesn’t tell you which result needs attention first. Check the comparison notes on sample results.</p>
+<p><strong>Print an emergency wallet card</strong></p>
+<p>Select <strong>Emergency wallet card</strong> next to <strong>Questions for my next visit</strong>. The preview uses only the current chart and includes dose changes you saved.</p>
+<p>In this example, Eleanor confirmed she takes carvedilol and marked atorvastatin <strong>No, not taking</strong>. Carvedilol appears under <strong>Reported taking</strong>, the other orders still need confirmation, and atorvastatin stays off the card. Her original prescriptions stay in the chart.</p>
+<p><a href="docs/guide/emergency-wallet-card.png"><img src="docs/guide/emergency-wallet-card.png" width="100%" alt="Eleanor’s fictional emergency wallet card. The front shows her allergy, conditions, and space for an emergency contact. The back separates carvedilol from unconfirmed orders."></a></p>
+<p>Check the preview, then choose <strong>Print wallet card</strong>. Print one-sided at 100%, cut around each pair, and fold along the center line. Write in an emergency contact and reprint after changes. Printing the card doesn’t create a sharing link.</p>
+</td>
+</tr>
+</table>
 
 ![Choose a category under Your health information to find records from your clinics. What changed follows the selected timeline dates. What I added collects your notes. Connected records shows each clinic, when its records were updated, and what couldn’t load.](docs/guide/review-health-info.png)
 
@@ -152,7 +160,7 @@ Check the preview, then choose **Print wallet card**. Print one-sided at 100%, c
 
 ### 3. Prepare for your next visit
 
-![Read my story shows how treatment and test results changed for one condition. Save for my visit keeps a question beside its record without sending it. With any teaching patient, choose and preview what to share by QR code, link, or printout. Each link requires a six-digit passcode.](docs/guide/prepare-visit.png)
+![Read my story shows how treatment and test results changed for one condition. Save for my visit keeps a question beside its record without sending it. With any teaching patient, choose and preview what to share by QR code, link, or printout. Each link requires a six-digit passcode. Emergency wallet card prints a credit-card-size summary of allergies, conditions, and medicines, with confirmed medicines kept apart from unconfirmed orders.](docs/guide/prepare-visit.png)
 
 <img src="docs/guide/bars/r2.svg" width="100%" height="10" alt="">
 
@@ -522,7 +530,7 @@ function activity(e){
 
 ### What happens when you share a summary
 
-![Shared links stay active after sign-out; to withdraw one, open Manage links and choose Stop sharing before you sign out. 1, Choose topics or records from each clinic and any saved questions. 2, Check the summary sheet, your questions, and the Not included list. 3, Share: pick how long it works and select Create my link; the browser encrypts the summary before sending it to api.vaxx.link, and every link needs a 6-digit passcode said out loud, never in the QR code or link, with five wrong tries locking it. Stop sharing: patients can stop early, the demo can't independently confirm expiration or stopping, and saved copies or printouts stay with whoever has them.](docs/guide/sharing-steps.png)
+![Shared links stay active after sign-out; to withdraw one, open Manage links and choose Stop sharing before you sign out. 1, Choose topics or records from each clinic and any saved questions. 2, Check the summary sheet, your questions, and the Not included list. 3, Share: pick how long it works (30 minutes is the default) and select Create my link; a countdown shows the time left; the browser encrypts the summary before sending it to api.vaxx.link, and every link needs a 6-digit passcode said out loud, never in the QR code or link, with five wrong tries locking it. Stop sharing: patients can stop early, the demo can't independently confirm expiration or stopping, and saved copies or printouts stay with whoever has them.](docs/guide/sharing-steps.png)
 
 <details>
 <summary><img src="docs/guide/bars/r5-details.svg" height="22" alt=""> <strong>What the shared document includes and leaves out</strong></summary>
@@ -573,7 +581,7 @@ At check-in, the patient shows a QR code and says the **6-digit passcode** out l
 2. **Add a question if you like.** Under **My questions for the visit**, type a question and press Enter or **+ Add**. New questions start checked and also appear in **Questions for my next visit**. Uncheck a question to keep it out of the summary.
 3. **Check.** Select **Next: Check what you're sharing →**. Verify the name and birth date. The sheet lists every selected item and question. **Not included** lists available topics you left out. Use **Change** to edit a topic.
 4. **Share.** Select **Looks right · Create my link →**. Pick **30 minutes** (the default), **24 hours**, **7 days**, or **30 days**. The live countdown beside the QR code shows how much time remains until the scheduled expiration. It turns amber in the final minute. Reopen **Manage links** in the same tab to check the remaining time. Only **Create my link** sends the encrypted summary to the demo service.
-5. **Say the passcode out loud.** The recipient scans the QR code and enters the six digits shown beneath it. The passcode is separate from the QR code and link. After five wrong tries the service locks the link. Use **Open shared summary** to try the recipient view, or **Copy link** to share the same snapshot. Reopen sharing in the same signed-in tab to find active codes under **Manage links**.
+5. **Say the passcode out loud.** The recipient scans the QR code and enters the six digits you tell them. On a desktop, you’ll find the passcode beside the QR code, just below the countdown. The passcode is separate from the QR code and link. After five wrong tries the service locks the link. Use **Open shared summary** to try the recipient view, or **Copy link** to share the same snapshot. Reopen sharing in the same signed-in tab to find active codes under **Manage links**.
 6. **Print if needed.** Select **Print summary** for a clean printout. When a link exists, the QR code and expiration print at the top of page 1. The passcode stays off the printout.
 
 </details>
@@ -588,7 +596,7 @@ At check-in, the patient shows a QR code and says the **6-digit passcode** out l
 
 At check-in, the clinician opens a dated **International Patient Summary (IPS)**. In this fictional example, the patient’s question and medication list point to the same issue.
 
-![The patient asks whether to keep taking atorvastatin because Riverbend says it was stopped. The prescription says 40 mg once daily. The patient reports no. The clinician is asked to confirm whether the medicine should have been stopped.](docs/Check-in-example.png)
+![The patient asks whether they should be taking atorvastatin because Riverbend says it was stopped. The prescription says 40 mg once daily. The patient reports no. The clinician is asked to confirm whether the medicine should have been stopped.](docs/Check-in-example.png)
 
 <sub>Adapted from the two-clinic summary. The patient’s answer leaves the original prescription unchanged.</sub>
 
@@ -751,8 +759,8 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="31%" valign="middle"><img src="docs/guide/iPhone-timeline.png" width="100%" alt="Portrait test showing the fictional patient Maya Reyes, sharing controls, and timeline filters."></td>
-<td valign="middle"><img src="docs/guide/iPhone-timeline-wide.png" width="100%" alt="Landscape test of the same teaching record with the patient and sharing buttons side by side."><p><b>iPhone 13 emulation in Playwright</b></p>These screenshots show the same fictional patient in portrait and landscape during an earlier WebKit test. A physical iPhone was not used.</td>
+<td width="31%" valign="middle"><img src="docs/guide/iPhone-timeline.png" width="100%" alt="Maya Reyes in portrait view with buttons to share health information, save visit questions, and print an emergency wallet card."></td>
+<td valign="middle"><img src="docs/guide/iPhone-timeline-wide.png" width="100%" alt="Maya Reyes in landscape view with sharing, visit questions, and the emergency wallet card beside her name."><p><b>iPhone 13 emulation in Playwright</b></p>These examples show the same fictional patient in portrait and landscape. The phone tests used WebKit emulation on a computer.</td>
 </tr>
 </table>
 
@@ -840,7 +848,7 @@ Patients can keep their visit draft in this tab or share a summary with their ca
 
 ![Choose a patient and sign in, review records, prepare questions, then optionally preview and share by QR code.](docs/guide/journey.png)
 
-![Sequence diagram from teaching patient setup and SMART sign-in through record retrieval, visit preparation, summary preview, IPS document creation, QR code creation, and recipient scan](health-through-time-sequence.svg)
+![Sequence diagram from teaching patient setup and SMART sign-in through record retrieval, visit preparation, summary preview, IPS document creation, link creation, a live countdown, and the recipient entering a separate six-digit passcode after scanning the QR code](health-through-time-sequence.svg)
 
 [Open the full-size sequence diagram ↗](health-through-time-sequence.svg)
 
@@ -858,7 +866,7 @@ Select a file below to open it on GitHub.
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/guide/label-clinical-review.png" width="113" alt="Clinical review"><p>Check identity, compare medicines and ingredients, save answers, and review allergies.</p><a href="assets/record-sources.js">record-sources.js</a><br><a href="assets/ingredient-review.js">ingredient-review.js</a><br><a href="assets/allergy-record.js">allergy-record.js</a></td>
-<td width="33%" valign="top"><img src="docs/guide/label-patient-views.png" width="101" alt="Patient views"><p>Build the timeline, visit draft, summary preview, and responsive layout.</p><a href="assets/app.js">app.js</a><br><a href="assets/app-template.json">app-template.json</a><br><a href="assets/app.css">app.css</a></td>
-<td width="33%" valign="top"><img src="docs/guide/label-sharing-print.png" width="128" alt="Sharing and print"><p>Encrypt summaries, manage link expiration and withdrawal, and format printouts.</p><a href="assets/health-link.js">health-link.js</a><br><a href="assets/print.js">print.js</a><br><a href="assets/print.css">print.css</a></td>
+<td width="33%" valign="top"><img src="docs/guide/label-patient-views.png" width="101" alt="Patient views"><p>Build the timeline, What changed sidebar, visit draft, and summary preview.</p><a href="assets/app.js">app.js</a><br><a href="assets/app-template.json">app-template.json</a><br><a href="assets/app.css">app.css</a><br><a href="assets/changes.js">changes.js</a> · <a href="assets/changes.css">changes.css</a></td>
+<td width="33%" valign="top"><img src="docs/guide/label-sharing-print.png" width="128" alt="Sharing and print"><p>Encrypt summaries, manage sharing links and countdowns, and print summaries and wallet cards.</p><a href="assets/health-link.js">health-link.js</a><br><a href="assets/print.js">print.js</a><br><a href="assets/print.css">print.css</a><br><a href="assets/link-controls.css">link-controls.css</a><br><a href="assets/wallet.js">wallet.js</a> · <a href="assets/wallet.css">wallet.css</a></td>
 </tr>
 </table>
