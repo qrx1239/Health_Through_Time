@@ -19,6 +19,8 @@ Patients can spot patterns, flag differences in their records, save questions fo
 
 **Class requirements** · [1. Features](#requirement-1--working-app-and-clear-purpose) · [2. FHIR data](#requirement-2--fhir-data-retrieval-and-use) · [3. Sign-in](#requirement-3--smart-workflow-and-settings) · [4. Reading records](#requirement-4--accurate-and-understandable-information) · [5. Privacy](#requirement-5--responsible-development) · [6. Sharing](#requirement-6--kill-the-clipboard)
 
+<img src="docs/guide/bars/rx.svg" width="100%" height="10" alt="">
+
 ## Highlights
 
 <table>
@@ -32,7 +34,7 @@ Patients can spot patterns, flag differences in their records, save questions fo
 **Designed by a pharmacist** with more than 15 years in retail, hospital, infusion, and specialty pharmacy.
 
 <details>
-<summary><strong>How the app handles medication conflicts, missing records, privacy and accessibility</strong></summary>
+<summary><img src="docs/guide/bars/rx-details.svg" height="22" alt=""> <strong>How the app handles medication conflicts, missing records, privacy and accessibility</strong></summary>
 
 - **Medication review.** Opsynvi and macitentan appear together because they share an ingredient. Patients can choose either medicine, both, neither or **Not sure**. Clinicians can see answers alongside prescriptions in a shared summary.
 - **Missing records.** The app distinguishes an explicit finding of “none” from an empty search or a failed request.
@@ -41,6 +43,10 @@ Patients can spot patterns, flag differences in their records, save questions fo
 - **Accessibility.** The app supports keyboards and screen readers, respects reduced motion and adjusts for phones and 200% zoom.
 
 </details>
+
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/rx.svg" width="100%" height="10" alt="">
 
 ## Launch instructions
 
@@ -61,14 +67,16 @@ No setup is required. The demo uses the SMART Health IT R4 sandbox in **patient 
 3. **Share it.** Select **Share my health information**. Under **Riverbend Clinic (sample)**, add **Medications** and **Reported medication use**. Check your selections, continue to **Share** and select **Create my link**. Choose **Open shared summary** and enter the six-digit passcode. Atorvastatin appears under **Patient may have stopped**, and the two metformin orders appear together under **Possible duplicates**.
 
 <details>
-<summary><strong>How to connect Eleanor’s second clinic</strong></summary>
+<summary><img src="docs/guide/bars/rx-details.svg" height="22" alt=""> <strong>How to connect Eleanor’s second clinic</strong></summary>
 
 Select **See where my records come from** → **Add Riverbend Clinic (sample)** → **Connect Riverbend Clinic**. Under **Your health information**, choose **Medications** and open atorvastatin to compare the two clinics’ records.
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 <details>
-<summary><strong>Loading times, other sandbox patients and phone controls</strong></summary>
+<summary><img src="docs/guide/bars/rx-details.svg" height="22" alt=""> <strong>Loading times, other sandbox patients and phone controls</strong></summary>
 
 **After the nightly reset.** The SMART Health IT sandbox clears custom patients nightly. The app automatically restores missing teaching patients, which may take about a minute. A scheduled GitHub Action helps minimize this delay.
 
@@ -80,20 +88,28 @@ Select **See where my records come from** → **Add Riverbend Clinic (sample)** 
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/r1.svg" width="100%" height="10" alt="">
+
 ## Requirement 1 — Working app and clear purpose
 
 As described in the [original course prompt](prompts/observations-and-ui.md), the starter app allowed patients to sign in and view basic health information. I expanded that foundation into Health Through Time™, an application that helps patients understand their health history, review records from multiple sources and prepare for conversations with their care team.
 
+<img src="docs/guide/bars/r1-sub.svg" width="72" height="6" alt="">
+
 ### 1. Explore your health timeline
 
 ![Four timeline features, numbered like the app. 1, Choose your time frame: follow a condition's visits, medicines and test results over time, and pick Custom dates to focus on one period, such as the months around a hospital stay. 2, Build my own timeline: pick the records you want to see together, such as furosemide, potassium results and a hospital stay, then select Save my timeline to name it and reopen it in this tab until you sign out. 3 and 4, Visits, milestones and medicines: select a milestone or medicine to read the care team's notes when available, and remove a Suggested connection if a medicine may not belong to the condition; the prescription stays on the medication list. 5, Choose which results to show: add lab results, vital signs, procedures or studies, such as blood pressure before and after a prescription change.](docs/guide/explore-timeline.png)
+
+<img src="docs/guide/bars/r1-sub.svg" width="72" height="6" alt="">
 
 ### 2. Review your health information
 
 ![Choose a category under Your health information to find records from your clinics. What changed shows medication changes over the past 12 months. What I added collects your notes. Connected records shows each clinic, when its records were updated and what couldn’t load.](docs/guide/review-health-info.png)
 
 <details>
-<summary><strong>Your health information · 7 record categories</strong></summary>
+<summary><img src="docs/guide/bars/r1-details.svg" height="22" alt=""> <strong>Your health information · 7 record categories</strong></summary>
 
 | Side panel selection | What patients can do |
 | :--- | :--- |
@@ -107,8 +123,10 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 <details>
-<summary><strong>Summaries and reviews · 5 ways to revisit your records</strong></summary>
+<summary><img src="docs/guide/bars/r1-details.svg" height="22" alt=""> <strong>Summaries and reviews · 5 ways to revisit your records</strong></summary>
 
 | Side panel selection | What patients can do |
 | :--- | :--- |
@@ -120,20 +138,28 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/r1-sub.svg" width="72" height="6" alt="">
+
 ### 3. Prepare for your next visit
 
 ![Read my story shows how treatment and test results changed for one condition. Save for my visit keeps a question beside its record without sending it. With any teaching patient, choose and preview what to share by QR code, link or printout. Each link requires a six-digit passcode.](docs/guide/prepare-visit.png)
 
+<img src="docs/guide/bars/r2.svg" width="100%" height="10" alt="">
+
 ## Requirement 2 — FHIR data retrieval and use
 
 FHIR organizes health information into records called *resources*. The app requests 12 main resource types to build the timeline and side panel. Four of them describe different parts of a medication history.
+
+<img src="docs/guide/bars/r2-sub.svg" width="72" height="6" alt="">
 
 ### Four places the same medicine can show up and disagree
 
 ![Eleanor's furosemide in four records, like a pharmacist's medication reconciliation. The doctor's order (MedicationRequest) says 40 mg, 1 tablet twice a day, written May 5, 2024. The pharmacy's fill history (MedicationDispense) shows the last fill on Oct 22, 2026, a 90-day supply. What the patient says (MedicationStatement): Eleanor answers 1 tablet once a day, like her old bottle. What the care team gave (MedicationAdministration): a 40 mg IV furosemide injection in the hospital on May 1, 2024. Why it matters: the order says twice a day but Eleanor says once a day, and a fill shows she picked it up, not how she takes it. The app brings all four together so the difference becomes a question for her next visit.](docs/guide/medication-resources.png)
 
 <details open>
-<summary><strong>Explore all 12 FHIR resources and where they appear in the app</strong></summary>
+<summary><img src="docs/guide/bars/r2-details.svg" height="22" alt=""> <strong>Explore all 12 FHIR resources and where they appear in the app</strong></summary>
 
 <table>
   <thead>
@@ -193,6 +219,10 @@ FHIR organizes health information into records called *resources*. The app reque
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/r2-sub.svg" width="72" height="6" alt="">
+
 ### How the app retrieves records
 
 1. **Confirm the patient.** The app checks that the patient ID matches the one approved at sign-in.
@@ -200,7 +230,7 @@ FHIR organizes health information into records called *resources*. The app reque
 3. **Check the results.** The app checks that each record belongs to the patient and filters out draft prescriptions.
 
 <details open>
-<summary><strong>See all 12 FHIR requests and the medication search fallback</strong></summary>
+<summary><img src="docs/guide/bars/r2-code.svg" height="22" alt=""> <strong>See all 12 FHIR requests and the medication search fallback</strong></summary>
 
 Each search uses the authorized patient ID (`{id}`) and requests 100 results per page (`_count=100`). The app follows every next-page link.
 
@@ -223,8 +253,10 @@ The four medication searches use `_include` to retrieve linked `Medication` reco
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 <details open>
-<summary><strong>Show code · Patient ID checks, pagination and result filtering</strong></summary>
+<summary><img src="docs/guide/bars/r2-code.svg" height="22" alt=""> <strong>Show code · Patient ID checks, pagination and result filtering</strong></summary>
 
 **In the code.** The app verifies the patient ID before building each search. ([assets/start.js, lines 123–134](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L123-L134))
 
@@ -246,13 +278,21 @@ records[type] = result.filter(r => r.resourceType === type && HTT_FHIR.belongs(r
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/r2-sub.svg" width="72" height="6" alt="">
+
 ### How the records connect
 
 Linked `Medication` records identify the medicine. An order can reference a condition directly (`reasonReference`) or supply a `reasonCode` that matches one condition. Pharmacy fills and administered doses can link back to orders through `authorizingPrescription` and `request`, respectively.
 
 The app connects vital signs to a visit when the reading identifies that visit. It displays report conclusions separately from individual readings and lines up dated events on the timeline. See [how the app processes FHIR responses](assets/fhir-data.js).
 
+<img src="docs/guide/bars/r3.svg" width="100%" height="10" alt="">
+
 ## Requirement 3 — SMART workflow and settings
+
+<img src="docs/guide/bars/r3-sub.svg" width="72" height="6" alt="">
 
 ### How the app connects
 
@@ -262,6 +302,8 @@ You start in Health Through Time™ and choose a fictional patient. SMART calls 
 
 [Watch the full-size video](https://qrx1239.github.io/Health_Through_Time/docs/SMART-sign-in.mp4) · 18 seconds · Silent with captions
 
+<img src="docs/guide/bars/r3-sub.svg" width="72" height="6" alt="">
+
 ### How the sign-in code works
 
 #### 1. Why do you choose a patient only once?
@@ -269,7 +311,7 @@ You start in Health Through Time™ and choose a fictional patient. SMART calls 
 The app includes Eleanor Smith’s patient ID in the server address. The sandbox uses that ID to skip its second patient picker.
 
 <details open>
-<summary><strong>Show code · Build the server address</strong></summary>
+<summary><img src="docs/guide/bars/r3-code.svg" height="22" alt=""> <strong>Show code · Build the server address</strong></summary>
 
 [launch.html, lines 189–197](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/launch.html#L189-L197) passes the selected ID to [authorize.js, lines 5–13](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L5-L13). The part in braces represents the encoded launch options.
 
@@ -281,14 +323,14 @@ The SMART library finds the sign-in and token endpoints by checking `.well-known
 
 </details>
 
----
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
 
 #### 2. What happens when you select “Approve”?
 
 The sandbox grants **read-only access** to the approved records, such as prescriptions, allergies and lab results. The app cannot edit Eleanor’s chart.
 
 <details open>
-<summary><strong>Show code · Request read access</strong></summary>
+<summary><img src="docs/guide/bars/r3-code.svg" height="22" alt=""> <strong>Show code · Request read access</strong></summary>
 
 [authorize.js, lines 15–20](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L15-L20) calls `authorize()` to start sign-in. The `scope` line is abbreviated here.
 
@@ -303,8 +345,10 @@ return FHIR.oauth2.authorize({
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 <details open>
-<summary><strong>See the full list of requested permissions</strong></summary>
+<summary><img src="docs/guide/bars/r3-code.svg" height="22" alt=""> <strong>See the full list of requested permissions</strong></summary>
 
 Each permission is called a *scope*. In [authorize.js L17](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L17), `launch/patient` asks for the selected patient’s ID. The scopes `openid` and `fhirUser` ask who signed in. The remaining scopes request read access to the record types in [Requirement 2](#requirement-2--fhir-data-retrieval-and-use).
 
@@ -327,14 +371,14 @@ The sandbox may grant fewer permissions. **Record availability** shows whether a
 
 </details>
 
----
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
 
 #### 3. How does the app know it has the right chart?
 
 After approval, the sandbox sends you back to the app. The app checks that the patient ID in the returned chart matches the ID from sign-in. **If either ID is missing or they differ, the timeline stays closed.**
 
 <details open>
-<summary><strong>Show code · Finish sign-in and check the patient</strong></summary>
+<summary><img src="docs/guide/bars/r3-code.svg" height="22" alt=""> <strong>Show code · Finish sign-in and check the patient</strong></summary>
 
 [start.js, lines 251–262](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L251-L262) calls `ready()` to complete sign-in. The library checks that `state` matches the original request and exchanges a short-lived authorization code for a temporary access token.
 
@@ -345,6 +389,10 @@ try { client = await FHIR.oauth2.ready(); }
 [start.js, lines 122–126](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L122-L126) uses `client.patient.read()` to check the chart. Only then does [client.request()](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/start.js#L128-L146) retrieve the permitted records for the timeline.
 
 </details>
+
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/r3-sub.svg" width="72" height="6" alt="">
 
 ### SMART settings in the code
 
@@ -360,14 +408,16 @@ The app supplies these settings automatically. Select a setting to see the exact
 | [Client&nbsp;library](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/index.html#L14) | `fhirclient` 3.0.1 | Loads from jsDelivr, handles sign-in and sends the access token with authorized FHIR requests. |
 
 <details>
-<summary><strong>How the library protects the sign-in code</strong></summary>
+<summary><img src="docs/guide/bars/r3-details.svg" height="22" alt=""> <strong>How the library protects the sign-in code</strong></summary>
 
 The [SMART launch rules](https://hl7.org/fhir/smart-app-launch/app-launch.html) require the return address to match a registered address. When the server advertises `S256`, the library uses Proof Key for Code Exchange (PKCE). It sends a hash of a one-time random value at sign-in and the original value when requesting the token. Someone with only the authorization code lacks that value.
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 <details open>
-<summary><strong>Teaching patient setup, Riverbend Clinic and record refresh</strong></summary>
+<summary><img src="docs/guide/bars/r3-details.svg" height="22" alt=""> <strong>Teaching patient setup, Riverbend Clinic and record refresh</strong></summary>
 
 **Restoring a teaching patient.** Before sign-in, [launch.html L112–148](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/launch.html#L112-L148) checks `GET https://r4.smarthealthit.org/Patient/{id}`. Only a missing patient (`404` or `410`) triggers a `POST` of that patient’s FHIR transaction bundle to `https://r4.smarthealthit.org`. This setup is separate from read-only chart access. Other sandbox patients skip it.
 
@@ -377,7 +427,11 @@ The [SMART launch rules](https://hl7.org/fhir/smart-app-launch/app-launch.html) 
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 [View the sequence diagram](#sequence-diagram)
+
+<img src="docs/guide/bars/r4.svg" width="100%" height="10" alt="">
 
 ## Requirement 4 — Accurate and understandable information
 
@@ -393,11 +447,15 @@ Read the timeline from left to right. Find a medication change, then look above 
 | <img src="docs/timeline/report.png" width="36" align="middle" alt="">&nbsp;**Test&nbsp;with&nbsp;a&nbsp;report**<br><img src="docs/timeline/no-report.png" width="36" align="middle" alt="">&nbsp;**Test,&nbsp;no&nbsp;report&nbsp;found**<br><img src="docs/timeline/procedure.png" width="36" align="middle" alt="">&nbsp;**Procedure** | Select a test or procedure to see the recorded details and any findings. An outlined report means the test took place, but the app couldn’t find a report. |
 | <img src="docs/timeline/patient.png" width="36" align="middle" alt="">&nbsp;**Patient&nbsp;entry** | Compare what you added with what your care team recorded. |
 
+<img src="docs/guide/bars/r4-sub.svg" width="72" height="6" alt="">
+
 ### What the record can explain
 
 A **condition milestone** can show a change in cancer stage, rheumatoid arthritis activity or heart failure symptom class. For heart failure, **Improved**, **Worse** or **No change** appears alongside an explanation of how symptoms affect daily activities.
 
 > **Did a test result lead to a prescription change?** Timing alone can’t tell you why a prescription changed. Look for the reason in the care team’s note and ask about any **Suggested connection**.
+
+<img src="docs/guide/bars/r4-sub.svg" width="72" height="6" alt="">
 
 ### Reading prescriptions and reported use
 
@@ -430,7 +488,7 @@ The app shows **macitentan** and **Opsynvi** together because both contain macit
 | **Red&nbsp;last-fill&nbsp;date** | Available fills suggest a possible gap. The medicine may appear under **Overdue refill** or another review group. Active prescriptions show the last fill and an estimate of when the supply may run out when the days of supply are reliable. |
 
 <details>
-<summary><strong>How to read order statuses and dates</strong></summary>
+<summary><img src="docs/guide/bars/r4-details.svg" height="22" alt=""> <strong>How to read order statuses and dates</strong></summary>
 
 The medication list and record details use **Active**, **Paused**, **Finished**, **Stopped**, **Cancelled before starting** and **Unknown**. Order details include the original code when available, such as **Paused (on-hold)**. Complete order dates use **MM/DD/YYYY**.
 
@@ -438,8 +496,10 @@ Missing or unfamiliar statuses never count as active. Reported use has its own l
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 <details>
-<summary><strong>How the app groups prescriptions and saves answers</strong></summary>
+<summary><img src="docs/guide/bars/r4-details.svg" height="22" alt=""> <strong>How the app groups prescriptions and saves answers</strong></summary>
 
 - **Current medicines.** The app checks the care setting and order type. It skips drafts, entries marked in error and instructions not to perform an order. For a patient who has died, it shows records on file without asking about current use.
 - **Matching orders.** The app groups orders by RxNorm code and strength when available. Otherwise, it matches names while ignoring capitalization and extra spaces, keeping the first display name.
@@ -448,12 +508,18 @@ Missing or unfamiliar statuses never count as active. Reported use has its own l
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/r4-sub.svg" width="72" height="6" alt="">
+
 ### Comparing lab results
 
 | Where&nbsp;to&nbsp;look | What the app shows |
 | :--- | :--- |
 | **Timeline** | Before drawing a line, the app compares units, reference ranges, methods and sources. It explains why it keeps some results separate, such as a reading with missing units or a result that may change. |
 | **Shared&nbsp;summary** | Each clinic’s latest result for each test appears with its date, source and **High**, **Low** or **Normal** flag when a range is available. **Preliminary** means the result may change. Older selected results remain in the structured data. |
+
+<img src="docs/guide/bars/r4-sub.svg" width="72" height="6" alt="">
 
 ### When something seems to be missing
 
@@ -480,7 +546,7 @@ Missing or unfamiliar statuses never count as active. Reported use has its own l
 The allergy view, record details and shared summary distinguish these cases and flag incomplete or conflicting records.
 
 <details open>
-<summary><strong>Show code · How the app checks permission to read records</strong></summary>
+<summary><img src="docs/guide/bars/r4-code.svg" height="22" alt=""> <strong>Show code · How the app checks permission to read records</strong></summary>
 
 The app checks granted scopes before searching. If the server omits the scope list, the app attempts all record types. ([assets/fhir-data.js, lines 788–794](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/fhir-data.js#L788-L794))
 
@@ -496,9 +562,15 @@ function scopeGranted(scope, resourceType) {
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/r5.svg" width="100%" height="10" alt="">
+
 ## Requirement 5 — Responsible development
 
 **Use fictional information only.** This classroom demo includes three sandbox teaching patients, a [sample Riverbend Clinic file](assets/cases/riverbend.json) and a public sharing service. It helps patients prepare questions and does not provide medical advice.
+
+<img src="docs/guide/bars/r5-sub.svg" width="72" height="6" alt="">
 
 ### How long your work is kept
 
@@ -514,7 +586,7 @@ The app reads your records but never changes them. Your work is kept until you s
 </table>
 
 <details>
-<summary><strong>Details for each saved item</strong></summary>
+<summary><img src="docs/guide/bars/r5-details.svg" height="22" alt=""> <strong>Details for each saved item</strong></summary>
 
 | Saved&nbsp;item&nbsp;and&nbsp;app&nbsp;control | Default behavior in this tab |
 | :--- | :--- |
@@ -528,8 +600,10 @@ If authorization expires while you’re using the app, signing in again preserve
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 <details open>
-<summary><strong>Show code · How the inactivity timer works</strong></summary>
+<summary><img src="docs/guide/bars/r5-code.svg" height="22" alt=""> <strong>Show code · How the inactivity timer works</strong></summary>
 
 The warning appears one minute before sign-out. Only user activity resets the timer. ([assets/privacy.js, line 4](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/privacy.js#L4) and [lines 168–176](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/privacy.js#L168-L176))
 
@@ -550,6 +624,10 @@ function activity(e){
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/r5-sub.svg" width="72" height="6" alt="">
+
 ### What happens when you share a summary
 
 <img src="docs/privacy/share.png" width="250" alt="Share my health information">
@@ -564,13 +642,17 @@ function activity(e){
 | **Stop&nbsp;sharing**<br><img src="docs/privacy/manage.png" width="248" alt="Manage links (1 active)"><br><img src="docs/privacy/stop.png" width="105" alt="Stop sharing"> | Patients can request that sharing be stopped. The demo cannot independently verify expiration or revocation. Previously saved copies and printouts remain available. Signing out or closing the tab removes the sharing controls. |
 
 <details>
-<summary><strong>What the shared document includes and leaves out</strong></summary>
+<summary><img src="docs/guide/bars/r5-details.svg" height="22" alt=""> <strong>What the shared document includes and leaves out</strong></summary>
 
 - **Included.** The document preserves clinical values and includes selected visit questions as text. **Problems** shows the most recent record for each selected diagnosis.
 - **Left out.** The app excludes source patient IDs, references to unselected records, chart notes, attachments, extensions and the SMART access token. It replaces references between selected records with identifiers local to the document.
 - **Printed copies.**<br><img src="docs/privacy/print.png" width="141" alt="Print summary"><br> A warning on the printout explains that it cannot be withdrawn.
 
 </details>
+
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/r5-sub.svg" width="72" height="6" alt="">
 
 ### How the app protects credentials and uses external services
 
@@ -582,7 +664,7 @@ The app uses two National Library of Medicine services. The app leaves patient i
 | **RxTerms**<br><img src="docs/privacy/addmed.png" width="175" alt="Add a medication"> | Words you type into the medicine search | Find a medicine to add to your list. |
 
 <details>
-<summary><strong>How the app handles credentials and checks libraries</strong></summary>
+<summary><img src="docs/guide/bars/r5-details.svg" height="22" alt=""> <strong>How the app handles credentials and checks libraries</strong></summary>
 
 - **Credentials.** The browser app has no client secret. The repository contains no live tokens, passwords or private keys.
 - **Access token.** The SMART client keeps the token in this tab’s `sessionStorage` until sign-out. The token stays out of shared summaries.
@@ -590,7 +672,11 @@ The app uses two National Library of Medicine services. The app leaves patient i
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 [Browser storage and preview](assets/app.js) · [Health link creation](assets/health-link.js) · [Sign-out and inactivity](assets/privacy.js)
+
+<img src="docs/guide/bars/r6.svg" width="100%" height="10" alt="">
 
 ## Requirement 6 — Kill the Clipboard
 
@@ -601,7 +687,7 @@ At check-in, the patient shows a QR code and says the **6-digit passcode** out l
 [Watch the 20-second walkthrough](https://qrx1239.github.io/Health_Through_Time/docs/Check-in.mp4) · Silent with captions · Fictional patient · The link was stopped after recording
 
 <details>
-<summary><strong>Try it with a teaching patient · Step-by-step instructions</strong></summary>
+<summary><img src="docs/guide/bars/r6-details.svg" height="22" alt=""> <strong>Try it with a teaching patient · Step-by-step instructions</strong></summary>
 
 **To try QR sharing**, sign in with any of the three teaching patients. The app checks for a teaching patient’s synthetic identifier before creating a link. Other sandbox patients can still use the timeline.
 
@@ -614,7 +700,11 @@ At check-in, the patient shows a QR code and says the **6-digit passcode** out l
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 > **Need to correct a summary?** Open **Manage links** and stop the earlier link before signing out or closing the tab. Review the corrected preview and create a new link. A replacement alone leaves the earlier link active.
+
+<img src="docs/guide/bars/r6-sub.svg" width="72" height="6" alt="">
 
 ### What the recipient sees
 
@@ -629,7 +719,7 @@ At check-in, the clinician opens a dated **International Patient Summary (IPS)**
 - **Which metformin order is current?** The clinics list 500 mg and 1,000 mg. The summary puts the two orders together under **Possible duplicates** with one shared note.
 - **How often is the patient taking furosemide?** The prescription says twice daily. The patient reports once a day. The summary flags **Dose or directions differ**.
 
----
+<img src="docs/guide/bars/r6-sub.svg" width="72" height="6" alt="">
 
 ### International Patient Summary (IPS) examples
 
@@ -656,12 +746,14 @@ The two metformin orders appear together under **Possible duplicates**. The clin
 The **Medication** table shows the chemotherapy prescriptions. **Infusions and injections given** shows the most recent dose of each medicine and the first and last dates it was given. This patient shared vaccinations and left out allergies.
 
 <details>
-<summary><b>Show the colon cancer summary</b></summary>
+<summary><img src="docs/guide/bars/r6-details.svg" height="22" alt=""> <b>Show the colon cancer summary</b></summary>
 <br>
 
 [![Colon cancer IPS showing two tablet strengths for dose review and five injected medicines with their administration dates.](docs/ips-past-medications.png)](docs/ips-past-medications.png)
 
 </details>
+
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
 
 [Back to IPS examples](#international-patient-summary-ips-examples) · [Skip to the label guide](#how-to-read-the-labels)
 
@@ -670,14 +762,18 @@ The **Medication** table shows the chemotherapy prescriptions. **Infusions and i
 This illustration uses fictional records to show duplicate medicines, an overdue refill and differences between the patient’s account and the allergy list. At the bottom, compare four ways an empty section can appear, including the difference between unavailable records and a documented **No known allergies** entry.
 
 <details>
-<summary><b>Show the illustration</b> (made-up records)</summary>
+<summary><img src="docs/guide/bars/r6-details.svg" height="22" alt=""> <b>Show the illustration</b> (made-up records)</summary>
 <br>
 
 [![Illustrated IPS with medication and allergy review flags, followed by examples of information left out, records unavailable, no matches found and no known allergies.](docs/summary-situations.png)](docs/summary-situations.png)
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 [Back to IPS examples](#international-patient-summary-ips-examples)
+
+<img src="docs/guide/bars/r6-sub.svg" width="72" height="6" alt="">
 
 ### How to read the labels
 
@@ -686,7 +782,7 @@ This illustration uses fictional records to show duplicate medicines, an overdue
 - **✓ No discrepancies found** means the app found nothing to flag. A clinician may still need to review these medicines.
 
 <details>
-<summary><strong>Why a section might be empty</strong></summary>
+<summary><img src="docs/guide/bars/r6-details.svg" height="22" alt=""> <strong>Why a section might be empty</strong></summary>
 
 - **Not included in this summary** means the patient left the section out.
 - **No intolerances found in the shared records** means the search succeeded and returned no matches.
@@ -694,8 +790,10 @@ This illustration uses fictional records to show duplicate medicines, an overdue
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 <details>
-<summary><strong>Clinical tables, dates and color key</strong></summary>
+<summary><img src="docs/guide/bars/r6-details.svg" height="22" alt=""> <strong>Clinical tables, dates and color key</strong></summary>
 
 In the colon cancer example, the patient included vaccinations and left out allergies.
 
@@ -710,14 +808,16 @@ The summary includes the patient’s name, date of birth when available, selecte
 
 </details>
 
----
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/r6-sub.svg" width="72" height="6" alt="">
 
 ### How the app builds the summary
 
 The app creates a FHIR document with three required sections — **Medication Summary**, **Allergies and Intolerances**, and **Problems**. It links patient answers to prescriptions and encrypts the snapshot before uploading it.
 
 <details open>
-<summary><strong>View both code examples</strong></summary>
+<summary><img src="docs/guide/bars/r6-code.svg" height="22" alt=""> <strong>View both code examples</strong></summary>
 
 #### Linking the patient’s answer to the prescription
 
@@ -751,7 +851,11 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 [Health link implementation](assets/health-link.js) · [Original classroom summary](summary.html) · [Sequence diagram](#sequence-diagram)
+
+<img src="docs/guide/bars/rx.svg" width="100%" height="10" alt="">
 
 ## How it was tested
 
@@ -762,6 +866,8 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 <td width="34%" valign="top"><img src="docs/guide/check-ips.png" width="141" alt="3 summaries validated"><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
 </tr>
 </table>
+
+<img src="docs/guide/bars/rx-sub.svg" width="72" height="6" alt="">
 
 ### Phone emulation and desktop testing
 
@@ -774,19 +880,25 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 For all three teaching patients, testing covered sign-in, medication review, visit questions, sharing, printing and recovery after sign-in expired. Playwright ran WebKit, the browser engine behind Safari, in both phone orientations and a desktop window.
 
+<img src="docs/guide/bars/rx-sub.svg" width="72" height="6" alt="">
+
 ### Accessibility and additional test cases
 
 - **Keyboard and screen reader.** A manual VoiceOver check on a Mac confirmed that users could sign in, explore the timeline and share a summary using the keyboard and spoken labels.
 - **Automated accessibility scan.** A WCAG 2.1 AA scan reported no issues on the welcome page, launch page, timeline or sharing screen.
 
 <details>
-<summary><strong>Which other patients and situations were tested?</strong></summary>
+<summary><img src="docs/guide/bars/rx-details.svg" height="22" alt=""> <strong>Which other patients and situations were tested?</strong></summary>
 
 Regular SMART sandbox records included a 9-week-old baby, a patient who had died, a patient over 100 and a record with more than 600 lab results and vital signs. Additional checks covered a failed record request, expired authorization, dates in a US time zone, phone layouts and 200% zoom.
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 [Browse the automated tests](tests) · Run locally with `npm test`
+
+<img src="docs/guide/bars/rx.svg" width="100%" height="10" alt="">
 
 ## Future Improvements
 
@@ -795,7 +907,7 @@ The classroom demo uses fictional records and a public sharing service. The chan
 ![Three proposals for clinical use. Full text follows in the expandable sections.](docs/guide/priorities.png)
 
 <details>
-<summary><strong>Connecting clinics · EHR registration, SMART permissions and chart updates</strong></summary>
+<summary><img src="docs/guide/bars/rx-details.svg" height="22" alt=""> <strong>Connecting clinics · EHR registration, SMART permissions and chart updates</strong></summary>
 
 <table>
 <thead><tr><th align="left" width="39%">What&nbsp;the&nbsp;demo&nbsp;does&nbsp;today</th><th align="left" width="61%">Proposed change</th></tr></thead>
@@ -808,8 +920,10 @@ The classroom demo uses fictional records and a public sharing service. The chan
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 <details>
-<summary><strong>Between visits · Storage, privacy and mobile sharing</strong></summary>
+<summary><img src="docs/guide/bars/rx-details.svg" height="22" alt=""> <strong>Between visits · Storage, privacy and mobile sharing</strong></summary>
 
 <table>
 <thead><tr><th align="left" width="39%">What&nbsp;the&nbsp;demo&nbsp;does&nbsp;today</th><th align="left" width="61%">Proposed change</th></tr></thead>
@@ -822,8 +936,10 @@ The classroom demo uses fictional records and a public sharing service. The chan
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
 <details>
-<summary><strong>Treatment details · Languages, dosing and hospital medicines</strong></summary>
+<summary><img src="docs/guide/bars/rx-details.svg" height="22" alt=""> <strong>Treatment details · Languages, dosing and hospital medicines</strong></summary>
 
 <table>
 <thead><tr><th align="left" width="39%">What&nbsp;the&nbsp;demo&nbsp;does&nbsp;today</th><th align="left" width="61%">Proposed change</th></tr></thead>
@@ -836,6 +952,10 @@ The classroom demo uses fictional records and a public sharing service. The chan
 
 </details>
 
+<img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
+
+<img src="docs/guide/bars/rx.svg" width="100%" height="10" alt="">
+
 ## Sequence diagram
 
 Patients can keep their visit draft in this tab or share a summary with their care team.
@@ -845,6 +965,8 @@ Patients can keep their visit draft in this tab or share a summary with their ca
 ![Sequence diagram from teaching patient setup and SMART sign-in through record retrieval, visit preparation, summary preview, IPS document creation, QR code creation and recipient scan](health-through-time-sequence.svg)
 
 [Open the full-size sequence diagram ↗](health-through-time-sequence.svg)
+
+<img src="docs/guide/bars/rx.svg" width="100%" height="10" alt="">
 
 ## Repository guide
 
