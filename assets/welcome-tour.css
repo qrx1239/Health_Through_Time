@@ -1,4 +1,12 @@
 #how-it-works{margin:10px 0 20px;padding-top:10px;border-top:1px solid #d7d6cb;scroll-margin-top:8px}
+/* Reserve room for the tour heading and the numbered titles above the fold. */
+@media (min-width: 941px) {
+  .welcome-overview {
+    --tour-title-height: clamp(37.12px, 3.712vw, 48.72px);
+    --card-heading-height: min(4.34vw, 67px);
+    min-height: calc(100svh - clamp(12px, 2vh, 24px) - 34px - var(--tour-title-height) - var(--card-heading-height));
+  }
+}
 #how-it-works h2,#how-it-works h3,#how-it-works .foot{margin:0}
 #how-it-works h2{font-size:clamp(32px,3.2vw,42px);font-weight:800;line-height:1.16;letter-spacing:-.03em}
 #how-it-works .sequence{margin-top:12px}
