@@ -90,12 +90,7 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 ### 2. Review your health information
 
-<table>
-<tr>
-<td width="47%"><img src="docs/walkthrough/side-panel.png" width="100%" alt="Expanded side panel showing the health information and review menus."></td>
-<td valign="middle"><b>Find a record</b><p>Open the menu at the top of the side panel. Under <b>Your health information</b>, choose a category to see the records behind your timeline.</p><b>Catch up before a visit</b><p>Under <b>Summaries and reviews</b>, open <b>What changed</b> for the past 12 months or <b>What I added</b> for your own notes.</p><b>Check the source</b><p>Use <b>Connected records</b> to see when each clinic’s records were last updated.</p></td>
-</tr>
-</table>
+![Choose a category under Your health information to find records from your clinics. What changed shows medication changes over the past 12 months. What I added collects your notes. Connected records shows each clinic, when its records were updated and what couldn’t load.](docs/guide/review-health-info.png)
 
 <details>
 <summary><strong>Your health information · 7 record categories</strong></summary>
@@ -127,23 +122,7 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 ### 3. Prepare for your next visit
 
-<table>
-  <thead><tr><th align="left" width="36%">Feature</th><th align="left">What patients can do</th></tr></thead>
-  <tbody>
-    <tr>
-      <td><strong>Read my story</strong><br><img src="docs/walkthrough/story.png" width="160" alt="Read my story"></td>
-      <td>Open a condition’s story directly from its timeline to see how treatment and test results have changed over time.</td>
-    </tr>
-    <tr>
-      <td><strong>Questions for my next visit</strong><br><img src="docs/walkthrough/questions.png" width="198" alt="Questions for my next visit"></td>
-      <td>Use <strong>Save for my visit</strong> to keep a concern alongside the record that prompted it. Add questions and review selected records together before the appointment.</td>
-    </tr>
-    <tr>
-      <td><strong>Share my health information</strong><br><img src="docs/walkthrough/share.png" width="254" alt="Share my health information"></td>
-      <td>Choose what to include and preview the summary. With an eligible synthetic record, share it by QR code, link or printed page.</td>
-    </tr>
-  </tbody>
-</table>
+![Read my story shows how treatment and test results changed for one condition. Save for my visit keeps a question beside its record without sending it. With any teaching patient, choose and preview what to share by QR code, link or printout. Each link requires a six-digit passcode.](docs/guide/prepare-visit.png)
 
 ## Requirement 2 — FHIR data retrieval and use
 
