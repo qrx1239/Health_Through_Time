@@ -48,12 +48,7 @@ No setup is required. The demo uses the SMART Health IT R4 sandbox in **patient 
 
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) and select **Sign in to see your timeline**. [Choose a teaching patient](https://qrx1239.github.io/Health_Through_Time/launch.html). All three support QR sharing.
 
-<table>
-<tr>
-<td width="46%"><img src="docs/guide/choose-patient.png" width="100%" alt="Launch page showing Maya Reyes, Victor Salinas and Eleanor Smith."></td>
-<td valign="middle"><b>Maya Reyes · Rheumatoid arthritis</b><p>Explore medication changes alongside the history of her condition.</p><b>Victor Salinas · Colon cancer</b><p>Follow a stage change, chemotherapy dose reductions and the CEA trend.</p><b>Eleanor Smith · Complex care</b><p>Compare medication records from two clinics and see where they disagree.</p></td>
-</tr>
-</table>
+![Choose a fictional patient. Maya Reyes shows five rheumatoid arthritis treatments and changes in inflammation tests since 2022. Victor Salinas shows colon cancer recurrence, spread and chemotherapy dose changes. Start with Eleanor Smith to compare conflicting medication records from two clinics, answer as Eleanor and share her summary.](docs/guide/teaching-patients-simple.png)
 
 > **Recommended starting point** — Choose **Many conditions, complex care** to explore medication discrepancies across two clinics and see how patient-reported information appears in the shared summary.
 
