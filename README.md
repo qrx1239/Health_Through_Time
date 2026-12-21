@@ -57,14 +57,14 @@ No setup is required. The demo uses the SMART Health IT R4 sandbox in **patient 
 ![Choose a fictional patient. Maya Reyes shows five rheumatoid arthritis treatments and changes in inflammation tests since 2022. Victor Salinas shows colon cancer recurrence, spread, and chemotherapy dose changes. Start with Eleanor Smith to compare conflicting medication records from two clinics, answer as Eleanor, and share her summary.](docs/guide/teaching-patients-simple.png)
 
 1. **Approve access.** Sign-in starts automatically once the patient is ready. Approve access if prompted.
-2. **Explore the timeline.** Select a condition, then open a visit, medication bar, or test result. The timeline starts with the last five years. Choose **All time** for older records.
+2. **Explore the timeline.** Select a condition, then open a visit, medication bar, or test result. Start with **Last 5 years** or choose **Custom dates**. Select **What changed** beside **Custom dates** to see highlights. The sidebar updates whenever you change the dates.
 3. **Prepare for a visit.** Open **Questions for my next visit**, add a question, and select a related record. **Save note** keeps the draft in this tab without sending it.
 
 **Quick tour of the medication features (about 3 minutes)**
 
 1. **See a conflict.** Connect Riverbend Clinic (steps below). Under **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**.
-2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. The chart doesn't change.
-3. **Share it.** Select **Share my health information**. Under **Riverbend Clinic (sample)**, add **Medications** and **Reported medication use**. Check your selections, continue to **Share**, and select **Create my link**. Choose **Open shared summary** and enter the six-digit passcode. Atorvastatin appears under **Patient may have stopped**, and the two metformin orders appear together under **Possible duplicates**.
+2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. Open **Emergency wallet card** to check that atorvastatin is left off the card. The original order stays in the chart. Close the preview.
+3. **Share it.** Select **Share my health information**. Under **Riverbend Clinic (sample)**, add **Medications** and **Reported medication use**. Check your selections, continue to **Share**, leave **30 minutes** selected, and select **Create my link**. The countdown starts beside the QR code. Choose **Open shared summary** and enter the six-digit passcode. Atorvastatin appears under **Patient may have stopped**, and the two metformin orders appear together under **Possible duplicates**.
 
 <details>
 <summary><img src="docs/guide/bars/rx-details.svg" height="22" alt=""> <strong>How to connect Eleanor’s second clinic</strong></summary>
@@ -106,7 +106,13 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 ### 2. Review your health information
 
-Select **Emergency wallet card** next to **Questions for my next visit** to preview the current chart. The card separates medicines you report taking from unconfirmed orders. It uses your saved dose changes and leaves out medicines you marked as not taking. Check the preview, then choose **Print wallet card**. Print one-sided at 100%, cut around each pair, and fold along the center line. Write in an emergency contact and reprint after changes. Printing this card does not create a sharing link.
+**What changed during those dates?** Select **What changed** beside **Custom dates** or from the side panel menu. Try **Last 5 years** with Eleanor, then narrow the dates to see how the highlights change. Each section shows up to two highlights. Expand the lists below them to see more records.
+
+Under **Health records**, the largest percentage changes come first, whether a result rose or fell. The app compares the first and last readings in the selected period when it can calculate a percentage. With more than three readings, a bold line shows the full change and its starting date above the last three results. This ranking measures the size of the change. It doesn’t tell you which result needs attention first. Check any comparison notes on sample results.
+
+**Print an emergency wallet card.** Select **Emergency wallet card** next to **Questions for my next visit**. The preview uses only the current patient’s chart. It separates medicines you report taking from unconfirmed orders, includes dose changes you saved, and leaves out medicines marked **No, not taking**. The card drops the final period from printed directions and leaves the original wording in the chart.
+
+Check the preview, then choose **Print wallet card**. Print one-sided at 100%, cut around each pair, and fold along the center line. Write in an emergency contact and reprint after changes. Printing this card does not create a sharing link.
 
 ![Choose a category under Your health information to find records from your clinics. What changed follows the selected timeline dates. What I added collects your notes. Connected records shows each clinic, when its records were updated, and what couldn’t load.](docs/guide/review-health-info.png)
 
@@ -566,7 +572,7 @@ At check-in, the patient shows a QR code and says the **6-digit passcode** out l
 1. **Choose.** Open **Share my health information**. Check a topic to include the whole category, or use **Choose** to pick individual records. If two clinics are connected, each clinic's topics are listed under its own name. **Infusions and injections given** covers doses given in an office, infusion center, or hospital. **Hospital stays and visits** groups encounters by care setting.
 2. **Add a question if you like.** Under **My questions for the visit**, type a question and press Enter or **+ Add**. New questions start checked and also appear in **Questions for my next visit**. Uncheck a question to keep it out of the summary.
 3. **Check.** Select **Next: Check what you're sharing →**. Verify the name and birth date. The sheet lists every selected item and question. **Not included** lists available topics you left out. Use **Change** to edit a topic.
-4. **Share.** Select **Looks right · Create my link →**. Pick **30 minutes** (the default), **24 hours**, **7 days**, or **30 days**. The countdown shows the time until the scheduled expiration. It turns amber in the final minute. Reopen **Manage links** in the same tab to check the remaining time. Only **Create my link** sends the encrypted summary to the demo service.
+4. **Share.** Select **Looks right · Create my link →**. Pick **30 minutes** (the default), **24 hours**, **7 days**, or **30 days**. The live countdown beside the QR code shows how much time remains until the scheduled expiration. It turns amber in the final minute. Reopen **Manage links** in the same tab to check the remaining time. Only **Create my link** sends the encrypted summary to the demo service.
 5. **Say the passcode out loud.** The recipient scans the QR code and enters the six digits shown beneath it. The passcode is separate from the QR code and link. After five wrong tries the service locks the link. Use **Open shared summary** to try the recipient view, or **Copy link** to share the same snapshot. Reopen sharing in the same signed-in tab to find active codes under **Manage links**.
 6. **Print if needed.** Select **Print summary** for a clean printout. When a link exists, the QR code and expiration print at the top of page 1. The passcode stays off the printout.
 
@@ -733,7 +739,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="164" alt="All automated tests passed"><p>The latest run passed all 282 tests, including checks for FHIR mapping, medication review, sharing, privacy, and sign-in.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="164" alt="All automated tests passed"><p>All 299 automated tests passed, including checks for custom date ranges, wallet card updates, the sharing countdown, FHIR mapping, privacy, and sign-in.</p></td>
 <td width="33%" valign="top"><img src="docs/guide/check-files.png" width="153" alt="4 teaching files validated"><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
 <td width="34%" valign="top"><img src="docs/guide/check-ips.png" width="141" alt="3 summaries validated"><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
 </tr>
