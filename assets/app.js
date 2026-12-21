@@ -3892,6 +3892,17 @@ class Component extends DCLogic {
       showTabsC: false, scMax: '72vh', scRadius: '16px', medHeadStyle: 'text-transform:none;letter-spacing:0;font-size:16px;color:var(--text)',
       medQ: st.medQ || '', onMedQ: (e) => this.setState({ medQ: e.target.value }), medMoreShow: false, medMoreLbl: st.medAll ? 'Show fewer' : 'View all ' + curNames.length + (P ? ' medications →' : ' medications →'), medMore: () => this.setState({ medAll: !this.state.medAll }), medNoMatch: !!(st.medQ || '').trim() && curHit.length === 0,
       ptSpanBtns: spanBtns.map((b) => ({ label: ({ 'Last 1 yr': 'Last year', 'Last 5 yrs': 'Last 5 years', 'Last 10 yrs': 'Last 10 years' })[b.label] || (b.label.indexOf('All') === 0 ? 'All time' : b.label), pressed: b.pressed, pick: b.pick, style: b.pressed === 'true' ? 'background:var(--selected-bg);color:var(--selected-text);border-color:var(--primary);font-weight:700' : 'background:#fff;color:var(--text-2);border-color:var(--border)' })),
+      quickChange: () => {
+        this.sidebarOrigin=null;
+        this.setState({medReviewGuide:false, sTopic:'changed', sDet:null, rTab:'meds', revOpen:false, changed:true, mTab:'meds'}, () => {
+          const panel=document.getElementById('sidecard');
+          const menu=panel?.querySelector('select');
+          const list=panel?.querySelector('.sidescroll');
+          if(list) list.scrollTop=0;
+          menu?.focus({preventScroll:true});
+          menu?.scrollIntoView?.({block:'nearest'});
+        });
+      },
       custOpen: !!st.custDates, custStr: String(!!st.custDates), toggleCust: () => this.setState({ custDates: !this.state.custDates }), custStyle: st.custDates ? 'background:var(--selected-bg);color:var(--selected-text);border-color:var(--primary)' : 'background:#fff;color:var(--text-2);border-color:var(--border)',
       ptRange, tabsStyle: P ? 'display:none' : '', ptModeLbl: st.mode === 'build' ? (P ? 'Back to my conditions' : 'Back to conditions') : (P ? 'Build my own timeline' : 'Build custom view'), ptModeToggle: () => {
         const opening = this.state.mode !== 'build';

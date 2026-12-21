@@ -26,3 +26,19 @@
 [data-change-highlight] { outline:3px solid #bc7729; outline-offset:-3px; background:#fff6df!important; position:relative; z-index:1 }
 .change-list .change-trend { display:block; color:var(--tone); width:100%; height:auto; margin-top:6px }
 .change-block summary:hover { text-decoration:underline }
+
+.quick-change {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  background:var(--primary); color:white; border:1px solid var(--primary);
+  font-family:inherit; font-size:15px; font-weight:700; white-space:nowrap;
+  min-height:40px; border-radius:8px; padding:0 13px; cursor:pointer;
+}
+.quick-change:hover { background:var(--banner) }
+@media (max-width:1290px) {
+  .chip:has(~ .quick-change) { padding-inline:11px !important }
+}
+@media (max-width:500px) {
+  .chip:has(+ .quick-change), .quick-change {
+    padding-inline:7px !important; font-size:14px !important; gap:4px !important;
+  }
+}

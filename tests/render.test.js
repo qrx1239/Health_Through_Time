@@ -3830,6 +3830,27 @@ async function changeEndpoint(w,side,year,month,day) {
   await settle();
 }
 
+test('What changed shortcut opens the sidebar for the selected dates and keeps the menu in sync',async()=>{
+  const {dom,w,errors}=await open();
+  try {
+    const shortcut=button(w,'What changed');
+    assert.equal(shortcut.previousElementSibling,button(w,'Custom dates'));
+    button(w,'Last year').click();
+    await settle();
+    shortcut.click();
+    await settle();
+    const menu=w.document.querySelector('#sidecard select');
+    assert.equal(menu.value,'changed');
+    assert.equal(w.document.activeElement,menu);
+    assert.match(w.document.querySelector('.change-period').textContent,/Last year/);
+    menu.value='meds';
+    menu.dispatchEvent(new w.Event('change',{bubbles:true}));
+    await settle();
+    assert.equal(w.document.querySelector('.change-list'),null);
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
 test('What changed follows all presets, includes both selected days, and resets custom dates',async()=>{
   const rx=input.MedicationRequest[0];
   const year=new Date().getFullYear()-2;
