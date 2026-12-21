@@ -335,16 +335,9 @@ try { client = await FHIR.oauth2.ready(); }
 
 ### SMART settings in the code
 
-The app supplies these settings automatically. Select a setting to see the exact lines in the project.
+![SMART sign-in settings. Launch type 3, standalone: starts a patient standalone launch and adds the patient ID, so there's no second patient picker (in the hotel story, Eleanor is already chosen). FHIR server, iss: sandboxIss: gives the SMART library the server address (the hotel address). Client ID, my_web_app: tells the sandbox which app is asking (the friend's name on the visitor list). Client secret, none: a browser app can't keep a password private (no password to hide). Redirect URI, index.html: brings the browser back to the app's return page after approval (the return address for the claim ticket). Client library, fhirclient 3.0.1: loads from jsDelivr, handles sign-in and adds the access token to each FHIR request (reads the lobby sign, visits both counters and holds the room key).](docs/guide/smart-settings.png)
 
-| Setting | App value | What it does |
-| :--- | :--- | :--- |
-| [Launch&nbsp;type](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L3-L10) | `3` (patient standalone) | Tells the R4 sandbox how to start. The app includes the patient ID and skips a second patient picker. |
-| [FHIR&nbsp;server](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L11-L13) | `iss: sandboxIss` | Gives the SMART library the server address for this launch. |
-| [Client&nbsp;ID](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L16) | `my_web_app` | Identifies Health Through Time™ to the sandbox. |
-| [Client&nbsp;secret](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L15-L20) | None | A browser app cannot keep an app secret private. |
-| [Redirect&nbsp;URI](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L18) | `index.html` | Sends the browser back to the [app’s return page](https://qrx1239.github.io/Health_Through_Time/index.html) after authorization. |
-| [Client&nbsp;library](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/index.html#L14) | `fhirclient` 3.0.1 | Loads from jsDelivr, handles sign-in and sends the access token with authorized FHIR requests. |
+**See the code:** [Launch type](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L3-L10) · [FHIR server](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L11-L13) · [Client ID](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L16) · [Client secret](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L15-L20) · [Redirect URI](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/assets/authorize.js#L18) · [Client library](https://github.com/qrx1239/Health_Through_Time/blob/6184bbbc9de3b1f319b89b2f84e16451cfbb1bb8/index.html#L14)
 
 <details>
 <summary><img src="docs/guide/bars/r3-details.svg" height="22" alt=""> <strong>How the library protects the sign-in code</strong></summary>
@@ -376,15 +369,7 @@ The [SMART launch rules](https://hl7.org/fhir/smart-app-launch/app-launch.html) 
 
 Read the timeline from left to right. Find a medication change, then look above and below it for visits and test results around the same date. Select an item in the app for details.
 
-| Symbols&nbsp;on&nbsp;your&nbsp;health&nbsp;timeline | What to look for |
-| :--- | :--- |
-| <img src="docs/timeline/visit.png" width="36" align="middle" alt="">&nbsp;**Visit** | Check the visit type, date and reason, if recorded. |
-| <img src="docs/timeline/milestone.png" width="36" align="middle" alt="">&nbsp;**Condition&nbsp;milestone** | See what changed, when it was recorded and what the care team wrote. |
-| <img src="docs/timeline/supply.png" width="36" align="middle" alt="">&nbsp;**Supply&nbsp;or&nbsp;reported&nbsp;use**<br><img src="docs/timeline/stopped.png" width="36" align="middle" alt="">&nbsp;**Stopped&nbsp;medicine** | The gray bar marks a medicine that was discontinued or that you reported stopping. Select a medication bar to review the prescription directions and record how you take the medicine. |
-| <img src="docs/timeline/directions.png" width="36" align="middle" alt="">&nbsp;**Directions&nbsp;changed**<br><img src="docs/timeline/review.png" width="36" align="middle" alt="">&nbsp;**Needs&nbsp;your&nbsp;review** | Check what changed in the directions or which item needs your review. The legend also identifies orders and doses given when those markers appear. |
-| <img src="docs/timeline/high.png" width="36" align="middle" alt="">&nbsp;**Above&nbsp;normal**<br><img src="docs/timeline/normal.png" width="36" align="middle" alt="">&nbsp;**Normal**<br><img src="docs/timeline/low.png" width="36" align="middle" alt="">&nbsp;**Below&nbsp;normal**<br><img src="docs/timeline/varies.png" width="36" align="middle" alt="">&nbsp;**Range&nbsp;varies**<br><img src="docs/timeline/trend.png" width="36" align="middle" alt="">&nbsp;**Results&nbsp;over&nbsp;time** | Select a lab result or vital sign to see the date, value, units and available reference range. The line connects comparable readings. |
-| <img src="docs/timeline/report.png" width="36" align="middle" alt="">&nbsp;**Test&nbsp;with&nbsp;a&nbsp;report**<br><img src="docs/timeline/no-report.png" width="36" align="middle" alt="">&nbsp;**Test,&nbsp;no&nbsp;report&nbsp;found**<br><img src="docs/timeline/procedure.png" width="36" align="middle" alt="">&nbsp;**Procedure** | Select a test or procedure to see the recorded details and any findings. An outlined report means the test took place, but the app couldn’t find a report. |
-| <img src="docs/timeline/patient.png" width="36" align="middle" alt="">&nbsp;**Patient&nbsp;entry** | Compare what you added with what your care team recorded. |
+![Timeline symbols grouped by section. Key health events: Visit shows the visit type, date and reason; Condition milestone shows what changed, when, and what the care team wrote. Medications: Supply or reported use means filled or reported taking; Stopped medicine means discontinued or reported stopped; Directions changed marks a dose or directions change; Needs your review marks something to confirm, like records that disagree. Health records, labs and vitals: red triangle above normal, green dot normal, blue square below normal, open circle range varies (no normal range to compare it to), and a line connecting comparable readings. Health records, tests and procedures: test with a report, test done but no report found, and procedure. Your entries: Patient entry is something you added to compare with your care team's record.](docs/guide/timeline-symbols.png)
 
 <img src="docs/guide/bars/r4-sub.svg" width="72" height="6" alt="">
 
@@ -398,33 +383,15 @@ A **condition milestone** can show a change in cancer stage, rheumatoid arthriti
 
 ### Reading prescriptions and reported use
 
-An **Active** order tells you what was prescribed. You can record what you take at home separately. These examples use fictional records.
-
-<table>
-<tr>
-<td width="33%" valign="middle"><img src="docs/records-differ.png" width="100%" alt="Atorvastatin 40 mg is active in the SMART FHIR sandbox and stopped at Riverbend Clinic. The patient can answer yes, no or not sure."></td>
-<td valign="middle">
-<h4>Two clinics disagree about atorvastatin</h4>
-<p><b>What the records say</b><br>The SMART FHIR sandbox lists atorvastatin 40 mg as <b>Active</b>. Riverbend Clinic lists it as <b>Stopped</b>. The app shows both under <b>Medication records differ</b>.</p>
-<p><b>What you can do</b><br>Choose <b>Yes, taking</b>, <b>No, not taking</b> or <b>Not sure</b>. You can also describe how you take it. Confirm the plan with your care team. Your answer leaves both clinics’ records unchanged.</p>
-<p><b>What the clinician sees</b><br>If you share the current medicine, the summary flags the disagreement once and leaves out the stopped order.</p>
-</td>
-</tr>
-</table>
+![Two clinics disagree about atorvastatin. 1, What the records say: the SMART FHIR sandbox lists atorvastatin 40 mg as Active and Riverbend Clinic lists it as Stopped, shown under Medication records differ. 2, What you can do: choose Yes, taking, No, not taking or Not sure, or describe how you take it; your answer doesn't change either clinic's record. 3, What the clinician sees: if you share the current medicine, the summary flags the disagreement once and leaves out the stopped order.](docs/guide/two-clinics-disagree.png)
 
 #### Two medicines share an ingredient
 
-The app shows **macitentan** and **Opsynvi** together because both contain macitentan. You answer once for the pair. You can select either medicine, both, neither or **Not sure**.
-
-<img src="docs/same-ingredient.png" width="690" alt="The patient reports taking macitentan alone. The app points out that Opsynvi also contained tadalafil and suggests asking the care team about it.">
+![Macitentan and Opsynvi both contain macitentan, so the app shows them together. Opsynvi also contains tadalafil, and taking both could mean a double dose of macitentan. Answer once for the pair: either medicine, both, neither or Not sure. Here the patient takes macitentan alone, and the app notes Opsynvi also had tadalafil and suggests asking the care team.](docs/guide/shared-ingredient.png)
 
 #### Other medication details to check
 
-| What you see | What it means |
-| :--- | :--- |
-| **Different&nbsp;strengths** | Aspirin 81 mg and aspirin 325 mg stay on separate rows so you can compare the orders. |
-| **Review&nbsp;flags** | The record details and shared summary flag possible duplicates, including brand and generic versions, as well as shared ingredients and conflicting directions. |
-| **Red&nbsp;last-fill&nbsp;date** | Available fills suggest a possible gap. The medicine may appear under **Overdue refill** or another review group. Active prescriptions show the last fill and an estimate of when the supply may run out when the days of supply are reliable. |
+![Different strengths stay on separate rows, such as aspirin 81 mg and 325 mg. Review flags mark possible duplicates, including brand and generic versions, shared ingredients and conflicting directions. A red last-fill date means fills suggest a possible gap and the medicine may appear under Overdue refill; when the days' supply is reliable, the app estimates when it may run out.](docs/guide/medication-details.png)
 
 <details>
 <summary><img src="docs/guide/bars/r4-details.svg" height="22" alt=""> <strong>How to read order statuses and dates</strong></summary>
@@ -453,34 +420,17 @@ Missing or unfamiliar statuses never count as active. Reported use has its own l
 
 ### Comparing lab results
 
-| Where&nbsp;to&nbsp;look | What the app shows |
-| :--- | :--- |
-| **Timeline** | Before drawing a line, the app compares units, reference ranges, methods and sources. It explains why it keeps some results separate, such as a reading with missing units or a result that may change. |
-| **Shared&nbsp;summary** | Each clinic’s latest result for each test appears with its date, source and **High**, **Low** or **Normal** flag when a range is available. **Preliminary** means the result may change. Older selected results remain in the structured data. |
+![On the timeline, the app checks that units, reference ranges, methods and sources match before drawing a line, and explains why it keeps results separate. In the shared summary, each clinic's latest result shows with its date, source and a High, Low or Normal flag when a range is available; Preliminary means it may change, and older selected results stay in the structured data.](docs/guide/lab-results.png)
 
 <img src="docs/guide/bars/r4-sub.svg" width="72" height="6" alt="">
 
 ### When something seems to be missing
 
-<table>
-<tr>
-<td width="38%" valign="middle"><img src="docs/record-availability.png" width="100%" alt="Record availability shows 17 prescriptions and zero vaccine records returned."></td>
-<td valign="middle">
-<h4>Check what the app received</h4>
-<p><b>1. Check the timeline.</b><br>Choose <b>All time</b> and make sure the relevant rows are visible. A blank row or missing report alone can’t tell you whether a visit or test took place.</p>
-<p><b>2. Open Record availability.</b><br>Each request shows a plain name and its FHIR resource, such as <b>Prescriptions (MedicationRequest)</b>. Here, the clinic returned 17 prescriptions and zero vaccine records. The patient may still have received vaccines.</p>
-<p><b>3. Look for a notice at the top.</b><br>If a request failed, the notice names the missing information, such as lab results and vital signs. Condition cards show <b>Couldn't load</b>.</p>
-</td>
-</tr>
-</table>
+![Record availability lists what each clinic returned. 1, Check the timeline with All time; a blank row alone can't tell you whether a visit or test took place. 2, Open Record availability; here the clinic sent 17 prescriptions and zero vaccine records, and the patient may still have had vaccines. 3, Look for a notice at the top; if a request failed, it names what's missing and condition cards show Couldn't load.](docs/guide/missing-records.png)
 
 #### How to interpret allergy records
 
-| What&nbsp;the&nbsp;record&nbsp;shows | What you can conclude |
-| :--- | :--- |
-| **No&nbsp;known&nbsp;allergies** | The clinic explicitly documented this. A note about drug allergies alone says nothing about food or other allergies. |
-| **No&nbsp;entries&nbsp;returned** | The search succeeded but found no entries. That alone doesn’t confirm the patient has no allergies. |
-| **Couldn't load** | The request failed. The app could not check the allergy history. |
+![Three allergy results. No known allergies: documented on purpose by the clinic; a drug allergy note says nothing about food or other allergies. No entries returned: the search worked but found nothing, which doesn't mean there are no allergies. Couldn't load: the request failed, so the allergy history couldn't be checked.](docs/guide/allergy-records.png)
 
 The allergy view, record details and shared summary distinguish these cases and flag incomplete or conflicting records.
 
@@ -517,12 +467,7 @@ The app reads your records but never changes them. Your work is kept until you s
 
 ![Work is kept until you sign out, 15 minutes pass with no activity or you close the tab. If you choose, medication and allergy answers, dose changes and medicines you add are saved in this browser for up to 90 days. The clinic’s record never changes, and shared links stay active after sign-out.](docs/guide/work-kept.png)
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/privacy/remember.png" width="100%" alt="Remember my answers on this device is unchecked. The app warns against using it on a shared or public computer."><p><b>Choosing to remember answers.</b> Leave this off on a shared or public computer.</p></td>
-<td width="50%" valign="top"><img src="docs/privacy/idle.png" width="100%" alt="Still here? The 60-second warning offers Stay signed in and Sign out now."><p><b>The 1-minute warning.</b> Choose <b>Stay signed in</b> or the app signs you out at 15 minutes. Sign out of your health portal separately.</p></td>
-</tr>
-</table>
+![Remember my answers on this device is off unless you turn it on; leave it off on a shared or public computer. The 1-minute warning: choose Stay signed in, or the app signs you out at 15 minutes; sign out of your health portal separately.](docs/guide/remember-and-warning.png)
 
 <details>
 <summary><img src="docs/guide/bars/r5-details.svg" height="22" alt=""> <strong>Details for each saved item</strong></summary>
@@ -569,16 +514,7 @@ function activity(e){
 
 ### What happens when you share a summary
 
-<img src="docs/privacy/share.png" width="250" alt="Share my health information">
-
-> **Shared links stay active after sign-out.** To withdraw a link, open **Manage links** in the same tab, choose **Stop sharing** and confirm before signing out or closing the tab.
-
-| Step&nbsp;and&nbsp;sharing&nbsp;control | What happens |
-| :--- | :--- |
-| **1. Choose**<br><img src="docs/privacy/next-check.png" width="250" alt="Next: Check what you're sharing"> | Select topics or individual records by clinic. Under **Your questions**, check any saved questions you want to include. Open **Review record details** to see warnings or print without creating a link. |
-| **2. Check**<br><img src="docs/privacy/looks-right.png" width="217" alt="Looks right · Create my link"> | Review the summary sheet by clinic, then check your questions and the **Not included** list. Select **Change** to return to that topic. |
-| **3. Share**<br><img src="docs/privacy/copy.png" width="184" alt="Copy link"> | Choose how long the link should work and select **Create my link**. The browser encrypts the selected FHIR records and narrative before sending the snapshot to `api.vaxx.link`. Every link requires a random **6-digit passcode**. The patient says it out loud to the recipient. The QR code and link contain the decryption key but never the passcode. The service locks the link after five wrong tries. Refreshing your timeline leaves the snapshot unchanged. |
-| **Stop&nbsp;sharing**<br><img src="docs/privacy/manage.png" width="248" alt="Manage links (1 active)"><br><img src="docs/privacy/stop.png" width="105" alt="Stop sharing"> | Patients can request that sharing be stopped. The demo cannot independently verify expiration or revocation. Previously saved copies and printouts remain available. Signing out or closing the tab removes the sharing controls. |
+![Shared links stay active after sign-out; to withdraw one, open Manage links and choose Stop sharing before you sign out. 1, Choose topics or records from each clinic and any saved questions. 2, Check the summary sheet, your questions and the Not included list. 3, Share: pick how long it works and select Create my link; the browser encrypts the summary before sending it to api.vaxx.link, and every link needs a 6-digit passcode said out loud, never in the QR code or link, with five wrong tries locking it. Stop sharing: patients can stop early, the demo can't independently confirm expiration or stopping, and saved copies or printouts stay with whoever has them.](docs/guide/sharing-steps.png)
 
 <details>
 <summary><img src="docs/guide/bars/r5-details.svg" height="22" alt=""> <strong>What the shared document includes and leaves out</strong></summary>
@@ -595,12 +531,7 @@ function activity(e){
 
 ### How the app protects credentials and uses external services
 
-The app uses two National Library of Medicine services. The app leaves patient identifiers and SMART access tokens out of these requests. The screenshots show where you review or add medicines. The services work in the background.
-
-| Service&nbsp;and&nbsp;app&nbsp;control | What the app sends | Why |
-| :--- | :--- | :--- |
-| **RxNav**<br><img src="docs/privacy/meds.png" width="175" alt="Medications"> | RxNorm codes | Compare brand and generic medicines and check for shared ingredients. If RxNav is unavailable, the app keeps its existing medication matching and skips the ingredient check. |
-| **RxTerms**<br><img src="docs/privacy/addmed.png" width="175" alt="Add a medication"> | Words you type into the medicine search | Find a medicine to add to your list. |
+![Two National Library of Medicine services work in the background, and patient identifiers and SMART access tokens are never sent to them. RxNav, used in Medications, receives RxNorm codes to match brand and generic names and check shared ingredients; if it's down, the app keeps its own matching and skips the ingredient check. RxTerms, used in Add a medication, receives the words you type to find a medicine to add.](docs/guide/external-services.png)
 
 <details>
 <summary><img src="docs/guide/bars/r5-details.svg" height="22" alt=""> <strong>How the app handles credentials and checks libraries</strong></summary>
