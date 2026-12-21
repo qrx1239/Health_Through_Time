@@ -50,8 +50,6 @@ No setup is required. The demo uses the SMART Health IT R4 sandbox in **patient 
 
 ![Choose a fictional patient. Maya Reyes shows five rheumatoid arthritis treatments and changes in inflammation tests since 2022. Victor Salinas shows colon cancer recurrence, spread and chemotherapy dose changes. Start with Eleanor Smith to compare conflicting medication records from two clinics, answer as Eleanor and share her summary.](docs/guide/teaching-patients-simple.png)
 
-> **Recommended starting point** — Choose **Many conditions, complex care** to explore medication discrepancies across two clinics and see how patient-reported information appears in the shared summary.
-
 1. **Approve access.** Sign-in starts automatically once the patient is ready. Approve access if prompted.
 2. **Explore the timeline.** Select a condition, then open a visit, medication bar or test result. The timeline starts with the last five years. Choose **All time** for older records.
 3. **Prepare for a visit.** Open **Questions for my next visit**, add a question and select a related record. **Save note** keeps the draft in this tab without sending it.
@@ -88,27 +86,7 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 ### 1. Explore your health timeline
 
-<table>
-  <thead><tr><th align="left" width="36%">Feature</th><th align="left">What patients can do</th></tr></thead>
-  <tbody>
-    <tr>
-      <td><strong>Health timeline</strong><br><img src="docs/walkthrough/range.png" width="155" alt="Custom dates"></td>
-      <td>Follow visits, medication changes and test results for a condition. Choose <strong>Custom dates</strong> to focus on a particular period.</td>
-    </tr>
-    <tr>
-      <td><strong>Choose what to show</strong><br><img src="docs/walkthrough/choose.png" width="254" alt="Choose what to show with six items shown"></td>
-      <td>Add lab results, vital signs, procedures or studies to the timeline. For example, compare blood pressure readings before and after a prescription change.</td>
-    </tr>
-    <tr>
-      <td><strong>Milestones and medication details</strong><br><img src="docs/walkthrough/events.png" width="194" alt="Key health events"></td>
-      <td>Select a milestone or medication entry to read the care team’s explanation when available. Remove a <strong>Suggested connection</strong> to a condition while keeping the prescription on the medication list.</td>
-    </tr>
-    <tr>
-      <td><strong>Build my own timeline</strong><br><img src="docs/walkthrough/build.png" width="192" alt="Build my own timeline"></td>
-      <td>Combine selected records in a custom view. Choose <strong>Save my timeline</strong> to name it and reopen it in the same tab during the session.</td>
-    </tr>
-  </tbody>
-</table>
+![Four timeline features, numbered like the app. 1, Choose your time frame: follow a condition's visits, medicines and test results over time, and pick Custom dates to focus on one period, such as the months around a hospital stay. 2, Build my own timeline: pick the records you want to see together, such as furosemide, potassium results and a hospital stay, then select Save my timeline to name it and reopen it in this tab until you sign out. 3 and 4, Visits, milestones and medicines: select a milestone or medicine to read the care team's notes when available, and remove a Suggested connection if a medicine may not belong to the condition; the prescription stays on the medication list. 5, Choose which results to show: add lab results, vital signs, procedures or studies, such as blood pressure before and after a prescription change.](docs/guide/explore-timeline.png)
 
 ### 2. Review your health information
 
