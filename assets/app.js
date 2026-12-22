@@ -243,6 +243,7 @@ class Component extends DCLogic {
     this.shortLandscape?.removeEventListener?.('change',this.onQrRotation);
     window.removeEventListener('beforeprint',this.beforePrint);
     window.removeEventListener('htt-links-changed',this.onLinks);
+    document.getElementById('app')?.removeEventListener('focusin',this.onReviewFocus);
     document.getElementById('app')?.removeEventListener('click',this.onDisclosure,true);
     clearTimeout(this.visitSavedTimer);
     clearTimeout(this.reviewGuideScrollTimer);
@@ -272,10 +273,31 @@ class Component extends DCLogic {
     this.checkProducts();
     // Only expand a disclosure in response to its own trigger. Programmatic
     // changes to an open attribute while editing must not move the page.
+    // Keep the review actions in view when keyboard focus moves inside nested scrollers.
+    this.onReviewFocus=({target})=>{
+      const review=target.closest?.('[data-med-review]');
+      if(!review || !target.matches(':focus-visible'))return;
+      requestAnimationFrame(()=>{
+        if(!review.isConnected || document.activeElement!==target)return;
+        const pane=review.closest('.sidescroll')?.getBoundingClientRect();
+        const rect=review.getBoundingClientRect();
+        const bottom=window.innerHeight-this.sourcesInset(this.sourcesBar);
+        if(rect.top<Math.max(0,pane?.top??0) || rect.bottom>Math.min(bottom,pane?.bottom??bottom))
+          review.scrollIntoView({behavior:'instant',block:'start',inline:'nearest'});
+      });
+    };
+    document.getElementById('app')?.addEventListener('focusin',this.onReviewFocus);
     this.onDisclosure=({target})=>{
       const panel=target.closest?.('summary')?.parentElement;
       if(panel?.matches('details:not([open])')){
-        requestAnimationFrame(()=>{if(panel.open)this.reveal(panel);});
+        const fields=panel.closest('.review-editor-fields');
+        requestAnimationFrame(()=>{
+          if(!panel.open)return;
+          if(!fields)return this.reveal(panel);
+          // Scroll only the fields, leaving the header and Save in place.
+          const box=fields.getBoundingClientRect(), section=panel.getBoundingClientRect();
+          if(section.bottom>box.bottom)fields.scrollTop+=Math.min(section.top-box.top,section.bottom-box.bottom);
+        });
       }
     };
     document.getElementById('app')?.addEventListener('click',this.onDisclosure,true);
@@ -1101,26 +1123,30 @@ class Component extends DCLogic {
       if (st.confPop !== ctx + '|' + name || (P && isPatientEnteredMed(name))) return { show: false };
       const who = P ? pname : byLabel + ' (verified at med rec)';
       const M = MEDS[name], c = CONF[name];
-      const setC = (entry, closeIt) => this.setState(Object.assign({ conf: Object.assign({}, this.state.conf, { [pid]: Object.assign({}, this.state.conf[pid], { [name]: entry }) }) }, closeIt ? { confPop: null } : {}));
-      const cur = c && !(c.status === 'yes' && needsDoseDetails(name)) ? c.status : '';
+      const cur = st.cf.ans || (c && !(c.status === 'yes' && needsDoseDetails(name)) ? c.status : '');
+      const saveAnswer = () => {
+        if(!cur)return;
+        const entry={status:cur,by:who,when:stamp(),via:'tap'};
+        if(cur==='no'){
+          const {detail,replacedBy}=this.state.cf;
+          entry.reason='';
+          entry.detail=detail.trim();
+          entry.replacedBy=replacements.includes(replacedBy)?replacedBy:'';
+        }
+        const conf=this.state.conf;
+        this.setState({conf:{...conf,[pid]:{...conf[pid],[name]:entry}},confPop:null});
+      };
       const replacements=P && cur==='no' && !ingredientNames.has(name) ? MEDORDER.filter(n=>n!==name && inMedicationHistory(n)).sort() : [];
       const answers = (P ? [['yes', '✓ Yes, taking'], ['no', '✕ No, not taking'], ['unsure', '? Not sure']] : [['yes', '✓ Verified, taking'], ['no', '✕ Not taking'], ['unsure', '? Unable to verify']]).map(([v, label]) => ({ label, pressed: String(cur === v),
         style: cur === v ? (v === 'yes' ? 'background:var(--confirmed-text);color:#fff;border-color:var(--confirmed-text)' : v === 'no' ? 'background:var(--text-2);color:#fff;border-color:var(--text-2)' : 'background:var(--review-ink);color:#fff;border-color:var(--review-ink)') : (v === 'yes' ? 'background:#fff;color:var(--confirmed-text);border-color:var(--confirmed-text)' : v === 'no' ? 'background:#fff;color:var(--text-2);border-color:var(--med-stopped-border)' : 'background:#fff;color:var(--review-ink);border-color:var(--review-text)'),
-        pick: () => { if (v === 'unsure') setC({ status: 'unsure', by: who, when: stamp(), via: 'tap' }, true); else if (v === 'yes') {
-          setC({ status: 'yes', by: who, when: stamp(), via: 'tap' }, true);
-        } else if(cur!=='no') {
-          setC({status:'no',by:who,when:stamp(),via:'tap',reason:'',detail:''},false);
-          this.setState({cf:{ans:'no',reason:'',detail:'',replacedBy:''}});
-        } } }));
-      return { show: true, scrollKey:'confirm|'+pid+'|'+ctx+'|'+name+(cur==='no'?'|reason':''), aria: 'Confirm ' + name, name, q: P ? 'Do you take ' + name + '?' : 'Med rec: is the patient taking ' + name + '? Verify with the patient, caregiver, or fill history.', pname: who, editLbl: P ? 'Taking it differently? Tell us' : 'Different dose or dates? Update med history', recLbl: T('From the record:', 'From your records:'), recordSays: origOf(M), presLbl: 'Prescribed by:', presSays: presNow(name), ...(() => { const pi = peInfo(name); return { peHas: pi.has && pi.differs, peLbl: T('Patient reported', 'You reported') + (pi.when ? ' (' + pi.when + ')' : '') + ':', peSays: pi.has ? pi.youFull : '' }; })(), hasPrev: !!c, prev: c ? 'Last answer: ' + confText(name) : '',
+        pick: () => this.setState({cf:{...this.state.cf,ans:v}}) }));
+      return { show: true, scrollKey:'confirm|'+pid+'|'+ctx+'|'+name+(cur==='no'?'|reason':cur?'|answer':''), aria: 'Confirm ' + name, name, q: P ? 'Do you take ' + name + '?' : 'Med rec: is the patient taking ' + name + '? Verify with the patient, caregiver, or fill history.', pname: who, editLbl: P ? 'Taking it differently? Tell us' : 'Different dose or dates? Update med history', recLbl: T('From the record:', 'From your records:'), recordSays: origOf(M), presLbl: 'Prescribed by:', presSays: presNow(name), ...(() => { const pi = peInfo(name); return { peHas: pi.has && pi.differs, peLbl: T('Patient reported', 'You reported') + (pi.when ? ' (' + pi.when + ')' : '') + ':', peSays: pi.has ? pi.youFull : '' }; })(), hasPrev: !!c, prev: c ? 'Last answer: ' + confText(name) : '',
         showReplacements:replacements.length>0, replacements,
         replacedBy:replacements.includes(st.cf.replacedBy)?st.cf.replacedBy:'',
         chooseReplacement:e=>this.setState({cf:{...this.state.cf,replacedBy:e.target.value}}),
-        answers, askReason: cur === 'no', openEdit: () => this.setState({ editPop: ctx + '|' + name, confPop: null, peErr: '', pe: peInit(name) }),
+        answers, canSave:!!cur, askReason: cur === 'no', openEdit: () => this.setState({ editPop: ctx + '|' + name, confPop: null, peErr: '', pe: peInit(name) }),
         close: () => this.setState({ confPop: null }),
-        saveWhy: () => { const {detail,replacedBy}=this.state.cf;
-          const {groupId,groupChoice,...answer}=this.state.conf[pid][name];
-          setC({...answer,detail:detail.trim(),replacedBy:replacements.includes(replacedBy)?replacedBy:''},true); } };
+        saveAnswer };
     };
     const pfd = (x) => { if (!P || !x) return x;
       let t = x.replace(/\bBID\b/g, 'twice a day').replace(/\bTID\b/g, 'three times a day').replace(/\bQID\b/g, 'four times a day').replace(/\bQHS\b/gi, 'at bedtime').replace(/\bPRN\b/g, 'as needed')
@@ -2815,7 +2841,7 @@ class Component extends DCLogic {
         toggle: deceased ? pick(refFirst[ref]) : () => this.setState(open || editing ? { confPop: null, editPop: null }
           : P && isPatientEnteredMed(n) ? {confPop:null,editPop:'list|' + n,peErr:'',pe:peInit(n)}
           : { confPop: 'list|' + n, editPop: null, cf: reviewDraft(n), cfErr: '' }),
-        q: P ? 'Do you take ' + n + '?' : 'Is the patient taking ' + n + '?', answers: cp ? cp.answers : [], askReason: !!(cp && cp.askReason), saveWhy: cp ? cp.saveWhy : null, close: () => this.setState({ confPop: null, editPop: null }),
+        q: P ? 'Do you take ' + n + '?' : 'Is the patient taking ' + n + '?', answers: cp ? cp.answers : [], askReason: !!(cp && cp.askReason), saveAnswer: cp ? cp.saveAnswer : null, close: () => this.setState({ confPop: null, editPop: null }),
         openEdit: () => this.setState({ editPop: 'list|' + n, confPop: 'list|' + n, peErr: '', pe: peInit(n) }), editing, notEditing: !editing,
         statusBtns: ep ? ep.statusBtns : [], showStop: !!(ep && ep.showStop), saveEdit: ep ? () => { ep.save(); this.setState({ confPop: null }); } : null, cancelEdit: () => this.setState({ editPop: null }), canUndo: !!(ep && ep.canUndo), undo: ep ? ep.undo : null,
         who: P ? pname : byLabel + ' (verified at med rec)' };

@@ -523,12 +523,8 @@ test('closing a sidebar medication review restores the selected card and page po
       pane.scrollTop=470;
       w.scrollY=185;
       button(w,answer).click(); await settle();
-      if(answer==='✕ No, not taking'){
-        assert.equal(pane.scrollTop,470);
-        const prompt=pane.querySelector('[data-med-review="confirm"]');
-        [...prompt.querySelectorAll('button')].find(b=>b.textContent==='Save').click();
-        await settle();
-      }
+      assert.equal(pane.scrollTop,470);
+      await saveMedAnswer(w);
       assert.equal(pane.scrollTop,325);
       assert.equal(w.scrollY,120);
       assert.equal(d.activeElement,card);
@@ -537,18 +533,53 @@ test('closing a sidebar medication review restores the selected card and page po
   } finally { w.close(); }
 });
 
+async function saveMedAnswer(w){
+  const save=w.document.querySelector('.med-confirm-actions button');
+  assert.equal(save?.textContent,'Save');
+  save.click();await settle();
+}
+
+test('single medication answers stay drafts until Save and Close discards changes',async()=>{
+  const {w,errors}=await open();
+  try{
+    const d=w.document;
+    const toggle=()=>d.querySelector('#sidecard .medication-card-button').click();
+    const answers=()=>JSON.stringify(medicationAnswers(w));
+    const initial=answers();
+    for(const choice of ['✓ Yes, taking','? Not sure','✕ No, not taking']){
+      toggle();await settle();
+      button(w,choice).click();await settle();
+      assert.equal(answers(),initial);
+      const dialog=d.querySelector('.med-confirm-prompt');
+      assert.doesNotMatch(dialog.textContent,/Skip/);
+      assert.equal(dialog.querySelector('.med-confirm-actions button').textContent,'Save');
+      dialog.querySelector('[aria-label="Close"]').click();await settle();
+      assert.equal(answers(),initial);
+    }
+    toggle();await settle();
+    button(w,'✓ Yes, taking').click();await settle();await saveMedAnswer(w);
+    const saved=answers();
+    assert.notEqual(saved,initial);
+    toggle();await settle();
+    button(w,'✕ No, not taking').click();await settle();
+    d.querySelector('.med-confirm-prompt [aria-label="Close"]').click();await settle();
+    assert.equal(answers(),saved);
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
 test('Yes saves without an amount or frequency and Not sure and Not taking remain available',async()=>{
   const scenarios=[{timing:{repeat:{frequency:1,period:1,periodUnit:'d'}}},{doseAndRate:[{doseQuantity:{value:1,unit:'tablet'}}]},{}];
   for(const dosage of scenarios) {
     const request={...input.MedicationRequest[0],dosageInstruction:[dosage]};
     const {dom,w,errors}=await open({data:{...input,MedicationRequest:[request]}});
     const card=()=>w.document.querySelector('#sidecard .medication-card');
-    card().querySelector('.medication-card-button').click();await settle();button(w,'✓ Yes, taking').click();await settle();
+    card().querySelector('.medication-card-button').click();await settle();button(w,'✓ Yes, taking').click();await settle();await saveMedAnswer(w);
     assert.equal(card().querySelector('[role="dialog"]'),null);
     assert.match(card().querySelector('.medication-status').textContent,/Confirmed/);
     card().querySelector('.medication-card-button').click();await settle();
-    button(w,'? Not sure').click();await settle();assert.match(card().querySelector('.medication-status').textContent,/Not sure/);
-    card().querySelector('.medication-card-button').click();await settle();button(w,'✕ No, not taking').click();await settle();
+    button(w,'? Not sure').click();await settle();await saveMedAnswer(w);assert.match(card().querySelector('.medication-status').textContent,/Not sure/);
+    card().querySelector('.medication-card-button').click();await settle();button(w,'✕ No, not taking').click();await settle();await saveMedAnswer(w);
     assert.match(card().querySelector('.medication-status').textContent,/not taking/);
     assert.equal(card().querySelector('.dose-entry'),null);assert.deepEqual(errors,[]);dom.window.close();
   }
@@ -556,7 +587,7 @@ test('Yes saves without an amount or frequency and Not sure and Not taking remai
 
 test('a complete recorded dose can be confirmed directly while an incomplete seeded confirmation stays pending',async()=>{
   let {dom,w,errors}=await open();
-  w.document.querySelector('#sidecard .medication-card-button').click();await settle();button(w,'✓ Yes, taking').click();await settle();
+  w.document.querySelector('#sidecard .medication-card-button').click();await settle();button(w,'✓ Yes, taking').click();await settle();await saveMedAnswer(w);
   assert.match(w.document.querySelector('#sidecard .medication-status').textContent,/Confirmed/);
   assert.equal(w.document.querySelector('#sidecard .dose-entry'),null);assert.deepEqual(errors,[]);dom.window.close();
   ({dom,w,errors}=await open({fixtureOnly:true}));
@@ -2191,7 +2222,7 @@ test('only conflicting sources flag active versus historical orders and warn whe
    assert(!documents[0].entry.some(e=>e.resource.status==='stopped'));
    await click('Share my health information');
    d.querySelector('#sidecard .medication-card-button').click();await settle();
-   await click('✕ No, not taking');
+   await click('✕ No, not taking');await saveMedAnswer(w);
    assert.match(d.body.textContent,/1 medication to confirm/);
    await click('Share my health information');await click('Create my link');
    const statement=documents[1].entry.find(e=>e.resource.resourceType==='MedicationStatement');
@@ -2205,7 +2236,7 @@ test('Refresh preserves unchanged answers, asks before discarding changed review
    patientRecord:{...patient,identifier:[{system:'https://health-through-time.example/synthetic',value:'test'}]}});
  try{
    w.document.querySelector('#sidecard .medication-card-button').click();await settle();
-   button(w,'✕ No, not taking').click();await settle();
+   button(w,'✕ No, not taking').click();await settle();await saveMedAnswer(w);
    const key=Object.keys(w.sessionStorage).find(k=>k.endsWith(':meds:dol'));
    const saved=w.sessionStorage.getItem(key);
    let prompts=0;
@@ -2454,7 +2485,7 @@ test('brand and generic review stays visible and counted after medication answer
      assert.equal(cards().length,2);
      for(const card of cards())assert.equal(card.textContent.includes('Possibly the same medicine (brand and generic)'),online);
      cards()[0].querySelector('.medication-card-button').click();await settle();
-     button(w,'✕ No, not taking').click();await settle();
+     button(w,'✕ No, not taking').click();await settle();await saveMedAnswer(w);
      assert(d.body.textContent.includes(online?'2 medications to confirm':'1 medication to confirm'));
      assert.deepEqual(errors,[]);
    }finally{w.close();}
@@ -3124,7 +3155,7 @@ test('Opsynvi answer reloads, can be changed, and clears on an individual answer
      assert.equal(medicationAnswers(w)[opsynvi].status,'yes');
      await groupClick(groupButton(w,'Confirm'));
      await groupClick(d.querySelector('.ingredient-single'));
-     await groupClick(button(w,'? Not sure'));
+     await groupClick(button(w,'? Not sure'));await saveMedAnswer(w);
      assert.equal(medicationAnswers(w)[opsynvi].groupId,undefined);
      assert.equal(medicationAnswers(w)[macitentan].groupId,undefined);
      assert.doesNotMatch(d.body.textContent,/You reported: Replaced/);
@@ -3250,7 +3281,7 @@ test('Prescription cards use plain missing details and drop the pending prompt a
    const openCard=()=>groupClick(panel.querySelector('.medication-card-button'));
    await openCard();
    assert.match(panel.textContent,/you haven't confirmed yet/);
-   await groupClick(button(w,'? Not sure'));
+   await groupClick(button(w,'? Not sure'));await saveMedAnswer(w);
    await openCard();
    assert.doesNotMatch(panel.textContent,/you haven't confirmed yet|use unconfirmed/);
    assert.match(panel.textContent,/You said you’re not sure/);
@@ -3351,7 +3382,7 @@ const reviewCard=w=>w.document.querySelector('[data-medication-name="Example med
 async function saveExample(w){
   assert.equal(rememberBox(w).checked,false);
   await rememberClick(reviewCard(w));
-  await rememberClick(button(w,'? Not sure'));
+  await rememberClick(button(w,'? Not sure'));await saveMedAnswer(w);
   assert.equal(w.localStorage.length,0);
   await rememberClick(rememberBox(w));
   assert.equal(rememberBox(w).checked,true);
@@ -3639,7 +3670,7 @@ test('Teaching prescriptions confirm as written and a combined IPS notes unavail
    for(const name of names){
      const card=()=>d.querySelector('.medication-card-button[data-medication-name^="'+name+'"]');
      await click(card());
-     await click(button(w,'✓ Yes, taking'));
+     await click(button(w,'✓ Yes, taking'));await saveMedAnswer(w);
      assert.equal(d.querySelector('#sidecard .dose-entry'),null);
      assert.match(card().textContent,/Confirmed/);
    }
@@ -4071,7 +4102,7 @@ test('What changed opens a dated patient update even when the connected order ha
   const {dom,w,errors}=await open({data:{MedicationRequest:[{...input.MedicationRequest[0],authoredOn:undefined}]}});
   try {
     w.document.querySelector('#sidecard .medication-card-button').click();await settle();
-    button(w,'? Not sure').click();await settle();
+    button(w,'? Not sure').click();await settle();await saveMedAnswer(w);
     const side=await medicationChanges(w);
     const row=side.querySelector('button');
     assert.match(row.textContent,/Your update.*not sure/);
@@ -4218,7 +4249,7 @@ test('wallet reflects yes, unsure and not taking without changing the prescripti
     return d.querySelector('#htt-wallet');
   };
   const close=()=>d.querySelector('#htt-wallet .wc-controls button').click();
-  const answer=async label=>{card().click();await settle();button(w,label).click();await settle();};
+  const answer=async label=>{card().click();await settle();button(w,label).click();await settle();await saveMedAnswer(w);};
   try{
     const initial=preview();
     const drug=initial.querySelector('.wc-med b').textContent;

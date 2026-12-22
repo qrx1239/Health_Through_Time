@@ -63,7 +63,7 @@ No setup is required. The demo uses the SMART Health IT R4 sandbox in **patient 
 **Quick tour of the medication features (about 3 minutes)**
 
 1. **See a conflict.** Connect Riverbend Clinic (steps below). Under **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**.
-2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**. Open **Emergency wallet card** to check that atorvastatin is left off the card. The original order stays in the chart. Close the preview.
+2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**, then select **Save**. Open **Emergency wallet card** to check that atorvastatin is left off the card. The original order stays in the chart. Close the preview.
 3. **Share it.** Select **Share my health information**. Under **Riverbend Clinic (sample)**, add **Medications** and **Reported medication use**. Check your selections, continue to **Share**, leave **30 minutes** selected, and select **Create my link**. The countdown starts beside the QR code. Choose **Open shared summary** and enter the six-digit passcode. Atorvastatin appears under **Patient may have stopped**, and the two metformin orders appear together under **Possible duplicates**.
 
 <details>
@@ -750,7 +750,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="164" alt="All automated tests passed"><p>All 299 automated tests passed, including checks for custom date ranges, wallet card updates, the sharing countdown, FHIR mapping, privacy, and sign-in.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="164" alt="All automated tests passed"><p>All 300 automated tests passed, including checks for custom date ranges, wallet card updates, the sharing countdown, FHIR mapping, privacy, and sign-in.</p></td>
 <td width="33%" valign="top"><img src="docs/guide/check-files.png" width="153" alt="4 teaching files validated"><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
 <td width="34%" valign="top"><img src="docs/guide/check-ips.png" width="141" alt="3 summaries validated"><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
 </tr>
