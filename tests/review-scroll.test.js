@@ -17,11 +17,13 @@ function fixture(footerHeight=0){
  return {app,prompt,calls,setConfirm:v=>{confirmation=v},setEdit:v=>{editor=v}};
 }
 test('scrolls on new confirmation and edit, not on each render, and fits the sidebar',()=>{
- const x=fixture();
+ const x=fixture(80);
  x.setConfirm(x.prompt('confirm|dol|list|aspirin'));x.app.componentDidUpdate();
  assert.equal(x.calls[0].value,'460px');assert.equal(x.calls[1].options.block,'start');
  x.app.componentDidUpdate();assert.equal(x.calls.length,2);
  x.setEdit(x.prompt('edit|dol|list|aspirin'));x.app.componentDidUpdate();
+ assert.equal(x.calls[2].value,'380px');
+ assert.equal(x.calls[3].options.behavior,'instant');
  assert.equal(x.calls[3].key,'edit|dol|list|aspirin');
  x.app.componentDidUpdate();assert.equal(x.calls.length,4);
  x.setEdit(null);x.setConfirm(null);x.app.componentDidUpdate();

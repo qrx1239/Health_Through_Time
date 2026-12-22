@@ -243,7 +243,7 @@ button{font-family:inherit}
 .compact-study .grouping-info{flex:0 0 24px;width:24px;height:24px;min-width:24px;margin:0;padding:0}
 
 /* Compact medication review: the final action is outside the scrollable fields. */
-.med-review-editor{display:flex;flex-direction:column;gap:7px;padding:10px 12px;box-sizing:border-box;min-width:0;min-height:0;max-height:min(650px,calc(100vh - 96px));max-height:min(650px,calc(100dvh - 96px))}
+.med-review-editor{display:flex;flex-direction:column;gap:7px;padding:10px 12px;box-sizing:border-box;min-width:0;min-height:0;max-height:min(650px,calc(100vh - max(96px, 32px + var(--review-inset,0px))));max-height:min(650px,calc(100dvh - max(96px, 32px + var(--review-inset,0px))))}
 .review-editor-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:none}
 .review-editor-heading{display:flex;flex-direction:column;gap:2px;min-width:0;color:var(--text);line-height:1.25}
 .review-editor-heading strong{font-size:14px;font-weight:700}

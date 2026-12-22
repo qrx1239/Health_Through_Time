@@ -460,14 +460,15 @@ class Component extends DCLogic {
     // any outer scrolling ancestor, without changing the horizontal date range.
     const pane = prompt.closest('.sidescroll');
     const reason = prompt.querySelector('[data-review-reason]');
-    const bar = reason && document.querySelector?.('.htt-floating-sources');
+    const hasActions = reason || key.startsWith('edit|');
+    const bar = hasActions && document.querySelector?.('.htt-floating-sources');
     const inset = bar && window.getComputedStyle(bar).position==='fixed'
       ? Math.max(0,window.innerHeight-bar.getBoundingClientRect().top) : 0;
     if (pane && pane.clientHeight>0) {
       prompt.style.setProperty('--review-pane-height',Math.max(120,pane.clientHeight-20-inset)+'px');
     }
     const reasonOpened = reason && previous && key.endsWith('|reason') && previous===key.slice(0,-7);
-    if (reason) {
+    if (hasActions) {
       if (!pane) prompt.style.setProperty('--review-inset',inset+'px');
       if (reasonOpened) reason.scrollIntoView({behavior:'instant',block:'nearest',inline:'nearest'});
       prompt.scrollIntoView({behavior:'instant',block:'start',inline:'nearest'});
