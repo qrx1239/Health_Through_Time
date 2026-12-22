@@ -397,7 +397,11 @@ class Component extends DCLogic {
       s.addForm?.open && s.addForm.topic===s.sTopic?pane.querySelector('[data-reveal="add"]'):
       s.revExp && pane.querySelector('#revpanel')?document.getElementById('rvbox-'+s.revExp):
       pane.querySelector('.source-comparison');
-    if(target) this.reveal(target);
+    if(target) {
+      const body=target.querySelector?.('.record-detail-body');
+      if(body) body.scrollTop=0;
+      this.reveal(target);
+    }
     else {
       pane.scrollTop=0;
       this.reveal(document.getElementById('sidecard'));

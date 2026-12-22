@@ -24,7 +24,7 @@ htt-link-code .htt-passcode {display:block;font-size:24px;margin-bottom:4px}
 .htt-scan-panel {display:grid;grid-template-columns:38% 1fr;align-items:center;gap:18px;margin-bottom:6px}
 .htt-scan-code {display:grid;justify-items:center;min-width:0;font-size:14px}
 .htt-scan-panel htt-link-code {text-align:left;min-width:0}
-.htt-scan-panel:has(.large-qr) {grid-template-columns:1fr}
+.htt-scan-panel:has(.large-qr) {grid-template-columns:minmax(0,1fr) minmax(230px,34%)}
 .htt-scan-panel:has(.large-qr) .htt-scan-code {width:min(100%,510px);margin:auto}
 .htt-share-ready .flow-until {display:flex;align-items:center;justify-content:space-between;gap:8px}
 #htt-sharing-dialog .flow-until button {background:#fff9f7;border:1px solid #dfbdb3;border-radius:9px;padding:10px 15px;text-decoration:none;flex:none}
@@ -45,4 +45,19 @@ htt-link-manager htt-countdown {font-weight:700;border-radius:5px;padding:2px 4p
   .htt-scan-panel {grid-template-columns:1fr;gap:10px}
   htt-link-code htt-countdown {padding:10px 14px}
   .htt-share-ready .flow-until {flex-wrap:wrap}
+}
+
+/* Keep the spoken passcode next to the QR, ahead of the timer and instructions. */
+@media screen {
+  .htt-scan-panel htt-link-code {display:flex;flex-direction:column}
+  .htt-scan-panel .htt-passcode {order:-1}
+  .htt-scan-panel:has(.large-qr) {align-items:start}
+}
+@media screen and (max-width:650px) {
+  .htt-scan-panel,.htt-scan-panel:has(.large-qr) {grid-template-columns:minmax(0,1fr);gap:4px}
+  .htt-scan-panel htt-link-code .htt-passcode {text-align:center}
+  #htt-sharing-dialog .htt-share-ready #htt-health-qr.large-qr {width:min(100%,calc(100cqh - 84px))}
+  #htt-sharing-dialog:has(.htt-share-ready) .flow-steps {display:none}
+  #htt-sharing-dialog .htt-share-ready .flow-until {flex-wrap:nowrap;font-size:13px}
+  #htt-sharing-dialog .htt-share-ready .flow-until button {padding:6px 9px}
 }

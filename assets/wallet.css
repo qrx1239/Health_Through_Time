@@ -45,6 +45,11 @@
   .wc-pair {gap:8px}
   .wc-paper {min-width:3.375in}
 }
+/* Scale the preview only. The print layout retains the physical card dimensions. */
+@media screen and (max-width:360px) {
+  #htt-wallet {padding:8px}
+  .wc-paper {zoom:0.89}
+}
 @media print {
   body:has(#htt-wallet[open]) {background:white!important}
   body:has(#htt-wallet[open]) > :not(#htt-wallet),#htt-wallet .wc-help,#htt-wallet .wc-controls {display:none!important}
