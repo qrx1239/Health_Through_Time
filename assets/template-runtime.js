@@ -31,19 +31,15 @@
     componentDidMount(){document.addEventListener('pointerdown',this.outside);}
     componentWillUnmount(){document.removeEventListener('pointerdown',this.outside);}
     toggle(){if(this.state.open){this.setState({open:false});return;}var d=/^\d{4}-\d{2}-\d{2}$/.test(this.props.value||'')?new Date(this.props.value+'T12:00:00'):new Date();this.setState({open:true,y:d.getFullYear(),m:d.getMonth()},()=>this.revealCalendar());}
-    // Reveal the dates inside the scrolling contribution form, above its sticky buttons.
+    // Size the calendar to the actual scroll area and leave room for pinned actions.
     revealCalendar() {
-      const form=this.root?.closest('.htt-contribution-form');
       const calendar=this.root?.querySelector('.htt-date-calendar');
-      if (!form || !calendar) return;
-      const bounds=form.getBoundingClientRect();
-      const panel=calendar.getBoundingClientRect();
-      const footer=form.querySelector('.htt-contribution-actions')?.getBoundingClientRect();
-      const top=Math.max(bounds.top,0)+8;
-      const bottom=Math.min(bounds.bottom,footer?.top ?? Infinity,window.innerHeight)-8;
-      if (panel.bottom<=bottom) return;
-      const amount=Math.min(panel.bottom-bottom,Math.max(0,panel.top-top));
-      if (amount>0) form.scrollBy({top:amount,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+      if (!calendar) return;
+      const pane=this.root.closest('.sidescroll,.htt-contribution-form:not(.htt-sidebar-med-form)');
+      const footer=pane?.querySelector('.htt-sidebar-med-actions,.htt-contribution-actions');
+      const available=(pane?.clientHeight || window.innerHeight)-(footer?.offsetHeight || 0);
+      calendar.style.maxHeight=Math.max(140,available-24)+'px';
+      calendar.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
     }
     choose(value,event){if(event){event.preventDefault();event.stopPropagation();}var fn=this.props.onInput||this.props.onChange;this.setState({open:false},()=>{this.button?.focus({preventScroll:true});});if(fn)fn({target:{value:value},currentTarget:{value:value}});}
     shift(n){var d=new Date(this.state.y,this.state.m+n,1);this.setState({y:d.getFullYear(),m:d.getMonth()});}

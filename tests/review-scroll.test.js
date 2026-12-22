@@ -19,7 +19,7 @@ function fixture(footerHeight=0){
 test('scrolls on new confirmation and edit, not on each render, and fits the sidebar',()=>{
  const x=fixture(80);
  x.setConfirm(x.prompt('confirm|dol|list|aspirin'));x.app.componentDidUpdate();
- assert.equal(x.calls[0].value,'460px');assert.equal(x.calls[1].options.block,'start');
+ assert.equal(x.calls[0].value,'380px');assert.equal(x.calls[1].options.block,'start');
  x.app.componentDidUpdate();assert.equal(x.calls.length,2);
  x.setEdit(x.prompt('edit|dol|list|aspirin'));x.app.componentDidUpdate();
  assert.equal(x.calls[2].value,'380px');
@@ -45,7 +45,8 @@ test('both timeline and medication-list prompts have scroll markers',()=>{
  const found=[];
  function walk(n){if(Array.isArray(n)){n.forEach(walk);return;}if(!n||typeof n!=='object')return;if(n.a?.['data-med-review'])found.push(n.a);if(n.a?.['data-med-review']==='confirm'){
    assert.equal(n.c[0].a.class,'med-confirm-fields');
-   assert.equal(n.c[1].c[0].a.class,'med-confirm-actions');
+   assert.equal(n.c[1].a.class,'med-review-options');
+   assert.equal(n.c[2].c[0].a.class,'med-confirm-actions');
   }
   if(n.c)walk(n.c)}
  walk(template);

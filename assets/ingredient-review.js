@@ -120,20 +120,21 @@
       return h('dialog',{class:'htt-ingredient-dialog','aria-labelledby':'ingredient-title',ref:el=>this.box=el,
         onCancel:e=>{e.preventDefault();close();}},
         h('header',null,h('h2',{id:'ingredient-title'},title),button('Close',close)),
-        h('div',{class:'ingredient-products'},members.map(m=>h('section',null,
-          h('strong',null,m.name),
-          h('div',null,list(m.ingredients.map(i=>i.text))),
-          h('div',null,m.source.sourceName),
-          h('div',null,m.resource.requester?.display || 'Prescriber not listed'),
-          h('div',null,m.date?'Written '+m.date:'Order date not listed')))),
-        h('p',null,members.map(m=>(m.ingredients.length===1?m.name:m.label)+' contains '+list(m.ingredients.map(i=>i.text))+'. ').join(''),
-          'Taking '+(members.length===2?'both':'these together')+' could mean a double dose of '+list(shared)+'.'),
-        h('h3',{tabIndex:-1,ref:el=>this.heading=el},asking?'Which one are you taking now?':draft===null?'Your answer':'Check your answer'),
+        h('div',{class:'ingredient-details'},
+          h('div',{class:'ingredient-products'},members.map(m=>h('section',null,
+            h('strong',null,m.name),
+            h('div',null,list(m.ingredients.map(i=>i.text))),
+            h('div',null,m.source.sourceName),
+            h('div',null,m.resource.requester?.display || 'Prescriber not listed'),
+            h('div',null,m.date?'Written '+m.date:'Order date not listed')))),
+          h('p',null,members.map(m=>(m.ingredients.length===1?m.name:m.label)+' contains '+list(m.ingredients.map(i=>i.text))+'. ').join(''),
+            'Taking '+(members.length===2?'both':'these together')+' could mean a double dose of '+list(shared)+'.'),
+          h('h3',{tabIndex:-1,ref:el=>this.heading=el},asking?'Which one are you taking now?':draft===null?'Your answer':'Check your answer'),
+          !asking&&h('div',{'aria-live':'polite'},h('p',null,result.summary),result.extras)),
         asking?h('div',{class:'ingredient-actions'},members.map((m,i)=>pick(m.label,i)),
           pick(members.length===2?'Both':'All of them','both'),pick(members.length===2?'Neither':'None of them','neither'),pick('Not sure','unsure')):
-          h('div',{'aria-live':'polite'},h('p',null,result.summary),result.extras,
-            h('div',{class:'ingredient-actions'},draft!==null&&button('Confirm',()=>group.confirm(draft),true),
-              button('Change my answer',()=>this.setState({draft:'change'})))));
+          h('div',{class:'ingredient-actions'},draft!==null&&button('Confirm',()=>group.confirm(draft),true),
+              button('Change my answer',()=>this.setState({draft:'change'}))));
     }
   }
   function Review({groups,active,close}){

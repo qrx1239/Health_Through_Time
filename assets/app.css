@@ -463,10 +463,10 @@ button{font-family:inherit}
 .htt-sidebar-med-form .htt-contribution-notice{font-size:11px;line-height:1.25;padding:4px 6px}
 /* Keep the action row above Connected records. */
 @media (min-width:901px) {
-  .rcol:has(.sidebar-save-actions,.htt-sidebar-med-actions){max-height:calc(100dvh - 24px - var(--sources-inset,0px))}
-  #sidecard:has(.sidebar-save-actions,.htt-sidebar-med-actions){min-height:0}
+  .rcol:has(.sidebar-save-actions,.htt-sidebar-med-actions,.connection-actions,.sidebar-back){max-height:calc(100dvh - 24px - var(--sources-inset,0px))}
+  #sidecard:has(.sidebar-save-actions,.htt-sidebar-med-actions,.connection-actions,.sidebar-back){min-height:0}
 }
-.sidescroll:has(.sidebar-save-actions,.htt-sidebar-med-actions){scroll-padding-bottom:4rem;padding-bottom:0!important}
+.sidescroll:has(.sidebar-save-actions,.htt-sidebar-med-actions,.connection-actions,.sidebar-back){scroll-padding-bottom:4rem;padding-bottom:0!important}
 .sidescroll .htt-sidebar-med-form{overflow:visible;max-height:none;flex:none}
 .sidebar-save-actions{position:sticky;bottom:0;z-index:3;display:flex;flex:none;padding:6px 0;background:white;box-shadow:0 -4px 6px white}
 .sidebar-save-actions>button:only-child{width:100%;justify-content:center}
@@ -1151,4 +1151,47 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
   #htt-sharing-dialog .question-form:has(#share-new-question) {flex-wrap:wrap}
   #htt-sharing-dialog #share-new-question {flex-basis:100%}
   #htt-sharing-dialog .question-form:has(#share-new-question) button {width:100%}
+}
+
+/* Scroll the content between the controls. */
+@media screen {
+  .sidebar-back,.connection-actions {display:grid;gap:6px;position:sticky;z-index:4;background:white;padding:5px 0}
+  .sidebar-back {top:0;margin-top:-5px;justify-items:start;box-shadow:0 -14px white}
+  .sidescroll:has(.sidebar-back) {scroll-padding-top:110px}
+  .connection-actions {bottom:0}
+  .candidate-source .connection-actions {background:#eef2f5}
+  .sidescroll:has(.connection-actions) {scroll-padding-bottom:110px}
+
+  .med-review-options {flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .med-review-options button {min-width:0;padding:4px;font-size:13px!important;white-space:normal;justify-content:center;line-height:1.2}
+  .med-review-options button[aria-label=Close] {grid-column:2;grid-row:2}
+  .med-review-options button:nth-child(4) {grid-column:1/-1}
+  .sidescroll .med-confirm-prompt {padding:9px!important;gap:6px!important}
+  .htt-ingredient-dialog[open] {display:flex;flex-direction:column;overflow:hidden}
+  .ingredient-details {overflow-y:auto;min-height:0}
+  .ingredient-actions {padding-top:10px;flex:none}
+
+  .htt-date-calendar {display:flex;flex-direction:column;scroll-margin-bottom:calc(var(--sources-inset,0px) + 12px)}
+  .htt-date-grid {overflow:auto;min-height:0}
+  .sidescroll .htt-date-calendar,.htt-contribution-form .htt-date-calendar {scroll-margin-bottom:0}
+  .build-done,.condition-chooser-actions {position:sticky;bottom:calc(var(--sources-inset,0px) + 10px);z-index:2}
+  .condition-chooser-actions {background:var(--page-bg);padding:6px 0}
+  .condition-chooser {scroll-margin-bottom:var(--sources-inset,0px)}
+  .build-options {max-height:min(30vh,calc(100dvh - var(--sources-inset,0px) - 220px))!important}
+
+  #htt-sharing-dialog:has(.share-ready-body) {overflow:hidden}
+  #htt-sharing-dialog .htt-share-ready {flex:1 1 auto;min-height:0}
+  .share-ready-body {min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}
+  .share-ready-body>* {flex:none}
+  #htt-sharing-dialog .htt-share-result-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #htt-sharing-dialog .htt-share-result-actions .share-jump {padding:6px}
+  #htt-sharing-dialog .htt-share-ready .flow-until {flex:none}
+  .share-ready-body:has(.large-qr) {container-type:size;height:100dvh}
+  #htt-sharing-dialog .htt-share-ready #htt-health-qr.large-qr {width:min(100%,calc(100cqh - 4px))}
+}
+@media screen and (max-height:700px) {
+  #htt-sharing-dialog:has(.large-qr) .flow-steps {display:none}
+}
+@media screen and (min-width:760px) and (max-height:700px) {
+  #htt-sharing-dialog .htt-share-result-actions {grid-template-columns:repeat(4,minmax(0,1fr))}
 }

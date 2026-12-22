@@ -479,18 +479,15 @@ class Component extends DCLogic {
     // any outer scrolling ancestor, without changing the horizontal date range.
     const pane = prompt.closest('.sidescroll');
     const reason = prompt.querySelector('[data-review-reason]');
-    const hasActions = reason || key.startsWith('edit|');
-    const bar = hasActions && document.querySelector?.('.htt-floating-sources');
+    const bar = document.querySelector?.('.htt-floating-sources');
     const inset = this.sourcesInset(bar);
     if (pane && pane.clientHeight>0) {
       prompt.style.setProperty('--review-pane-height',Math.max(120,pane.clientHeight-20-inset)+'px');
     }
     const reasonOpened = reason && previous && key.endsWith('|reason') && previous===key.slice(0,-7);
-    if (hasActions) {
-      if (!pane) prompt.style.setProperty('--review-inset',inset+'px');
-      if (reasonOpened) reason.scrollIntoView({behavior:'instant',block:'nearest',inline:'nearest'});
-      prompt.scrollIntoView({behavior:'instant',block:'start',inline:'nearest'});
-    } else this.reveal(prompt);
+    if (!pane) prompt.style.setProperty('--review-inset',inset+'px');
+    if (reasonOpened) reason.scrollIntoView({behavior:'instant',block:'nearest',inline:'nearest'});
+    prompt.scrollIntoView({behavior:'instant',block:'start',inline:'nearest'});
   }
   blank() { return { link: '', name: '', dose: '', source: 'Samples', start: '', stop: '', off: false, note: '', code: '', kind: 'Missing medicine', stopMed: '', approx: true, strength:'', strengthMode:'', medicineProduct:null, medicationCoding:null, qty:'', unit:'', customUnit:'', frequency:'', customFrequency:'', prn:false, unknownInstructions:false, addToHistory:false, listCondition:'', listStatus:'', listStop:'' }; }
 
