@@ -461,6 +461,16 @@ button{font-family:inherit}
 .htt-sidebar-med-form .htt-sidebar-optional-note{font-size:12px;color:var(--text-2)}
 .htt-sidebar-med-form .htt-sidebar-optional-note summary{cursor:pointer;font-weight:600;padding:3px 0}
 .htt-sidebar-med-form .htt-contribution-notice{font-size:11px;line-height:1.25;padding:4px 6px}
+/* Keep the action row above Connected records. */
+@media (min-width:901px) {
+  .rcol:has(.sidebar-save-actions,.htt-sidebar-med-actions){max-height:calc(100dvh - 24px - var(--sources-inset,0px))}
+  #sidecard:has(.sidebar-save-actions,.htt-sidebar-med-actions){min-height:0}
+}
+.sidescroll:has(.sidebar-save-actions,.htt-sidebar-med-actions){scroll-padding-bottom:4rem;padding-bottom:0!important}
+.sidescroll .htt-sidebar-med-form{overflow:visible;max-height:none;flex:none}
+.sidebar-save-actions{position:sticky;bottom:0;z-index:3;display:flex;flex:none;padding:6px 0;background:white;box-shadow:0 -4px 6px white}
+.sidebar-save-actions>button:only-child{width:100%;justify-content:center}
+[data-reveal="add"] .sidebar-save-actions{background:var(--page-bg);box-shadow:0 -4px 6px var(--page-bg)}
 .htt-sidebar-med-form .htt-sidebar-med-actions{position:sticky;bottom:0;background:white;z-index:3;padding:5px 0;box-shadow:0 -3px 6px #fff}
 .htt-sidebar-med-form .htt-sidebar-med-actions button{padding:6px 10px;min-height:32px}
 

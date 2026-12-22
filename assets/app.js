@@ -238,6 +238,7 @@ class Component extends DCLogic {
     this.flagTracks=tracks;
   }
   componentWillUnmount(){
+    this.sourcesObserver?.disconnect();
     this.flagObserver?.disconnect();
     this.shortLandscape?.removeEventListener?.('change',this.onQrRotation);
     window.removeEventListener('beforeprint',this.beforePrint);
@@ -254,6 +255,7 @@ class Component extends DCLogic {
       host.setState({});
   }
   componentDidMount() {
+    this.fitSidebarActions();
     if(window.ResizeObserver)this.flagObserver=new ResizeObserver(entries=>entries.forEach(e=>layoutMilestones(e.target)));
     this.layoutFlags();
     this.shortLandscape=window.matchMedia?.('screen and (orientation:landscape) and (max-height:500px)');
@@ -291,8 +293,25 @@ class Component extends DCLogic {
       }catch(_){ /* The clinic can still be connected manually. */ }
     }
     this.scrollToReviewPrompt(); this.scrollToAddMedication(); this.scrollSidebarSelection(); this.scrollOpenedPanel(); }
+  sourcesInset(bar) {
+    return bar && window.getComputedStyle(bar).position === 'fixed'
+      ? Math.max(0,window.innerHeight - bar.getBoundingClientRect().top) : 0;
+  }
+  fitSidebarActions() {
+    const app = document.getElementById?.('app');
+    const bar = app?.querySelector('.htt-floating-sources');
+    if (bar === this.sourcesBar) return;
+    this.sourcesObserver?.disconnect();
+    this.sourcesBar = bar;
+    const measure = () => app?.style.setProperty('--sources-inset',this.sourcesInset(bar)+'px');
+    measure();
+    if (bar && window.ResizeObserver) {
+      this.sourcesObserver = new ResizeObserver(measure);
+      this.sourcesObserver.observe(bar);
+    }
+  }
   componentDidUpdate() {
-    if(!this.owner)this.layoutFlags();
+    if(!this.owner){this.layoutFlags();this.fitSidebarActions();}
     if(this.showOther)return this.peer.componentDidUpdate();
     this.scrollSidebarSelection();
     this.scrollOpenedPanel();
@@ -462,8 +481,7 @@ class Component extends DCLogic {
     const reason = prompt.querySelector('[data-review-reason]');
     const hasActions = reason || key.startsWith('edit|');
     const bar = hasActions && document.querySelector?.('.htt-floating-sources');
-    const inset = bar && window.getComputedStyle(bar).position==='fixed'
-      ? Math.max(0,window.innerHeight-bar.getBoundingClientRect().top) : 0;
+    const inset = this.sourcesInset(bar);
     if (pane && pane.clientHeight>0) {
       prompt.style.setProperty('--review-pane-height',Math.max(120,pane.clientHeight-20-inset)+'px');
     }
