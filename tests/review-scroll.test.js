@@ -3,10 +3,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('../assets/app.js'),'utf8');
 const template=JSON.parse(fs.readFileSync(require.resolve('../assets/app-template.json'),'utf8'));
-function fixture(){
+function fixture(footerHeight=0){
  let confirmation=null,editor=null;const calls=[];
- const doc={querySelectorAll(s){if(!s.includes('data-med-review'))return [];const p=s.includes('"edit"')?editor:confirmation;return p?[p]:[];}};
- const Component=new Function('window','document','DCLogic',source+'\nreturn Component;')({},doc,class{});
+ const doc={querySelector:()=>({getBoundingClientRect:()=>({top:800-footerHeight})}),querySelectorAll(s){if(!s.includes('data-med-review'))return [];const p=s.includes('"edit"')?editor:confirmation;return p?[p]:[];}};
+ const Component=new Function('window','document','DCLogic',source+'\nreturn Component;')({innerHeight:800,getComputedStyle:()=>({position:'fixed'})},doc,class{});
  const app=Object.create(Component.prototype);app.state={};
  const prompt=(key,{hidden=false,reason=false}={})=>{
   const opt={scrollIntoView:o=>calls.push({key:'reason',options:o})};
@@ -29,17 +29,23 @@ test('scrolls on new confirmation and edit, not on each render, and fits the sid
  assert.equal(x.calls.length,6);
 });
 test('scrolls newly displayed optional reason into view and ignores hidden prompts',()=>{
- const x=fixture();
+ const x=fixture(80);
  x.setConfirm(x.prompt('confirm|dol|list|med'));x.app.componentDidUpdate();
  x.setConfirm(x.prompt('confirm|dol|list|med|reason',{reason:true}));
  x.setEdit(x.prompt('edit|dol|list|med',{hidden:true}));
  x.app.componentDidUpdate();
+ assert.equal(x.calls[2].value,'380px');
  assert.equal(x.calls[3].key,'reason');assert.equal(x.calls[3].options.block,'nearest');
- x.app.componentDidUpdate();assert.equal(x.calls.length,4);
+ assert.equal(x.calls[4].options.block,'start');
+ x.app.componentDidUpdate();assert.equal(x.calls.length,5);
 });
 test('both timeline and medication-list prompts have scroll markers',()=>{
  const found=[];
- function walk(n){if(Array.isArray(n)){n.forEach(walk);return;}if(!n||typeof n!=='object')return;if(n.a?.['data-med-review'])found.push(n.a);if(n.c)walk(n.c)}
+ function walk(n){if(Array.isArray(n)){n.forEach(walk);return;}if(!n||typeof n!=='object')return;if(n.a?.['data-med-review'])found.push(n.a);if(n.a?.['data-med-review']==='confirm'){
+   assert.equal(n.c[0].a.class,'med-confirm-fields');
+   assert.equal(n.c[1].c[0].a.class,'med-confirm-actions');
+  }
+  if(n.c)walk(n.c)}
  walk(template);
  assert.equal(found.length,4);
  for(const type of ['confirm','edit'])assert.equal(found.filter(x=>x['data-med-review']===type).length,2);

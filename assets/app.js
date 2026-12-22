@@ -459,14 +459,19 @@ class Component extends DCLogic {
     // than the window. Native scrollIntoView also handles the mobile page and
     // any outer scrolling ancestor, without changing the horizontal date range.
     const pane = prompt.closest('.sidescroll');
-    if (pane && pane.clientHeight>0) {
-      prompt.style.setProperty('--review-pane-height',Math.max(120,pane.clientHeight-20)+'px');
-    }
     const reason = prompt.querySelector('[data-review-reason]');
+    const bar = reason && document.querySelector?.('.htt-floating-sources');
+    const inset = bar && window.getComputedStyle(bar).position==='fixed'
+      ? Math.max(0,window.innerHeight-bar.getBoundingClientRect().top) : 0;
+    if (pane && pane.clientHeight>0) {
+      prompt.style.setProperty('--review-pane-height',Math.max(120,pane.clientHeight-20-inset)+'px');
+    }
     const reasonOpened = reason && previous && key.endsWith('|reason') && previous===key.slice(0,-7);
-    const target = reasonOpened ? reason : prompt;
-    if(reasonOpened) target.scrollIntoView({behavior:'auto',block:'nearest',inline:'nearest'});
-    else this.reveal(target);
+    if (reason) {
+      if (!pane) prompt.style.setProperty('--review-inset',inset+'px');
+      if (reasonOpened) reason.scrollIntoView({behavior:'instant',block:'nearest',inline:'nearest'});
+      prompt.scrollIntoView({behavior:'instant',block:'start',inline:'nearest'});
+    } else this.reveal(prompt);
   }
   blank() { return { link: '', name: '', dose: '', source: 'Samples', start: '', stop: '', off: false, note: '', code: '', kind: 'Missing medicine', stopMed: '', approx: true, strength:'', strengthMode:'', medicineProduct:null, medicationCoding:null, qty:'', unit:'', customUnit:'', frequency:'', customFrequency:'', prn:false, unknownInstructions:false, addToHistory:false, listCondition:'', listStatus:'', listStop:'' }; }
 

@@ -277,8 +277,11 @@ button{font-family:inherit}
 
 /* Reveal the active medication prompt in its own scroll area. */
 [data-med-review]{scroll-margin-block:8px;flex-shrink:0;min-width:0;box-sizing:border-box}
-.med-confirm-prompt{overflow-y:auto;max-height:min(650px,calc(100vh - 32px));max-height:min(650px,calc(100dvh - 32px))}
-.med-confirm-prompt>*{flex-shrink:0}
+.med-confirm-prompt{overflow:hidden;max-height:min(650px,calc(100vh - 32px - var(--review-inset,0px)));max-height:min(650px,calc(100dvh - 32px - var(--review-inset,0px)))}
+.med-confirm-fields{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;padding:3px;margin:-3px}
+.med-confirm-fields>*{flex-shrink:0;min-width:0}
+.med-confirm-actions{flex:none;display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--med-stopped-border)}
+.med-confirm-actions .chip{flex:1;min-width:0;padding-inline:4px}
 .sidescroll [data-med-review]{max-height:min(650px,calc(72vh - 24px),var(--review-pane-height,72vh))}
 @supports (height:100dvh){.sidescroll [data-med-review]{max-height:min(650px,calc(72vh - 24px),calc(100dvh - 32px),var(--review-pane-height,72vh))}}
 [data-review-reason]{scroll-margin-block:8px}
