@@ -482,9 +482,11 @@ function scopeGranted(scope, resourceType) {
 
 ### How long your work is kept
 
-The app reads your records but never changes them. Your work is kept until you sign out. If you choose, medication and allergy answers can be saved in your browser for next time.
+The app reads your clinic’s records and leaves them unchanged. By default, your entries stay in this session. Sign-out clears the tab, including after 15 minutes of inactivity.
 
-![Work is kept until you sign out, 15 minutes pass with no activity, or you close the tab. If you choose, medication and allergy answers, dose changes, and medicines you add are saved in this browser for up to 90 days. The clinic’s record never changes, and shared links stay active after sign-out.](docs/guide/work-kept.png)
+Under **Medications**, select **Remember my answers on this device** to keep patient entries, medication and allergy reviews, dose edits, questions, notes, saved timelines, and preferences for this chart. This includes vaccinations, allergies, conditions, medicines, lab results, procedures, and visits you add. Saved entries survive sign-out in the same browser for up to 90 days after the last visit. Turn this on separately for each chart. A changed prescription or allergy may need a new review.
+
+Use fictional information only. Anyone using this browser can reopen saved demo entries. Leave the option off on shared devices. To start fresh, close other demo tabs and select **Reset demo** on [Choose a patient](https://qrx1239.github.io/Health_Through_Time/launch.html). Confirm to clear all demo patients’ saved work in this browser. Resetting does not revoke shared links.
 
 ![Remember my answers on this device is off unless you turn it on; leave it off on a shared or public computer. The 1-minute warning: choose Stay signed in, or the app signs you out at 15 minutes; sign out of your health portal separately.](docs/guide/remember-and-warning.png)
 
@@ -750,7 +752,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="164" alt="All automated tests passed"><p>All 300 automated tests passed, including checks for custom date ranges, wallet card updates, the sharing countdown, FHIR mapping, privacy, and sign-in.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="164" alt="All automated tests passed"><p>All 302 automated tests passed, including checks for custom date ranges, wallet card updates, the sharing countdown, FHIR mapping, privacy, and sign-in.</p></td>
 <td width="33%" valign="top"><img src="docs/guide/check-files.png" width="153" alt="4 teaching files validated"><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
 <td width="34%" valign="top"><img src="docs/guide/check-ips.png" width="141" alt="3 summaries validated"><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
 </tr>

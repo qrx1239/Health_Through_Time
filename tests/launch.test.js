@@ -26,6 +26,7 @@ function launch(t, respond) {
     return respond(url, options);
   };
   window.FHIR = { oauth2: { authorize: async settings => { authorizations.push(settings); } } };
+  window.eval(read('assets/remember-answers.js'));
   window.eval(read('assets/authorize.js'));
   window.eval(document.querySelector('script:not([src])').textContent);
   const buttons = [...document.querySelectorAll('button')];
@@ -53,7 +54,8 @@ function launch(t, respond) {
 
 test('story buttons are ordered and an existing patient goes straight to SMART without a name lookup', async t => {
   const page = launch(t, () => ({ ok: true, status: 200 }));
-  assert.equal(page.buttons.length, 4);
+  assert.equal(page.buttons.length, 5);
+  assert.equal(page.buttons[4].textContent,'Reset demo');
   assert.equal(page.status.getAttribute('aria-live'), 'polite');
   samples.forEach(([, , story, name], i) => {
     assert.equal(page.buttons[i].querySelector('span').textContent, story);
@@ -142,4 +144,27 @@ test('the backup popup uses the submitted ID without any open-server requests', 
   page.checkLaunch('other-patient');
   assert.equal(page.status.textContent, 'Signing in…');
   assert.equal(page.requests.length, 0);
+});
+
+test('Reset demo requires confirmation and keeps unrelated browser data', t=>{
+  const {window:w,status,requests}=launch(t);
+  const reset=w.document.getElementById('reset-demo');
+  const key='htt-remember:'+'a'.repeat(64),other='htt-remember:'+'b'.repeat(64);
+  const saved={remember:true,visited:Date.now(),meds:[],added:[],allergies:[]};
+  w.localStorage.setItem(key,JSON.stringify({...saved,demo:true}));
+  w.localStorage.setItem(other,JSON.stringify({...saved,demo:false}));
+  w.localStorage.setItem('unrelated','keep');
+  w.sessionStorage.setItem('htt-views:'+encodeURIComponent(server+'|sample')+':visit:dol','draft');
+  w.confirm=()=>false;
+  reset.click();
+  assert(w.localStorage.getItem(key));
+  assert.equal(w.sessionStorage.length,1);
+  w.confirm=()=>true;
+  reset.click();
+  assert.equal(w.localStorage.getItem(key),null);
+  assert(w.localStorage.getItem(other));
+  assert.equal(w.localStorage.getItem('unrelated'),'keep');
+  assert.equal(w.sessionStorage.length,0);
+  assert.match(status.textContent,/Demo reset/);
+  assert.equal(requests.length,0);
 });

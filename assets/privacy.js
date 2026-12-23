@@ -7,7 +7,7 @@
   const callback=new URLSearchParams(location.search);
   let expiresAt=Infinity, expired=false, expiryDialog, context;
   let timer,deadline=0,active=false,ended=false,dialog,focusBefore,smartKey;
-  const message='Signing out clears medication and allergy reviews, visit drafts, and saved views in this tab. It won’t sign you out of your health portal or turn off links you already shared.';
+  const message='Signing out clears this tab. Entries saved with “Remember my answers” stay on this device. It won’t sign you out of your health portal or turn off links you already shared.';
   function scoped(key,base){
     return key===base || key===base+':conditions' || key.startsWith(base+':visit:');
   }
@@ -67,7 +67,7 @@
     const prompt=document.createElement('dialog');
     prompt.className='htt-idle';
     prompt.setAttribute('aria-labelledby','htt-signout-title');
-    prompt.innerHTML='<h2 id="htt-signout-title">Sign out?</h2><p>This clears your work in this tab. Saved answers stay on this device unless you choose to forget them.</p><label><input type="checkbox"> Also forget my saved answers on this device</label><p role="alert"></p><div><button type="button">Sign out</button><button type="button">Cancel</button></div>';
+    prompt.innerHTML='<h2 id="htt-signout-title">Sign out?</h2><p>This clears your work in this tab. Remembered entries, answers, questions, and timelines stay on this device unless you choose to forget them.</p><label><input type="checkbox"> Also forget my saved answers on this device</label><p role="alert"></p><div><button type="button">Sign out</button><button type="button">Cancel</button></div>';
     const close=()=>{
       prompt.close?.();prompt.remove();document.documentElement.classList.remove('htt-modal-fallback');
     };

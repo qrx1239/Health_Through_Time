@@ -4364,3 +4364,63 @@ test('30-minute link uses the same deadline for hosting, QR, countdown, tab resu
     assert.deepEqual(errors,[]);
   }finally{dom.window.close();}
 });
+
+test('Opt-in restores patient entries and questions after sign-out without restoring unsaved forms',async t=>{
+  const options={serverUrl:'https://r4.smarthealthit.org'};
+  const {w}=await rememberOpen({},options);
+  t.after(()=>w.close());
+  const topic=async(win,value)=>{
+    const select=win.document.querySelector('#sidecard select');
+    select.value=value;
+    select.dispatchEvent(new win.Event('change',{bubbles:true}));
+    await settle();
+  };
+  const d=w.document;
+  const examples={vax:'Flu',allergies:'Kiwi',tests:'Copper',visits:'Urgent',procs:'Surgery',conds:'Asthma'};
+  for(const [value,name] of Object.entries(examples)){
+    await topic(w,value);
+    await rememberClick([...d.querySelectorAll('#sidecard button')].find(el=>el.textContent.trim().startsWith('+ Add')));
+    const field=d.querySelector('#sidecard input[list^="sg-"]');
+    assert(field,value);
+    field.value=name;
+    field.dispatchEvent(new w.Event('input',{bubbles:true}));
+    field.dispatchEvent(new w.Event('change',{bubbles:true}));
+    await settle();
+    await rememberClick(d.querySelector('#sidecard .sidebar-save-actions button'));
+    assert(d.querySelector('#sidecard').textContent.includes(name),value);
+    if(value==='vax'){
+      assert.equal(w.localStorage.length,0);
+      await topic(w,'meds');
+      await rememberClick(rememberBox(w));
+    }
+  }
+  await rememberClick(d.querySelector('#htt-visit-trigger'));
+  const note=d.querySelector('#htt-visit-note');
+  note.value='Check my vaccine date';
+  note.dispatchEvent(new w.Event('input',{bubbles:true}));
+  await settle();
+  await topic(w,'meds');
+  await rememberClick(reviewCard(w));
+  await rememberClick(button(w,'? Not sure'));
+  await rememberClick([...d.querySelectorAll('#app button')].find(b=>b.textContent.trim()==='Sign out'));
+  await rememberClick(d.querySelector('dialog button'));
+  const stored={...w.localStorage};
+  assert.equal(JSON.parse(Object.values(stored)[0]).demo,true);
+  const {w:next}=await rememberOpen(stored,options);
+  t.after(()=>next.close());
+  assert(rememberBox(next).checked);
+  assert(!medicationAnswers(next)?.['Example medicine A']);
+  for(const [value,name] of Object.entries(examples)){
+    await topic(next,value);
+    assert(next.document.querySelector('#sidecard').textContent.includes(name),value);
+  }
+  await rememberClick(next.document.querySelector('#htt-visit-trigger'));
+  assert.equal(next.document.querySelector('#htt-visit-note').value,'Check my vaccine date');
+  next.HTT_REMEMBER.resetDemo();
+  assert.equal(next.localStorage.length,0);
+  const {w:fresh}=await rememberOpen({...next.localStorage},options);
+  t.after(()=>fresh.close());
+  assert(!rememberBox(fresh).checked);
+  await topic(fresh,'vax');
+  assert(!fresh.document.querySelector('#sidecard').textContent.includes('Flu'));
+});

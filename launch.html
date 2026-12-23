@@ -57,6 +57,8 @@
     #status:not(:empty), #error:not(:empty) { padding: .8rem 1rem; border-radius: .65rem; }
     #status:not(:empty) { background: #dceeea; color: #0f3b3a; }
     #error:not(:empty) { background: #fbe7e2; color: #812315; }
+    #reset-demo { color: #8b3040; border: none; background: transparent; text-decoration: underline; text-align: center; }
+    #reset-demo:hover { background: #fbe7e2; }
     footer { text-align: center; margin-top: 1rem; border-top: 1px solid #d4d8d4; padding-top: 1rem; }
   </style>
 </head>
@@ -80,10 +82,23 @@
     <div id="status" role="status" aria-live="polite"></div>
     <div id="error" role="alert"></div>
     <button id="browse" type="button">Choose a different sandbox patient</button>
+    <button id="reset-demo" type="button">Reset demo</button>
     <footer><a href="./">Back to the app</a></footer>
   </main>
+  <script src="./assets/remember-answers.js"></script>
   <script src="./assets/authorize.js?v=1"></script>
   <script>
+    document.getElementById('reset-demo').addEventListener('click', () => {
+      if (!window.confirm('Clear saved entries, answers, questions, and timelines for all demo patients in this browser? Close other demo tabs first. This cannot be undone. Shared links will still work until stopped or expired.')) return;
+      errorLine.textContent = '';
+      statusLine.textContent = '';
+      try {
+        window.HTT_REMEMBER.resetDemo();
+        statusLine.textContent = 'Demo reset. Choose a patient to start fresh.';
+      } catch (_) {
+        errorLine.textContent = 'Could not finish resetting the demo. Check your browser storage settings.';
+      }
+    });
     const sandbox = "https://r4.smarthealthit.org";
     const pickerOrigin = "https://patient-browser.smarthealthit.org";
     const buttons = document.querySelectorAll("button");

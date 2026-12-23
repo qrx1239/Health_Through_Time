@@ -94,6 +94,10 @@ function showLabPicker(label, results, target) {
   dialog.showModal();
 }
 
+const personalGroups=['uAdds','allergies','onsetEd','dxAns','visitDrafts','conditionPrefs',
+  'saved','reports','rev','hidden','extra','manualTests'];
+const reviewGroups=['conf','pedit','added','allergyReviews'];
+
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -146,9 +150,41 @@ class Component extends DCLogic {
             this.state[group] ||= {};
             this.state[group].dol=value;
           }
+          if(saved.entries)this.restorePersonal('dol',saved.entries);
           this.saveTab('dol',saved.reviews);
         }
       }catch(_){this.state.rememberMessage='Saved answers could not be opened on this device.';}
+    }
+  }
+  personalEntries(pid){
+    const s=this.state;
+    const entries=Object.fromEntries(personalGroups.map(k=>[k,s[k]?.[pid]]));
+    entries.allergies=(entries.allergies||[]).filter(a=>a.src==='pt').map(a=>({
+      ...a,review:s.allergyReviews?.[pid]?.[a.id]
+    }));
+    entries.rev=entries.rev.map(r=>({...r,history:r.history.map(h=>
+      h.who===this.record.patientData.label?{...h,who:'Patient'}:h)}));
+    return entries;
+  }
+  restorePersonal(pid,entries){
+    const s=this.state;
+    for(const key of personalGroups){
+      if(key==='allergies'||key==='saved')continue;
+      s[key][pid]=entries[key];
+    }
+    s.saved[pid]=s.saved[pid].filter(v=>v.builtin).concat(entries.saved);
+    for(const {review,...item} of entries.allergies){
+      s.allergies[pid]=s.allergies[pid].concat(item);
+      if(review.when)s.allergyReviews[pid][item.id]=review;
+    }
+    for(const value of Object.values(entries.onsetEd))value.by=this.record.patientData.label;
+    for(const [key,tests] of Object.entries(entries.manualTests)){
+      const labs=new Set(s.labsBy[pid][key]||[]);
+      for(const test of Object.keys(tests)){
+        if(entries.hidden[key]?.includes('lab:'+test))labs.delete(test);
+        else labs.add(test);
+      }
+      s.labsBy[pid][key]=[...labs];
     }
   }
   restoreReviews(pid) {
@@ -187,12 +223,16 @@ class Component extends DCLogic {
     }
     if (window.HTT_PRIVACY?.ended) return;
     const state=this.state, pid=state.pid;
-    if (!['conf','pedit','added','allergyReviews'].some(k=>state[k]?.[pid]!==before[k]?.[pid])) return;
+    const changed=k=>state[k]?.[pid]!==before[k]?.[pid];
+    const reviewed=reviewGroups.some(changed);
+    if(!reviewed && !(state.remember && personalGroups.some(changed)))return;
     const reviews=this.reviewAnswers(pid);
-    this.saveTab(pid,reviews);
+    if(reviewed)this.saveTab(pid,reviews);
     if(state.remember){
       try{
-        if(!window.HTT_REMEMBER.save(this.record,reviews))this.setState({remember:false,rememberMessage:'Saved answers removed from this device.'});
+        if(!window.HTT_REMEMBER.save(this.record,reviews,false,this.personalEntries(pid))){
+          this.setState({remember:false,rememberMessage:'Saved answers removed from this device.'});
+        }else if(state.rememberMessage)this.setState({rememberMessage:''});
       }catch(_){this.setState({rememberMessage:'Could not save these changes on this device. They are still in this tab.'});}
     }
   }
@@ -207,7 +247,7 @@ class Component extends DCLogic {
       return;
     }
     try{
-      if(checked)window.HTT_REMEMBER.save(this.record,this.reviewAnswers(this.state.pid),true);
+      if(checked)window.HTT_REMEMBER.save(this.record,this.reviewAnswers(this.state.pid),true,this.personalEntries(this.state.pid));
       else return this.forgetAnswers();
       this.setState({remember:true,rememberMessage:''});
     }catch(_){this.setState({remember:false,rememberMessage:'Could not save answers on this device. They are still in this tab.'});}
@@ -2452,7 +2492,7 @@ class Component extends DCLogic {
       this.setState({ conds: setPid('conds', conds.concat([{ key, name: F.name.trim(), code: F.code.trim(), since: parseM(F.start), note: F.note.trim(), by: byLabel, at: stamp() }])), formFor: null,
         [openKey]: Object.assign({}, this.state[openKey], { [pid]: Object.assign({}, open, { [key]: true }) }), labsBy: setPid('labsBy', Object.assign({}, lb, { [key]: [] })) });
     };
-    // Collect only entries this patient saved in the current app session.
+    // Include this patient’s restored entries alongside new ones.
     const noteDate = (value, approx) => {
       const date = Array.isArray(value) ? value : parseM(value || '');
       return date ? (approx ? 'About ' : '') + ML(MI(date[0],date[1])) : '';
@@ -3142,6 +3182,7 @@ class Component extends DCLogic {
 
     const SMALLW = ['of', 'and', 'or', 'in', 'on', 'the', 'to', 'a', 'an', 'for', 'with', 'at', 'by'];
     const capW = (v) => (v || '').replace(/(^|[\s(\/-])([A-Za-z]+)/g, (m0, a, b, off) => a + (off > 0 && SMALLW.indexOf(b.toLowerCase()) >= 0 ? b.toLowerCase() : b.charAt(0).toUpperCase() + b.slice(1)));
+    const storageNote=st.remember?(st.rememberMessage||'Saved on this device.'):'Saved in this tab until you sign out.';
     const ADDCFG = {
       allergies: { btn: '+ Add an allergy or intolerance', title: 'Add an allergy or intolerance', toggle: { label: 'Type', opts: ['Allergy', 'Intolerance'] }, fields: [{ k: 'name', label: 'Allergy or intolerance (medication, food, or other)', req: true, list: 'sg-allergies', ph: 'e.g. Penicillin', cap: true }, { k: 'reaction', label: 'Reaction (optional)', list: 'sg-react', ph: 'e.g. Rash, Hives, Upset stomach', cap: true }] },
       conds: { btn: '+ Add a health condition', title: 'Add a health condition', fields: [{ k: 'name', label: 'Condition', req: true, list: 'sg-conds', ph: 'e.g. Asthma', cap: true }, { k: 'date', label: 'When it started (optional)', type: 'date' }, { k: 'note', label: 'Notes (optional)', ph: 'e.g. Diagnosed at urgent care', cap: true }] },
@@ -3204,6 +3245,10 @@ class Component extends DCLogic {
       visits: uOf('visits').map((u) => item({ name: u.vals.kind + ': ' + u.vals.name, sub: (u.vals.date ? fullD(u.vals.date) : 'Date not given') + (u.vals.place ? ' · ' + u.vals.place : ''), tag: uTag(u), tagStyle: uTagStyle(u), edge: 'var(--link)', open: openSD('uadd', u.id) })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => item({ name: visitReason(e.name), sub: ENC[e.type][0] + ' · ' + (visitDates(e.visitStart,e.visitEnd) || ML(e.m)), edge: ENC[e.type][1], open: () => this.setState({ picked: e.id, hover: e.id, rTab: 'details', sDet: null }) }))),
       allergies: allergyRows, procs: [], vax: [],
       story: CONDS.map((c) => item({ name: c.name, sub: P ? storyOf(c).teaser : storyOf(c).head, tag: '✦ Story', tagStyle: 'background:var(--page-bg);color:var(--text);border:1px solid var(--border)', edge: 'var(--text)', open: openSD('story', c.key) })) };
+    for(const u of uOf('conds')){
+      DATA.conds.push(item({name:u.vals.name,sub:[fullD(u.vals.date),u.vals.note].filter(Boolean).join(' · '),
+        tag:uTag(u),tagStyle:uTagStyle(u),edge:'var(--link)',open:openSD('uadd',u.id)}));
+    }
     const tItems = DATA[topic] || [];
     if (recordSource && topic === 'visits') (PT.otherVisits || []).forEach(e => tItems.push(item({name: visitReason(e.name), sub: visitDates(e.date,e.visitEnd) || 'Date not listed', edge: 'var(--text-2)', open: openSD('fhir', e.id)})));
 
@@ -3389,7 +3434,7 @@ class Component extends DCLogic {
       ['Office visits',(PT.otherVisits || []).map(e=>({name:visitReason(e.name),sub:visitDates(e.date,e.visitEnd)}))]
     ];
     const visitRows = [];
-    // The visit editor and sharing screen use the same tab-scoped note.
+    // The visit editor and sharing screen use the same note.
     const questions=(visitDraft.question||'').split(/\r?\n/).map(q=>q.trim()).filter(Boolean);
     const questionRow=sub=>({name:'My changes and questions',sub,hasSub:true});
     visitRows.push(...questions.map(questionRow));
@@ -3740,7 +3785,7 @@ class Component extends DCLogic {
       storyNote: recordSource ? 'Summary of returned sandbox records. No causes, treatment use, or missing clinical details are inferred.' : T('Summary built from the record (prototype). In the real app, AI would write this. It describes the record only; check it against the timeline.', 'Summary built from your records (prototype). In the real app, AI would write this. It doesn’t give medical advice; check it against your timeline.'),
       ...(() => { const cfg = ADDCFG[topic], af = st.addForm || { vals: {} }, open0 = !!(cfg && af.open && af.topic === topic), vals = af.vals || {}, kind = af.kind || (cfg && cfg.toggle ? cfg.toggle.opts[0] : '');
         const who = P ? pname + ' (patient)' : byLabel;
-        return { addNote: P ? 'This is saved in Health Through Time™ as something you told us. It isn’t added to your medical record, but it appears in this session only.' : 'Saved in Health Through Time™ as added by the care team. It isn’t sent to the EHR automatically, so update the chart there too.', addShow: !!cfg && inList, addIsOpen: open0, addClosed: !open0, addBtn: cfg ? cfg.btn : '', addTitle: cfg ? cfg.title : '', addWho: who, addHasErr: !!st.addErr, addErr: st.addErr || '',
+        return { addNote: P ? storageNote+' This entry won’t change your clinic’s record.' : 'Saved in Health Through Time™ as added by the care team. It isn’t sent to the EHR automatically, so update the chart there too.', addShow: !!cfg && inList, addIsOpen: open0, addClosed: !open0, addBtn: cfg ? cfg.btn : '', addTitle: cfg ? cfg.title : '', addWho: who, addHasErr: !!st.addErr, addErr: st.addErr || '',
           addHasToggle: !!(cfg && cfg.toggle), addToggleLabel: cfg && cfg.toggle ? cfg.toggle.label : '',
           addToggle: cfg && cfg.toggle ? cfg.toggle.opts.map((o) => ({ label: o, pressed: String(kind === o), style: kind === o ? 'background:var(--text);color:#fff;border-color:var(--text);font-weight:700' : 'background:#fff;color:var(--text)', pick: () => this.setState({ addForm: Object.assign({}, this.state.addForm, { kind: o }) }) })) : [],
           addFields: cfg ? cfg.fields.map((f0) => ({ label: f0.label + (f0.req ? '' : ''), type: f0.type || 'text', list: f0.list || '', ph: f0.ph || '', val: vals[f0.k] || '',
@@ -3767,7 +3812,7 @@ class Component extends DCLogic {
       askClearVisit:() => this.setState({confirmClearVisit:true}, () => document.getElementById('htt-cancel-clear')?.focus()),
       cancelClearVisit:() => this.setState({confirmClearVisit:false}, focusClear),
       clearVisitQuestion: "Clear your note and selected records? This can't be undone.",
-      clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || 'Saved in this tab until you sign out. Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
+      storageNote,clearVisit, visitSaveError:st.visitErrors[pid] || '', visitSaveNotice:st.visitErrors[pid] || storageNote+' Your care team hasn’t received this.', visitGroups, visitQuestion:visitDraft.question || '', editVisitQuestion:e=>editVisit({question:e.target.value}), shareCats, shareSecs, shareNone: shareSecs.length === 0,
       sharingLocked:!!(st.healthLinkBusy||st.refreshing),
       visibleReports,showReports:visibleReports.length>0,useUnavailable,
       reportHeading:'Reported medication use ('+visibleReports.length+')',
@@ -3876,7 +3921,7 @@ class Component extends DCLogic {
       rememberMessage:st.rememberMessage||'',forgetAnswers:()=>this.forgetAnswers(),
       toggleRemember:e=>this.toggleRemember(e.target.checked),
       allergyStorage:st.remember?'Your answers are saved on this device. They do not change the original allergy record.':'Your answers stay in this session. They do not change the original allergy record.',
-      savedWhere:st.remember?"Saved on this device. This choice won't change your records or be shared.":"Saved in this tab only. This choice won’t change your records or be shared.",
+      savedWhere:st.remember?"Saved on this device for up to 90 days after your last visit. Sign-out keeps saved entries. Use Reset demo on the patient picker to clear them.":"Saved in this tab only. This choice won’t change your records or be shared.",
       signedInAs: recordSource ? pname + (recordSource?.isClassroomFile ? ' (fictional case)' : ' (sandbox patient)') : P ? pname : byLabel, signOutNote: false, signOut: () => {
         const pages=[this,this.peer].filter(page=>page?.state.remember);
         if(!pages.length)return window.HTT_SIGN_OUT();

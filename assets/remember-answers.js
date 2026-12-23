@@ -79,12 +79,41 @@
       sec,approx:!!a.approx,dosage:a.dosage&&fields(a.dosage,['amount','unit','frequency','directions']),
       medicationCoding:a.medicationCoding&&fields(a.medicationCoding,['system','code','display'])};
   }
-  function save(record,reviews,optIn=false){
+  // Only committed patient entries and explicit preferences belong in device memory.
+  // Never serialize the component, FHIR resources, authorization or sharing state.
+  function personal(input={},by='Patient'){
+    const list=x=>Array.isArray(x)?x:[];
+    const strings=x=>list(x).filter(s=>typeof s==='string');
+    const map=(x,convert)=>Object.fromEntries(Object.entries(x||{}).filter(([k])=>
+      !['__proto__','constructor','prototype'].includes(k)).map(([k,v])=>[k,convert(v)]));
+    const flags=x=>map(x,v=>v===true);
+    const stamp=a=>({...fields(a,['id','when']),src:'pt',by});
+    const local=a=>a?.src==='pt' && typeof a.id==='string' && a.id.startsWith('u-');
+    const allergies=list(input.allergies).filter(local).map(a=>({...stamp(a),...fields(a,['name','reaction','kind']),
+      review:fields(a.review,['allergen','reaction','correction','reactionText','when'])}));
+    const uAdds=list(input.uAdds).filter(a=>local(a)&&['conds','vax','tests','procs','visits'].includes(a.topic)&&a.vals?.name)
+      .map(a=>({...stamp(a),topic:a.topic,vals:fields(a.vals,['name','date','dose','value','unit','detail','place','note','kind'])}));
+    const visitDrafts={...fields(input.visitDrafts,['question']),selected:flags(input.visitDrafts?.selected),
+      notes:map(input.visitDrafts?.notes,n=>fields(n,['name','sub']))};
+    const saved=list(input.saved).filter(v=>v&&!v.builtin&&typeof v.name==='string'&&Array.isArray(v.sel))
+      .map(v=>({...fields(v,['name','id']),sel:strings(v.sel),added:strings(v.added),from:v.from,to:v.to,customRange:v.customRange?fields(v.customRange,['from','to']):null}));
+    const reports=list(input.reports).filter(r=>r?.id&&Array.isArray(r.at)&&r.at.length===2&&r.at.every(Number.isFinite)).map(r=>({...fields(r,['id','sec','kind','text','when','rm']),at:r.at,approx:!!r.approx}));
+    const rev=list(input.rev).filter(r=>r?.id&&r.history?.some?.(h=>h?.who==='Patient'))
+      .map(r=>({...fields(r,['id','ref','title','ptitle','source','status','pChoice','pComment','ptAns','ptWhen']),
+        conds:strings(r.conds),history:list(r.history).filter(h=>h?.who==='Patient').map(h=>fields(h,['who','when','act','text','outcome']))}));
+    return {allergies,uAdds,visitDrafts,saved,reports,rev,conditionPrefs:flags(input.conditionPrefs),
+      onsetEd:map(input.onsetEd,v=>fields(v,['date','when'])),dxAns:map(input.dxAns,v=>fields(v,['a','when'])),
+      hidden:map(input.hidden,strings),extra:map(input.extra,strings),manualTests:map(input.manualTests,flags)};
+  }
+  function save(record,reviews,optIn=false,entries){
     const {key,meds,conditions,allergies}=indexes.get(record);
     // Another tab may already have forgotten the answers.
     const prior=read(key);
     if(!optIn&&!prior)return false;
     const data={remember:true,visited:Date.now(),meds:[],allergies:[],added:[]};
+    data.demo=!!(record.shareIdentity?.synthetic || record.patientData.syntheticDemo ||
+      /^https:\/\/(?:launch|r4)\.smarthealthit\.org\//.test(decodeURIComponent(record.storageId).split('|')[0]+'/'));
+    data.entries=personal(entries ?? prior?.entries);
     const {conf,pedit,allergyReviews}=reviews;
     const encode=name=>answer(conf[name],pedit[name],meds.get(conf[name]?.replacedBy)?.fingerprint);
     for(const [name,order] of meds){
@@ -139,9 +168,21 @@
       if(!meds.has(a.name))apply(a.name,entry);
     }
     const reviews={conf,pedit,allergyReviews,added};
-    save(record,reviews);
-    return {reviews,cleared};
+    const entries=saved.entries && personal(saved.entries,by+' (patient)');
+    save(record,reviews,false,entries);
+    return {reviews,cleared,entries};
   }
-  root.HTT_REMEMBER={prepare,save,restore,signature,index:record=>indexes.get(record),
+  function resetDemo(){
+    // Older versions stored only demo answers and had no demo flag.
+    for(const key of Object.keys(localStorage)){
+      if(!/^htt-remember:[a-f0-9]{64}$/.test(key))continue;
+      const saved=read(key);
+      if(saved && saved.demo!==false)localStorage.removeItem(key);
+    }
+    for(const key of Object.keys(sessionStorage)){
+      if(/^htt-views:(?:https%3A%2F%2F(?:r4|launch)\.smarthealthit\.org%(?:2F|7C)|urn%3Ahtt%3Ariverbend%7C)/i.test(key))sessionStorage.removeItem(key);
+    }
+  }
+  root.HTT_REMEMBER={resetDemo,prepare,save,restore,signature,index:record=>indexes.get(record),
     forget:record=>localStorage.removeItem(indexes.get(record).key)};
 })(window);
