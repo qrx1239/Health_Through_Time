@@ -1241,3 +1241,26 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
   .htt-floating-sources {padding-block:5px;bottom:6px}
   .htt-floating-sources-copy {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px}
 }
+
+/* Keep the topic menu centered vertically, close to its column horizontally. */
+.topic-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.topic-trigger span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.topic-menu{
+  --menu-width:min(400px,calc(100vw - 24px));
+  position:fixed;inset:0 auto 0 clamp(12px,calc(var(--topic-center,50vw) - var(--menu-width)/2),calc(100vw - var(--menu-width) - 12px));
+  margin:auto 0;box-sizing:border-box;width:var(--menu-width);height:fit-content;
+  max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--border);border-radius:14px;padding:6px;
+  background:var(--card-bg);color:var(--text);box-shadow:0 8px 32px #102c2b38;
+}
+.topic-menu .topic-heading{font-weight:700;font-size:14px;line-height:20px;color:var(--link);padding:5px 10px}
+#sidecard .topic-menu button{
+  display:block;position:relative;width:100%;text-align:left;cursor:pointer;
+  background:transparent;color:inherit;border:0;border-radius:7px;
+  font:inherit;font-size:16px;line-height:1.2;padding:4px 8px 4px 32px;
+  min-height:clamp(28px,calc((100dvh - 122px)/12),44px);
+}
+#sidecard .topic-menu button[aria-checked=true]{background:var(--selected-bg);color:var(--selected-text);font-weight:700}
+.topic-menu button[aria-checked=true]::before{content:'✓';position:absolute;left:10px}
+#sidecard .topic-menu button:hover{background:var(--page-bg)}
+.topic-menu button:focus-visible{outline:2px solid var(--link);outline-offset:-2px}

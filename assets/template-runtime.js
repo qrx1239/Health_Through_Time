@@ -57,7 +57,66 @@
           h('div',{class:'htt-date-footer'},h('button',{type:'button',onClick:e=>this.choose('',e)},'Clear'),h('button',{type:'button',onClick:e=>this.choose(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),e)},'Today'))));
     }
   }
+  // Native pickers can pin the last selection to the trigger and clip the first
+  // options above the screen. Keep both topic groups in one top-layer menu.
+  function TopicMenu({field, groups}) {
+    const options = groups.flatMap(g => g.items);
+    const active = options.find(o => o.v === field.value);
+    const menuId = field.id + '-menu';
+    function open(e) {
+      const menu = document.getElementById(menuId);
+      const rect = e.currentTarget.getBoundingClientRect();
+      menu.style.setProperty('--topic-center', (rect.left + rect.width / 2) + 'px');
+    }
+    function navigate(e) {
+      const buttons = Array.from(e.currentTarget.querySelectorAll('button'));
+      const i = buttons.indexOf(e.target);
+      let next;
+      if (e.key === 'ArrowDown') next = (i + 1) % buttons.length;
+      else if (e.key === 'ArrowUp') next = (i + buttons.length - 1) % buttons.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = buttons.length - 1;
+      else if (e.key === 'Tab') { e.currentTarget.hidePopover(); return; }
+      else if (e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const match = buttons.slice(i+1).concat(buttons.slice(0,i+1))
+          .find(b => b.textContent.toLowerCase().startsWith(e.key.toLowerCase()));
+        if (!match) return;
+        next = buttons.indexOf(match);
+      } else return;
+      e.preventDefault();
+      buttons[next].focus();
+    }
+    function choose(e) {
+      const button = e.currentTarget;
+      button.closest('[popover]').hidePopover();
+      document.getElementById(field.id).focus({preventScroll:true});
+      if (button.value !== field.value) field.onChange(e);
+    }
+    return h(preact.Fragment,null,
+      h('button',{id:field.id, type:'button', style:field.style, class:'topic-trigger',
+        popovertarget:menuId, 'aria-haspopup':'menu', onClick:open,
+        onKeyDown:e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();e.currentTarget.click();}}},
+        h('span',null,active?.label),h('span',{'aria-hidden':'true'},'▾')),
+      h('div',{id:menuId, class:'topic-menu', popover:'auto', role:'menu',
+        'aria-label':'Choose a topic', onKeyDown:navigate,
+        onToggle:e=>{
+          if(e.newState!=='open') return;
+          const selected=e.currentTarget.querySelector('[aria-checked="true"]');
+          selected?.focus({preventScroll:true});
+          selected?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+        }},
+        groups.map(group=>h('div',{role:'group','aria-label':group.label},
+          h('div',{class:'topic-heading','aria-hidden':'true'},group.label),
+          group.items.map(o=>h('button',{type:'button',role:'menuitemradio',tabIndex:-1,
+            value:o.v,'aria-checked':o.sel,onClick:choose},o.label))))));
+  }
   function node(n, sc){
+    if (n.t==='select' && n.a.id==='topicSel' && typeof HTMLElement.prototype.showPopover==='function') {
+      const groups=n.c.filter(c=>c.t==='optgroup').map(g=>({
+        label:props(g,sc).label, items:props(g.c.find(c=>c.t==='sc-for'),sc).list
+      }));
+      return h(TopicMenu,{field:props(n,sc),groups});
+    }
     if (typeof n === 'string'){
       if (n.indexOf('{{') < 0) return n;
       var out = [], last = 0, m; HOLE.lastIndex = 0;

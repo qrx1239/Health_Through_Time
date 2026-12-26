@@ -4424,3 +4424,32 @@ test('Opt-in restores patient entries and questions after sign-out without resto
   await topic(fresh,'vax');
   assert(!fresh.document.querySelector('#sidecard').textContent.includes('Flu'));
 });
+
+test('topic menu reveals the selected option on every open, including Connected records',async()=>{
+  const {dom,w,errors}=await open({beforeStart(win){
+    // jsdom has no native popover or layout. Simulate its open event.
+    win.HTMLElement.prototype.showPopover=function(){
+      this.dispatchEvent(Object.assign(new win.Event('toggle'),{newState:'open'}));
+    };
+    win.HTMLElement.prototype.hidePopover=function(){};
+  }});
+  try {
+    const d=w.document, trigger=d.getElementById('topicSel');
+    const menu=d.getElementById(trigger.getAttribute('popovertarget'));
+    const items=menu.querySelectorAll('[role=menuitemradio]');
+    assert.equal(items.length,12);
+    const revealed=[];
+    for(const item of items)item.scrollIntoView=()=>revealed.push(item.value);
+    menu.showPopover();
+    assert.equal(d.activeElement,items[0]);
+    items[0].dispatchEvent(new w.KeyboardEvent('keydown',{key:'End',bubbles:true}));
+    assert.equal(d.activeElement,items[11]);
+    items[11].click();
+    await settle();
+    assert.match(trigger.textContent,/Connected records/);
+    menu.showPopover();
+    assert.equal(d.activeElement,items[11]);
+    assert.deepEqual(revealed,['meds','sources']);
+    assert.deepEqual(errors,[]);
+  } finally {dom.window.close();}
+});
