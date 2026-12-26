@@ -910,7 +910,7 @@ for(const includeDoses of [true,false]){
      assert.equal(!!picker,includeDoses);
      assert.doesNotMatch(d.body.textContent,/Dispensing and administration|Dispensed ·/);
      if(includeDoses){
-       assert(picker.textContent.includes(title));
+       assert(picker.closest(".share-topic").querySelector(".topic-check").textContent.includes(title));
        picker.querySelector('button[role="checkbox"]').click();await settle();
        const preview=d.querySelector('[data-share-kind="medEvents"]').textContent;
        assert.match(preview,/Aspirin.*Apr 1, 2024.*Furosemide.*May 1, 2024.*20 mg · IV.*May 1, 2024/s);
@@ -1155,7 +1155,7 @@ test('secondary clinic stays separate, requires selection and carries provenance
  button(w,'Create my link').click();await settle();
  assert.doesNotMatch(qr.join(''),/Riverbend|both sources/);
  for(let i=0;i<2;i++){button(w,"Share my health information").click();await settle();}
- d.querySelector('[aria-label="Optional second source"] button').click();await settle();
+ d.querySelector('[aria-label="Optional second source"] [data-pick="meds"] button').click();await settle();
  const both=preview();
  assert.equal(both.length,2);
  button(w,'Create my link').click();await settle();
@@ -1286,7 +1286,7 @@ test('failed refresh on a second source is disclosed only when that source is sh
    await click('Share my health information');
    const banner=()=>d.querySelector('.htt-share-preview .summary-freshness').textContent;
    assert.doesNotMatch(banner(),/Riverbend|Couldn’t refresh/);
-   d.querySelector('[aria-label="Optional second source"] button').click();await settle();
+   d.querySelector('[aria-label="Optional second source"] [data-pick="meds"] button').click();await settle();
    assert.match(banner(),/Riverbend Clinic .*Couldn’t refresh/);
    assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
@@ -1645,7 +1645,7 @@ test('only selected paired records include a match note and changed identity blo
  try{
    await click('Add Riverbend Clinic (sample)');await click('Connect Riverbend Clinic');
    const share=()=>click('Share my health information');
-   const choose=async()=>{d.querySelector('[aria-label="Optional second source"] button').click();await settle();};
+   const choose=async()=>{d.querySelector('[aria-label="Optional second source"] [data-pick="meds"] button').click();await settle();};
    const preview=()=>d.querySelector('.htt-share-preview').textContent;
    const create=()=>click('Create my link');
    await share();assert.doesNotMatch(preview(),/Records from \d+ clinics|Riverbend/);
@@ -4184,6 +4184,7 @@ test('Check lists all chosen records by clinic and returns to the selected categ
    await click(check.querySelector('.sheet-section:last-of-type button'));
    assert.equal(target,panel.querySelector('[aria-label="Optional second source"] [data-pick=medUse]'));
    assert.equal(d.activeElement,target.querySelector('button'));
+   assert.equal(target.closest(".clinic-list").hidden,false);
    await nextStep(w);
    await click(button(w,'Change'));
    const row=panel.querySelector('[data-pick=meds]');
@@ -4452,4 +4453,98 @@ test('topic menu reveals the selected option on every open, including Connected 
     assert.deepEqual(revealed,['meds','sources']);
     assert.deepEqual(errors,[]);
   } finally {dom.window.close();}
+});
+
+async function sharingTopics(t){
+  const [person,...entries]=require('../assets/cases/eleanor.json').entry;
+  const data={};
+  for(const {resource:r} of entries)(data[r.resourceType]??=[]).push(r);
+  const {w,errors}=await open({patientRecord:person.resource,data,serverUrl:'https://r4.smarthealthit.org',
+    readRiverbend:()=>structuredClone(require('../assets/cases/riverbend.json'))});
+  t.after(()=>{w.close();assert.deepEqual(errors,[]);});
+  const d=w.document,click=async el=>{assert(el);el.click();await settle();};
+  const select=d.querySelector('#sidecard select');
+  select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+  await click(button(w,'Add Riverbend Clinic (sample)'));await click(button(w,'Connect Riverbend Clinic'));
+  await click(button(w,'Share my health information'));
+  const panel=d.getElementById('htt-sharing-dialog');
+  return {w,panel,click,topic:key=>panel.querySelector('[data-topic="'+key+'"]'),
+    total:()=>panel.querySelector('.flow-nav span').textContent};
+}
+
+test('sharing topics follow the timeline once and disclose only participating clinics',async t=>{
+  const {panel,topic,click}=await sharingTopics(t);
+  const groups=[...panel.querySelectorAll('.topic-group')];
+  assert.deepEqual(groups.map(g=>g.querySelector('h4').textContent),['Key health events','Medications','Health records']);
+  assert.deepEqual(groups.map(g=>[...g.querySelectorAll('[data-topic]')].map(r=>r.dataset.topic)),
+    [['visits','conds'],['meds','medUse','medEvents'],['tests','procs','vax','allergies']]);
+  assert.equal(topic('medUse').querySelectorAll('.share-clinic').length,1);
+  assert.match(topic('medUse').textContent,/Riverbend/);
+  assert.match(topic('tests').textContent,/97 items/);
+  const expand=panel.querySelector('.topic-intro button');
+  const toggles=[...panel.querySelectorAll('.clinic-toggle')];
+  const check=(b,shown)=>{
+    assert.equal(b.getAttribute('aria-expanded'),String(shown));
+    assert.equal(b.textContent,shown?'Hide clinics':'Show clinics');
+    assert.equal(panel.querySelector('#'+b.getAttribute('aria-controls')).hidden,!shown);
+  };
+  toggles.forEach(b=>check(b,false));
+  await click(toggles[0]);check(toggles[0],true);check(toggles[1],false);
+  await click(expand);toggles.forEach(b=>check(b,true));
+  assert.equal(expand.textContent,'Collapse all');
+  await click(expand);toggles.forEach(b=>check(b,false));
+  assert.equal(expand.textContent,'Expand all');
+});
+
+test('topic checkbox includes both clinics, supports a partial picker and clears both',async t=>{
+  const {topic,click,total}=await sharingTopics(t);
+  const group=topic('meds'), master=group.querySelector('.topic-check');
+  const state=()=>master.getAttribute('aria-checked');
+  assert.equal(total(),'15 items selected');
+  assert.equal(state(),'mixed');assert.match(group.textContent,/10 of 11 selected/);
+  await click(group.querySelector('.clinic-toggle'));
+  const clinics=[...group.querySelectorAll('.flow-toggle')];
+  const states=()=>clinics.map(b=>b.getAttribute('aria-checked'));
+  assert.deepEqual(states(),['true','false']);
+  await click(master);assert.deepEqual(states(),['true','true']);assert.equal(state(),'true');
+  assert.equal(total(),'16 items selected');
+  await click(group.querySelector('summary'));
+  await click(group.querySelector('input'));
+  assert.deepEqual(states(),['mixed','true']);assert.equal(state(),'mixed');
+  await click(master);await click(master);
+  assert.equal(state(),'false');assert.deepEqual(states(),['false','false']);
+  assert.equal(total(),'5 items selected');
+});
+
+test('missing record notices remain separate from topic selection and can be removed',async t=>{
+  const {topic,click,total}=await sharingTopics(t);
+  const vax=topic('vax');
+  assert(vax.querySelector('.topic-check').disabled);
+  assert.match(vax.textContent,/No records.*Your clinic sent none.*Couldn’t load from this clinic/);
+  const allergies=topic('allergies');
+  await click(allergies.querySelector('.clinic-toggle'));
+  const notice=allergies.querySelector('.share-notice');
+  assert(notice.closest('.share-pick').querySelector('.flow-toggle').disabled);
+  await click(allergies.querySelector('.topic-check'));
+  assert.equal(notice.textContent,'Include notice');
+  await click(notice);assert.equal(notice.textContent,'Remove notice');assert.equal(total(),'17 items selected');
+  await click(allergies.querySelector('.topic-check'));assert.equal(notice.textContent,'Remove notice');
+  await click(notice);assert.equal(total(),'15 items selected');
+});
+
+test('sharing actions remain outside the scrolling pane on all three steps',async t=>{
+  const {panel,w}=await sharingTopics(t);
+  const footer=panel.querySelector('.flow-footer');
+  assert.equal(footer.parentElement,panel);
+  assert.equal(footer.previousElementSibling,panel.querySelector('.flow-body'));
+  for(let stage=1;stage<=3;stage++){
+    const nav=footer.querySelectorAll('.flow-nav:not([hidden])');
+    assert.equal(nav.length,1);assert(nav[0].querySelector('.flow-primary'));
+    assert(!panel.querySelector('#share-step-'+stage).closest('[hidden]'));
+    if(stage<3)await nextStep(w);
+  }
+  const css=fs.readFileSync(path.join(root,'assets/app.css'),'utf8');
+  assert.match(css,/#htt-sharing-dialog \.flow-footer\s*\{flex:0 0 auto/);
+  assert.match(css,/#htt-sharing-dialog \.flow-body\s*\{[^}]*overflow:auto/);
+  assert.match(css,/#htt-sharing-dialog \.flow-primary\s*\{background:#B23A48/);
 });

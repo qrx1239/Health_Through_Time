@@ -1264,3 +1264,89 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .topic-menu button[aria-checked=true]::before{content:'✓';position:absolute;left:10px}
 #sidecard .topic-menu button:hover{background:var(--page-bg)}
 .topic-menu button:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
+
+/* Sharing wizard: only the stage between the header and actions scrolls. */
+#htt-sharing-dialog .flow-steps,
+#htt-sharing-dialog .flow-footer {flex:0 0 auto}
+#htt-sharing-dialog .flow-footer {background:white}
+#htt-sharing-dialog .flow-primary {background:#B23A48;color:white;min-width:0}
+#htt-sharing-dialog .flow-primary:enabled:hover {background:#962F3B}
+#htt-sharing-dialog .topic-intro {display:flex;align-items:baseline;gap:16px}
+#htt-sharing-dialog .topic-intro p {flex:1;margin:0}
+#htt-sharing-dialog .topic-intro button {flex:none;font-weight:700}
+#htt-sharing-dialog .htt-share-options {gap:0}
+#htt-sharing-dialog .topic-group[data-theme=events] {--bar:#E8DCC6;--stripe:#C9B48C;--tint:#F7F1E6;--ink:#4A3A20}
+#htt-sharing-dialog .topic-group[data-theme=meds] {--bar:#1E7A73;--tint:#E3F1EF}
+#htt-sharing-dialog .topic-group[data-theme=records] {--bar:#4A6378;--tint:#E6ECF1}
+#htt-sharing-dialog .topic-group h4 {
+  margin:14px 0 0;padding:7px 13px;border-radius:9px;background:var(--bar);color:var(--ink,white);
+  font-size:17px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1.2
+}
+#htt-sharing-dialog .share-topic {
+  border:1px solid #E6E2DA;border-left:5px solid var(--stripe,var(--bar));border-radius:11px;
+  background:white;margin-top:5px;overflow:clip
+}
+#htt-sharing-dialog .topic-line {display:flex;align-items:center;gap:12px;padding:7px 14px 7px 12px}
+#htt-sharing-dialog .topic-line:has([aria-checked]:not([aria-checked=false])) {background:var(--tint)}
+#htt-sharing-dialog .topic-check {
+  display:flex;align-items:center;gap:11px;flex:1;min-width:0;text-align:left;
+  padding:0;background:none;border:none;font:inherit;color:inherit;cursor:pointer
+}
+#htt-sharing-dialog .topic-check strong {font-size:15px!important}
+#htt-sharing-dialog .share-topic .pick-box {
+  width:18px;height:18px;border:2px solid #899692;border-radius:5px;
+  font-size:13px!important;line-height:1!important
+}
+#htt-sharing-dialog .topic-check:not([aria-checked=false]) .pick-box,
+#htt-sharing-dialog .share-clinic .flow-toggle:not([aria-checked=false]) .pick-box {
+  background:#0F6E68;border-color:#0F6E68;color:white
+}
+#htt-sharing-dialog .share-topic button:disabled {cursor:default}
+#htt-sharing-dialog .share-topic button:disabled .pick-box {background:#F2F0EC;border-color:#DAD6CE;opacity:1}
+#htt-sharing-dialog .topic-count {font-size:14px!important;color:var(--text-muted)}
+#htt-sharing-dialog .topic-check:not([aria-checked=false])+.topic-count {font-weight:700;color:#0F6E68}
+#htt-sharing-dialog .clinic-toggle {
+  background:white;color:#0F6E68;border:1px solid #BFD9D5;border-radius:24px;
+  font:inherit;font-size:12.5px!important;font-weight:650;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;min-width:112px;padding:3px 10px
+}
+#htt-sharing-dialog .clinic-toggle:after {content:"";width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0;margin-top:-3px}
+#htt-sharing-dialog .clinic-toggle[aria-expanded=true]:after {transform:rotate(225deg);margin-top:4px}
+#htt-sharing-dialog .clinic-toggle:hover {background:#eff9f6}
+#htt-sharing-dialog .clinic-list {border-top:1px solid var(--border);padding:3px 1px 5px 28px}
+#htt-sharing-dialog .share-clinic {position:relative;padding-left:22px}
+#htt-sharing-dialog .share-clinic:before,#htt-sharing-dialog .share-clinic:not(:last-child):after {
+  content:"";position:absolute;left:0;top:0;width:14px;height:14px;border:solid #dad7cf;
+  border-width:0 0 2px 2px;border-radius:0 0 0 7px
+}
+#htt-sharing-dialog .share-clinic:not(:last-child):after {height:100%;border-width:0 0 0 2px;border-radius:0}
+#htt-sharing-dialog .share-clinic .share-pick {background:white;color:var(--text);border:0;padding:0}
+#htt-sharing-dialog .share-clinic .flow-toggle {padding:5px 0;gap:10px}
+#htt-sharing-dialog .share-clinic .pick-box {width:15px;height:15px;border-radius:4px;font-size:11px!important}
+#htt-sharing-dialog .share-clinic .flow-toggle :is(span,strong,.quantity):not(.pick-box) {font-size:13.5px!important;line-height:1.35}
+#htt-sharing-dialog .share-clinic .flow-toggle strong {font-weight:600}
+#htt-sharing-dialog .share-clinic .share-pick :is(summary,.share-notice) {font-size:13px!important;padding:5px 12px;max-width:none;text-decoration:underline;font-weight:650}
+#htt-sharing-dialog .share-clinic .share-pick[data-unavailable=true] :is(.quantity,.share-notice) {color:#AE424F}
+#htt-sharing-dialog .share-clinic .share-pick details[open] {margin:0;padding:0 10px}
+#htt-sharing-dialog .share-clinic details[open] summary {justify-content:flex-end}
+#htt-sharing-dialog .flow-stage .share-pick.visit-choice {background:#FBEDEE;border:1px solid #E9C2C7;border-left:5px solid #AE424F;border-radius:11px}
+#htt-sharing-dialog .share-topic :is(button,summary):focus-visible {outline:2px solid #0F6E68;outline-offset:-2px}
+@media(max-width:600px){
+  #htt-sharing-dialog .topic-line {display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:6px 10px}
+  #htt-sharing-dialog .topic-check {grid-column:1/-1;min-height:32px}
+  #htt-sharing-dialog .clinic-toggle {min-height:34px}
+  #htt-sharing-dialog .topic-count {padding-left:29px}
+  #htt-sharing-dialog .clinic-list {padding-left:14px}
+  #htt-sharing-dialog .share-clinic {padding-left:18px}
+  #htt-sharing-dialog .share-clinic .flow-toggle {min-height:40px;gap:6px}
+  #htt-sharing-dialog .share-clinic .share-pick :is(summary,.share-notice) {max-width:94px;box-sizing:border-box;padding:9px 6px}
+  #htt-sharing-dialog .share-clinic .share-pick details[open] summary {margin-left:auto}
+  #htt-sharing-dialog .topic-intro {gap:8px;flex-wrap:wrap}
+  #htt-sharing-dialog .topic-intro p {flex-basis:200px}
+  #htt-sharing-dialog .topic-intro button {margin-left:auto}
+}
+@media(min-width:761px) and (pointer:fine) {
+  #htt-sharing-dialog :is(.topic-intro,.share-topic) :is(button,summary) {min-height:24px!important}
+  #htt-sharing-dialog .share-clinic .flow-toggle {padding-block:4px}
+  #htt-sharing-dialog .share-clinic .share-pick :is(summary,.share-notice) {padding-block:4px}
+}

@@ -3522,6 +3522,8 @@ class Component extends DCLogic {
       return {
         k,label:prep?'My questions for the visit':label,amount,prep,diagnoses:k==='conds',
         none:!enabled||unavailable||!!st.healthLinkBusy||!!st.refreshing,empty:unavailable&&!prep,
+        canSelect:enabled&&!unavailable,recordCount:rows.length||1,chosenCount:chosen.length||Number(selected),
+        selectAll:on=>update(on?(rows.length?keys:true):false),
         onStr:partial?'mixed':String(selected),
         mark:partial?'−':selected?'✓':'',toggle:()=>update(selected?false:rows.length?keys:true),
         hasItems:!!rows.length&&!prep,chooseLabel:'Choose individual items in '+label,
@@ -3532,6 +3534,50 @@ class Component extends DCLogic {
     if(shareSecs.length)shareSecs[0].refreshWarning=recordSource?.refreshWarning;
     const firstOther=shareSecs.length;
     const otherCats=categoryButtons(secondary,'otherSel');
+    // Group only the picker. The summary still uses the original per-source selections.
+    const shareGroups=[];
+    const openTopics=st.shareExpanded||{};
+    const topicOrder=[
+      ['events','Key health events',['visits','conds']],
+      ['meds','Medications',['meds','medUse','medEvents']],
+      ['records','Health records',['tests','procs','vax','allergies']]
+    ];
+    if(st.shareOpen)for(const [theme,title,keys] of topicOrder){
+      const topics=[];
+      for(const k of keys){
+        const clinics=[shareCats,otherCats].flatMap((choices,i)=>{
+          const c=choices.find(choice=>choice.k===k);
+          if(!c)return [];
+          const clinic=(i?peer.record:recordSource)?.sourceName||'My records';
+          return [{...c,clinic,groupLabel:i?'Optional second source':'Choose what to share',
+            chooseLabel:c.chooseLabel+' from '+clinic,checkLabel:c.label+' from '+clinic,
+            clinicCount:c.items.length && c.onStr!=='mixed'
+              ? c.items.length+(c.items.length===1?' item':' items') : c.amount}];
+        });
+        if(!clinics.length)continue;
+        // Empty-source notices stay independent, even when all records are checked.
+        const available=clinics.filter(c=>c.canSelect);
+        const total=available.reduce((n,c)=>n+c.recordCount,0);
+        const chosen=available.reduce((n,c)=>n+c.chosenCount,0);
+        const full=total>0 && total===chosen;
+        const expanded=!!openTopics[k];
+        topics.push({
+          k,clinics,label:clinics[0].label,diagnoses:k==='conds',
+          count:chosen?chosen+' of '+total+' selected':total?total+(total===1?' item':' items'):'No records',
+          checked:full?'true':chosen?'mixed':'false',mark:full?'✓':chosen?'−':'',
+          disabled:!total||!!st.healthLinkBusy||!!st.refreshing,
+          select:()=>available.forEach(c=>c.selectAll(!full)),
+          hidden:!expanded,expanded:String(expanded),panelId:'share-clinics-'+k,
+          toggleLabel:expanded?'Hide clinics':'Show clinics',
+          expand:()=>this.setState({shareExpanded:{...openTopics,[k]:!expanded}})
+        });
+      }
+      if(topics.length)shareGroups.push({theme,title,topics});
+    }
+    const topicList=shareGroups.flatMap(g=>g.topics);
+    const allExpanded=topicList.every(t=>!t.hidden);
+    const toggleAllTopics=()=>this.setState({shareExpanded:allExpanded?{}:
+      Object.fromEntries(topicList.map(t=>[t.k,true]))});
     if(peer){
       for(const section of shareSecs.slice(0,firstOther))section.sourceStamp=window.HTT_SOURCES.stamp(recordSource);
       const otherSections=shareSecs.slice(firstOther);
@@ -3604,9 +3650,10 @@ class Component extends DCLogic {
     const sheetName=recordSource?.shareIdentity?.name||'';
     const birthDate=recordSource?.shareIdentity?.birthDate?.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$2/$3/$1');
     const stage=st.healthLink?3:st.shareStep||1;
-    const goToStep=(shareStep,target)=>{
+    const goToStep=(shareStep,target,topicKey)=>{
       if(this.state.healthLinkBusy)return;
-      this.setState({shareStep,healthLinkMessage:'',editingQuestion:null},()=>{
+      this.setState({shareStep,healthLinkMessage:'',editingQuestion:null,
+        ...(topicKey?{shareExpanded:{...openTopics,[topicKey]:true}}:{})},()=>{
         const pane=document.querySelector('#htt-sharing-dialog .flow-body');
         if(pane)pane.scrollTop=0;
         const row=target && pane?.querySelector(target);
@@ -3661,7 +3708,7 @@ class Component extends DCLogic {
           title:sec.kind==='visitPrep'?'My questions':sec.label,
           clinic:i===0?clinic:'',count:items.length,notice:sec.note?.title,items,
           listClass:items.length>4?'sheet-columns':'sheet-list',
-          change:()=>goToStep(1,group+'[data-pick="'+sec.kind+'"]')
+          change:()=>goToStep(1,group+'[data-pick="'+sec.kind+'"]',sec.kind)
         });
       });
     };
@@ -3818,6 +3865,7 @@ class Component extends DCLogic {
       reportHeading:'Reported medication use ('+visibleReports.length+')',
       reportAlert:visibleReports.some(r=>r.reviewReason)?'A report differs from your prescription':'',
 
+      shareGroups,toggleAllTopics,shareExpandLabel:allExpanded?'Collapse all':'Expand all',
       showManage:stage===1,visitChoice,visitItems,addQuestion:submitQuestion(questions.length),cards,
       cancelQuestion:()=>this.setState({editingQuestion:null}),
       shareSteps:['Choose','Check','Share'].map((name,i)=>({name,symbol:i+1<stage?'✓':i+1,
@@ -3916,7 +3964,7 @@ class Component extends DCLogic {
       visitDraftOpen:P && st.visitDraftOpen && !st.shareOpen, visitOpenStr:String(!!st.visitDraftOpen && !st.shareOpen),
       openVisitDraft:() => showVisitDraft(true),
       toggleVisitDraft:() => showVisitDraft(!this.state.visitDraftOpen),
-      shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareStep:1,editingQuestion:null,shareOpen: !this.state.shareOpen,printSections:null,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
+      shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareExpanded:{},shareStep:1,editingQuestion:null,shareOpen: !this.state.shareOpen,printSections:null,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
       canRemember:!!(P&&!deceased&&window.HTT_REMEMBER?.index(recordSource)),remember:!!st.remember,
       rememberMessage:st.rememberMessage||'',forgetAnswers:()=>this.forgetAnswers(),
       toggleRemember:e=>this.toggleRemember(e.target.checked),
