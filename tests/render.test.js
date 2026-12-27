@@ -1982,7 +1982,7 @@ test('sample lines require the matching teaching identifier', async () => {
   } finally { dom.window.close(); }
 });
 
-test('A dated lab marker shows the preceding result and one range with the comparison warning',async()=>{
+test('A dated lab marker opens the complete series with the right topic and comparison warning',async()=>{
  const data={};
  for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
  const {dom,w,errors}=await open({data,patientRecord:data.Patient[0]});
@@ -1990,11 +1990,30 @@ test('A dated lab marker shows the preceding result and one range with the compa
   const d=w.document;
   d.querySelector('[aria-label^="NT-proBNP, 840"]').click();await settle();
   const card=d.querySelector('#sidecard');
-  assert.match(card.querySelector('.lab-current').textContent,/840 pg.mL.*Nov 12, 2024/);
-  assert.match(card.querySelector('.lab-previous').textContent,/2,100 pg.mL.*May 14, 2024/);
-  assert.equal(card.textContent.split('≤ 125').length,2);
-  assert.match(card.querySelector('.lab-range').textContent,/Above range/);
+  assert.equal(d.querySelector('#topicSel').value,'tests');
+  assert.equal(card.querySelector('.lab-panel h2').textContent,'NT-proBNP');
+  assert.equal(card.querySelector('.lab-plain').textContent,'Heart strain test');
+  assert.match(card.querySelector('.ms-visit').textContent,/Your result · Nov 12, 2024.*840 pg.mL▲ Above rangeDone atSMART FHIR sandbox/);
+  assert.doesNotMatch(card.querySelector('.ms-visit').textContent,/Normal|Visit|Previous result/);
+  assert.match(card.querySelector('.lab-panel a').href,/medlineplus.gov/);
+  assert.deepEqual([...card.querySelectorAll('.lab-condition')].map(n=>n.textContent),['Chronic systolic heart failure']);
+  const rows=card.querySelectorAll('.lab-panel tbody tr');
+  assert.equal(rows.length,10);
+  assert.match(rows[0].textContent,/May 10, 2022.*1,450 ▲ High/);
+  assert.match(rows[9].textContent,/Nov 10, 2026.*310 ▲ High/);
+  assert.match(card.querySelector('tr[aria-current]').textContent,/Nov 12, 2024 · this result840/);
+  assert.match(card.textContent,/Normal: 125 pg.mL or lower/);
   assert.match(card.querySelector('.lab-caution').textContent,/not be directly comparable/);
+  button(w,'← Back to lab results').click();await settle();
+  assert(!card.querySelector('.lab-panel'));
+  assert.match(card.textContent,/NT-proBNP/);
+  const entry=[...card.querySelectorAll('[data-sidebar-entry]')].find(e=>e.textContent.includes('NT-proBNP')&&e.parentElement.textContent.includes('840 pg/mL'));
+  entry.click();await settle();
+  assert.match(card.querySelector('tr[aria-current]').textContent,/Nov 12, 2024 · this result840/);
+  button(w,'← Back to lab results').click();await settle();
+  d.querySelector('.tlrow .bar[aria-label^="Carvedilol 25"]').click();await settle();
+  assert.equal(d.querySelector('#topicSel').value,'meds');
+  assert(button(w,'← Back to medications'));
   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });
@@ -2027,12 +2046,15 @@ test('Overlapping potassium markers let patients choose the exact dated result o
   const detail=d.querySelector('#sidecard').textContent;
   assert.match(detail,/5\.7 mmol\/L/);
   assert(detail.includes('May 8, 2024'));
-  assert(d.querySelector('#sidecard .lab-previous'));
+  assert.equal(d.querySelectorAll('.lab-panel tbody tr').length,10);
+  button(w,'Show earlier results').click();await settle();
+  assert(d.querySelectorAll('.lab-panel tbody tr').length>10);
+  assert.match(d.querySelector('.lab-panel tr[aria-current]').textContent,/May 8, 2024/);
   marks[0].click();
   await settle();
   assert(!picker());
   assert(d.querySelector('#sidecard').textContent.includes('4.1 mmol/L'));
-  assert(!d.querySelector('#sidecard .lab-previous'));
+  assert(button(w,'Show earlier results'));
   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });
@@ -2061,13 +2083,13 @@ test('Clicking consecutive timeline results reveals each detail and keeps tall h
   height=120;mobile=true;
   const row=dots[2].closest('.tlrow');
   await click(dots[2]);
-  assert.equal(calls.pop()[0],result);
+  assert.equal(calls.pop()[0],d.querySelector('#sidecard'));
   await click(d.querySelector('.mswitch button'));
   const restored=d.getElementById(row.id);
   assert(restored);
   assert.deepEqual(calls.pop(),[restored,'center','instant']);
   await click(restored.querySelectorAll('.dot[data-lab-flag]')[2]);
-  assert.equal(calls.pop()[0],d.querySelector('[data-reveal=result]'));
+  assert.equal(calls.pop()[0],d.querySelector('#sidecard'));
   assert.equal(calls.length,0);
   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
@@ -2103,7 +2125,7 @@ test('Returning from a sidebar result restores the selected row and focus',async
   select.value='tests';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
   const entry=()=>d.querySelectorAll('#sidecard [data-sidebar-entry]')[1];
   entry().click();await settle();
-  const panel=d.querySelector('.htt-sidebar-record-detail');
+  const panel=d.querySelector('[data-reveal=result],.htt-sidebar-record-detail');
   assert.deepEqual(calls.pop(),[panel,'center']);
   panel.querySelector('button').click();await settle();
   assert.deepEqual(calls.pop(),[entry(),'center']);
@@ -4748,7 +4770,7 @@ test('sharing actions remain outside the scrolling pane on all three steps',asyn
   assert.match(css,/#htt-sharing-dialog \.flow-primary\s*\{background:#B23A48/);
 });
 
-test('Condition check-in opens from the timeline, keeps details collapsed and returns focus',async()=>{
+test('Condition check-in opens from the timeline, keeps details collapsed and returns to conditions',async()=>{
  const data={};
  for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
  const {w,errors}=await open({data,patientRecord:data.Patient[0]});
@@ -4757,8 +4779,7 @@ test('Condition check-in opens from the timeline, keeps details collapsed and re
    const flag=d.querySelector('[data-event-marker="milestone"][aria-label*="May 2025"]');
    flag.click();await settle();
    const panel=d.querySelector('.ms-panel');
-   assert.equal(d.querySelector('.ms-sub').textContent,'Condition milestone');
-   assert(!d.querySelector('#topicSel'));
+   assert.equal(d.querySelector('#topicSel').value,'conds');
    assert.equal(panel.querySelector('h2').textContent,'Chronic systolic heart failure');
    assert.match(panel.textContent,/May 13, 2025Office visit.*Chronic disease follow-up.*Review of nausea and blood sugar.*SMART FHIR sandbox.*DoctorNot listed in this record.*Symptoms at this visit.*What your care team advised.*How it changed since May 2024.*What led to these changes.*More details/);
    assert.match(panel.textContent,/Symptoms show up with everyday activity/);
@@ -4779,9 +4800,10 @@ test('Condition check-in opens from the timeline, keeps details collapsed and re
    assert.match(panel.textContent,/124.72 mmHgNo range listed/);
    assert.match(panel.textContent,/7.6%Above range/);
    assert.match(panel.textContent,/4.5 mmol.LIn range/);
-   button(w,'← Back to timeline').click();await settle();
+   button(w,'← Back to health conditions').click();await settle();
    assert(d.querySelector('#topicSel'));
-   assert.equal(d.activeElement,flag);
+   assert(!d.querySelector('.ms-panel'));
+   assert.match(d.querySelector('#sidecard').textContent,/Chronic systolic heart failure/);
    flag.click();await settle();
    d.querySelector('.ms-panel summary').click();
    button(w,'Open the Echocardiogram report').click();
@@ -4872,7 +4894,7 @@ test('Acute panel shows Eleanor’s two linked symptoms, diagnoses and only the 
    button(w,'All time').click();await settle();
    d.querySelector('[data-event-marker="visit"]').click();await settle();
    const panel=d.querySelector('.acute-panel');
-   assert.equal(d.querySelector('.ms-sub').textContent,'Visit details');
+   assert.equal(d.querySelector('#topicSel').value,'visits');
    assert.equal(panel.firstElementChild.style.color,'var(--visit)');
    assert.match(panel.textContent,/Hospital stayMay 1–5, 20244 nightsReasonAcute decompensated heart failureDiabetes checked during heart failure stayAdmitted fromNot listed in this recordHospitalSMART FHIR sandboxDoctorNot listed in this record/);
    assert.equal(panel.querySelectorAll('.ms-icon.stop').length,2);
@@ -4880,7 +4902,7 @@ test('Acute panel shows Eleanor’s two linked symptoms, diagnoses and only the 
    assert.match(panel.textContent,/Chronic systolic heart failureI50.22Type 2 diabetesE11.9/);
    assert.deepEqual([...panel.querySelectorAll('.acute-directions strong')].map(x=>x.textContent),['New furosemide directions: 40 mg twice a day.']);
    assert.doesNotMatch(d.querySelector('#sidecard').textContent,/More details|Save for my visit|Medicine in the same month|blood pressure|through an IV|A1c|Vital signs/);
-   button(w,'← Back to hospital stays and visits').click();await settle();
+   button(w,'← Back to hospitalizations and visits').click();await settle();
    assert(!d.querySelector('.acute-panel'));
    assert.deepEqual(errors,[]);
  }finally{w.close();}
@@ -4914,6 +4936,77 @@ test('Acute panel uses the urgent care label, color and clinic field',async()=>{
    assert.equal(panel.firstElementChild.style.color,'var(--review-text)');
    assert.match(panel.textContent,/Urgent care visit.*What happened next.*Clinic/);
    assert.doesNotMatch(panel.textContent,/Admitted from|nights/);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+function labCase(){
+ const data={};
+ for(const {resource} of require('../assets/cases/eleanor.json').entry)(data[resource.resourceType]??=[]).push(structuredClone(resource));
+ return data;
+}
+test('Lab history uses each result’s range and linked visit, without mixing units',async()=>{
+ const data=labCase();
+ const points=data.Observation.filter(o=>o.code?.coding?.[0].code==='33762-6');
+ points[0].referenceRange[0].high.value=1500;
+ points[1].valueQuantity.unit=points[1].valueQuantity.code='mg/L';
+ data.Encounter.find(e=>'Encounter/'+e.id===points[0].encounter.reference).serviceProvider={display:'West Clinic'};
+ const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+ try{
+   const d=w.document;
+   button(w,'All time').click();await settle();
+   d.querySelector('[aria-label^="NT-proBNP, 1450"]').click();await settle();
+   const panel=d.querySelector('.lab-panel');
+   assert.match(panel.querySelector('.ms-visit').textContent,/✓ In rangeDone atWest Clinic/);
+   assert.equal(panel.querySelectorAll('tbody tr').length,9);
+   assert.match(panel.querySelector('tbody').textContent,/1,450 NormalNormal: 1500 pg.mL or lower.*HighNormal: 125 pg.mL or lower/);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+test('Lab panel names the performer and general source and lists only matching conditions',async()=>{
+ const data=labCase();
+ const point=data.Observation.find(o=>o.code?.coding?.[0].code==='2823-3');
+ delete point.referenceRange;
+ point.performer=[{display:'North Lab'}];
+ point.valueQuantity.value=3;
+ const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+ try{
+   const d=w.document;
+   button(w,'All time').click();await settle();
+   d.querySelector('[aria-label^="Potassium, 3 mmol"]').click();await settle();
+   const panel=d.querySelector('.lab-panel');
+   assert.match(panel.textContent,/▼ Below rangeDone atNorth Lab.*May be used to check your conditions/);
+   assert(panel.querySelectorAll('.lab-condition').length>=2);
+   assert.match(panel.textContent,/General adult range: 3.7–5.2 mmol.L \(MedlinePlus potassium test\).*3 ▼ Low/);
+   assert.equal(panel.querySelectorAll('tbody tr').length,1);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+test('No range means no badge or history flags, and no linked conditions means no section',async()=>{
+ const data=labCase();
+ for(const o of data.Observation.filter(o=>o.code?.coding?.[0].code==='33762-6'))delete o.referenceRange;
+ data.Patient[0].identifier=[];
+ const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+ try{
+   const d=w.document;
+   const mark=d.querySelector('[aria-label^="NT-proBNP, 840"]');
+   for(const c of w.HTT_RECORD.patientData.conds)c.suggestedLabKeys=[];
+   mark.click();await settle();
+   const panel=d.querySelector('.lab-panel');
+   assert.match(panel.textContent,/No range listed/);
+   assert(!panel.querySelector('.ms-visit .ms-pill,.result-flag,.lab-condition'));
+   assert.doesNotMatch(panel.textContent,/May be used/);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+test('Clinician result markers retain the original detail rows',async()=>{
+ const data=labCase();
+ const {w,errors}=await open({data,patientRecord:data.Patient[0],clinician:true});
+ try{
+   const d=w.document;
+   d.querySelector('[aria-label^="NT-proBNP, 840"]').click();await settle();
+   assert(!d.querySelector('.lab-panel'));
+   assert.match(d.querySelector('#sidecard').textContent,/Your result.*840.*Previous result.*2,100/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });

@@ -1600,3 +1600,28 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
  .acute-panel h2{font-size:23px}
  .acute-panel .ms-fields{grid-template-columns:36% minmax(0,1fr)}
 }
+
+/* Patient lab history */
+.lab-panel{font-size:14px}
+.lab-panel h2{font-size:24px;margin-bottom:3px}
+.lab-panel .lab-plain{color:#566562}
+.lab-panel .ms-visit{margin-top:10px}
+.lab-panel .result-label{font-size:11px;text-transform:uppercase;letter-spacing:.035em;font-weight:800;color:#4a6378}
+.lab-panel .result-value{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap;margin:6px 0 10px}
+.lab-panel .result-value strong{font-size:28px;font-weight:850;line-height:1.25}
+.lab-panel .ms-fields{grid-template-columns:auto 1fr}
+.lab-panel .high{color:#ae424f}
+.lab-panel .low{color:#4a6378}
+.lab-panel .normal{color:#1f6b47}
+.lab-panel .ms-pill.high{background:#f7e4e6}
+.lab-panel .ms-pill.normal{background:#e6f2ec}
+.lab-panel .ms-pill.no-range{background:#eee;color:#505b58}
+.lab-panel .lab-condition,.lab-panel>.ms-pill{display:table;border-radius:7px;margin:5px 0;padding:4px 8px;font-size:13px}
+.lab-panel a,.lab-panel button.linkbtn{display:block;margin-top:6px;color:#0f6e68;font-weight:700;text-align:left;text-decoration:underline}
+.lab-panel table{margin:8px 0}
+.lab-panel table :is(th,td){width:50%;vertical-align:middle;padding:7px 4px}
+.lab-panel tbody th{font-weight:400;color:#485855}
+.lab-panel tr[aria-current]{background:#e6ecf1}
+.lab-panel tr[aria-current] th{font-weight:700}
+.lab-panel tr[aria-current] span{font-weight:400}
+.lab-panel .result-flag{white-space:nowrap;font-size:12px}

@@ -653,6 +653,7 @@
       }
     }
     testPicker.shortenSeries(labs);
+    const historyGroups=new Map();
     const families=new Map();
     for (const l of labs) {
       l.vals.sort((a,b)=>month(a)-month(b) || Date.parse(a[4])-Date.parse(b[4]));
@@ -682,6 +683,14 @@
         }
         if(group.length>1)l.seriesLabel=[l.unit,reasons.includes('sources')?l.source:'',reasons.includes('methods')?l.method:'',reasons.includes('specimens')?l.specimen:'',
           reasons.includes('reference ranges')?l.ref:'',pending?state:''].filter(Boolean).join(' · ');
+        // A history table may show different ranges side by side. Keep the
+        // stricter timeline trend groups and their comparison rules unchanged.
+        if(!l.isolated && l.concept?.coding?.some(c=>c.code)){
+          const {identity,unitKey,sourceKey,methodKey,specimen}=l.dimensions;
+          const key=JSON.stringify([identity,unitKey,sourceKey,methodKey,specimen,l.category]);
+          if(!historyGroups.has(key))historyGroups.set(key,historyGroups.size);
+          l.historyGroup=historyGroups.get(key);
+        }
         delete l.dimensions;
       }
     }
