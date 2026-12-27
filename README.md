@@ -12,7 +12,7 @@ Patients can spot patterns, flag differences in their records, save questions fo
 
 [Open the app](https://qrx1239.github.io/Health_Through_Time/) · [View the sequence diagram](#sequence-diagram)
 
-![Health Through Time for a fictional patient: the heart failure timeline with visits, milestones, medication dose changes, lab trends, and test reports; places to add questions, medications, and missing items; the Custom dates and What changed buttons; the Emergency wallet card button; the medication list in the side panel; and the share screen's QR code, 30-minute countdown, and 6-digit passcode in the corner](docs/timeline-screenshot.png)
+![Health Through Time for a fictional patient: the heart failure timeline with visits, milestones, medication dose changes, lab trends, and test reports; places to add questions, medications, and missing items; the Custom dates button; the Emergency wallet card button; the medication list in the side panel; and the share screen's QR code, 30-minute countdown, and 6-digit passcode in the corner](docs/timeline-screenshot.png)
 *Fictional teaching patient on the SMART Health IT sandbox. The QR code and passcode are from the share screen. That link was stopped and no longer opens.*
 
 **Explore the app** · [Launch instructions](#launch-instructions) · [IPS examples](#international-patient-summary-ips-examples) · [Testing](#how-it-was-tested) · [Future improvements](#future-improvements)
@@ -25,7 +25,7 @@ Patients can spot patterns, flag differences in their records, save questions fo
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/highlight-condition.png" width="100%" alt="Heart failure timeline showing visits, condition milestones, and medication dose changes."><br><strong>Follow a condition</strong><p>Select <b>What changed</b> to compare visits, medicines, and results for the dates you choose. Open <b>Read my story</b> for a plain-language account.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/highlight-condition.png" width="100%" alt="Heart failure timeline showing visits, condition milestones, and medication dose changes."><br><strong>Follow a condition</strong><p>Pick a time frame to compare visits, medicines, and results for those dates. Open <b>Read my story</b> to see where your health has been during that time.</p></td>
 <td width="33%" valign="top"><img src="docs/guide/highlight-medicines.png" width="100%" alt="Atorvastatin card showing Medication records differ: active at one clinic and stopped at Riverbend Clinic."><br><strong>Check medicines</strong><p>Compare prescriptions with what you take at home. Review conflicting orders, possible duplicates, and shared ingredients. Print an <b>Emergency wallet card</b> with your answers.</p></td>
 <td width="34%" valign="top"><img src="docs/guide/highlight-visit.png" width="100%" alt="&quot;Sharing active&quot; screen with a QR code, a 30-minute countdown, a 6-digit passcode to say out loud, a Stop sharing button, and buttons to enlarge the QR code, open the shared summary, copy the link, or print the summary."><br><strong>Prepare for a visit</strong><p>Save a question beside the record that prompted it. Share a dated International Patient Summary (IPS) by QR code, link, or printout. Every link is protected by a 6-digit passcode.</p></td>
 </tr>
@@ -58,12 +58,12 @@ No setup is required. The demo uses the SMART Health IT R4 sandbox in **patient 
 
 1. **Approve access.** Sign-in starts automatically once the patient is ready. Approve access if prompted.
 2. **Explore the timeline.** Select a condition, then open a visit, medication bar, or test result. Start with **Last 5 years** or choose **Custom dates**. The sidebar updates whenever you change the dates.
-3. **Prepare for a visit.** Open **Questions for my next visit**, add a question, and select a related record. **Save note** keeps the draft in this tab without sending it.
+3. **Prepare for a visit.** Select **Questions for my next visit** to open it right under the button, add a question, and select a related record if you like. **Save** keeps it without sending it. Your questions also appear in **What I added**.
 
 **Quick tour of the medication features (about 3 minutes)**
 
 1. **See a conflict.** Connect Riverbend Clinic (steps below). Under **Your health information**, choose **Medications**. Atorvastatin shows **Medication records differ**.
-2. **Answer as the patient.** Select atorvastatin and choose **No, not taking**, then select **Save**. Open **Emergency wallet card** to check that atorvastatin is left off the card. The original order stays in the chart. Close the preview.
+2. **Answer as the patient.** Select atorvastatin and choose **No**, then select **Save**. Open **Emergency wallet card** to check that atorvastatin is left off the card. The original order stays in the chart. Close the preview.
 3. **Share it.** Select **Share my health information**. Under **Riverbend Clinic (sample)**, add **Medications** and **Reported medication use**. Check your selections, continue to **Share**, leave **30 minutes** selected, and select **Create my link**. The countdown starts beside the QR code. Choose **Open shared summary** and enter the six-digit passcode. Atorvastatin appears under **Patient may have stopped**, and the two metformin orders appear together under **Possible duplicates**.
 
 <details>
@@ -117,9 +117,9 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 | **Allergies** | Review allergies, intolerances, and reactions. Flag a disagreement, explain what happened, or add a missing entry. |
 | **Health conditions** | Review long-term diagnoses or select **Show all recorded conditions** to see the full list. |
 | **Vaccinations** | Check vaccine names, dates, and available dose details, or add a missing vaccination. |
-| **Lab results** | Browse results and scans, newest first. Select a test to see its history, reference range, or report when available. |
-| **Procedures and devices** | Review recorded procedures and devices or add a missing entry with its date and outcome. |
-| **Hospitalizations and urgent care visits** | Check dates and reasons for hospital stays, emergency visits, and urgent care visits. Add care received elsewhere. |
+| **Labs and vitals** | Browse lab results and vital signs, one card per test from A to Z, with the latest result and whether it's above, below, or within the normal range. Select a test to see all its results over time. |
+| **Tests and procedures** | Review heart ultrasounds, ECGs, X-rays, scans, pathology reports, and procedures, one card per kind from A to Z. Select one to read the report and see every time you had it, or add a missing entry. |
+| **Hospitalizations and visits** | Check hospital stays, emergency visits, urgent care visits, and office visits, newest first: why you went, your symptoms, diagnoses, and directions when you went home. Add care received elsewhere. |
 
 </details>
 
@@ -130,7 +130,7 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 | Side panel selection | What patients can do |
 | :--- | :--- |
-| **Read the story** | Choose a condition from the list to open its plain-language summary. |
+| **Read My Story** | Choose a condition to see where your health has been during the time frame you pick: where you are today and what happened, year by year. Select **Change** to pick a different time frame. |
 | **What I added** | Look back at personal notes and additions to discuss with the care team. |
 | **Connected records** | See which sources are connected, when records were last updated, and which records could be retrieved. |
 
@@ -142,11 +142,11 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 ### 3. Prepare for your next visit
 
-![Read my story shows how treatment and test results changed for one condition. Save for my visit keeps a question beside its record without sending it. With any teaching patient, choose and preview what to share by QR code, link, or printout. Each link requires a six-digit passcode. Emergency wallet card prints a credit-card-size summary of allergies, conditions, and medicines, with confirmed medicines kept apart from unconfirmed orders.](docs/guide/prepare-visit.png)
+![Read my story shows how treatment and test results changed for one condition. Questions for my next visit opens right under its button, so you can write a question without leaving the page. With any teaching patient, choose and preview what to share by QR code, link, or printout. Each link requires a six-digit passcode. Emergency wallet card prints a credit-card-size summary of allergies, conditions, and medicines, with confirmed medicines kept apart from unconfirmed orders.](docs/guide/prepare-visit.png)
 
 <p><strong>Print an emergency wallet card</strong></p>
 <p>Select <strong>Emergency wallet card</strong> next to <strong>Questions for my next visit</strong>. The preview uses only the current chart and includes dose changes you saved.</p>
-<p>In this example, Eleanor confirmed she takes carvedilol and marked atorvastatin <strong>No, not taking</strong>. Carvedilol appears under <strong>Reported taking</strong>, the other orders still need confirmation, and atorvastatin stays off the card. Her original prescriptions stay in the chart.</p>
+<p>In this example, Eleanor confirmed she takes carvedilol and marked atorvastatin <strong>No</strong>. Carvedilol appears under <strong>Reported taking</strong>, the other orders still need confirmation, and atorvastatin stays off the card. Her original prescriptions stay in the chart.</p>
 <p><a href="docs/guide/emergency-wallet-card.png"><img src="docs/guide/emergency-wallet-card.png" width="100%" alt="Eleanor’s fictional emergency wallet card. The front shows her allergy, conditions, and space for an emergency contact. The back separates carvedilol from unconfirmed orders."></a></p>
 <p>Check the preview, then choose <strong>Print wallet card</strong>. Print one-sided at 100%, cut around each pair, and fold along the dashed line with the blank sides together. Write in an emergency contact and reprint after changes. Printing the card doesn’t create a sharing link.</p>
 
@@ -387,7 +387,7 @@ A **condition milestone** can show a change in cancer stage, rheumatoid arthriti
 
 ### Reading prescriptions and reported use
 
-![Two clinics disagree about atorvastatin. 1, What the records say: the SMART FHIR sandbox lists atorvastatin 40 mg as Active and Riverbend Clinic lists it as Stopped, shown under Medication records differ. 2, What you can do: choose Yes, taking, No, not taking, or Not sure, or describe how you take it; your answer doesn't change either clinic's record. 3, What the clinician sees: if you share the current medicine, the summary flags the disagreement once and leaves out the stopped order.](docs/guide/two-clinics-disagree.png)
+![Two clinics disagree about atorvastatin. 1, What the records say: the SMART FHIR sandbox lists atorvastatin 40 mg as Active and Riverbend Clinic lists it as Stopped, shown under Medication records differ. 2, What you can do: choose Yes, No, or Not sure, or describe how you take it; your answer doesn't change either clinic's record. 3, What the clinician sees: if you share the current medicine, the summary flags the disagreement once and leaves out the stopped order.](docs/guide/two-clinics-disagree.png)
 
 #### Two medicines share an ingredient
 
@@ -475,7 +475,7 @@ In the top banner, select **Remember my answers** to keep patient entries, medic
 
 Use fictional information only. Anyone using this browser can reopen saved demo entries. Leave the option off on shared devices. To start fresh, close other demo tabs and select **Reset demo** on [Choose a patient](https://qrx1239.github.io/Health_Through_Time/launch.html). Confirm to clear all demo patients’ saved work in this browser. Resetting does not revoke shared links.
 
-![Remember my answers on this device is off unless you turn it on; leave it off on a shared or public computer. The 1-minute warning: choose Stay signed in, or the app signs you out at 15 minutes; sign out of your health portal separately.](docs/guide/remember-and-warning.png)
+![Remember my answers is in the top banner and starts Off; leave it unchecked on shared computers. When it's On, your entries stay on this device until you delete them or turn it off. The 1-minute warning: choose Stay signed in, or the app signs you out at 15 minutes; sign out of your health portal separately.](docs/guide/remember-and-warning.png)
 
 <details>
 <summary><img src="docs/guide/bars/r5-details.svg" height="22" alt=""> <strong>Details for each saved item</strong></summary>
@@ -486,7 +486,7 @@ Use fictional information only. Anyone using this browser can reopen saved demo 
 | **Allergy&nbsp;review**<br><img src="docs/privacy/allergies.png" width="198" alt="Allergies"> | Answers stay with the selected patient until sign-out. |
 | **Connected&nbsp;records**<br><img src="docs/privacy/connected.png" width="139" alt="See connected records"> | The app remembers the Riverbend connection and reloads the sample file as needed. Disconnecting or signing out clears the connection. |
 | **Timeline&nbsp;preferences**<br><img src="docs/privacy/build.png" width="186" alt="Build my own timeline"> | Named views and condition preferences stay with the selected patient until sign-out. |
-| **Visit&nbsp;draft**<br><img src="docs/privacy/visit.png" width="194" alt="Questions for my next visit"> | Questions, concerns, and selected records stay here until sign-out. To remove them sooner, choose **Clear visit draft** and confirm. |
+| **Visit&nbsp;draft**<br><img src="docs/privacy/visit.png" width="194" alt="Questions for my next visit"> | Questions and selected records stay until sign-out, or until you delete them if **Remember my answers** is on. To remove them sooner, choose **Clear** in **Questions for my next visit**, or delete them in **What I added**. |
 
 If authorization expires while you’re using the app, signing in again preserves your work in this tab.
 
@@ -858,7 +858,7 @@ Select a file below to open it on GitHub.
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/guide/label-clinical-review.png" width="113" alt="Clinical review"><p>Check identity, compare medicines and ingredients, save answers, and review allergies.</p><a href="assets/record-sources.js">record-sources.js</a><br><a href="assets/ingredient-review.js">ingredient-review.js</a><br><a href="assets/allergy-record.js">allergy-record.js</a></td>
-<td width="33%" valign="top"><img src="docs/guide/label-patient-views.png" width="101" alt="Patient views"><p>Build the timeline, What changed sidebar, visit draft, and summary preview.</p><a href="assets/app.js">app.js</a><br><a href="assets/app-template.json">app-template.json</a><br><a href="assets/app.css">app.css</a><br><a href="assets/changes.js">changes.js</a> · <a href="assets/changes.css">changes.css</a></td>
+<td width="33%" valign="top"><img src="docs/guide/label-patient-views.png" width="101" alt="Patient views"><p>Build the timeline, Read my story, visit questions, and summary preview.</p><a href="assets/app.js">app.js</a><br><a href="assets/app-template.json">app-template.json</a><br><a href="assets/app.css">app.css</a><br><a href="assets/changes.js">changes.js</a> · <a href="assets/changes.css">changes.css</a></td>
 <td width="33%" valign="top"><img src="docs/guide/label-sharing-print.png" width="128" alt="Sharing and print"><p>Encrypt summaries, manage sharing links and countdowns, and print summaries and wallet cards.</p><a href="assets/health-link.js">health-link.js</a><br><a href="assets/print.js">print.js</a><br><a href="assets/print.css">print.css</a><br><a href="assets/link-controls.css">link-controls.css</a><br><a href="assets/wallet.js">wallet.js</a> · <a href="assets/wallet.css">wallet.css</a></td>
 </tr>
 </table>
