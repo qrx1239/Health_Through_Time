@@ -391,6 +391,8 @@ class Component extends DCLogic {
     this.flagTracks=tracks;
   }
   componentWillUnmount(){
+    document.removeEventListener('click',this.dismissRemember,true);
+    document.removeEventListener('keydown',this.dismissRemember,true);
     this.sourcesObserver?.disconnect();
     this.flagObserver?.disconnect();
     this.shortLandscape?.removeEventListener?.('change',this.onQrRotation);
@@ -409,6 +411,16 @@ class Component extends DCLogic {
       host.setState({});
   }
   componentDidMount() {
+    this.dismissRemember=e=>{
+      if(!this.state.rememberOpen)return;
+      if(e.type==='keydown'){
+        if(e.key!=='Escape')return;
+        document.querySelector('.remember-trigger')?.focus();
+      }else if(e.target.closest?.('.remember-menu'))return;
+      this.setState({rememberOpen:false,rememberInfo:false});
+    };
+    document.addEventListener('click',this.dismissRemember,true);
+    document.addEventListener('keydown',this.dismissRemember,true);
     this.fitSidebarActions();
     if(window.ResizeObserver)this.flagObserver=new ResizeObserver(entries=>entries.forEach(e=>layoutMilestones(e.target)));
     this.layoutFlags();
@@ -4135,6 +4147,9 @@ class Component extends DCLogic {
       rememberMessage:st.rememberMessage||'',forgetAnswers:()=>this.forgetAnswers(),
       toggleRemember:e=>this.toggleRemember(e.target.checked),
       rememberStatus:st.remember?'Saved on this device up to 90 days':'Right now: saved in this tab only',
+      rememberOpenStr:String(!!st.rememberOpen),rememberClosed:!st.rememberOpen,
+      rememberState:st.remember?'On':'Off',rememberLabel:'Remember my answers: '+(st.remember?'On':'Off'),
+      toggleRememberCard:()=>this.setState({rememberOpen:!this.state.rememberOpen,rememberInfo:false}),
       rememberInfo:!!st.rememberInfo,rememberExpanded:String(!!st.rememberInfo),
       rememberArrow:st.rememberInfo?'⌃':'⌄',
       toggleRememberInfo:()=>this.setState({rememberInfo:!this.state.rememberInfo}),

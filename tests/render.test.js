@@ -3433,6 +3433,52 @@ const rememberOpen=async(stored={},options={})=>{
  return ctx;
 };
 const rememberClick=async el=>{assert(el);el.click();await settle();};
+test('Remember answers lives only beside Sign out and reflects the chart setting',async()=>{
+ const {w}=await rememberOpen();
+ try{
+  const doc=w.document,menu=doc.querySelector('.banner-actions .remember-menu');
+  assert.match(menu.nextElementSibling.textContent,/Sign out/);
+  assert.equal(doc.querySelectorAll('.remember-answers').length,1);
+  assert(menu.contains(rememberBox(w)));
+  const trigger=menu.querySelector('.remember-trigger');
+  await rememberClick(trigger);
+  for(const state of ['Off','On']){
+   assert.equal(menu.dataset.state,state);
+   assert.equal(trigger.getAttribute('aria-label'),'Remember my answers: '+state);
+   assert.equal(trigger.querySelector('strong').textContent,state);
+   assert.equal(menu.querySelectorAll('.remember-dot').length,2);
+   if(state==='Off')await rememberClick(rememberBox(w));
+  }
+  const css=fs.readFileSync(path.join(root,'assets/app.css'),'utf8');
+  assert.match(css,/\.remember-menu\{[^}]*--remember-color:#ae424f/);
+  assert.match(css,/\.remember-menu\[data-state=On\]\{--remember-color:#2e7d5b/);
+ }finally{w.close();}
+});
+test('Remember answers closes by toggle, Escape or outside click',async()=>{
+ const {w}=await rememberOpen();
+ try{
+  const doc=w.document,trigger=doc.querySelector('.remember-trigger');
+  const card=doc.getElementById(trigger.getAttribute('aria-controls'));
+  for(const action of ['toggle','escape','outside']){
+   assert(card.hidden);
+   await rememberClick(trigger);
+   assert(!card.hidden);
+   assert.equal(trigger.getAttribute('aria-expanded'),'true');
+   await rememberClick(card.querySelector('.remember-info'));
+   assert(!card.hidden);
+   if(action==='toggle')await rememberClick(trigger);
+   if(action==='outside')await rememberClick(doc.body);
+   if(action==='escape'){
+    rememberBox(w).focus();
+    rememberBox(w).dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    await settle();
+    assert.equal(doc.activeElement,trigger);
+   }
+   assert.equal(trigger.getAttribute('aria-expanded'),'false');
+   assert(card.hidden);
+  }
+ }finally{w.close();}
+});
 const reviewCard=w=>w.document.querySelector('[data-medication-name="Example medicine A"]');
 async function saveExample(w){
   assert.equal(rememberBox(w).checked,false);
