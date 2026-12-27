@@ -1833,22 +1833,114 @@ test('Rotation tip belongs to the timeline and stays dismissed while navigating'
  }finally{dom.window.close();}
 });
 
-test('Read my story addresses the patient without changing the source assessment',async()=>{
- const data={};
- for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
- const {dom,w,errors}=await open({data,patientRecord:data.Patient[0]});
- try{
-   button(w,'Read my story').click();await settle();
-   const story=w.document.querySelector('#sidecard').textContent;
-   assert.match(story,/You needed to stop halfway up the stairs to catch your breath/);
-   assert.match(story,/Your ankles were swollen. Your care team prescribed furosemide/);
-   assert.doesNotMatch(story,/\b(Eleanor|she|her)\b/i);
-   const notes=w.HTT_RECORD.patientData.conds.flatMap(c=>c.history||[]).flatMap(h=>h.entries);
-   assert(notes.some(e=>e.detail?.startsWith('Eleanor needed to stop halfway')));
-   assert.deepEqual(errors,[]);
- }finally{dom.window.close();}
+async function storyCase(sample='eleanor',clinician=false){
+  const data={};
+  for(const {resource:r} of require('../assets/cases/'+sample+'.json').entry)(data[r.resourceType]??=[]).push(r);
+  return open({data,patientRecord:data.Patient[0],clinician});
+}
+test('Read my story groups changes and compares only the chosen period',async()=>{
+  const {w,errors}=await storyCase();
+  try{
+    const d=w.document;
+    button(w,'Read my story').click();await settle();
+    const panel=d.querySelector('.rs-story'),text=panel.textContent;
+    assert.match(text,/Chronic systolic heart failureFirst mentioned in your records: Mar 2021What it is/);
+    assert.match(panel.querySelector('.rs-period strong').textContent,/Last 5 years/);
+    assert.match(text,/Jan 2022 – Dec 2026/);
+    for(const fragment of ['SymptomsClass II','32% → 46% ✓','1,450 → 310 ✓','Switched from lisinopril to sacubitril/valsartan',
+      'Spironolactone paused, then restarted','Hospital stay · 4 nights','Carvedilol dose increased','2026No changes recorded',
+      'Furosemide changed to twice a day','may not be directly comparable'])assert(text.includes(fragment),fragment);
+    assert.doesNotMatch(d.querySelector('#sidecard').textContent,/✦ Story|Connections worth exploring|Looking ahead|How your treatment changed|Other tests in your records|How your health has changed|better overall|Eleanor/);
+    assert.equal(panel.querySelector('.rs-year strong').textContent,'2022');
+    assert(w.HTT_RECORD.patientData.conds.flatMap(c=>c.history||[]).flatMap(h=>h.entries).some(e=>e.detail?.startsWith('Eleanor needed to stop halfway')));
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
 });
 
+test('All three patients can open each timeline story and return to the story list',async()=>{
+  for(const sample of ['eleanor','specialty-ra','oncology-crc']){
+    const {w,errors}=await storyCase(sample);
+    try{
+      const d=w.document,selector='[aria-label^="Read my story for "]';
+      const labels=[...d.querySelectorAll(selector)].map(b=>b.getAttribute('aria-label'));
+      assert(labels.length);
+      for(const label of labels){
+        button(w,label).click();await settle();
+        assert.equal(d.querySelector('#topicSel option:checked').textContent.trim(),'Read My Story');
+        assert.equal(d.querySelector('.rs-heading h2').textContent,label.slice('Read my story for '.length));
+        const back=d.querySelector('#sidecard .sidebar-back button');
+        assert.match(back.textContent,/Back to all stories/);
+        back.click();await settle();
+        assert(!d.querySelector('.rs-story'));
+      }
+      assert.deepEqual(errors,[]);
+    }finally{w.close();}
+  }
+});
+
+test('Story time menu closes and keeps presets and custom dates in sync with the timeline',async()=>{
+  const {w,errors}=await storyCase();
+  try{
+    const d=w.document,find=s=>d.querySelector(s);
+    button(w,'Read my story').click();await settle();
+    const toggle=async()=>{find('.rs-toggle').click();await settle();};
+    for(const close of [toggle,()=>d.body.click(),()=>d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}))]){
+      await toggle();
+      assert.equal(d.querySelectorAll('.rs-menu button').length,5);
+      assert.equal(find('.rs-menu [aria-pressed=true]').textContent,'Last 5 years');
+      await close();await settle();assert(!find('.rs-menu'));
+    }
+    for(const index of [0,2,3,4]){
+      await toggle();
+      const choice=d.querySelectorAll('.rs-menu button')[index];
+      choice.click();await settle();assert(!find('.rs-menu'));
+      if(index===4)break;
+      assert.equal(find('.rs-period strong').textContent,choice.textContent);
+      assert.equal(button(w,choice.textContent).getAttribute('aria-pressed'),'true');
+      if(index===0){
+        assert.match(find('.rs-story').textContent,/Nothing changed for this condition/);
+        assert.doesNotMatch(find('.rs-summary').textContent,/2022/);
+      }
+      if(index===3)assert.match(find('.rs-story').textContent,/2021Mar●Started lisinopril/);
+    }
+    find('.rs-dates .htt-date-trigger').click();await settle();
+    find('.rs-dates .htt-date-calendar button[aria-pressed]').click();await settle();
+    assert.equal(find('.rs-period strong').textContent,'Custom dates');
+    assert(d.body.textContent.includes('Timeline period: '+find('.rs-period').textContent.split(' · ')[1]));
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
+test('Story events open existing visit, milestone and medication details',async()=>{
+  const {w,errors}=await storyCase();
+  try{
+    const d=w.document;
+    button(w,'Read my story').click();await settle();
+    for(const drug of ['carvedilol','furosemide']){
+      button(w,drug).click();await settle();
+      assert.match(d.querySelector('#sidecard').textContent,new RegExp(drug+' .*medication order','i'));
+      d.querySelector('#sidecard .sidebar-back button').click();await settle();
+    }
+    for(const [label,expected] of [['Hospital stay',/4 nights/],['Symptoms got worse',/May 14, 2024/],['Carvedilol',/25 MG Oral Tablet/]]){
+      [...d.querySelectorAll('.rs-event')].find(b=>b.textContent.includes(label)).click();await settle();
+      assert(!d.querySelector('.rs-story'));
+      assert.match(d.querySelector('#sidecard').textContent,expected);
+      d.querySelector('#sidecard .sidebar-back button').click();await settle();
+      assert(d.querySelector('.rs-story'));
+    }
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
+test('Clinician condition summaries retain their original story sections',async()=>{
+  const {w,errors}=await storyCase('eleanor',true);
+  try{
+    button(w,'Read their story').click();await settle();
+    assert.match(w.document.querySelector('#sidecard').textContent,/How your treatment changed/);
+    assert(!w.document.querySelector('.rs-story'));
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
 test('Teaching timeline draws matching lab symbols and connects each visible sample series',async()=>{
  const data={};
  for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
@@ -1884,11 +1976,9 @@ test('Read my story uses prescription months and skips incomplete dates in timel
       button(w,'Read my story').click();await settle();
       const story=w.document.querySelector('#sidecard').textContent;
       if(authoredOn==='2022-03-01'){
-        assert.match(story,/Mar 2022: Your records show a prescription for Example medicine A/);
-        assert.match(story,/Look at your timeline around Mar 2022/);
+        assert.match(story,/2022Mar●Prescribed example medicine A/);
       }else{
-        assert.match(story,/Date not recorded: Your records show a prescription for Example medicine A/);
-        assert.doesNotMatch(story,/Look at your timeline around/);
+        assert.doesNotMatch(story,/Prescribed example medicine A/);
       }
       assert.deepEqual(errors,[]);
     }finally{dom.window.close();}

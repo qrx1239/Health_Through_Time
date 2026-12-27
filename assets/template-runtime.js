@@ -139,6 +139,7 @@
       var children=n.c.map(c=>isDate(c) ? node(Object.assign({},c,{a:Object.assign({},c.a,{'aria-label':c.a['aria-label']||labelText||'Choose date'})}),sc):node(c,sc));
       return h('div',props(n,sc),children);
     }
+    if(n.t==='htt-story')return h(window.HTTStory,{...props(n,sc),DatePicker});
     if(n.t==='htt-medication-entry')return h(type,{...props(n,sc),DatePicker});
     return h(type, props(n, sc), kids(n.c, sc));
   }

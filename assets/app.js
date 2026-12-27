@@ -3333,6 +3333,11 @@ class Component extends DCLogic {
           coronary:['Coronary heart disease affects the arteries that supply blood to the heart.','Compare cholesterol tests, heart-related visits, and medications.','What can I do to lower my risk of future heart problems?'],
           other:['Explore how this condition has appeared in your available health records.','Look for changes in your results, visits, and medications over time.','What changes in my records matter most? What can I do to support my health?']
         }[kind];
+        if(P){
+          const intro=kind==='heart'&&/heart failure/i.test(name)?'Heart failure means your heart has a hard time pumping or filling with blood.':
+            kind==='other'||kind==='heart'?'':education[0];
+          return {intro,teaser:intro||c.summary};
+        }
         const sections=[], section=(title,icon,color,items)=>sections.push({title,icon,color,items:items.map(t=>({t}))});
         const prescriptionMonth=value=>{
           const match=/^(\d{4})-(0[1-9]|1[0-2])(?:-|$)/.exec(value || '');
@@ -3531,7 +3536,7 @@ class Component extends DCLogic {
         .concat(IMGORDER.length ? [head(T('Imaging', 'Scans'))] : []).concat(IMGORDER.slice().sort((a, b) => IMGS[b].m - IMGS[a].m).map((id) => { const I = IMGS[id]; return item({ name: I.name, sub: ML(I.m) + (I.res ? ' · ' + (P && I.plain ? I.plain : I.res) : ''), edge: 'var(--text-muted)', open: openSD('img', id) }); })),
       visits: uOf('visits').map((u) => item({ name: u.vals.kind + ': ' + u.vals.name, sub: (u.vals.date ? fullD(u.vals.date) : 'Date not given') + (u.vals.place ? ' · ' + u.vals.place : ''), tag: uTag(u), tagStyle: uTagStyle(u), edge: 'var(--link)', open: openSD('uadd', u.id) })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => item({ name: visitReason(e.name), sub: ENC[e.type][0] + ' · ' + (visitDates(e.visitStart,e.visitEnd) || ML(e.m)), edge: ENC[e.type][1], open: () => this.setState({ picked: e.id, hover: e.id, rTab: 'details', sDet: null }) }))),
       allergies: allergyRows, procs: [], vax: [],
-      story: CONDS.map((c) => item({ name: c.name, sub: P ? storyOf(c).teaser : storyOf(c).head, tag: '✦ Story', tagStyle: 'background:var(--page-bg);color:var(--text);border:1px solid var(--border)', edge: 'var(--text)', open: openSD('story', c.key) })) };
+      story: CONDS.map((c) => item({ name: c.name, sub: P ? storyOf(c).teaser : storyOf(c).head, tag: P?'':'✦ Story', tagStyle: 'background:var(--page-bg);color:var(--text);border:1px solid var(--border)', edge: 'var(--text)', open: openSD('story', c.key) })) };
     for(const u of uOf('conds')){
       DATA.conds.push(item({name:u.vals.name,sub:[fullD(u.vals.date),u.vals.note].filter(Boolean).join(' · '),
         tag:uTag(u),tagStyle:uTagStyle(u),edge:'var(--link)',open:openSD('uadd',u.id)}));
@@ -3589,7 +3594,13 @@ class Component extends DCLogic {
       sd = { title: c.name, color: 'var(--text)', tag: so.icon + ' ' + so.label, tagStyle: so.style, lines: [[T('Status', 'Status'), so.label], [T('First recorded', 'First in your records'), f != null ? ML(f) : '—'], [(recordSource ? 'Onset from source' : T('Patient-stated onset', 'You said it started')), oe || c.onset || '—'], [recordSource ? 'Active medication orders' : T('Current meds', 'Current medications'), meds.filter(isCurrent).join(', ') || '—'], [recordSource ? 'Other medication orders' : T('Past meds', 'Past medications'), meds.filter((n) => !isCurrent(n)).join(', ') || '—']].concat((c.sourceRecords || []).flatMap(r => [['Source entry', r.id], ['Original record wording', r.name], ['Recorded', r.date], ['Clinical status', r.clinical], ['Verification status', r.verification], ['Onset from source', r.onset]].concat(r.stage ? [['Stage from source',r.stage]] : []).concat(r.notes ? [['Source notes',r.notes]] : []))),
         goLabel: 'Show on timeline', go: () => revealCondition(c.key) }; } }
     if (SD && SD.kind === 'story') { const c = ALL.find((x) => x.key === SD.id); if (c) { const so = storyOf(c);
-      sd = { title: c.name, color: 'var(--text)', tag: '✦ Story', tagStyle: 'background:var(--page-bg);color:var(--text);border:1px solid var(--border)', lines: [], story: so, goLabel: '', go: null }; } }
+      if(P)sd={title:c.name,lines:[],patientStory:{
+        condition:c,intro:so.intro,from:fromDay,to:toDay,active:activeSpan,custom:!!st.customRange,
+        period:st.customRange?ptRange:ML(rFrom)+' – '+ML(rTo),ML,buttons:spanBtns,setEndpoint,
+        meds:Object.values(MEDS),parts:medicineParts,synthetic:PT.syntheticDemo,visits:ACUTE,labs:LABS,labTitle,
+        open:id=>this.setState({picked:id,hover:null,rTab:'details',selectedGrouping:null})
+      }};
+      else sd = { title: c.name, color: 'var(--text)', tag: '✦ Story', tagStyle: 'background:var(--page-bg);color:var(--text);border:1px solid var(--border)', lines: [], story: so, goLabel: '', go: null }; } }
     if (SD && SD.kind === 'uadd') { const u = UADD.find((x) => x.id === SD.id); if (u) { const cfg = ADDCFG[u.topic];
       sd = { visit:u.topic === 'visits', title: (u.vals.kind && u.topic === 'visits' ? u.vals.kind + ': ' : '') + u.vals.name, color: 'var(--text)', tag: uTag(u), tagStyle: uTagStyle(u), lines: cfg.fields.filter((f0) => f0.k !== 'name' && (u.topic !== 'visits' || u.vals[f0.k])).map((f0) => [f0.label.replace(/ \(optional\)$/, ''), f0.type === 'date' ? (fullD(u.vals[f0.k]) || 'Not given') : (u.vals[f0.k] || 'Not given')]).concat(u.topic === 'visits' ? [] : [[T('Entered by', 'Added by'), u.by], [T('Date entered', 'Date added'), u.when], ['Source', T('Entered in this app, not from the record', 'Added in this app, not from your records')]]), goLabel: '', go: null }; } }
     if (SD && SD.kind === 'allergy') { const a = ALG.find((x) => x.id === SD.id); if (a) sd = { title: a.name, color: 'var(--text-2)', tag: a.kind || 'Allergy', tagStyle: 'background:var(--med-stopped);color:var(--text-2);border:1px solid var(--med-stopped-border)', lines: [['Type', a.kind || 'Type not recorded'], ['Clinical status',a.status || 'Not recorded'], ['Verification',allergySource(a) || 'Not recorded'], [T('Reaction', 'Reaction'), a.reaction || 'Not recorded'], [T('Entered by', 'Added by'), a.by], [T('Date entered', 'Date added'), a.when], [T('Source', 'Source'), a.src === 'fhir' ? 'FHIR AllergyIntolerance' : a.src === 'pt' ? 'Patient reported' : 'Clinician entered']], goLabel: '', go: null }; }
@@ -3617,7 +3628,7 @@ class Component extends DCLogic {
       }
     }:P && inDet && (d.visit||d.milestones||d.lab) ? {
       backLabel:'← Back to '+topicLabel0.toLowerCase(),
-      back:()=>this.setState({rTab:'meds',picked:null,hover:null,sDet:null,revOpen:false}),
+      back:()=>this.setState({rTab:'meds',picked:null,hover:null,sDet:SD?.kind==='story'?SD:null,revOpen:false}),
       ...(d.lab?{lab:d.lab(),key:st.picked}:d.visit?{
         visit:d.visit(),color:d.c,
         open:id=>this.setState({picked:id,hover:id},()=>{
@@ -4137,6 +4148,7 @@ class Component extends DCLogic {
             this.setState({healthLink:'',healthLinkMessage:'',allergyReviews:{...(this.state.allergyReviews||{}),[pid]:{...allergyReviews,[allergy.id]:entry}},allergyDraft:null});
           }};
       })(),
+      patientStory:sd?.patientStory, showDetailTitle:!sd?.patientStory,
       sdVisitHeading:!!(P && sd?.visit), sdTitle: sd ? sd.title : '', sdColor: sd ? sd.color : 'var(--text)', sdHasTag: !!(sd && sd.tag), sdTag: sd ? sd.tag : '', sdTagStyle: sd ? sd.tagStyle : '', sdLines: sd ? sd.lines.map(([k, v]) => ({ k, v })) : [], sdIsStory: !!(sd && sd.story), sdStoryP: !!(sd && sd.story) && (P || !!recordSource), sdStoryC: !!(sd && sd.story) && !P && !recordSource, sdPLines: sd && sd.story ? sd.story.lines : [], sdGuidedStory: !!(sd?.story?.sections), sdLegacyStory: !!(sd?.story && !sd.story.sections), sdStoryIntro: sd?.story?.intro || '', sdStorySections: sd?.story?.sections || [], sdHead: sd && sd.story ? sd.story.head : '', sdRows: sd && sd.story ? sd.story.rows : [], sdChecks: sd && sd.story ? sd.story.checks : [], sdHasChecks: !!(sd && sd.story && sd.story.checks.length), sdHasGo: !!(sd && sd.go), sdGo: sd && sd.go ? sd.go : null, sdGoLabel: sd ? sd.goLabel : '',
       storyNote: recordSource ? 'Summary of returned sandbox records. No causes, treatment use, or missing clinical details are inferred.' : T('Summary built from the record (prototype). In the real app, AI would write this. It describes the record only; check it against the timeline.', 'Summary built from your records (prototype). In the real app, AI would write this. It doesn’t give medical advice; check it against your timeline.'),
       ...(() => { const cfg = ADDCFG[topic], af = st.addForm || { vals: {} }, open0 = !!(cfg && af.open && af.topic === topic), vals = af.vals || {}, kind = af.kind || (cfg && cfg.toggle ? cfg.toggle.opts[0] : '');
@@ -4586,4 +4598,197 @@ window.HTT_MOUNT = function(tree) {
       (panel.querySelector('.flow-stage:not([hidden]) h3')||title).focus({preventScroll:true});
     }
   }).observe(app,{childList:true,subtree:true,characterData:true});
+})();
+
+// Patient stories use the same date interval and detail identifiers as the timeline.
+(function(){
+  if(typeof preact==="undefined")return;
+  const h=preact.h;
+  const div=(cls,...content)=>h('div',{class:cls},...content);
+  const bold=text=>h('strong',{},text);
+  const monthOf=date=>Number(date.slice(0,4))*12+Number(date.slice(5,7))-1;
+  const dated=value=>/^\d{4}-(0[1-9]|1[0-2])(?:-|$)/.test(value||'');
+  const lower=name=>name[0].toLowerCase()+name.slice(1);
+  function prescriptions({condition,meds,parts,synthetic,open},inside,add){
+    const orders=[];
+    for(const med of meds){
+      if(!med.links.some(link=>link.key===condition.key&&link.rel==='doc'))continue;
+      for(const {resource:r} of med.sourceOrders||[]){
+        const product=parts(r.medicationCodeableConcept?.text||r.medicationReference?.display||med.name);
+        if(!dated(r.authoredOn)||r.reportedBoolean||r.reportedReference||['cancelled','entered-in-error','draft'].includes(r.status))continue;
+        const segment=med.segs.find(s=>s[5]?.sourceType==='MedicationRequest'&&s[5].sourceOrderId===r.id);
+        if(!segment)continue;
+        const note=(r.note||[]).map(n=>n.text).join(' ');
+        // Only use explicit dates in the teaching notes. Order status alone has no stop date.
+        let stop='';
+        if(synthetic&&r.status==='stopped'){
+          const iso=note.match(/^(\d{4}-\d\d-\d\d): (?:Stopped|Replaced)/i);
+          const last=note.match(/Last dose ([A-Z][a-z]+ \d{1,2}, \d{4}), before the planned switch/);
+          if(iso)stop=iso[1];
+          else if(last&&Number.isFinite(Date.parse(last[1]+' UTC')))stop=new Date(last[1]+' UTC').toISOString().slice(0,10);
+        }
+        orders.push({...product,r,note,stop,id:segment[0],day:r.authoredOn.slice(0,10),directions:segment[5].directionsChange});
+      }
+    }
+    orders.sort((a,b)=>a.day.localeCompare(b.day));
+    const previous=new Map(),starts=[],stops=orders.filter(x=>x.stop);
+    for(const x of orders){
+      const key=[x.name,x.formulation].join('|').toLowerCase();
+      const old=previous.get(key);
+      previous.set(key,x);
+      if(!old){starts.push(x);continue;}
+      const emit=text=>add(x.day,x.id,'medicine',bold(x.name),text);
+      const dose=s=>s.match(/^([\d.]+)\s*([a-z]+)$/i);
+      const a=dose(old.strength),b=dose(x.strength);
+      if(a&&b&&a[2].toLowerCase()===b[2].toLowerCase()&&+a[1]!==+b[1]){
+        emit(+a[1]<+b[1]?' dose increased':' dose lowered');
+      }else if(x.directions){
+        const sig=x.r.dosageInstruction?.[0]?.text||'';
+        emit(/^Take 1 tablet twice daily\.?$/i.test(sig)?' changed to twice a day':' directions changed');
+      }else if(old.r.status==='stopped'&&(/Restarted|resumed/i.test(x.note)||old.stop)){
+        emit(' paused, then restarted');
+      }
+    }
+    const grouped=new Map();
+    for(const x of starts){
+      const month=x.day.slice(0,7);
+      const replaced=stops.find(o=>o.stop.startsWith(month)&&o.stop<=x.day&&inside(o.stop)&&inside(x.day)&&
+        (o.note.toLowerCase().includes('switch to '+x.name.toLowerCase())||
+         (/Replaced by/i.test(o.note)&&o.note.toLowerCase().includes(lower(x.name).split(' ')[0]))||
+         x.r.priorPrescription?.reference==='MedicationRequest/'+o.r.id));
+      if(replaced){
+        stops.splice(stops.indexOf(replaced),1);
+        add(x.day,x.id,'medicine','Switched from ',bold(lower(replaced.name)),' to ',bold(lower(x.name)));
+      }else{
+        if(!grouped.has(month))grouped.set(month,[]);
+        grouped.get(month).push(x);
+      }
+    }
+    for(const x of stops)add(x.stop,x.id,'medicine','Stopped ',bold(lower(x.name)));
+    for(const group of grouped.values()){
+      const visible=group.filter(x=>inside(x.day));
+      if(!visible.length)continue;
+      const verb=synthetic?'Started ':'Prescribed ';
+      const first=visible[0];
+      if(visible.length===1)add(first.day,first.id,'medicine',verb,bold(lower(first.name)));
+      else add(first.day,null,'medicine',verb,...visible.flatMap((x,i)=>[
+        i===0?'':i===visible.length-1?' and ':', ',
+        h('button',{type:'button',class:'rs-drug',onClick:()=>open(x.id)},lower(x.name))
+      ]));
+    }
+  }
+  function story(model){
+    const {condition:c,from,to,ML,visits,labs,labTitle}=model;
+    const inside=d=>dated(d)&&(d.length===7?d>=from.slice(0,7):d.slice(0,10)>=from)&&d.slice(0,10)<=to;
+    const events=[],rows=[];
+    function add(day,id,kind,...content){
+      if(inside(day))events.push({day,id,kind,content});
+    }
+    const records=(c.sourceRecords||[]).map(s=>s.resource);
+    const first=records.flatMap(r=>[r.onsetDateTime,r.onsetPeriod?.start,r.recordedDate]).filter(dated).sort()[0];
+    for(const visit of visits){
+      if(!['hosp','er'].includes(visit.type)||visit.rel?.[c.key]?.[0]!=='doc')continue;
+      const hospital=visit.type==='hosp';
+      const nights=(Date.parse(visit.visitEnd?.slice(0,10))-Date.parse(visit.visitStart?.slice(0,10)))/86400000;
+      add(visit.visitStart,visit.id,'stay',bold(hospital?'Hospital stay':'Emergency visit'),hospital&&nights>0?' · '+nights+(nights===1?' night':' nights'):'');
+    }
+    const stages=records.map(r=>{
+      const summary=r.stage?.[0]?.summary;
+      const text=summary?.text||summary?.coding?.[0]?.display||'';
+      const level=text.match(/^NYHA class (IV|III|II|I)$/i)?.[1].toUpperCase();
+      return {day:r.recordedDate,text:level?'Class '+level:text,level};
+    }).filter(x=>x.text&&inside(x.day)).sort((a,b)=>a.day.localeCompare(b.day));
+    const changes=[];
+    for(let i=1;i<stages.length;i++){
+      const prev=stages[i-1],next=stages[i];
+      if(prev.text===next.text)continue;
+      const rank=['I','II','III','IV'];
+      const rated=prev.level&&next.level;
+      const worse=rated&&rank.indexOf(next.level)>rank.indexOf(prev.level);
+      const label=!rated?'Stage changed':worse?'Symptoms got worse':'Symptoms improved';
+      changes.push((!rated?'Changed':worse?'Worse':'Improved')+' in '+ML(monthOf(next.day))+' ('+next.text+')');
+      add(next.day,c.key+'-history-'+monthOf(next.day),!rated?'stage':worse?'bad':'good',label,
+        h('span',{class:'rs-muted'},' ('+prev.text+' → '+(next.level||next.text)+')'));
+    }
+    let caution=false;
+    for(const key of c.suggestedLabKeys||[]){
+      const l=labs.find(x=>x.key===key);
+      if(!l)continue;
+      const vals=l.vals.filter(v=>inside(v[4])&&Number.isFinite(v[2])).sort((a,b)=>a[4].localeCompare(b[4]));
+      if(!vals.length)continue;
+      const last=vals.at(-1),start=vals[0],pair=vals.length>1&&!l.isolated&&(!l.noTrend||l.demoLine);
+      if(vals.length>1&&l.noTrend)caution=true;
+      const ef=/ejection fraction/i.test(l.name)||['10230-1','8807-0'].includes(l.code);
+      const name=ef?'Pumping strength':/\bBNP\b|NT-?proBNP/i.test(l.name)?'Heart strain test':labTitle(l);
+      const range=l.rangeIssue?'':l.lo!=null&&l.hi!=null?l.lo+'–'+l.hi:l.hi!=null?'≤ '+l.hi:l.lo!=null?'≥ '+l.lo:'';
+      const unit=l.unit==='%'?'%':l.unit?' '+l.unit:'';
+      const format=v=>v[2].toLocaleString('en-US',{maximumFractionDigits:15})+(range&&unit!=='%'?'':unit);
+      const date=v=>ML(monthOf(v[4]));
+      rows.push({label:name,ef,old:pair?format(start):'',value:format(last),
+        direction:pair&&range?window.HTTMilestones.direction(l,start[2],last[2]):'',
+        note:(pair?date(start)+' → ':'')+date(last)+(range?' · Normal: '+range+unit:'')});
+    }
+    rows.sort((a,b)=>Number(!!b.ef)-Number(!!a.ef));
+    if(stages.length)rows.unshift({label:stages.at(-1).level?'Symptoms':'Stage',value:stages.at(-1).text,note:changes.join(' · ')});
+    prescriptions(model,inside,add);
+    events.sort((a,b)=>a.day.localeCompare(b.day));
+    const years=[];
+    if(events.length)for(let year=+from.slice(0,4);year<=+to.slice(0,4);year++)
+      years.push({year,items:events.filter(x=>+x.day.slice(0,4)===year)});
+    return {first:first?ML(monthOf(first)):'',rows,caution,years};
+  }
+  class StoryRange extends preact.Component{
+    constructor(props){
+      super(props);
+      this.state={open:false,custom:false};
+      this.dismiss=e=>{
+        if(!this.state.open)return;
+        if(e.type==='keydown'){if(e.key!=='Escape')return;this.trigger.focus();}
+        else if(this.root.contains(e.target))return;
+        this.setState({open:false});
+      };
+    }
+    componentDidMount(){
+      document.addEventListener('click',this.dismiss,true);
+      document.addEventListener('keydown',this.dismiss,true);
+    }
+    componentWillUnmount(){
+      document.removeEventListener('click',this.dismiss,true);
+      document.removeEventListener('keydown',this.dismiss,true);
+    }
+    render({model:m,DatePicker},s){
+      const labels=['Last year','Last 5 years','Last 10 years','All time','Custom dates…'];
+      const current=m.active<0?4:m.active;
+      return h('div',{class:'rs-range',ref:e=>this.root=e},
+        div('rs-period',h('small',{},'◷ Time frame you picked'),bold(current===4?'Custom dates':labels[current]),' · ',m.period),
+        h('button',{type:'button',class:'linkbtn rs-toggle',ref:e=>this.trigger=e,'aria-expanded':s.open,onClick:()=>this.setState({open:!s.open})},'Change'),
+        s.open&&div('rs-menu',labels.map((label,i)=>h('button',{type:'button','aria-pressed':i===current,onClick:()=>{
+          this.setState({open:false,custom:i===4},()=>this.trigger.focus({preventScroll:true}));
+          if(i!==4)m.buttons[i].pick();
+        }},label))),
+        (s.custom||m.custom)&&div('rs-dates',['from','to'].map(side=>div('',side==='from'?'From':'To',
+          h(DatePicker,{value:m[side],'aria-label':side==='from'?'Story from':'Story to',onInput:e=>m.setEndpoint(side,e.target.value)})))));
+    }
+  }
+  window.HTTStory=function({model:m,DatePicker}){
+    const {first,rows,caution,years}=story(m);
+    const icons={stay:'✚',medicine:'●',good:'✓',bad:'▲',stage:'●'};
+    return h('article',{class:'rs-story'},
+      div('rs-heading',h('h2',{},m.condition.name),first&&h('small',{},'First mentioned in your records: ',bold(first))),
+      m.intro&&div('rs-intro',h('h3',{},'What it is'),m.intro),
+      h(StoryRange,{model:m,DatePicker,key:m.condition.key}),
+      rows.length>0&&div('rs-summary',h('h3',{},'Where you are today'),rows.map(row=>{
+        const tone=row.direction==='Closer to range'?'good':row.direction==='Farther from range'?'bad':'';
+        return div('rs-row',div('rs-values',bold(row.label),div(tone,row.old&&h('span',{class:'rs-muted'},row.old,' → '),bold(row.value),
+          tone&&h('span',{role:'img','aria-label':row.direction},tone==='good'?' ✓':' ▲'))),row.note&&h('small',{},row.note));
+      })),
+      caution&&h('small',{},'Some test details are missing, so these results may not be directly comparable.'),
+      h('h3',{class:'rs-banner'},'What happened, year by year'),
+      years.length?years.map(({year,items})=>div('rs-year',bold(year),div('rs-events',items.length?items.map(x=>
+        h(x.id?'button':'div',x.id?{type:'button',class:'rs-event',onClick:()=>m.open(x.id)}:{class:'rs-event'},
+          h('small',{},m.ML(monthOf(x.day)).slice(0,3)),
+          h('span',{'aria-hidden':'true',class:'rs-icon '+x.kind},icons[x.kind]),h('span',{},x.content))):h('em',{},'No changes recorded')))):
+        h('p',{},'Nothing changed for this condition in this time frame.'),
+      h('small',{class:'rs-footer'},'Medication changes come from your prescriptions. Talk with your care team to understand how these changes are connected.'));
+  };
 })();
