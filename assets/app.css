@@ -311,6 +311,12 @@ button{font-family:inherit}
 .med-confirm-fields>*{flex-shrink:0;min-width:0}
 .med-confirm-actions{flex:none;display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--med-stopped-border)}
 .med-confirm-actions .chip{flex:1;min-width:0;padding-inline:4px}
+/* Both patient review templates set the button colors inline. */
+.pv[data-patient-view=true] .med-confirm-actions .chip {
+  background:var(--banner)!important;
+  border-color:var(--banner)!important;
+  font-weight:700;
+}
 .sidescroll [data-med-review]{max-height:min(650px,calc(72vh - 24px),var(--review-pane-height,72vh))}
 @supports (height:100dvh){.sidescroll [data-med-review]{max-height:min(650px,calc(72vh - 24px),calc(100dvh - 32px),var(--review-pane-height,72vh))}}
 [data-review-reason]{scroll-margin-block:8px}
@@ -685,7 +691,9 @@ button.chip:has(+ #standalone-note) {
 }
 .htt-visit-shortcut:hover,
 button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color:var(--selected-text); }
-#htt-visit-note { width:100%; box-sizing:border-box; padding:10px 12px; line-height:1.5; font-size:16px; border:1px solid #819d98; }
+.pv[data-patient-view=true] textarea {font-family:inherit}
+#htt-visit-note::placeholder {color:#5F6B68;opacity:1}
+#htt-visit-note { color:var(--text); width:100%; box-sizing:border-box; padding:10px 12px; line-height:1.5; font-size:16px; border:1px solid #819d98; }
 #htt-visit-privacy { font-size:13px; line-height:1.5; color:var(--text-2); margin:8px 0 12px; }
 .htt-visit-records { border-block:1px solid var(--border); font-size:14px; }
 .htt-visit-records summary { color:var(--link); padding:12px 0; font-weight:650; cursor:pointer; }
@@ -1726,7 +1734,7 @@ details[open]>.question-banner::after {content:'▾'}
 .question-panel #htt-visit-note {border:1px solid #CEC8BE;border-radius:10px;display:block;line-height:1.35;resize:vertical}
 .question-panel .htt-visit-records details {margin-right:12px}
 .question-panel #htt-visit-privacy {margin:0}
-.question-panel .htt-visit-done {background:#0F3B3A}
+.question-panel .htt-visit-done {background:var(--banner)}
 .question-panel summary::-webkit-details-marker,.addition-card summary::-webkit-details-marker {display:none}
 @media(max-width:760px){
   .question-panel {top:auto;right:0;bottom:0;width:100%;height:86dvh;max-height:86dvh;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom)}
