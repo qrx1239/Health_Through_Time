@@ -1922,6 +1922,23 @@ test('sample lines require the matching teaching identifier', async () => {
   } finally { dom.window.close(); }
 });
 
+test('A dated lab marker shows the preceding result and one range with the comparison warning',async()=>{
+ const data={};
+ for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
+ const {dom,w,errors}=await open({data,patientRecord:data.Patient[0]});
+ try{
+  const d=w.document;
+  d.querySelector('[aria-label^="NT-proBNP, 840"]').click();await settle();
+  const card=d.querySelector('#sidecard');
+  assert.match(card.querySelector('.lab-current').textContent,/840 pg.mL.*Nov 12, 2024/);
+  assert.match(card.querySelector('.lab-previous').textContent,/2,100 pg.mL.*May 14, 2024/);
+  assert.equal(card.textContent.split('≤ 125').length,2);
+  assert.match(card.querySelector('.lab-range').textContent,/Above range/);
+  assert.match(card.querySelector('.lab-caution').textContent,/not be directly comparable/);
+  assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
 test('Overlapping potassium markers let patients choose the exact dated result only in that row',async()=>{
  const data={};
  for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
@@ -1949,11 +1966,13 @@ test('Overlapping potassium markers let patients choose the exact dated result o
   assert(!picker());
   const detail=d.querySelector('#sidecard').textContent;
   assert.match(detail,/5\.7 mmol\/L/);
-  assert(detail.includes(may[0]));
+  assert(detail.includes('May 8, 2024'));
+  assert(d.querySelector('#sidecard .lab-previous'));
   marks[0].click();
   await settle();
   assert(!picker());
   assert(d.querySelector('#sidecard').textContent.includes('4.1 mmol/L'));
+  assert(!d.querySelector('#sidecard .lab-previous'));
   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });

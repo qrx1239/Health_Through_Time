@@ -1350,3 +1350,23 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
   #htt-sharing-dialog .share-clinic .flow-toggle {padding-block:4px}
   #htt-sharing-dialog .share-clinic .share-pick :is(summary,.share-notice) {padding-block:4px}
 }
+
+/* Timeline result details */
+.patient-info-field.lab-field {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border:0;padding:6px 0}
+.lab-field .patient-info-label {padding:5px 8px;border-left:4px solid var(--accent,#bbc8c6);background:var(--banner,#eff3f2);color:var(--ink,#354844);font-size:15px}
+.lab-current {--banner:#d9f1eb;--ink:#07544e;--accent:#13776e}
+.lab-previous {--banner:#e2edfa;--ink:#234c75;--accent:#4c76a2}
+.lab-range {--banner:#f6efde;--ink:#654b20;--accent:#ba9254}
+.lab-education {--banner:#eee8fa;--ink:#534375;--accent:#8771b0}
+.lab-field .patient-info-value {font-weight:400;font-size:15px}
+:is(.lab-current,.lab-previous,.lab-range) .patient-info-value {font-size:19px;font-weight:700}
+.lab-meta {color:#435855;font-size:14px}
+.lab-meta:not(.lab-meta-date) {padding:3px 7px;border-radius:6px;font-size:13px;font-weight:700}
+.lab-meta-high {color:#982e23;background:#fce9e6}
+.lab-meta-low {color:#234c75;background:#e2edfa}
+.lab-meta-normal {color:#07544e;background:#d9f1eb}
+.lab-meaning .patient-info-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+.patient-info-field.lab-meaning {padding-top:0}
+.patient-info-field.lab-caution {border-top:1px solid #d9dfde;margin-top:6px}
+.lab-caution .patient-info-label {background:none;border:0;padding:0}
+.lab-caution .patient-info-value {color:#475c5a;font-size:14px}

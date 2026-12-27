@@ -1810,11 +1810,11 @@ class Component extends DCLogic {
       const [y,m,d]=x[4].split('T')[0].split('-');
       return [m,d,y].filter(Boolean).join('/');
     };
-    const labContext=(l,x)=>{
+    const labContext=(l,x,includeRange=true)=>{
       const state=x[5] && x[5]!=='final'?x[5][0].toUpperCase()+x[5].slice(1):'';
       const numeric=Number.isFinite(l.lo)&&Number.isFinite(l.hi)&&l.ref==='≥ '+l.lo+'; ≤ '+l.hi?l.lo+'–'+l.hi:l.ref;
       const range=l.rangeIssue?'Range not applied':l.ref && l.ref!=='Not supplied'?'Lab range: '+numeric:'Range not supplied';
-      return [state==='Preliminary'?'':state,range,l.source,l.method,l.specimen].filter(Boolean).join(' · ');
+      return [state==='Preliminary' && includeRange?'':state,includeRange && range,l.source,l.method,l.specimen].filter(Boolean).join(' · ');
     };
     const labRow = (k, ctx, rel) => {
       const l = LABS.find((x) => x.key === k); if (!l) return null;
@@ -1850,9 +1850,17 @@ class Component extends DCLogic {
         const resultFlag=guide==='nt' ? (v>=125?'high':'normal') : assessment.flag;
         const flagText={high:'Above normal',low:'Below normal',normal:'Normal',unknown:'Range varies'}[resultFlag];
         const resultColor={high:'var(--alert-red)',low:'var(--lab-low)',normal:'var(--lab-normal)',unknown:'#FFFFFF'}[resultFlag];
-        const rows = [['Your result', withUnit(v)], ['Test date',resultDay(vis[i])],['Result details',labContext(l,vis[i])]];
-        if(lineNote)rows.push(['Comparison',lineNote]);
-        if (education) rows.push(['What this test measures', education.text]);
+        // Use the full series, including results just outside the displayed date window.
+        const point=vis[i], prior=l.vals[l.vals.indexOf(point)-1];
+        const displayValue=value=>withUnit(Number.isInteger(value)?value.toLocaleString('en-US'):value);
+        const displayDay=x=>x[4]?visitDay(x[4]):resultDay(x);
+        const rows=[['Your result',displayValue(v),'current',displayDay(point)]];
+        if(prior && !l.isolated && (!l.noTrend || l.demoLine) &&
+          (prior[4] && point[4] ? Date.parse(prior[4])<Date.parse(point[4]) : MI(prior[0],prior[1])<mm)){
+          rows.push(['Previous result',displayValue(prior[2]),'previous',displayDay(prior)]);
+        }
+        const context=labContext(l,point,false);
+        if(context)rows.push(['Result details',context]);
         const comparison = {low:'below', high:'above', normal:'within'}[resultFlag];
         if (guide) {
           rows.push(['How it compares',flagText+' for this example. The lab did not supply a range.'],
@@ -1865,15 +1873,22 @@ class Component extends DCLogic {
           rows.push(['How it compares', 'Your result is ' + comparison + ' the general adult range.'],
             ['General adult range', range + '. Your lab did not give a range for this result.']);
         } else {
-          if (comparison) rows.push(['How it compares', assessment.basis === 'Recorded laboratory interpretation'
-            ? 'Your lab marked this result as ' + ({low:'low', high:'high', normal:'normal'}[resultFlag]) + '.'
-            : 'Your result is ' + comparison + ' the range listed by your lab.']);
-          if (l.rangeIssue) rows.push(['Reference range',l.rangeIssue]);
-          else if (l.ref && l.ref !== 'Not supplied') rows.push(['Range from your lab', String(l.ref).replace(/\{1\.73_m2\}/g, '1.73 m²')]);
-          else if (!comparison) rows.push(['How it compares', 'There is no range listed for comparison.']);
+          const hasRange=!l.rangeIssue && l.ref && l.ref!=='Not supplied';
+          const badge={high:'Above range',low:'Below range',normal:'Within range'}[resultFlag];
+          if(hasRange){
+            const range=String(l.ref).replace(/\{1\.73_m2\}/g,'1.73 m²');
+            const numeric=/^[≥≤] -?[\d.]+(?:; ≤ -?[\d.]+)?$/.test(range);
+            rows.push(['Range from your lab',numeric?withUnit(range.replace(/^≥ (.+); ≤ (.+)$/,'$1–$2')):range,'range',badge,resultFlag]);
+          }else if(l.rangeIssue)rows.push(['Reference range',l.rangeIssue,'range']);
+          if(comparison)rows.push(['How it compares',assessment.basis==='Recorded laboratory interpretation' || !hasRange
+            ? 'Your lab marked this result as '+({low:'low',high:'high',normal:'normal'}[resultFlag])+'.'
+            : 'Your result is '+comparison+' the range listed by your lab.','meaning']);
+          else if(!hasRange && !l.rangeIssue)rows.push(['How it compares','There is no range listed for comparison.']);
         }
+        if(education)rows.push(['What this test measures',education.text,'education']);
+        if(lineNote)rows.push(['Comparing these results',l.demoLine?'Some test details are missing, so these results may not be directly comparable.':lineNote,'caution']);
         if (lipidGuidance.length) rows.push(['About this test', lipidGuidance[0][1]]);
-        putDet(id, {t:shortLabName, c:resultColor === '#FFFFFF' ? 'var(--text)' : resultColor,
+        putDet(id, {t:shortLabName, c:'var(--text)',
           isLabPoint:true, l:rows, n:''}, 'lab:' + k);
         return Object.assign(dotBase(id, left, 14, resultColor, v + (l.unit ? ' '+String(l.unit).replace(/\{1\.73_m2\}/g,'1.73 m²') : '') + '\n' + ML(mm)),
           { size: 8, top: cy, ml: 0, cy, tipTop: cy - 8, valTop: cy - 20, v: String(v), showVal: i === vis.length - 1, labFlag:resultFlag, resultDate:resultDay(vis[i]), resultValue:withUnit(v), aria:[shortLabName,withUnit(v),resultDay(vis[i]),flagText,guide?'general reference for this example':''].filter(Boolean).join(', '), radius:'50%', rot:'0deg', border:resultFlag==='unknown'?'1.5px solid var(--lab-neutral)':'1.5px solid #fff' });
@@ -4264,7 +4279,12 @@ class Component extends DCLogic {
       canAddCond: !P && !isBuild && formFor !== 'cond', showPatCondNote: P && !isBuild, condOpen: formFor === 'cond' && !P && !isBuild,
       openCond: () => this.setState({ formFor: 'cond', fErr: '', f: Object.assign({}, BLANK) }),
       fillNote:window.HTT_HEALTH_LINK?.fillNote,hasDetailFills:!!detailFills.length,
-      conditionUpdates:d.conditionUpdates || [], hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), eventHeading:P && (d.isEvent ? 'Visit' : d.conditionUpdates || String(d.ref || '').startsWith('dx:') ? 'Condition milestone' : ''), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0]) => [k, k === 'Source' ? srcOrg(v0) : v0]).map(([k, v]) => ({ k, fills:k===fillAfter ? detailFills:[], v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: d.sourceLines && k === 'Recorded' ? 'condition-update-date' : String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' })),
+      conditionUpdates:d.conditionUpdates || [], hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), eventHeading:P && (d.isEvent ? 'Visit' : d.conditionUpdates || String(d.ref || '').startsWith('dx:') ? 'Condition milestone' : ''), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0, kind, meta, tone]) => {
+        const v=k==='Source'?srcOrg(v0):v0;
+        return { k,
+        labStyle:d.isLabPoint?'lab-field lab-'+(kind||'detail'):'',
+        labMeta:d.isLabPoint && meta, labTone:d.isLabPoint && tone || 'date', fills:k===fillAfter ? detailFills:[], v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: d.sourceLines && k === 'Recorded' ? 'condition-update-date' : String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' };
+      }),
       hospitalVisitId:d.hospitalVisitId,
       hospitalVitals:(d.hospitalVitals || []).slice().sort((a,b) => (a.when || "9999").localeCompare(b.when || "9999")).map(v => {
         const time = /T(\d{2}):(\d{2})/.exec(v.when);
