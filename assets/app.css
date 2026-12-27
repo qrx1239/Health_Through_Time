@@ -1401,42 +1401,54 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .ms-header,.ms-sub{color:white;font-weight:750;line-height:1.25}
 .ms-header{font-size:22px}
 .ms-sub{font-size:15px;border-left:3px solid white;padding-left:10px}
-.ms-panel{font-size:15px;line-height:1.45;color:#162422;overflow-wrap:anywhere;min-width:0}
-.ms-panel h2{font-size:20px;line-height:1.25;margin:0;color:#103b3b}
-.ms-name{color:#546461;font-weight:600;margin:4px 0 10px}
-.ms-panel h4,.ms-clinic b{font-size:12px;letter-spacing:.035em;text-transform:uppercase;color:#546461}
+.ms-panel{font-size:15px;line-height:1.4;color:#14211f;overflow-wrap:anywhere;min-width:0;counter-reset:section;container-type:inline-size}
+.ms-panel h2{font-size:20px;line-height:1.25;font-weight:800;margin:0 0 10px}
+.ms-visit{background:#e6ecf1;border:1.5px solid #4a6378;border-radius:12px;padding:12px;font-size:14px}
+.ms-date,.ms-status{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ms-date{justify-content:space-between;font-weight:800;font-size:18px;margin-bottom:8px}
+.ms-fields{display:grid;grid-template-columns:26% 1fr;gap:5px 10px;align-items:baseline;line-height:1.25}
+.ms-fields b,.ms-panel h4{font-size:11px;letter-spacing:.035em;text-transform:uppercase;color:#4a6378}
 .ms-panel h4{margin:18px 0 6px}
-.ms-clinic{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;background:#f7f5f1;padding:10px;border-radius:10px;font-size:14px;align-items:baseline}
-.ms-clinic i,.ms-muted,.ms-panel small{color:#566562}
-.ms-panel small{display:block;font-size:13px;margin-top:3px;font-weight:400}
-.ms-card{padding:11px 12px;border-radius:10px;background:#f1f3f3;margin:7px 0}
-.ms-card.improved,.ms-pill.start{background:#e6f2ec}
-.ms-card.worse,.ms-card.attention,.ms-pill.stop{background:#fbedee}
-.ms-banner{margin-top:12px;border-left:5px solid #64716f;font-weight:600}
-.ms-banner b{font-size:13px;display:block;text-transform:uppercase;margin-bottom:4px}
-.ms-banner.improved{border-color:#2e7d5b}
-.ms-banner.worse{border-color:#ae424f}
-.ms-panel .good,.ms-banner.improved b,.ms-pill.start{color:#1f6b47}
-.ms-panel .bad,.ms-banner.worse b,.ms-pill.stop{color:#9b3443}
-.ms-icon{display:inline-block;background:#ae424f;color:white;border-radius:50%;text-align:center;width:21px;margin-right:4px}
+.ms-fields i,.ms-muted,.ms-panel small,.ms-panel .ms-old{color:#566562}
+.ms-panel small{display:block;font-size:12px;margin-top:3px;font-weight:400}
+.ms-panel .ms-section{counter-increment:section;display:flex;align-items:center;gap:8px;padding:8px 0;margin:14px 0 9px;box-shadow:0 0 0 16px #f1eee8;clip-path:inset(0 -16px);background:#f1eee8;border-block:1px solid #e6e2da;font-size:15px;font-weight:800;line-height:1.3}
+.ms-section:before,.ms-icon{display:grid;place-items:center;flex:none;border-radius:50%;width:21px;height:21px;font:bold 12px/1 sans-serif;background:#e6ecf1;color:#4a6378}
+.ms-section:before{content:counter(section);background:#4a6378;color:white}
+.ms-item{display:flex;gap:10px;padding:8px 0}
+.ms-item+.ms-item,.ms-panel tbody tr{border-top:1px solid #e6e2da}
+.ms-status,.ms-change,.ms-muted{margin:10px 0;font-size:14px}
+.ms-pill{display:inline-block;padding:2px 8px;font-size:12px;border-radius:20px;background:#e6ecf1;color:#4a6378}
+.ms-date .ms-pill{background:white}
+.ms-pill.start,.ms-pill.improved{background:#e6f2ec;color:#1f6b47}
+.ms-pill.worse,.ms-pill.stop,.ms-icon.stop{background:#f7e4e6;color:#ae424f}
+.ms-panel .good{color:#1f6b47}
+.ms-panel .bad{color:#ae424f}
+.ms-panel table{border-collapse:collapse;width:100%;font-size:14px;table-layout:fixed}
+.ms-panel td,.ms-panel th{text-align:right;padding:6px 0 6px 3px;vertical-align:top;width:25%}
+.ms-panel th:first-child{width:50%;text-align:left;padding-left:0}
+.ms-panel thead th{color:#566562;font-size:12px}
+.ms-why{margin:12px 0;border-left:4px solid #4a6378;background:#faf9f6;border-radius:9px;padding:8px 11px;font-size:14px}
+.ms-why.stop{border-color:#ae424f}
+.ms-why ul{padding:0 0 0 16px;margin:6px 0 0}
+.ms-why li::marker{color:#4a6378}
+.ms-panel button.ms-term{display:inline;min-height:0;padding:0;border:0;background:transparent;color:#0f6e68;cursor:pointer;text-decoration:underline dotted;font:inherit}
+.ms-definition{color:#4a6378}
 .ms-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 8px;padding:8px 0;border-bottom:1px solid #e6e2da;font-size:14px}
 .ms-row>div{flex:1 1 120px}
-.ms-panel>.ms-row,.ms-fold{padding:10px;border:1px solid #e6e2da;border-radius:10px;margin:7px 0}
-.ms-pill{padding:3px 7px;font-size:12px;border-radius:7px;background:#f2f1ee;color:#475653}
-.ms-pill.change{background:#f6efde;color:#654b20}
-.ms-panel table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:14px}
-.ms-panel td,.ms-panel th{width:29%;text-align:right;padding:7px 2px;vertical-align:top;border-bottom:1px solid #e6e2da}
-.ms-panel th:first-child{width:42%;text-align:left}
-.ms-panel thead th{color:#52615e;font-size:12px}
+.ms-fold{padding:10px;border:1px solid #e6e2da;border-radius:10px;margin:14px 0}
+@container (max-width:300px){
+ .ms-fields{grid-template-columns:auto 1fr}
+ .ms-visit{padding:9px}
+ .ms-panel table{font-size:13px}
+ .ms-panel thead th{font-size:11px}
+ .ms-panel th:first-child{width:46%}
+ .ms-panel td,.ms-panel th{width:27%}
+}
 .ms-fold summary{cursor:pointer;display:flex;justify-content:space-between;gap:4px;font-weight:700;min-height:32px;align-items:center}
 .ms-fold summary span{color:var(--link);font-size:13px;flex-shrink:0}
 .ms-fold:not([open])>summary .ms-hide,.ms-fold[open]>summary .ms-show{display:none}
 .ms-fold button.linkbtn{display:block;text-align:left;margin:8px 0;min-height:32px;white-space:normal;font-weight:650}
 .ms-panel+.ms-panel{border-top:2px solid #ddd;padding-top:15px}
-.sidebar-save-actions .ms-save{background:#14211f;color:white;width:100%;justify-content:center;min-height:42px}
-.ms-symbol{display:inline-block;margin-right:5px}
-.ms-card.improved .ms-symbol{color:#1f6b47}
-.ms-card.worse .ms-symbol{color:#9b3443}
 
 /* The expanded patient review replaces the collapsed prescription summary. */
 .medication-card-button[hidden]{display:none}

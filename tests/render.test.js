@@ -3356,7 +3356,7 @@ test('Milestones show changed values, keep accessible names and leave other flag
        const flag=labels.find(el=>el.textContent===expected).nextElementSibling;
        assert.match(flag.getAttribute('aria-label'),/NYHA class III/i);
        flag.click();await settle();
-       assert.match(d.querySelector('#sidecard').textContent,/Class II → Class III/);
+       assert.match(d.querySelector('#sidecard').textContent,/Heart failure class II → III/);
      }
      if(file==='specialty-ra'){
        const track=flags[0].parentElement;
@@ -4759,21 +4759,26 @@ test('Condition check-in opens from the timeline, keeps details collapsed and re
    const panel=d.querySelector('.ms-panel');
    assert.equal(d.querySelector('.ms-sub').textContent,'Condition milestone');
    assert(!d.querySelector('#topicSel'));
-   assert.match(panel.textContent,/Check-in · May 13, 2025/);
-   assert.match(panel.textContent,/Not listed in this record/);
-   assert.match(panel.textContent,/Symptoms now show up with everyday activity/);
-   assert.match(panel.querySelector('.improved').textContent,/Improved/);
-   assert.match(panel.textContent,/Semaglutide injection pen.*nausea.*Stopped/);
-   assert.match(panel.textContent,/30%.*42%.*2,100 pg.mL.*540 pg.mL/);
-   assert.match(panel.textContent,/50–70%/);
+   assert.equal(panel.querySelector('h2').textContent,'Chronic systolic heart failure');
+   assert.match(panel.textContent,/May 13, 2025Office visit.*Chronic disease follow-up.*Review of nausea and blood sugar.*SMART FHIR sandbox.*DoctorNot listed in this record.*Symptoms at this visit.*What your care team advised.*How it changed since May 2024.*What led to these changes.*More details/);
+   assert.match(panel.textContent,/Symptoms show up with everyday activity/);
+   assert.match(panel.querySelector('.ms-icon.stop').parentNode.textContent,/Nausea made meals difficult/);
+   assert.match(panel.textContent,/Stop semaglutide injection pen Stopped.*You and your clinician decided together/);
+   assert.match(panel.textContent,/Keep checking your heart failure.*“Continue monitoring.”/);
+   assert.match(panel.textContent,/ImprovedHeart failure class III → II/);
+   assert.match(panel.textContent,/Normal: 50–70%.*30%.*42% ✓.*Normal: under 125 pg.mL.*2,100.*540 ✓/);
+   assert.equal(panel.querySelectorAll('td.ms-old').length,2);
+   assert.equal(panel.querySelectorAll('td strong.good').length,2);
+   assert.match(panel.textContent,/Carvedilol raised from 12.5 mg to 25 mg · Jun 2024.*Stopped because of ongoing nausea/);
+   assert.doesNotMatch(d.querySelector('#sidecard').textContent,/Save[d]? for my visit|Visit reason/);
+   panel.querySelector('.ms-term').click();await settle();
+   assert.match(panel.textContent,/Adjusting a medicine/);
    assert.equal(panel.querySelector('details').open,false);
    panel.querySelector('summary').click();await settle();
    assert.equal(panel.querySelector('summary').getAttribute('aria-expanded'),'true');
    assert.match(panel.textContent,/124.72 mmHgNo range listed/);
    assert.match(panel.textContent,/7.6%Above range/);
    assert.match(panel.textContent,/4.5 mmol.LIn range/);
-   button(w,'Save for my visit').click();await settle();
-   assert(button(w,'Saved for my visit'));
    button(w,'← Back to timeline').click();await settle();
    assert(d.querySelector('#topicSel'));
    assert.equal(d.activeElement,flag);
@@ -4839,5 +4844,21 @@ test('Clinician list retains origin, prescriber and order lines and opens verifi
   assert(!card.querySelector('.medication-foot'));
   await groupClick(card);
   assert.match(w.document.querySelector('.med-confirm-prompt').textContent,/Med rec:/);
+ }finally{w.close();}
+});
+
+test('Condition check-in leaves missing visit data and undocumented actions empty',async()=>{
+ const data={};
+ for(const {resource:r} of require('../assets/cases/oncology-crc.json').entry)(data[r.resourceType]??=[]).push(r);
+ data.Encounter=[];
+ const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+ try{
+   button(w,'All time').click();await settle();
+   w.document.querySelector('[data-event-marker="milestone"]').click();await settle();
+   const panel=w.document.querySelector('.ms-panel');
+   assert.equal(panel.querySelectorAll('.ms-fields i').length,3);
+   assert.match(panel.textContent,/No symptoms were written in this record.*No advice was written in this record/);
+   assert.doesNotMatch(panel.textContent,/How it changed|What led to these changes/);
+   assert.deepEqual(errors,[]);
  }finally{w.close();}
 });

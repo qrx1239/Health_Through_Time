@@ -52,6 +52,25 @@ test('A linked encounter takes precedence and two same-day visits cannot be merg
  assert.equal(build(args).clinic,'b');
  assert.equal(build(args).clinician,'Clinician b');
  delete resource.encounter;
- assert.equal(build(args).clinic,'Record');
+ assert.equal(build(args).clinic,null);
  assert.equal(build(args).clinician,undefined);
+});
+
+test('Visit details use the matched encounter and fall back to location then source',()=>{
+ const date='2025-03-01',visit={period:{start:date},class:{code:'VR'},reasonCode:[{text:'Review'}],
+   reasonReference:[{display:'Follow-up'}],participant:[{individual:{display:'Dr Smith'}}],location:[{location:{display:'Clinic'}}]};
+ const read=()=>require('../assets/milestone.js').HTTMilestones.build({date,condition:{},entries:[],updates:[],meds:[],
+   record:{sourceName:'Source',patientData:{acute:[visit],otherVisits:[],dated:{tests:[]},labs:[],conds:[]},shareSource:{origin:resource=>({resource})}}});
+ assert.equal(read().visitType,'Virtual visit');
+ assert.deepEqual(read().reasons,['Review','Follow-up']);
+ assert.equal(read().clinician,'Dr Smith');
+ assert.equal(read().clinic,'Clinic');
+ delete visit.location;
+ assert.equal(read().clinic,'Source');
+ visit.class.code='unknown';
+ assert.equal(read().visitType,undefined);
+});
+test('Negative or improving symptoms never receive problem icons',()=>{
+ const text='She never had nausea. She was without pain. She denies trouble breathing. Her cough was gone. Her rash had improved. She felt less tired.';
+ assert.deepEqual(excerpts([{text}]).map(x=>x.alert),Array(6).fill(false));
 });

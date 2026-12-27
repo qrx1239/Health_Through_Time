@@ -1723,7 +1723,8 @@ class Component extends DCLogic {
             updates.push(...byDate.get(date));
           }
           const milestones=()=>[...byDate.keys()].sort().map(date=>window.HTTMilestones.build({
-            condition:s,entries:events.flatMap(e=>e.entries).filter(e=>(e.date||'')===date),
+            condition:s,plainNote:text=>PT.syntheticDemo?(teachingStoryNotes.get(text)||text):text,
+            entries:events.flatMap(e=>e.entries).filter(e=>(e.date||'')===date),
             updates:byDate.get(date),record:recordSource,meds:Object.values(MEDS),date,
             displayDate:showDate(date)||'Date unavailable',openReport:reportId=>openSD('fhir',reportId)()
           }));
@@ -3546,7 +3547,7 @@ class Component extends DCLogic {
     if (SD && SD.kind === 'img') { const I = IMGS[SD.id]; if (I) sd = { title: I.name, color: 'var(--text-2)', tag: '', tagStyle: '', lines: [['Date', ML(I.m)], [T('Result', 'What it showed'), (P && I.plain ? I.plain : I.res) || '—'], [T('Linked condition', 'Listed under'), condName(I.cond)]], goLabel: '', go: null }; }
     const inDet = st.rTab === 'details', inSD = !inDet && !!sd, inRev = !inDet && !inSD && !!st.revOpen, inList = !inDet && !inSD && !inRev;
     const milestone=P && inDet && d.milestones ? {
-      name:d.t,items:d.milestones(),saved:st.respSent===st.picked,error:st.visitErrors[pid],
+      name:d.t,items:d.milestones(),
       back:()=>{
         const target=this.milestoneOrigin;
         this.setState({rTab:'meds',mTab:'timeline',picked:null,sDet:null,hover:null},()=>{
@@ -3559,10 +3560,6 @@ class Component extends DCLogic {
           if(narrowNow())requestAnimationFrame(restore);
           this.milestoneOrigin=null;
         });
-      },
-      save:()=>{
-        const text='Condition milestone · '+milestone.items.map(m=>m.date).join(', ');
-        this.setState({...saveVisitConcern(st.picked,d.t,text),respSent:st.picked,healthLink:'',healthLinkMessage:''});
       }
     }:null;
     const backTo = (inDet || inSD) && st.revOpen ? T('Reviews', 'Review') : topic === 'story' ? 'all stories' : topic === 'visits' ? 'hospitalizations and visits' : topicLabel0;
