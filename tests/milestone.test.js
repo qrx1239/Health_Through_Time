@@ -74,3 +74,52 @@ test('Negative or improving symptoms never receive problem icons',()=>{
  const text='She never had nausea. She was without pain. She denies trouble breathing. Her cough was gone. Her rash had improved. She felt less tired.';
  assert.deepEqual(excerpts([{text}]).map(x=>x.alert),Array(6).fill(false));
 });
+
+const {visitDetails,patientText,admission}=require('../assets/milestone.js').HTTMilestones;
+function readVisit(raw,careNotes=[],type='hosp'){
+ const event={type,careNotes,visitStart:'2024-02-28',visitEnd:'2024-03-01'};
+ return visitDetails({event,patient:{acute:[event],conds:[]},plainNote:t=>patientText(t,'Elle'),
+   record:{sourceName:'Source',shareSource:{origin:()=>({resource:raw})}}});
+}
+test('Visit box translates admit sources and uses the encounter displays',()=>{
+ const labels={emd:'Through the emergency room',gp:'Sent by your doctor',mp:'Sent by your doctor',outp:'From a clinic visit',
+   'hosp-trans':'Transferred from another hospital',nursing:'From a nursing home',rehab:'From a rehab center',
+   psych:'From a mental health facility',born:'Born in this hospital',other:'Other'};
+ for(const [code,label] of Object.entries(labels)){
+   const v=readVisit({hospitalization:{admitSource:{coding:[{code}]}},participant:[{individual:{display:'Dr Lee'}}],
+     location:[{location:{display:'Ward'}}],serviceProvider:{display:'Hospital'},reasonReference:[{display:'A reason'}]});
+   assert.equal(v.route,label);
+   assert.equal(v.nights,2);
+   assert.equal(v.place,'Hospital');
+   assert.deepEqual(v.reasons,['A reason']);
+   assert.deepEqual(v.doctors,['Dr Lee']);
+ }
+ assert.equal(readVisit({}).route,undefined);
+ assert.equal(readVisit({}).place,'Source');
+ const uc=readVisit({hospitalization:{dischargeDisposition:{coding:[{code:'home'}]}},location:[{location:{display:'Center'}}]},[],'uc');
+ assert.equal(uc.place,'Center');
+ assert.equal(uc.route,'Went home');
+ assert.equal(uc.nights,null);
+});
+test('Only the discharge day supplies instructions and only current symptoms get alerts',()=>{
+ const v=readVisit({},[['2024-02-28','Elle had no nausea. She denies trouble breathing. Start old directions.'],['2024-02-29','She had chest pain.'],
+   ['2024-03-01','She felt better. Start A. Stop B. Take C. Limit D. Avoid E. Do not stop F.'],['2024-03-02','Stop G.']]);
+ assert.deepEqual(v.instructions,['Start A.','Stop B.','Take C.','Limit D.','Avoid E.']);
+ assert.deepEqual(v.symptoms.map(s=>s.alert),[false,false,true]);
+});
+test('Patient wording leaves family and other people alone',()=>{
+ assert.equal(patientText('Elle was tired. She has pain in her hand. Her mother had diabetes.','Elle'),
+   'You were tired. You have pain in your hand. Her mother had diabetes.');
+ assert.equal(patientText('Sam is dizzy. He was at his visit. His brother had nausea.','Sam'),
+   'You are dizzy. You were at your visit. His brother had nausea.');
+});
+test('Admissions prefer explicit references and avoid ambiguous or distant matches',()=>{
+ const er={id:'er',period:{start:'2025-02-01'}}, stay=n=>({period:{start:'2025-02-0'+n},hospitalization:{admitSource:{coding:[{code:'emd'}]}}});
+ const a=stay(1),b=stay(2),c=stay(3);
+ assert.equal(admission(er,[a]),a);
+ assert.equal(admission(er,[b]),b);
+ assert.equal(admission(er,[c]),null);
+ assert.equal(admission(er,[a,b]),null);
+ c.partOf={reference:'Encounter/er'};
+ assert.equal(admission(er,[a,b,c]),c);
+});

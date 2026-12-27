@@ -1584,3 +1584,19 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .medication-action{flex:none;color:#0f6e68;font-size:13px;font-weight:700}
 .medication-list[data-patient=true] .rx-box{background:#e6ecf1;border:1.5px solid #4a6378}
 .medication-list[data-patient=true] .ingredient-single{margin:0 10px 8px}
+
+/* Acute visits use the milestone layout with space for longer field labels. */
+.acute-panel h2{display:flex;align-items:center;gap:9px;font-size:26px;font-weight:850}
+.acute-panel h2 span{flex:none;width:30px;border-radius:50%;text-align:center;color:white;line-height:30px}
+.acute-panel .ms-fields{grid-template-columns:33% minmax(0,1fr)}
+.acute-panel .linkbtn{text-align:left;color:#0f6e68;white-space:normal}
+.acute-panel code.ms-pill{border-radius:6px;font-weight:700}
+.acute-panel .ms-row:last-of-type{border-bottom:0}
+.acute-directions{padding:6px 0 4px 22px}
+.acute-directions strong{display:block;position:relative}
+.acute-directions strong+strong{margin-top:8px}
+.acute-directions strong:before{content:'▸';position:absolute;left:-22px;color:#4a6378}
+@container (max-width:300px){
+ .acute-panel h2{font-size:23px}
+ .acute-panel .ms-fields{grid-template-columns:36% minmax(0,1fr)}
+}

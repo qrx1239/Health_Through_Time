@@ -583,6 +583,11 @@ class Component extends DCLogic {
       const entry=pane.querySelectorAll('[data-sidebar-entry]')[origin.index];
       if(entry && origin.topic===s.sTopic){this.reveal(entry,true);return;}
     }
+    if(pane.querySelector('.acute-panel')){
+      pane.scrollTop=0;
+      this.reveal(document.getElementById('sidecard'));
+      return;
+    }
     const target=s.rTab==='details'?pane.querySelector('[data-reveal="result"]'):
       detail?pane.querySelector(detail.kind==='allergy'?'.htt-allergy-review':'.htt-sidebar-record-detail') || pane.querySelector('.htt-sidebar-record-detail'):
       s.addForm?.open && s.addForm.topic===s.sTopic?pane.querySelector('[data-reveal="add"]'):
@@ -1480,21 +1485,13 @@ class Component extends DCLogic {
       if (!first && last) return 'Ended ' + last;
       return first && last && first !== last ? first + ' to ' + last : first || last;
     }
-    ACUTE.forEach(e => {
-      const dates = visitDates(e.visitStart, e.visitEnd) || ML(e.m);
-      const rows = [['Visit dates', dates]];
-      if (!recordSource && e.stay) rows.push(['Length of stay', e.stay]);
-      for (const [day,text] of e.careNotes || []) rows.push([visitDay(day),text]);
-      if (e.place) rows.push(['Where you went', e.place]);
-      if (!recordSource && e.more) rows.push(['About your visit', e.more]);
-      const related = PT.conds.filter(c => e.rel?.[c.key]?.[0] === 'doc');
-      if (related.length) rows.push(['Conditions listed for this visit', related.map(c => c.name).join('; ')]);
-      const nearby = changes.filter(c => c.m >= e.m - 2 && c.m <= e.m + 1);
-      nearby.forEach(c => rows.push([c.m < e.m ? 'Medicine before your visit' :
-        c.m === e.m ? 'Medicine in the same month' : 'Medicine the next month', c.txt]));
-      putDet(e.id, {t:ENC[e.type][0] + ' · ' + visitReason(e.name), c:ENC[e.type][1], isEvent:true, l:rows, hospitalVisitId:e.id, hospitalVitals:e.vitals,
-        n:nearby.length ? 'These dates can help you review your medicines with your care team.' : ''}, 'ev:' + e.id);
-    });
+    const plainNote=text=>(PT.syntheticDemo && teachingStoryNotes.get(text)) ||
+      window.HTTMilestones.patientText(text,PT.name.split(' ')[0]);
+    for(const event of PT.acute){
+      putDet(event.id,{t:ENC[event.type][0]+' · '+visitReason(event.name),c:ENC[event.type][1],isEvent:true,l:[],
+        visit:()=>window.HTTMilestones.visitDetails({event,patient:PT,record:recordSource,plainNote,
+          fallbackDate:ML(MI(...event.at))})},'ev:'+event.id);
+    }
 
     // unified records
     const added = st.added[pid], conds = st.conds[pid], reports = st.reports[pid];
@@ -1723,7 +1720,7 @@ class Component extends DCLogic {
             updates.push(...byDate.get(date));
           }
           const milestones=()=>[...byDate.keys()].sort().map(date=>window.HTTMilestones.build({
-            condition:s,plainNote:text=>PT.syntheticDemo?(teachingStoryNotes.get(text)||text):text,
+            condition:s,plainNote,
             entries:events.flatMap(e=>e.entries).filter(e=>(e.date||'')===date),
             updates:byDate.get(date),record:recordSource,meds:Object.values(MEDS),date,
             displayDate:showDate(date)||'Date unavailable',openReport:reportId=>openSD('fhir',reportId)()
@@ -3546,7 +3543,16 @@ class Component extends DCLogic {
         goLabel: '', go: null }; } }
     if (SD && SD.kind === 'img') { const I = IMGS[SD.id]; if (I) sd = { title: I.name, color: 'var(--text-2)', tag: '', tagStyle: '', lines: [['Date', ML(I.m)], [T('Result', 'What it showed'), (P && I.plain ? I.plain : I.res) || '—'], [T('Linked condition', 'Listed under'), condName(I.cond)]], goLabel: '', go: null }; }
     const inDet = st.rTab === 'details', inSD = !inDet && !!sd, inRev = !inDet && !inSD && !!st.revOpen, inList = !inDet && !inSD && !inRev;
-    const milestone=P && inDet && d.milestones ? {
+    const milestone=P && inDet && d.visit ? {
+      heading:'Visit details',backLabel:'← Back to hospital stays and visits',visit:d.visit(),color:d.c,
+      back:()=>this.setState({sTopic:'visits',rTab:'meds',picked:null,hover:null,sDet:null,revOpen:false}),
+      open:id=>this.setState({picked:id,hover:id},()=>{
+        const panel=document.querySelector('.acute-panel');
+        panel?.closest('.sidescroll')?.scrollTo?.(0,0);
+        panel?.parentElement.querySelector('.sidebar-back button')?.focus();
+      })
+    }:P && inDet && d.milestones ? {
+      heading:'Condition milestone',backLabel:'← Back to timeline',
       name:d.t,items:d.milestones(),
       back:()=>{
         const target=this.milestoneOrigin;
@@ -4408,13 +4414,6 @@ class Component extends DCLogic {
         labStyle:d.isLabPoint?'lab-field lab-'+(kind||'detail'):'',
         labMeta:d.isLabPoint && meta, labTone:d.isLabPoint && tone || 'date', fills:k===fillAfter ? detailFills:[], v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: d.sourceLines && k === 'Recorded' ? 'condition-update-date' : String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' };
       }),
-      hospitalVisitId:d.hospitalVisitId,
-      hospitalVitals:(d.hospitalVitals || []).slice().sort((a,b) => (a.when || "9999").localeCompare(b.when || "9999")).map(v => {
-        const time = /T(\d{2}):(\d{2})/.exec(v.when);
-        const clock = time ? ' at ' + (+time[1] % 12 || 12) + ':' + time[2] + (+time[1] < 12 ? ' AM' : ' PM') : '';
-        return {date:(visitDay(v.when) || 'Date not listed') + clock, reading:v.reading};
-      }),
-      hasHospitalVitals:!!d.hospitalVitals?.length,
       dIsEvent: !!d.isEvent, dFocus: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, false); }, dBuildAround: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, true); },
       dBuildLabel: T('Open in Build my view with nearby items', 'What changed around this visit?'),
       dHasRev: !!dRev, dRecord: dRev ? dRev.source : '', dHasP: !!(dRev && (dRev.pChoice || dRev.pComment)), dPatient: dRev ? (dRev.pChoice + ' ' + dRev.pComment).trim() : '',

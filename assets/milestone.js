@@ -2,19 +2,128 @@
 (function(root){
   const day=x=>/^\d{4}-\d\d-\d\d/.exec(x||'')?.[0];
   const encounterId=x=>/(?:^|\/)Encounter\/([^/]+)(?:\/_history\/[^/]+)?$/.exec(x?.reference||'')?.[1];
-  const symptoms=/\b(nausea|vomiting|swelling|swollen|short of breath|breathless|trouble breathing|dizzy|dizziness|shaky|tired|fatigue|thirsty|chest pain|cough|pain|rash)\b/i;
-  function excerpts(notes){
+  const symptomWords='nausea|vomiting|swelling|swollen|short of breath|breathless|trouble breathing|dizzy|dizziness|shaky|tired|fatigue|thirsty|chest pain|cough|pain|rash';
+  const symptoms=new RegExp('\\b('+symptomWords+')\\b','i');
+  const extraSymptoms='gained (?:\\d+(?:\\.\\d+)?|[a-z-]+) pounds?|ankles swelled|sleep sitting up|fluid buildup|fever|diarrhea';
+  const visitSymptoms=new RegExp('\\b('+symptomWords+'|'+extraSymptoms+')\\b','i');
+  function excerpts(notes,pattern=symptoms){
     const seen=new Set(),out=[];
     for(const {text,condition} of notes){
       for(const line of (text||'').split(/(?<=[.!?])\s+/)){
         const sentence=line.trim();
-        if(!symptoms.test(sentence)||seen.has(sentence))continue;
+        if(!pattern.test(sentence)||seen.has(sentence))continue;
         seen.add(sentence);
-        const uncertain=/\b(no|not|never|none|negative|absent|free of|no longer|denies|denied|without|less|better|decreased|gone|relieved|settled|resolved|improved|eased|discussed|possible|if|risk|may|might|family|mother|father|history|monitor|watch|prevent)\b/i.test(sentence);
+        const uncertain=/\b(no|not|never|none|negative|absent|free of|no longer|didn.t|doesn.t|wasn.t|hasn.t|isn.t|deny|denies|denied|without|less|better|decreased|gone|relieved|settled|resolved|improved|eased|discussed|possible|if|risk|may|might|family|mother|father|history|monitor|watch|prevent)\b/i.test(sentence);
         out.push({sentence,condition,alert:!uncertain && /\b(reports?|reported|had|felt|made|trouble|left|were|was|because|with|swelled|worsening)\b/i.test(sentence)});
       }
     }
     return out;
+  }
+  // Adapt only patient-facing text. Keep references to relatives and other people intact.
+  function patientText(text,first){
+    if(!text)return text;
+    const name=first && /^[\p{L}’'-]{2,}$/u.test(first)?new RegExp('\\b'+first+"(['’]s)?\\b",'g'):null;
+    return text.split(/(?<=[.!?])(?=\s)/).map(line=>{
+      if(/^(?:the |a )?(?:doctor|clinician|nurse|provider|specialist|dr\.)\b.*\b(?:she|he|his|her)\b/i.test(line.trim()))return line;
+      if(/\b(mother|father|parent|partner|husband|wife|sister|brother|daughter|son|family|caregiver|friend|grandmother|grandfather)\b/i.test(line))return line;
+      const pronoun=(word,possessive,i)=>!line.slice(0,i).trim()?(possessive?'Your':'You'):(possessive?'your':'you');
+      if(name)line=line.replace(name,(word,possessive,i)=>{
+        // A name can also be a date or a verb in a clinical note.
+        if(!possessive && /^(May|Will|Rose|Bill|Mark|Hope|Summer|Fall)$/i.test(word) &&
+          !/^ (?:was|has|is|had|felt|reported|went|took)\b/.test(line.slice(i+word.length)))return word;
+        return pronoun(word,possessive,i);
+      });
+      return line.replace(/\b(she|he|her|his|him)\b/gi,(word,_,i)=>{
+        if(/\b(doctor|nurse|clinician|specialist|team|provider|pharmacist)\b/i.test(line.slice(0,i)) && /^(she|he)$/i.test(word))return word;
+        const object=/^her$/i.test(word)&&(/(?:told|gave|asked|saw|helped|advised)\s+$/i.test(line.slice(0,i))||/^[.,;!?]|^$/.test(line.slice(i+word.length)));
+        return pronoun(word,/^(her|his)$/i.test(word)&&!object,i);
+      }).replace(/\b(you) (was|has|is|feels|reports|takes|needs|denies|does)\b/gi,(_,who,verb)=>
+        who+' '+({was:'were',has:'have',is:'are',feels:'feel',reports:'report',takes:'take',needs:'need',denies:'deny',does:'do'})[verb.toLowerCase()]);
+    }).join('');
+  }
+  const admissions={emd:'Through the emergency room',gp:'Sent by your doctor',mp:'Sent by your doctor',outp:'From a clinic visit',
+    'hosp-trans':'Transferred from another hospital',nursing:'From a nursing home',rehab:'From a rehab center',
+    psych:'From a mental health facility',born:'Born in this hospital',other:'Other'};
+  const dispositions={home:'Went home',alt_home:'Went to another home',other_hcf:'Transferred to another care facility',
+    hosp:'Went to hospice care',long:'Went to long-term care',aad:'Left against medical advice',exp:'Died during the visit',
+    psy:'Went to a mental health facility',rehab:'Went to a rehab center',snf:'Went to a skilled nursing facility',oth:'Other'};
+  function describe(concept,labels){
+    const code=concept?.coding?.find(c=>Object.hasOwn(labels,c.code))?.code;
+    return (code&&labels[code])||concept?.text||concept?.coding?.[0]?.display;
+  }
+  const daysBetween=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
+  function admission(visit,stays){
+    const linked=stays.filter(s=>visit.id && encounterId(s.partOf)===visit.id);
+    if(linked.length)return linked.length===1?linked[0]:null;
+    const date=day(visit.period?.start);
+    const candidates=stays.filter(s=>!s.partOf && s.hospitalization?.admitSource?.coding?.some(c=>c.code==='emd') &&
+      [0,1].includes(daysBetween(date,day(s.period?.start))));
+    return candidates.length===1?candidates[0]:null;
+  }
+  function directions(text){
+    const out=[];
+    for(const sentence of text.split(/(?<=[.!?])\s+|\n+/)){
+      // Keep complete instructions, including qualifications. Never strip a negative or a condition.
+      const line=sentence.trim().replace(/^[•*-]\s*/,'');
+      if(/^(?:(?:please|you should|you were told to) )?(?:start|stop|take|limit|avoid)\b/i.test(line) ||
+         /^new (?:[\w-]+ ){0,5}directions:/i.test(line))out.push(line);
+      else{
+        const match=/^You went home with (new (?:[\w-]+ ){0,5}directions: .+)$/i.exec(line);
+        if(match)out.push('N'+match[1].slice(1));
+      }
+    }
+    return out;
+  }
+  function visitDetails({event,patient,record,plainNote=text=>text,fallbackDate}){
+    const origin=row=>record?.shareSource.origin(row)?.resource;
+    const raw=origin(event)||{},hospital=event.type==='hosp';
+    const start=day(event.visitStart),end=day(event.visitEnd);
+    const nights=daysBetween(start,end);
+    const format=(date,opts)=>new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',...opts});
+    let dates=start?format(start,{year:'numeric'}):fallbackDate;
+    if(nights>0){
+      dates=(start.slice(0,7)===end.slice(0,7)?format(start)+'–'+Number(end.slice(8))+', '+end.slice(0,4):
+        format(start,{year:start.slice(0,4)===end.slice(0,4)?undefined:'numeric'})+' – '+format(end,{year:'numeric'}));
+    }
+    const reasons=[...(raw.reasonCode||[]).map(r=>r.text||r.coding?.[0]?.display),...(raw.reasonReference||[]).map(r=>r.display)].filter(Boolean);
+    if(!record&&event.name)reasons.push(event.name);
+    const stays=hospital?[]:patient.acute.filter(e=>e.type==='hosp'&&origin(e));
+    const next=hospital?null:admission(raw,stays.map(origin));
+    const diagnoses=[],notes=[...(event.careNotes||[])];
+    const refs=(raw.diagnosis||[]).map(d=>d.condition?.reference?.split('Condition/')[1]?.split('/')[0]).filter(Boolean);
+    for(const c of patient.conds){
+      const sources=(c.sourceRecords||[]).map(s=>s.resource);
+      const linked=sources.filter(r=>raw.id && encounterId(r.encounter)===raw.id);
+      const direct=sources.filter(r=>refs.includes(r.id));
+      if(direct.length||linked.length||event.rel?.[c.key]?.[0]==='doc'){
+        const data=direct.length?direct:linked.length?linked:sources;
+        const code=data.flatMap(r=>r.code?.coding||[]).find(x=>/\/icd-10(?:-cm)?$/i.test(x.system))?.code;
+        diagnoses.push({name:c.name,code,rank:direct.length?refs.indexOf(direct[0].id):Infinity});
+      }
+      for(const r of sources){
+        if(!raw.id || !(r.encounter?linked.includes(r):r.evidence?.some(e=>e.detail?.some(d=>encounterId(d)===raw.id))))continue;
+        for(const note of r.note||[])if(note.text)notes.push([note.time||r.recordedDate,note.text]);
+      }
+    }
+    const symptoms=[],instructions=new Set(),seen=new Set();
+    for(const [when,text] of notes){
+      const date=day(when);
+      if(!start||!date||date<start||date>(end||start))continue;
+      const plain=plainNote(text);
+      for(const item of excerpts([{text:plain}],visitSymptoms)){
+        if(seen.has(item.sentence))continue;
+        seen.add(item.sentence);
+        symptoms.push({...item,date:format(date)});
+      }
+      if(date===end)for(const line of directions(plain))instructions.add(line);
+    }
+    return {type:event.type,title:{hosp:'Hospital stay',er:'Emergency visit',uc:'Urgent care visit'}[event.type],
+      dates,nights:hospital&&nights>0?nights:null,reasons,
+      route:hospital?describe(raw.hospitalization?.admitSource,admissions):describe(raw.hospitalization?.dischargeDisposition,dispositions),
+      next:next&&stays.find(e=>origin(e).id===next.id)?.id,
+      place:raw.serviceProvider?.display||raw.location?.find(x=>x.location?.display)?.location.display||record?.sourceName||event.place,
+      doctors:(raw.participant||[]).map(x=>x.individual).filter(x=>x?.display&&!/Patient|RelatedPerson/.test(x.reference||'')).map(x=>x.display),
+      diagnoses:diagnoses.sort((a,b)=>a.rank-b.rank),symptoms,instructions:[...instructions],discharge:end&&format(end)};
   }
   function activity(name,detail){
     if(!/rheumatoid arthritis/i.test(name))return;
@@ -218,6 +327,8 @@
     const medications=exact?medicationChanges(meds,exact,belongs,pt.conds):[];
     const shortName=conditionName(condition.name);
     const advice=instructions(symptomNotes,medications);
+    for(const row of advice)row.quote=plainNote(row.quote);
+    for(const med of medications)if(med.reason)med.reason=plainNote(med.reason);
     const why=explanations(notes.map(n=>plainNote(n.value)),shortName,status,medications,evidence,meds,pt,origin,labs.comparisons);
     const changes=updates.filter(x=>!x.terms&&x!==status&&!/^NYHA class (IV|III|II|I)$/i.test(x.value));
     const stage=selected.find(r=>day(r.recordedDate)===exact && r.stage?.length)?.stage[0].summary?.text;
@@ -228,10 +339,10 @@
       const text=plain===n.text?plain:plain.replace(/^Your A1c fell to [\d.]+%, but (nausea)\b/i,'Nausea');
       return {...n,text};
     }));
-    return {date:displayDate,exact,clinic,clinician,visitType,reasons,status,previous,notes,reports,changes,level,
+    return {date:displayDate,exact,clinic,clinician,visitType,reasons,status,previous,notes:notes.map(n=>({...n,value:plainNote(n.value)})),reports,changes,level,
       symptoms,medications,advice,why,...labs};
   }
-  root.HTTMilestones={build,activity,excerpts,direction,medicationChanges,results,symptoms};
+  root.HTTMilestones={patientText,visitSymptoms,visitDetails,admission,directions,build,activity,excerpts,direction,medicationChanges,results,symptoms};
 })(typeof window==='undefined'?module.exports:window);
 
 if(typeof window!=='undefined'){
@@ -320,5 +431,28 @@ if(typeof window!=='undefined'){
         m.notes.flatMap(n=>n.links.map(l=>link(l.text,l.go))))
     );
   }
-  window.HTTMilestonePanel=({model})=>h(preact.Fragment,null,model.items.map(m=>checkIn(m,model.name)));
+  function visitPanel({visit:v,color,open}){
+    const field=(label,...values)=>h(preact.Fragment,null,el('b','',label),box('',values.some(Boolean)?
+      values.map(x=>box('',x)):el('i','','Not listed in this record')));
+    const section=title=>el('h3','ms-section',title);
+    const missing=text=>box('ms-muted',text);
+    return h('article',{class:'ms-panel acute-panel',key:v.type+v.dates},
+      h('h2',{style:{color}},h('span',{'aria-hidden':true,style:{background:color}},'+'),v.title),
+      box('ms-visit',box('ms-date',v.dates,v.nights&&el('b','ms-pill',v.nights+(v.nights===1?' night':' nights'))),
+        box('ms-fields',field('Reason',...v.reasons),
+          field(v.type==='hosp'?'Admitted from':'What happened next',v.next?link('Admitted to the hospital',()=>open(v.next)):v.route),
+          field(v.type==='uc'?'Clinic':'Hospital',v.place),field('Doctor',...v.doctors))),
+      section('Symptoms'),
+      v.symptoms.length?v.symptoms.map(x=>box('ms-item',
+        h('span',{class:'ms-icon'+(x.alert?' stop':''),'aria-hidden':true},x.alert?'!':'•'),
+        box('',x.sentence.split(window.HTTMilestones.visitSymptoms).map((word,i)=>i%2?el('strong','',word):word),
+          el('small','','From your care team’s note · '+x.date)))):missing('No symptoms were written in this record.'),
+      section('Diagnoses'),
+      v.diagnoses.length?v.diagnoses.map(x=>box('ms-row',el('strong','',x.name),x.code&&el('code','ms-pill',x.code))):
+        missing('No diagnoses listed for this visit.'),
+      section('Directions when you went home'),
+      v.instructions.length?box('acute-directions',v.instructions.map(line=>el('strong','',line)),
+        el('small','','From your care team’s discharge note · '+v.discharge)):missing('Directions not available in this record'));
+  }
+  window.HTTMilestonePanel=({model})=>model.visit?visitPanel(model):h(preact.Fragment,null,model.items.map(m=>checkIn(m,model.name)));
 }
