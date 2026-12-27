@@ -751,7 +751,7 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-compact-header:not(:has(.htt-inline-records)) .htt-compact-share-cell:has(.htt-visit-status:empty) { padding-bottom: 0; }
 
 .htt-patient-notice {
-  display: grid; justify-items: end; gap: 7px; margin-top: 8px; max-width: 100%;
+  display: grid; justify-items: end; gap: 2px; margin-top: 8px; max-width: 100%;
   font-size: 13.5px; line-height: 1.4; color: var(--text);
 }
 .htt-patient-notice .htt-record-retrieved, .htt-notice-line, .htt-attention-line {
