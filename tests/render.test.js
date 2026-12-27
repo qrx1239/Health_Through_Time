@@ -3438,6 +3438,40 @@ async function saveExample(w){
   assert.doesNotMatch(JSON.stringify(stored),/class-demo|rx-a|Class Demo|1960-03-15|Example medicine|One tablet daily|example.org/);
   return stored;
 }
+test('Remember answers shows the current storage status and shared-computer warning',async()=>{
+ const {w}=await rememberOpen();
+ try{
+  const group=w.document.querySelector('.remember-answers');
+  const status=group.querySelector('[aria-live="polite"]');
+  assert.equal(status.textContent,'Right now: saved in this tab only');
+  for(const checked of [false,true]){
+   if(checked)await rememberClick(rememberBox(w));
+   assert.equal(rememberBox(w).checked,checked);
+   assert.match(group.querySelector('#remember-warning').textContent,/Leave unchecked on shared computers/);
+  }
+  assert.equal(status.textContent,'Saved on this device up to 90 days');
+ }finally{w.close();}
+});
+test('What gets saved opens and closes four details without enabling device storage',async()=>{
+ const {w}=await rememberOpen();
+ try{
+  const group=w.document.querySelector('.remember-answers');
+  const toggle=group.querySelector('.remember-info');
+  assert.match(toggle.textContent,/What gets saved/);
+  assert.equal(toggle.getAttribute('aria-expanded'),'false');
+  assert(!group.querySelector('ul'));
+  await rememberClick(toggle);
+  assert.equal(toggle.getAttribute('aria-expanded'),'true');
+  assert.deepEqual([...group.querySelectorAll('li')].map(el=>el.textContent),[
+   'Your entries, reviews, questions, and saved timelines','Anyone using this browser can open them',
+   'Never changes your records or gets shared','Signing out keeps them. Clear them with Reset demo on the patient picker'
+  ]);
+  await rememberClick(toggle);
+  assert(!group.querySelector('ul'));
+  assert.equal(rememberBox(w).checked,false);
+  assert.equal(w.localStorage.length,0);
+ }finally{w.close();}
+});
 test('Device memory is opt-in, scoped to the server and expires after 90 days',async()=>{
   const {w}=await rememberOpen();
   const stored=await saveExample(w);

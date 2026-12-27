@@ -136,10 +136,23 @@ button{font-family:inherit}
 .medication-note[open] summary:after{transform:translateY(2px) rotate(225deg)}
 .medication-note summary:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .medication-note p{margin:2px 0 6px;padding:6px 0 6px 10px;border-left:2px solid var(--med-bar-border);font-size:13px;line-height:1.5}
-.remember-answers{font-size:14px;line-height:1.4;margin:8px 0}
-.remember-answers label{font-weight:600;cursor:pointer}
-.remember-answers input{width:18px;height:18px;vertical-align:middle;accent-color:var(--link)}
-.remember-answers small{display:block;color:var(--text-2);margin:4px 0}
+.remember-answers{font-size:14px;line-height:1.4;margin:8px 0;container-type:inline-size}
+.remember-answers label{display:flex;align-items:flex-start;gap:7px;font-weight:650;cursor:pointer}
+.remember-answers input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--link)}
+.remember-status,#remember-warning{display:flex;align-items:baseline;gap:7px;margin-top:4px}
+.remember-status{color:#3b4745;font-size:13.5px}
+.remember-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#8a9592}
+.remember-answers:has(input:checked) .remember-dot{background:#2e7d5b}
+#remember-warning{color:#ae424f;font-size:13px;font-weight:650}
+.remember-alert{flex:none;width:16px;line-height:16px;border-radius:50%;background:#ae424f;color:white;text-align:center;font-size:12px}
+.remember-info{display:block;margin:2px 0 0;padding:3px 0;border:0;background:none;color:#0f6e68;cursor:pointer;font-family:inherit;font-weight:650;font-size:13px;line-height:1.4;text-decoration:underline}
+.remember-arrow{display:inline-block;margin-left:4px;font-size:16px;line-height:1;vertical-align:2px}
+.remember-info[aria-expanded=true] .remember-arrow{vertical-align:-3px}
+.remember-list{margin:6px 0 0;padding:10px 10px 10px 27px;background:#f6f4f0;color:#3b4745;border-radius:10px;font-size:13px}
+.remember-list li+li{margin-top:3px}
+@container (min-width: 300px){.remember-answers>:not(label){margin-left:25px}}
+@container (max-width: 279px){.remember-answers label{font-family:Arial,sans-serif;font-size:13px;letter-spacing:-.2px;gap:5px}#remember-warning{font-family:Arial,sans-serif;letter-spacing:-.2px;gap:4px}}
+@container (max-width: 259px){.remember-answers label{letter-spacing:-.45px}#remember-warning{font-size:12px}}
 .med-cleared-note{color:var(--review-ink);font-size:13px;font-weight:600}
 .medication-copy{display:contents}
 .refill-line,.refill-note{display:block;font-size:12px;line-height:1.45;color:var(--text-2)}

@@ -4134,6 +4134,10 @@ class Component extends DCLogic {
       canRemember:!!(P&&!deceased&&window.HTT_REMEMBER?.index(recordSource)),remember:!!st.remember,
       rememberMessage:st.rememberMessage||'',forgetAnswers:()=>this.forgetAnswers(),
       toggleRemember:e=>this.toggleRemember(e.target.checked),
+      rememberStatus:st.remember?'Saved on this device up to 90 days':'Right now: saved in this tab only',
+      rememberInfo:!!st.rememberInfo,rememberExpanded:String(!!st.rememberInfo),
+      rememberArrow:st.rememberInfo?'⌃':'⌄',
+      toggleRememberInfo:()=>this.setState({rememberInfo:!this.state.rememberInfo}),
       allergyStorage:st.remember?'Your answers are saved on this device. They do not change the original allergy record.':'Your answers stay in this session. They do not change the original allergy record.',
       savedWhere:st.remember?"Saved on this device for up to 90 days after your last visit. Sign-out keeps saved entries. Use Reset demo on the patient picker to clear them.":"Saved in this tab only. This choice won’t change your records or be shared.",
       signedInAs: recordSource ? pname + (recordSource?.isClassroomFile ? ' (fictional case)' : ' (sandbox patient)') : P ? pname : byLabel, signOutNote: false, signOut: () => {
