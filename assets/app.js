@@ -1233,6 +1233,10 @@ class Component extends DCLogic {
     const narrowNow = () => { try { return window.matchMedia('(max-width: 900px)').matches; } catch (e) { return false; } };
     const pick = (id, hid) => event => {
       const mobile=narrowNow();
+      if(det[id]?.milestones){
+        const flag=event?.currentTarget, row=flag?.closest('.tlrow');
+        this.milestoneOrigin={row:row?.id,index:Array.from(row?.querySelectorAll('[data-event-marker="milestone"]')||[]).indexOf(flag)};
+      }
       const close=this.state.picked===id && this.state.rTab==='details' && !mobile;
       if(mobile) this.timelineOrigin=(event?.currentTarget || document.activeElement)?.closest('.tlrow')?.id;
       this.setState({
@@ -1646,6 +1650,10 @@ class Component extends DCLogic {
             }).map(lab=>({text:'See your '+lab.name+' over time',go:()=>showTrend.call(this,lab.key)}));
             return {label:"In your care team's words",value:note,terms,hasTerms:terms.length>0,links};
           }
+          if(kind==='severity'||kind==='stage'){
+            const activity=window.HTTMilestones.activity(s.name,detail);
+            if(activity)return activity;
+          }
           const [old,next] = detail.split(' → ');
           const classes = ['I','II','III','IV'];
           const levels = ['No symptoms with normal activity','Symptoms with everyday activity','Symptoms with lighter activity','Symptoms even at rest'];
@@ -1700,7 +1708,12 @@ class Component extends DCLogic {
             updates.push({label:'Recorded',value:showDate(date) || 'Date unavailable'});
             updates.push(...byDate.get(date));
           }
-          putDet(id,{t:s.name,c:'var(--link)',l:[], conditionUpdates:updates, sourceLines:lines, n:''},'dx:'+s.key);
+          const milestones=()=>[...byDate.keys()].sort().map(date=>window.HTTMilestones.build({
+            condition:s,entries:events.flatMap(e=>e.entries).filter(e=>(e.date||'')===date),
+            updates:byDate.get(date),record:recordSource,meds:Object.values(MEDS),date,
+            displayDate:showDate(date)||'Date unavailable',openReport:reportId=>openSD('fhir',reportId)()
+          }));
+          putDet(id,{milestones,t:s.name,c:'var(--link)',l:[], conditionUpdates:updates, sourceLines:lines, n:''},'dx:'+s.key);
           const onsetOnly=events.every(e=>e.kind==='onset'), endedOnly=events.every(e=>e.kind==='ended');
           return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'var(--text-muted)':'var(--link)',tip),{milestoneName:milestoneValue(events),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid var(--link)':'1.5px solid #fff'});
         });
@@ -3451,6 +3464,26 @@ class Component extends DCLogic {
         goLabel: '', go: null }; } }
     if (SD && SD.kind === 'img') { const I = IMGS[SD.id]; if (I) sd = { title: I.name, color: 'var(--text-2)', tag: '', tagStyle: '', lines: [['Date', ML(I.m)], [T('Result', 'What it showed'), (P && I.plain ? I.plain : I.res) || '—'], [T('Linked condition', 'Listed under'), condName(I.cond)]], goLabel: '', go: null }; }
     const inDet = st.rTab === 'details', inSD = !inDet && !!sd, inRev = !inDet && !inSD && !!st.revOpen, inList = !inDet && !inSD && !inRev;
+    const milestone=P && inDet && d.milestones ? {
+      name:d.t,items:d.milestones(),saved:st.respSent===st.picked,error:st.visitErrors[pid],
+      back:()=>{
+        const target=this.milestoneOrigin;
+        this.setState({rTab:'meds',mTab:'timeline',picked:null,sDet:null,hover:null},()=>{
+          const restore=()=>{
+            const row=document.getElementById(target?.row);
+            const flag=row?.querySelectorAll('[data-event-marker="milestone"]')[target?.index];
+            if(flag)this.reveal(flag,true);
+          };
+          restore();
+          if(narrowNow())requestAnimationFrame(restore);
+          this.milestoneOrigin=null;
+        });
+      },
+      save:()=>{
+        const text='Condition milestone · '+milestone.items.map(m=>m.date).join(', ');
+        this.setState({...saveVisitConcern(st.picked,d.t,text),respSent:st.picked,healthLink:'',healthLinkMessage:''});
+      }
+    }:null;
     const backTo = (inDet || inSD) && st.revOpen ? T('Reviews', 'Review') : topic === 'story' ? 'all stories' : topic === 'visits' ? 'hospitalizations and visits' : topicLabel0;
     // Sharing uses confirmed diagnoses, independently of timeline display preferences.
     const shareDiagnoses = CHRONIC_CONDS.filter(c => recordSource ? c.shareDiagnosis === true : !c.custom && c.status.v === 'confirmed');
@@ -3946,7 +3979,7 @@ class Component extends DCLogic {
         this.setState({ medReviewGuide:false, sTopic:selected, sDet:null, rTab:'meds', revOpen:false, changed:selected==='changed', revFilter:selected==='done'?'done':this.state.revFilter });
       },
       tBg: 'var(--link)', tLine: 'var(--link)', tColor: 'var(--link)', tBorder: 'var(--border)',
-      vReview: inRev || (inList && topic === 'done'), revBack: inRev, vDetails: inDet, vSDet: inSD, vMeds: inList && topic === 'meds', vChanged: inList && topic === 'changed', vPatientNotes: inList && topic === 'patientNotes', vGeneric: inList && topic !== 'patientNotes' && topic !== 'meds' && topic !== 'changed' && topic !== 'done' && topic !== 'sources' && !DATED, vSources: inList && topic === 'sources', vDated: inList && DATED, dGroups, dEmpty: !panelNote && dGroups.length === 0,
+      vReview: inRev || (inList && topic === 'done'), revBack: inRev, milestone, standardSide:!milestone, vDetails: inDet, vSDet: inSD, vMeds: inList && topic === 'meds', vChanged: inList && topic === 'changed', vPatientNotes: inList && topic === 'patientNotes', vGeneric: inList && topic !== 'patientNotes' && topic !== 'meds' && topic !== 'changed' && topic !== 'done' && topic !== 'sources' && !DATED, vSources: inList && topic === 'sources', vDated: inList && DATED, dGroups, dEmpty: !panelNote && dGroups.length === 0,
       panelNote, tItems, tEmpty: !panelNote && tItems.length === 0, tHasNote: !panelNote && !!tNotes[topic] && (DATED ? dGroups.length > 0 : tItems.length > 0), tNote: tNotes[topic] || '',
       ...(() => {
         const allergy=SD?.kind==='allergy' ? ALG.find(x=>x.id===SD.id) : null;

@@ -1370,3 +1370,44 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .patient-info-field.lab-caution {border-top:1px solid #d9dfde;margin-top:6px}
 .lab-caution .patient-info-label {background:none;border:0;padding:0}
 .lab-caution .patient-info-value {color:#475c5a;font-size:14px}
+
+/* Condition check-ins */
+.ms-header,.ms-sub{color:white;font-weight:750;line-height:1.25}
+.ms-header{font-size:22px}
+.ms-sub{font-size:15px;border-left:3px solid white;padding-left:10px}
+.ms-panel{font-size:15px;line-height:1.45;color:#162422;overflow-wrap:anywhere;min-width:0}
+.ms-panel h2{font-size:20px;line-height:1.25;margin:0;color:#103b3b}
+.ms-name{color:#546461;font-weight:600;margin:4px 0 10px}
+.ms-panel h4,.ms-clinic b{font-size:12px;letter-spacing:.035em;text-transform:uppercase;color:#546461}
+.ms-panel h4{margin:18px 0 6px}
+.ms-clinic{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;background:#f7f5f1;padding:10px;border-radius:10px;font-size:14px;align-items:baseline}
+.ms-clinic i,.ms-muted,.ms-panel small{color:#566562}
+.ms-panel small{display:block;font-size:13px;margin-top:3px;font-weight:400}
+.ms-card{padding:11px 12px;border-radius:10px;background:#f1f3f3;margin:7px 0}
+.ms-card.improved,.ms-pill.start{background:#e6f2ec}
+.ms-card.worse,.ms-card.attention,.ms-pill.stop{background:#fbedee}
+.ms-banner{margin-top:12px;border-left:5px solid #64716f;font-weight:600}
+.ms-banner b{font-size:13px;display:block;text-transform:uppercase;margin-bottom:4px}
+.ms-banner.improved{border-color:#2e7d5b}
+.ms-banner.worse{border-color:#ae424f}
+.ms-panel .good,.ms-banner.improved b,.ms-pill.start{color:#1f6b47}
+.ms-panel .bad,.ms-banner.worse b,.ms-pill.stop{color:#9b3443}
+.ms-icon{display:inline-block;background:#ae424f;color:white;border-radius:50%;text-align:center;width:21px;margin-right:4px}
+.ms-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 8px;padding:8px 0;border-bottom:1px solid #e6e2da;font-size:14px}
+.ms-row>div{flex:1 1 120px}
+.ms-panel>.ms-row,.ms-fold{padding:10px;border:1px solid #e6e2da;border-radius:10px;margin:7px 0}
+.ms-pill{padding:3px 7px;font-size:12px;border-radius:7px;background:#f2f1ee;color:#475653}
+.ms-pill.change{background:#f6efde;color:#654b20}
+.ms-panel table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:14px}
+.ms-panel td,.ms-panel th{width:29%;text-align:right;padding:7px 2px;vertical-align:top;border-bottom:1px solid #e6e2da}
+.ms-panel th:first-child{width:42%;text-align:left}
+.ms-panel thead th{color:#52615e;font-size:12px}
+.ms-fold summary{cursor:pointer;display:flex;justify-content:space-between;gap:4px;font-weight:700;min-height:32px;align-items:center}
+.ms-fold summary span{color:var(--link);font-size:13px;flex-shrink:0}
+.ms-fold:not([open])>summary .ms-hide,.ms-fold[open]>summary .ms-show{display:none}
+.ms-fold button.linkbtn{display:block;text-align:left;margin:8px 0;min-height:32px;white-space:normal;font-weight:650}
+.ms-panel+.ms-panel{border-top:2px solid #ddd;padding-top:15px}
+.sidebar-save-actions .ms-save{background:#14211f;color:white;width:100%;justify-content:center;min-height:42px}
+.ms-symbol{display:inline-block;margin-right:5px}
+.ms-card.improved .ms-symbol{color:#1f6b47}
+.ms-card.worse .ms-symbol{color:#9b3443}

@@ -4593,3 +4593,61 @@ test('sharing actions remain outside the scrolling pane on all three steps',asyn
   assert.match(css,/#htt-sharing-dialog \.flow-body\s*\{[^}]*overflow:auto/);
   assert.match(css,/#htt-sharing-dialog \.flow-primary\s*\{background:#B23A48/);
 });
+
+test('Condition check-in opens from the timeline, keeps details collapsed and returns focus',async()=>{
+ const data={};
+ for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
+ const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+ try{
+   const d=w.document;
+   const flag=d.querySelector('[data-event-marker="milestone"][aria-label*="May 2025"]');
+   flag.click();await settle();
+   const panel=d.querySelector('.ms-panel');
+   assert.equal(d.querySelector('.ms-sub').textContent,'Condition milestone');
+   assert(!d.querySelector('#topicSel'));
+   assert.match(panel.textContent,/Check-in · May 13, 2025/);
+   assert.match(panel.textContent,/Not listed in this record/);
+   assert.match(panel.textContent,/Symptoms now show up with everyday activity/);
+   assert.match(panel.querySelector('.improved').textContent,/Improved/);
+   assert.match(panel.textContent,/Semaglutide injection pen.*nausea.*Stopped/);
+   assert.match(panel.textContent,/30%.*42%.*2,100 pg.mL.*540 pg.mL/);
+   assert.match(panel.textContent,/50–70%/);
+   assert.equal(panel.querySelector('details').open,false);
+   panel.querySelector('summary').click();await settle();
+   assert.equal(panel.querySelector('summary').getAttribute('aria-expanded'),'true');
+   assert.match(panel.textContent,/124.72 mmHgNo range listed/);
+   assert.match(panel.textContent,/7.6%Above range/);
+   assert.match(panel.textContent,/4.5 mmol.LIn range/);
+   button(w,'Save for my visit').click();await settle();
+   assert(button(w,'Saved for my visit'));
+   button(w,'← Back to timeline').click();await settle();
+   assert(d.querySelector('#topicSel'));
+   assert.equal(d.activeElement,flag);
+   flag.click();await settle();
+   d.querySelector('.ms-panel summary').click();
+   button(w,'Open the Echocardiogram report').click();
+   await settle();
+   assert.match(d.querySelector('#sidecard').textContent,/Heart ultrasound.*42%/);
+   assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+
+for(const [file,marker,expected] of [['specialty-ra','Moderate activity','Improved'],['oncology-crc','Stage IVB','Stage IVA → Stage IVB']]){
+ test('Condition check-in uses the recorded scale and hides empty sections for '+file,async()=>{
+   const data={};
+   for(const {resource:r} of require('../assets/cases/'+file+'.json').entry)(data[r.resourceType]??=[]).push(r);
+   const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+   try{
+     const d=w.document;
+     button(w,'All time').click();await settle();
+     const label=[...d.querySelectorAll('.milestone-dot-label')].find(x=>x.textContent===marker);
+     label.nextElementSibling.click();await settle();
+     const panel=d.querySelector('.ms-panel');
+     assert(panel.textContent.includes(expected),panel.textContent);
+     assert(!panel.textContent.includes('Heart strain test'));
+     for(const title of panel.querySelectorAll('h4'))assert(title.nextElementSibling && title.nextElementSibling.tagName!=='H4');
+     if(file==='oncology-crc')assert(!panel.querySelector('.ms-banner'));
+     assert.deepEqual(errors,[]);
+   }finally{w.close();}
+ });
+}
