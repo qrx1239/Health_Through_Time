@@ -1542,3 +1542,33 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
  .am-actions button{padding-inline:6px}
 }
 @media(max-width:600px){.am-form :is(input[type=text],select,textarea){font-size:16px}}
+
+/* Separate patient prescriptions from the surrounding sidebar controls. */
+.medication-list{display:contents}
+.medication-list[data-patient=true]{
+ display:flex;flex-direction:column;gap:8px;min-width:0;
+ background:#f1eee8;border-radius:12px;margin-inline:-8px;padding:10px 8px
+}
+.medication-list[data-patient=true] .medication-card{
+ background:white!important;border-color:#ddd7cc;border-radius:12px;
+ border-left-width:5px;padding:0;box-shadow:0 1px 3px rgba(20,33,31,.08)
+}
+.medication-list[data-patient=true] .medication-card+.medication-card{margin-top:8px}
+.medication-list[data-patient=true] .medication-card:has([data-med-review]){
+ box-shadow:0 4px 14px rgba(20,33,31,.14)
+}
+.medication-list[data-patient=true] .medication-card-button{
+ padding:10px 12px;box-sizing:border-box;gap:3px;overflow-wrap:anywhere
+}
+.medication-list[data-patient=true] .medication-heading{align-items:baseline;gap:3px 5px}
+.medication-list[data-patient=true] .medication-name{font-size:18px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.medication-list[data-patient=true] .medication-state{margin-left:auto}
+.medication-list[data-patient=true] .medication-status{font-size:10.5px;padding:2px 6px}
+.medication-list[data-patient=true] .medication-product{color:#4a5654;font-size:14px}
+.medication-list[data-patient=true] .medication-dose{color:#14211f;font-size:14px}
+.medication-list[data-patient=true] .htt-medication-origin{background:#e6ecf1;color:#4a6378;border-radius:6px;font-size:10.5px;padding:2px 6px}
+.medication-foot{display:flex;align-items:baseline;justify-content:space-between;gap:5px;border-top:1px solid #eeeae3;margin-top:5px;padding-top:6px}
+.medication-foot .refill-line:not([data-gap=true]){color:#5f6b68}
+.medication-action{flex:none;color:#0f6e68;font-size:13px;font-weight:700}
+.medication-list[data-patient=true] .rx-box{background:#e6ecf1;border:1.5px solid #4a6378}
+.medication-list[data-patient=true] .ingredient-single{margin:0 10px 8px}

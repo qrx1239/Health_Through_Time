@@ -1539,7 +1539,7 @@ class Component extends DCLogic {
       if (a.link) { addLink(a.link, a.sec, 'doc', 'Linked to this condition by ' + who + ' on ' + when + ' (in this app only).' + (a.off ? ' Marked off-label.' : ''), { off: a.off, linkedBy: who, note: a.note, rm: a.id }); return; }
       const s0 = parseM(a.start) || [2026, 12], sp = parseM(a.stop);
       const activeNow = a.listStatus ? a.listStatus==='active' : a.by === 'Patient' && a.addToHistory !== undefined ? false : !sp || MI(sp[0], sp[1]) > NOWM;
-      if (!MEDS[a.name]) { MEDORDER.push(a.name); MEDS[a.name] = { name: a.name, active: activeNow, sub: (a.dose || 'dose not given') + ' · ' + a.source, why: a.note || 'Added by hand', src: 'rx', manBy: who, reportedDosage:a.dosage, reportedStatus:a.listStatus, reportedStart:a.start, reportedStop:a.stop, off: a.off, links: [],
+      if (!MEDS[a.name]) { MEDORDER.push(a.name); MEDS[a.name] = { name: a.name, active: activeNow, sub: (a.dose || 'dose not given') + ' · ' + a.source, why: a.note || 'Added by hand', src: 'rx', manBy: who, reportedDosage:a.dosage, reportedStatus:a.listStatus, reportedStart:a.start, reportedStop:a.stop, reportedApprox:a.approx, reportedStrength:a.strength, off: a.off, links: [],
         segs: [[a.id, s0, sp, a.dose, 'man', { t: a.name + ' · added by hand', c: activeNow ? 'var(--confirmed-text)' : 'var(--text-2)', l: [['Dose', a.dose || 'Not given'], ['Source', a.source], ['Dates', (a.approx ? 'About ' : '') + ML(MI(s0[0], s0[1])) + ' – ' + (sp ? ML(MI(sp[0], sp[1])) : 'now')], ['Added by', who], ['Added', when]].concat(a.off ? [['Off-label', 'Yes']] : []), n: a.note ? (who === 'Patient' ? 'Patient says: “' + a.note + '”' : a.note) : 'Not in the claims. Entered by hand.', rm: a.id }]] }; }
       if(a.sec) addLink(a.name, a.sec, who === 'Patient' ? 'sug' : 'doc', who === 'Patient' ? 'Patient added it under this condition. Not yet confirmed by a clinician.' : 'Added under this condition by ' + who + ' (in this app only).');
     });
@@ -3166,6 +3166,24 @@ class Component extends DCLogic {
       .concat(st.showPast?groupedMedItems(pastHit,false,n=>Object.assign({},mkItem(n),{chev:'›'})):[]);
 
     for(const item of medItems)if(item.isMed){
+      if(P){
+        const name=item.name, med=MEDS[name];
+        const latest=item.fills.reduce((last,fill)=>!last || (fill.date||'')>(last.date||'') ? fill : last,null);
+        item.listDate=latest?.date ? (latest.clinicDose?'Last dose given ':'Last filled ')+fmtD(latest.date) : latest?.text || '';
+        item.fillGap=latest?.gap;
+        item.addedByPatient=isPatientEnteredMed(name);
+        if(item.addedByPatient){
+          const start=st.pedit[pid]?.[name]?.start || med.reportedStart;
+          if(!latest && start)item.listDate=(med.reportedApprox?'Started about ':'Started ')+
+            fmtD(med.reportedApprox?start.slice(0,7):start);
+          if(med.reportedStrength && !item.hasProduct && !item.dose.includes(med.reportedStrength)){
+            item.productText=med.reportedStrength;
+            item.hasProduct=true;
+          }
+        }
+        const pending=groupByName.get(name)?.needsAnswer || needsConfirmation(name);
+        item.listAction=!deceased && !item.addedByPatient && pending?'Review ›':'Details ›';
+      }
       item.cardClick=item.openIngredient || (event => {
         if (!deceased && !item.open) this.rememberMedicationPosition(event?.currentTarget);
         item.toggle(event);

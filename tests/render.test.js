@@ -359,7 +359,7 @@ test('preview and QR document match sidebar order details without sharing past o
   ];
   const {dom,w,errors}=await open({data:{...input,MedicationRequest:orders}});
   const sidebar=[...w.document.querySelectorAll('#sidecard .medication-order-summary')].map(el=>el.textContent);
-  assert.deepEqual(sidebar,['Order: Active · Written 04/09/2026','Order: Active · Date not recorded']);
+  assert.deepEqual(sidebar,[]);
   w.HTT_RECORD.shareIdentity={synthetic:true,name:'Test patient'};
   let documentText;
   // Build the real document locally without uploading a health link.
@@ -384,7 +384,8 @@ test('preview and QR document match sidebar order details without sharing past o
   assert.doesNotMatch(documentText,/Medication information is based on|An active prescription does not necessarily/);
   assert.match(documentText,/<td><span [^>]*>Fill data unavailable<\/span><\/td>/);
   assert.doesNotMatch(documentText,/Past medicine/);
-  for(const detail of sidebar)assert(preview.includes(detail.replace('Order: ','Order status — ')));
+  assert.match(preview,/Order status — Active · Written 04\/09\/2026/);
+  assert.match(preview,/Order status — Active · Date not recorded/);
   assert.doesNotMatch(preview,/Past medicine/);
   assert.deepEqual(errors,[]);dom.window.close();
 });
@@ -396,10 +397,13 @@ test('sidebar displays the active order date separately from review and past ord
     {...rx,id:'past',status:'completed',authoredOn:undefined,medicationCodeableConcept:{text:'Past medicine'}}
   ];
   const {dom,w,errors}=await open({data:{...input,MedicationRequest:orders}});
-  const summaries=()=>[...w.document.querySelectorAll('#sidecard .medication-order-summary')].map(el=>el.textContent);
-  assert.deepEqual(summaries(),['Order: Active · Written 04/09/2026']);
-  [...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Show treatment and medication history')).click();await settle();
-  assert(summaries().includes('Order: Finished · Date not recorded'));
+  const d=w.document;
+  await groupClick(d.querySelector('.medication-card-button'));
+  assert.match(d.querySelector('.med-confirm-prompt').textContent,/ActiveWritten Apr 9, 2026/);
+  await groupClick(d.querySelector('.rx-close'));
+  await groupClick([...d.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Show treatment and medication history')));
+  await groupClick(d.querySelector('[data-medication-name="Past medicine"]'));
+  assert.match(d.querySelector('.med-confirm-prompt').textContent,/FinishedDate not recorded/);
   assert.deepEqual(errors,[]);dom.window.close();
 });
 test('condition medication rows, sidebar cards and share preview sort by name rather than release-duration prefixes',async()=>{
@@ -760,10 +764,15 @@ test('order review distinguishes different strengths, competing directions and p
     }
     if(i===2)assert.match(qr,/Fill data unavailable.*Fill data unavailable.*Confirm with patient/s);
     if(i===3)assert.doesNotMatch(qr,/Old directions/);
+    if(i===0){
+      assert.match(preview.textContent,/02\/08\/2026/);
+      assert.match(preview.textContent,/04\/19\/2026/);
+    }
+    if(i===2)assert.match(preview.textContent,/2 active orders/);
     for(const text of [sidebar,preview.textContent]){
-      if(i===0){assert.match(text,/Multiple strengths/);assert.match(text,/02\/08\/2026/);assert.match(text,/04\/19\/2026/);}
+      if(i===0){assert.match(text,/Multiple strengths/);}
       if(i===1){assert.match(text,/Different directions/);assert.match(text,/01\/21\/2026 — Take 1 tablet daily/);assert.match(text,/05\/02\/2026 — Take 2 tablets daily/);}
-      if(i===2){assert.match(text,/Possible duplicate/);assert.match(text,/2 active orders/);}
+      if(i===2){assert.match(text,/Possible duplicate/);}
       if(i===3)assert.doesNotMatch(text,/Multiple strengths|Different directions|Possible duplicate|Old directions/);
     }
     assert.deepEqual(errors,[]);dom.window.close();
@@ -3372,7 +3381,7 @@ test('Prescription cards use plain missing details and drop the pending prompt a
  const {w,errors}=await open({data:{MedicationRequest:[input.MedicationRequest[0]]}});
  try{
    const panel=w.document.querySelector('#sidecard');
-   assert.match(panel.textContent,/Prescriber not listed/);
+   assert.doesNotMatch(panel.textContent,/Prescriber not listed/);
    assert.doesNotMatch(panel.textContent,/Route not recorded|How it's taken: not listed/);
    const openCard=()=>groupClick(panel.querySelector('.medication-card-button'));
    await openCard();
@@ -3403,7 +3412,7 @@ test('Refill lines distinguish unavailable pharmacy data from an empty search',a
    const {w,errors}=await open({fail:failed?['MedicationDispense']:[]});
    try{
      const card=w.document.querySelector('[data-medication-name="Example medicine A"]');
-     const line=card.querySelector('.medication-order-summary').nextElementSibling;
+     const line=card.querySelector('.refill-line');
      assert.equal(line.textContent,failed?'Pharmacy fills not available from this clinic.':'No pharmacy fills found for this order.');
      assert(!line.matches('[data-gap="true"]'));
      assert.deepEqual(errors,[]);
@@ -3422,9 +3431,9 @@ test('Teaching example shows ezetimibe gap on the card and in IPS, without shari
    const d=w.document;
    const card=name=>d.querySelector('[data-medication-name^="'+name+'"]');
    const line=card('Ezetimibe').querySelector('.refill-line');
-   assert.equal(line.textContent,'Last filled May 4, 2026 · 90-day supply · may have run out around Aug 2, 2026');
+   assert.equal(line.textContent,'Last filled May 4, 2026');
    assert.equal(line.dataset.gap,'true');
-   assert.match(card('Atorvastatin').textContent,/Last filled Nov 14, 2026 · 90-day supply · should last until about Feb 12, 2027/);
+   assert.equal(card('Atorvastatin').querySelector('.refill-line').textContent,'Last filled Nov 14, 2026');
    assert.equal(card('Insulin').querySelector('.refill-line').textContent,'Last filled Dec 6, 2026');
    d.querySelector('.tlrow .bar[aria-label^="Carvedilol 25"]').click();await settle();
    assert.match(d.querySelector('#sidecard .refill-line').textContent,/Last filled Nov 18, 2026/);
@@ -3436,6 +3445,7 @@ test('Teaching example shows ezetimibe gap on the card and in IPS, without shari
    const select=d.querySelector('#sidecard select');
    select.value='meds';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
    card('Ezetimibe').click();await settle();
+   assert.match(d.querySelector('.med-confirm-prompt').textContent,/90-day supply · may have run out around Aug 2, 2026/);
    const note=d.querySelector('[data-med-review="confirm"] .refill-note');
    const toggle=note.querySelector('summary');
    assert.equal(toggle.textContent,'Why fill dates may be missing');
@@ -4795,3 +4805,39 @@ for(const [file,marker,expected] of [['specialty-ra','Moderate activity','Improv
    }finally{w.close();}
  });
 }
+
+test('Patient list keeps the medication, directions and action together and reveals order details on demand',async()=>{
+ const rx={...input.MedicationRequest[0],medicationCodeableConcept:{text:'Aspirin 81 MG Oral Tablet'}};
+ const {w,errors}=await open({data:{MedicationRequest:[rx]}});
+ try{
+  const d=w.document, card=d.querySelector('.medication-card');
+  const action=()=>card.querySelector('.medication-action').textContent;
+  assert.equal(card.querySelector('.medication-name').textContent,'Aspirin');
+  assert.equal(card.querySelector('.medication-product').textContent,'81 MG Oral Tablet');
+  assert.equal(card.querySelector('.medication-dose').textContent,'One tablet daily');
+  assert.doesNotMatch(card.textContent,/From your records|Prescriber|Order:|Written|supply/);
+  assert.equal(action(),'Review ›');
+  await groupClick(card.querySelector('button'));
+  assert.match(card.textContent,/From your records.*Prescribed by.*Written Mar 1, 2022/s);
+  await groupClick(button(w,'✓ Yes'));await saveMedAnswer(w);
+  assert.equal(action(),'Details ›');
+  assert.deepEqual(errors,[]);
+ }finally{w.close();}
+});
+test('Patient list highlights the medicine box while the outer border stays neutral',()=>{
+ const css=fs.readFileSync(path.join(root,'assets/app.css'),'utf8');
+ assert(css.includes('.medication-list[data-patient=true] .rx-box{background:#e6ecf1;border:1.5px solid #4a6378}'));
+ assert.match(css,/\.medication-list\[data-patient=true\] \.medication-card\{[^}]*border-color:#ddd7cc/);
+ assert.doesNotMatch(css,/\.medication-card:has\(\[data-med-review\]\)\{[^}]*border/);
+});
+test('Clinician list retains origin, prescriber and order lines and opens verification',async()=>{
+ const {w}=await open({clinician:true});
+ try{
+  const card=w.document.querySelector('.medication-card-button');
+  assert(card.querySelector('.htt-medication-origin'));
+  assert.match(card.textContent,/Prescriber not listed.*Order: Active · Written 03\/01\/2022/s);
+  assert(!card.querySelector('.medication-foot'));
+  await groupClick(card);
+  assert.match(w.document.querySelector('.med-confirm-prompt').textContent,/Med rec:/);
+ }finally{w.close();}
+});
