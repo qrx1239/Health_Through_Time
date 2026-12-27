@@ -1157,7 +1157,9 @@ test('lab sidebar and preview explain comparisons while IPS lists concise result
     if(warning==='Result may still change')assert.match(qr,/Preliminary/);
     if(warning==='Corrected')assert.match(qr,/Corrected/);
     if(warning==='Different units')assert(qr.includes('5.3 mmol/L')&&!qr.includes('92 mg/dL'));
-    for(const view of [text,preview.textContent]){
+    assert.match(text,/Glucose.*May 12, 2026/);
+    assert.equal(sidebar.querySelectorAll('.record-card').length,['Different units','The unit is missing'].includes(warning)?2:1);
+    for(const view of [preview.textContent]){
       assert(view.includes(warning),view.slice(0,450));
       assert.doesNotMatch(view,/No trend shown/i);
       if (warning==='Result may still change' || warning==='The unit is missing') assert.match(view,/with past results/);
@@ -2097,9 +2099,9 @@ test('A dated lab marker opens the complete series with the right topic and comp
   button(w,'← Back to labs and vitals').click();await settle();
   assert(!card.querySelector('.lab-panel'));
   assert.match(card.textContent,/NT-proBNP/);
-  const entry=[...card.querySelectorAll('[data-sidebar-entry]')].find(e=>e.textContent.includes('NT-proBNP')&&e.parentElement.textContent.includes('840 pg/mL'));
+  const entry=[...card.querySelectorAll('[data-sidebar-entry]')].find(e=>e.textContent.includes('NT-proBNP')&&e.textContent.includes('310 pg/mL'));
   entry.click();await settle();
-  assert.match(card.querySelector('tr[aria-current]').textContent,/Nov 12, 2024 · this result840/);
+  assert.match(card.querySelector('tr[aria-current]').textContent,/Nov 10, 2026 · this result310/);
   button(w,'← Back to labs and vitals').click();await settle();
   d.querySelector('.tlrow .bar[aria-label^="Carvedilol 25"]').click();await settle();
   assert.equal(d.querySelector('#topicSel').value,'meds');
@@ -5254,6 +5256,89 @@ test('Report flags use each linked range, with no flag for an absent range',asyn
     assert.equal(rows[1].querySelector('.high').textContent,'▲ Above normal');
     assert(!rows[2].querySelector('.result-flag'));
     assert.match(rows[2].textContent,/No range listed/);
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
+async function recordTopic(w,value){
+  const select=w.document.querySelector('#topicSel');
+  select.value=value;
+  select.dispatchEvent(new w.Event('change',{bubbles:true}));
+  await settle();
+  return w.document.querySelector('#sidecard');
+}
+test('Patient cards group complete lab and study histories independently of timeline dates',async()=>{
+  const {w,errors}=await storyCase();
+  try{
+    const card=await recordTopic(w,'tests');
+    const names=()=>[...card.querySelectorAll('.record-heading strong')].map(e=>e.textContent);
+    assert.deepEqual(names(),['A1c','Blood pressure','Body weight','Ejection fraction (LVEF)','Glucose','HDL cholesterol','Heart rate','LDL cholesterol','NT-proBNP','Potassium','Total cholesterol','Triglycerides']);
+    assert.match(card.textContent,/A1c▲ Above normalAverage blood sugar7.4% · Nov 10, 202612 results ›/);
+    assert.match(card.textContent,/Glucose▲ Above normal152 mg.dL · May 5, 2024/);
+    assert.equal(card.textContent.split('Some test details are missing').length,2);
+    card.querySelectorAll('.record-card')[1].click();await settle();
+    assert.match(card.textContent,/Blood pressure.*120.70 mmHg/);
+    button(w,'Show earlier results').click();await settle();
+    assert.equal(card.querySelectorAll('tbody tr').length,19);
+    await recordTopic(w,'procs');
+    assert.deepEqual(names(),['Chest X-ray','Diabetic foot examination','Dilated retinal eye examination','ECG study','Echocardiogram']);
+    assert.match(card.textContent,/Heart ultrasound.*10 reports ›/);
+    [...card.querySelectorAll('.record-card')].at(-1).click();await settle();
+    assert.match(card.querySelector('.ms-visit').textContent,/Nov 10, 2026.*46%/);
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+test('Patient entry forms share question banners, validation, choice states and privacy wording',async()=>{
+  const {w,errors}=await storyCase();
+  try{
+    for(const [key,title] of Object.entries({allergies:'an allergy',conds:'a health condition',vax:'a vaccine',tests:'a lab result',procs:'a test or procedure',visits:'a visit'})){
+      const card=await recordTopic(w,key);
+      const add=card.querySelector('.record-add');
+      assert.equal(add.textContent,'+ Add '+title);
+      add.click();await settle();
+      const form=card.querySelector('.record-form');
+      assert.equal(form.querySelector('.am-title').textContent,'Add '+title);
+      assert.equal(form.querySelector('.am-heading span').textContent,'1');
+      assert.match(form.textContent,/This won't change your medical records\.SaveCancel/);
+      assert.doesNotMatch(form.textContent,/Saved as:/);
+      if(['allergies','visits'].includes(key))assert.match(form.querySelector('[aria-pressed=true]').textContent,/✓/);
+      form.querySelector('.am-actions button').click();await settle();
+      assert.equal(form.querySelector('[role=alert]').textContent,'Please answer this question.');
+      const input=form.querySelector('#record-name');
+      input.value='example with iPhone';input.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
+      assert.equal(input.value,'Example with iPhone');
+      form.querySelector('.am-actions button:last-child').click();await settle();
+    }
+    const card=await recordTopic(w,'meds');
+    card.querySelector('.htt-sidebar-add-med').click();await settle();
+    assert.equal(card.querySelector('.entry-disclaimer').textContent,"This won't change your medical records.");
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+test('Patient details keep allergy review, condition stories and office visits accessible',async()=>{
+  const {w,errors}=await storyCase();
+  try{
+    const card=await recordTopic(w,'allergies');
+    const first=async()=>{card.querySelector('.record-card').click();await settle();};
+    await first();
+    assert.match(card.textContent,/PenicillinAllergy.*Hives.*Jan 15, 2019.*Is this correct/);
+    assert.doesNotMatch(card.textContent,/FHIR AllergyIntolerance/);
+    assert.equal(card.querySelectorAll('.answer.yes,.answer.no,.answer.unsure').length,6);
+    for(const yes of card.querySelectorAll('.answer.yes')){yes.click();await settle();}
+    button(w,'Save review').click();await settle();
+    assert.match(card.textContent,/Confirmed by you/);
+    await recordTopic(w,'conds');await first();
+    assert.doesNotMatch(card.textContent,/Source entry|2021-03-15/);
+    assert.match(card.textContent,/Mar 2021.*Active.*What it is.*Medications for this condition/);
+    button(w,'Read my story ›').click();await settle();
+    assert.equal(card.querySelector('#topicSel').value,'story');
+    assert(card.querySelector('.rs-story'));
+    await recordTopic(w,'visits');
+    assert.match(card.querySelector('.record-card').textContent,/^Office visitNov 10, 2026/);
+    assert.match(card.textContent,/Hospital stayMay 1–5, 2024.*4 nights/);
+    await first();
+    assert.match(card.querySelector('.acute-panel').textContent,/Office visit.*Symptoms.*Diagnoses.*Directions from this visit/);
+    assert.doesNotMatch(card.textContent,/nights|Visit dates|What happened next/);
     assert.deepEqual(errors,[]);
   }finally{w.close();}
 });

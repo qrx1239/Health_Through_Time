@@ -1680,3 +1680,52 @@ div.rs-event { cursor:default; }
 .rs-icon.stay { color:white; background:#b5533a; }
 .rs-events em { display:block; padding-top:8px; }
 .rs-story .rs-footer { margin-top:20px; }
+
+/* Patient record lists and entry forms */
+#sidecard .sidescroll:has(.record-list,.htt-patient-notes){background:#f1eee8;padding:11px!important;gap:10px!important}
+.record-list,.record-card,.htt-patient-notes ul{display:flex;flex-direction:column;gap:12px}
+.record-list small,.entry-disclaimer,.record-bottom{font-size:12.5px;line-height:1.4;color:#5f6b68}
+.record-card,.htt-patient-notes li,.htt-patient-notes>p:last-child,.sidescroll:has(.record-list) .availability-note{
+  --stripe:#4a6378;background:white;border:1px solid #ddd7cc;border-left:5px solid var(--stripe);border-radius:12px;
+  box-shadow:0 1px 3px rgba(20,33,31,.08);gap:3px;padding:10px 11px;color:#485855;overflow-wrap:anywhere;
+  text-align:left;font:inherit;font-size:14px;line-height:1.35;width:100%;white-space:normal}
+button.record-card{cursor:pointer}
+button.record-card:hover{box-shadow:0 2px 8px rgba(20,33,31,.18)}
+.record-card.neutral{--stripe:#c9c4ba}
+.record-card.good,.record-pill.good{--stripe:#2e7d5b;--pill:#e6f2ec;--ink:#1f6b47}
+.record-card.alert{--stripe:#ae424f;--pill:#f7e4e6;--ink:#ae424f}
+.record-card.review{--stripe:#a8742e;--pill:#fcf3e3;--ink:#805719}
+.record-type{font-weight:800;text-transform:uppercase;font-size:12px;color:var(--stripe)}
+.record-heading,.record-bottom{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.record-heading strong,.htt-patient-notes li strong{font-size:17px;font-weight:800;line-height:1.2;color:#14211f;flex:1 1 96px}
+.record-pill{font-size:11px;font-weight:700;color:var(--ink);background:var(--pill);border:1px solid color-mix(in srgb,var(--stripe) 30%,white);border-radius:20px;padding:2px 7px}
+.record-bottom{border-top:1px solid #f0ece5;margin-top:4px;padding-top:6px}
+.record-bottom>span{flex:1 1 115px}
+.record-bottom strong{font-size:14px;color:#14211f}
+.record-bottom>b,.record-facts button.linkbtn,.htt-patient-notes summary{color:#0f6e68;font-weight:700}
+#sidecard .htt-patient-notes{background:none;padding:0;border:0}
+.htt-patient-notes ul{list-style:none;padding:0}
+.htt-patient-notes li+li{margin-top:0}
+.htt-patient-notes details{border-top:1px solid #f0ece5;margin-top:5px}
+#sidecard .htt-sidebar-add-med{background:#e3f1ef;color:#0f6e68;border:1.5px solid #0f6e68;border-radius:10px;font-weight:800}
+.record-form,.record-add{flex-shrink:0}
+.record-form .am-heading small{color:#5f6b68;font-weight:400}
+.record-options{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+.record-options button{background:white;border:1px solid #c9c4ba;border-radius:10px;padding:7px 9px;color:#14211f}
+.record-options button[aria-pressed=true]{background:#4a6378;border-color:#4a6378;color:white}
+.entry-disclaimer{padding:10px 12px 0}
+.record-form .am-error{color:#ae424f;padding:0}
+.record-facts h2{font-size:23px}
+.record-facts .ms-visit{margin:12px 0 0}
+.record-field{display:grid;gap:2px}
+.record-field+.record-field{margin-top:9px}
+.record-field b{color:#4a6378;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.record-facts summary,.record-facts button.linkbtn{margin-top:12px;cursor:pointer}
+.htt-allergy-review.ms-panel{display:flex;flex-direction:column;gap:9px}
+.htt-allergy-review .answer{flex:auto;min-height:38px;font-weight:700;background:white;color:var(--answer);border:1px solid var(--answer);border-radius:10px}
+.answer.yes{--answer:#1f6b47}
+.answer.no{--answer:#ae424f}
+.answer.unsure{--answer:#805719}
+.htt-allergy-review .answer[aria-pressed=true]{background:var(--answer);color:white}
+.sidescroll:has(.record-list) .availability-note,.htt-patient-notes>p:last-child,.htt-patient-notes li{box-sizing:border-box}
+.record-form[data-reveal] .am-actions{position:static;background:none;box-shadow:none;padding:12px}

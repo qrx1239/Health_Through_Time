@@ -139,9 +139,55 @@
       var children=n.c.map(c=>isDate(c) ? node(Object.assign({},c,{a:Object.assign({},c.a,{'aria-label':c.a['aria-label']||labelText||'Choose date'})}),sc):node(c,sc));
       return h('div',props(n,sc),children);
     }
+    if(n.t==='htt-side-list')return recordList(sc);
+    if(n.t==='htt-side-facts')return recordFacts(sc.sideFacts);
+    if(n.t==='htt-add-record')return addRecord(sc);
     if(n.t==='htt-story')return h(window.HTTStory,{...props(n,sc),DatePicker});
     if(n.t==='htt-medication-entry')return h(type,{...props(n,sc),DatePicker});
     return h(type, props(n, sc), kids(n.c, sc));
+  }
+  function recordList({sideList:{cards,hint,caution},panelNote}){
+    return h('div',{class:'record-list'},
+      cards.length>0&&hint&&h('small',{},hint),
+      !cards.length&&!panelNote&&h('div',{class:'record-card neutral'},'No information available'),
+      cards.map(c=>h('button',{type:'button',class:'record-card '+(c.tone||''),style:c.color?{'--stripe':c.color}:null,
+        'data-sidebar-entry':'true',onClick:c.open},
+        c.type&&h('b',{class:'record-type'},(c.type==='Hospital stay'?'✚ ':'')+c.type),
+        h('span',{class:'record-heading'},h('strong',{},c.name),c.pill&&h('b',{class:'record-pill'},c.pill)),
+        c.sub&&h('span',{},c.sub),c.detail&&h('span',{},c.detail),
+        h('span',{class:'record-bottom'},h('span',{},c.value&&h('strong',{},c.value),c.value&&c.meta?' · ':'',c.meta),
+          h('b',{},(c.action||'Details')+' ›')))),
+      caution&&h('small',{},'Some test details are missing, so some results may not be directly comparable.'));
+  }
+  function recordFacts(m){
+    const heading=text=>h('h3',{class:'ms-section'},text);
+    const orders=list=>list.map(n=>h('div',{class:'ms-row'},h('strong',{},n)));
+    return h('article',{class:'ms-panel record-facts'},
+      h('h2',{},m.title),m.sub&&h('small',{},m.sub),m.pill&&h('b',{class:'record-pill good'},m.pill),
+      h('div',{class:'ms-visit'},m.facts.map(([k,v])=>h('div',{class:'record-field'},h('b',{},k),v||h('i',{},'Not listed in this record')))),
+      m.explanation&&heading('What it is'),m.explanation,
+      m.active&&(m.active.length||m.past.length)>0&&heading('Medications for this condition'),
+      m.active&&orders(m.active),m.past?.length>0&&h('details',{},h('summary',{},'Past medications'),orders(m.past)),
+      m.story&&h('button',{type:'button',class:'linkbtn',onClick:m.story},'Read my story ›'));
+  }
+  function addRecord(m){
+    if(!m.addIsOpen)return h('button',{type:'button',class:'htt-sidebar-add-med record-add',onClick:m.addOpen},m.addBtn);
+    const heading=(num,label,id)=>h(id?'label':'div',{class:'am-heading',for:id},h('span',{'aria-hidden':true},num),
+      label.replace(' (optional)',''),label.endsWith('(optional)')&&h('small',{},'(optional)'));
+    return h('div',{class:'am-form record-form','data-reveal':'add',role:'group','aria-label':m.addTitle},
+      h('div',{class:'am-title'},m.addTitle),
+      m.addHasToggle&&heading(1,m.addToggleLabel),
+      m.addHasToggle&&h('div',{class:'record-options',role:'group','aria-label':m.addToggleLabel},
+        m.addToggle.map(o=>h('button',{type:'button','aria-pressed':o.pressed,onClick:o.pick},(o.pressed==='true'?'✓ ':'')+o.label))),
+      m.addFields.map((f,i)=>{
+        const id=i?'record-field-'+i:'record-name',date=f.type==='date',err=!i&&m.addErr;
+        return h('section',{},heading(i+(m.addHasToggle?2:1),f.label,date?null:id),
+          h('div',{class:'am-body'},h(date?DatePicker:'input',{id,type:f.type,list:f.list||undefined,value:f.val,placeholder:f.ph,
+            'aria-label':f.label,autocomplete:'off',autocapitalize:f.field==='unit'?'off':'sentences','aria-invalid':!!err,'aria-describedby':err?'record-error':undefined,
+            ...(date?{onChange:f.on}:{onInput:f.on})}),err&&h('div',{id:'record-error',role:'alert',class:'am-error'},err)));
+      }),
+      h('div',{class:'entry-disclaimer'},"This won't change your medical records."),
+      h('div',{class:'am-actions sidebar-save-actions'},h('button',{type:'button',onClick:m.addSave},'Save'),h('button',{type:'button',onClick:m.addCancel},'Cancel')));
   }
   window.DCLogic = function DCLogic(props){ this.props = props || {}; this.state = {}; };
   DCLogic.prototype.setState = function(u, cb){ var p = typeof u === 'function' ? u(this.state, this.props) : u; if (p) this.state = Object.assign({}, this.state, p); if (this.__host) this.__host.forceUpdate(cb); };

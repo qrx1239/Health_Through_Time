@@ -52,7 +52,7 @@ test('sidebar medication addition keeps catalog identity, fractional use, and or
    await p.change(form.querySelector('[id$="-frequency"]'),'Twice daily','change');
    await chooseStartDate(p,form);
    p.button(form,'✓ Yes').click();await settle();
-   p.button(form,'Save medication').click();await settle();
+   p.button(form,'Save').click();await settle();
    assert.equal(p.w.document.querySelector('.htt-sidebar-med-form'),null);
    const added=p.app.state.added.dol.at(-1);
    const reloaded=new p.app.constructor({record:p.w.HTT_RECORD});
@@ -86,7 +86,7 @@ test('condition missing-medicine and doctor-sample forms use the same product pi
    await p.change(form.querySelector('[id$="-frequency"]'),'unsure','change');
    await chooseStartDate(p,form);
    p.button(form,'? Not sure').click();await settle();
-   p.button(form,'Save medication').click();await settle();
+   p.button(form,'Save').click();await settle();
    const added=p.app.state.added.dol.at(-1);
    assert.equal(added.source,'Samples');assert.equal(added.medicationCoding.code,'5678');
    assert.match(added.dose,/Instructions incomplete — needs review/);
@@ -104,9 +104,9 @@ test('manual medication entries require complete instructions or an explicit uns
    form.querySelector('#medication-entry-sidebar-q2 input[type=checkbox]').click();await settle();
    await chooseStartDate(p,form);
    p.button(form,'✓ Yes').click();await settle();
-   p.button(form,'Save medication').click();await settle();
+   p.button(form,'Save').click();await settle();
    assert(form.querySelector('[role="alert"]'));assert.equal(p.app.state.added.dol.length,0);
-   await p.change(form.querySelector('[id$="-frequency"]'),'unsure','change');p.button(form,'Save medication').click();await settle();
+   await p.change(form.querySelector('[id$="-frequency"]'),'unsure','change');p.button(form,'Save').click();await settle();
    assert.equal(p.app.state.added.dol.at(-1).medicationCoding,null);
    assert.match(p.app.state.added.dol.at(-1).dose,/Instructions incomplete/);
    assert.deepEqual(p.errors,[]);
@@ -258,7 +258,7 @@ test('Shared patient statements retain selected coding, month precision and PRN 
   await p.change(form.querySelector('[aria-label=Year]'),'2024','change');
   await p.change(form.querySelector('[aria-label=Month]'),'2','change');
   p.button(form,'Use month only').click();await settle();
-  p.button(form,'Save medication').click();await settle();
+  p.button(form,'Save').click();await settle();
   const row=p.app.renderVals().shareItems.find(r=>r.name.startsWith('amLODIPine'));
   const manual={name:'Turmeric',answer:{status:'stopped',start:'2023-04',stop:'2024-01-02'}};
   const bundle=p.w.HTT_HEALTH_LINK.bundle({name:'Example'},[{kind:'meds',label:'Medications',rows:[row,manual]}]);

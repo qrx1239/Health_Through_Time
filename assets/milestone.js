@@ -77,7 +77,8 @@
   function visitDetails({event,patient,record,plainNote=text=>text,fallbackDate}){
     const origin=row=>record?.shareSource.origin(row)?.resource;
     const raw=origin(event)||{},hospital=event.type==='hosp';
-    const start=day(event.visitStart),end=day(event.visitEnd);
+    const office=event.kind==='Encounter';
+    const start=day(office?event.date:event.visitStart),end=office?start:day(event.visitEnd);
     const nights=daysBetween(start,end);
     const format=(date,opts)=>new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',...opts});
     let dates=start?format(start,{year:'numeric'}):fallbackDate;
@@ -117,7 +118,7 @@
       }
       if(date===end)for(const line of directions(plain))instructions.add(line);
     }
-    return {type:event.type,title:{hosp:'Hospital stay',er:'Emergency visit',uc:'Urgent care visit'}[event.type],
+    return {office,type:event.type,title:office?(event.result==='AMB'?'Office visit':'Visit'):{hosp:'Hospital stay',er:'Emergency visit',uc:'Urgent care visit'}[event.type],
       dates,nights:hospital&&nights>0?nights:null,reasons,
       route:hospital?describe(raw.hospitalization?.admitSource,admissions):describe(raw.hospitalization?.dischargeDisposition,dispositions),
       next:next&&stays.find(e=>origin(e).id===next.id)?.id,
@@ -440,8 +441,8 @@ if(typeof window!=='undefined'){
       h('h2',{style:{color}},h('span',{'aria-hidden':true,style:{background:color}},'+'),v.title),
       box('ms-visit',box('ms-date',v.dates,v.nights&&el('b','ms-pill',v.nights+(v.nights===1?' night':' nights'))),
         box('ms-fields',field('Reason',...v.reasons),
-          field(v.type==='hosp'?'Admitted from':'What happened next',v.next?link('Admitted to the hospital',()=>open(v.next)):v.route),
-          field(v.type==='uc'?'Clinic':'Hospital',v.place),field('Doctor',...v.doctors))),
+          !v.office&&field(v.type==='hosp'?'Admitted from':'What happened next',v.next?link('Admitted to the hospital',()=>open(v.next)):v.route),
+          field(v.office||v.type==='uc'?'Clinic':'Hospital',v.place),field('Doctor',...v.doctors))),
       section('Symptoms'),
       v.symptoms.length?v.symptoms.map(x=>box('ms-item',
         h('span',{class:'ms-icon'+(x.alert?' stop':''),'aria-hidden':true},x.alert?'!':'•'),
@@ -450,9 +451,9 @@ if(typeof window!=='undefined'){
       section('Diagnoses'),
       v.diagnoses.length?v.diagnoses.map(x=>box('ms-row',el('strong','',x.name),x.code&&el('code','ms-pill',x.code))):
         missing('No diagnoses listed for this visit.'),
-      section('Directions when you went home'),
+      section(v.office?'Directions from this visit':'Directions when you went home'),
       v.instructions.length?box('acute-directions',v.instructions.map(line=>el('strong','',line)),
-        el('small','','From your care team’s discharge note · '+v.discharge)):missing('Directions not available in this record'));
+        el('small','',(v.office?'From your care team’s note · ':'From your care team’s discharge note · ')+v.discharge)):missing('Directions not available in this record'));
   }
   class LabHistory extends preact.Component{
     render({lab},{expanded=false}){

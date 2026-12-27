@@ -598,7 +598,7 @@ class Component extends DCLogic {
       const entry=pane.querySelectorAll('[data-sidebar-entry]')[origin.index];
       if(entry && origin.topic===s.sTopic){this.reveal(entry,true);return;}
     }
-    if(pane.querySelector('.acute-panel') || ((s.rTab==='details'||pane.querySelector('.lab-panel')) && window.matchMedia?.('(max-width: 900px)').matches)){
+    if(pane.querySelector('.record-form,.acute-panel,.htt-allergy-review') || ((s.rTab==='details'||pane.querySelector('.lab-panel,.record-facts')) && window.matchMedia?.('(max-width: 900px)').matches)){
       pane.scrollTop=0;
       this.reveal(document.getElementById('sidecard'));
       return;
@@ -1770,7 +1770,7 @@ class Component extends DCLogic {
     // Keep the source wording in details and use familiar names on the patient timeline.
     const patientTestName = name => {
       if (/^echocardiogram(?:\s*\(echo\))?$/i.test(name)) return 'Heart ultrasound (echo)';
-      if (/^(?:electrocardiogram(?:\s*\((?:ECG|EKG)\))?|ECG|EKG)$/i.test(name)) return 'Heart rhythm test (ECG)';
+      if (/^(?:electrocardiogram(?:\s*\((?:ECG|EKG)\))?|ECG(?: study)?|EKG)$/i.test(name)) return 'Heart rhythm test (ECG)';
       return name;
     };
     // Test groups stay tests even when the source stores the test as a FHIR Procedure.
@@ -1868,7 +1868,7 @@ class Component extends DCLogic {
     const labPlain=lab=>{
       const codes=lab.concept?.coding?.filter(c=>c.system==='http://loinc.org').map(c=>c.code)||[];
       return codes.some(c=>['33762-6','30934-4','71425-3'].includes(c))?'Heart strain test':
-        codes.some(c=>['10230-1','8807-0','18043-0'].includes(c))?'Pumping strength':'';
+        codes.some(c=>['10230-1','8807-0','18043-0'].includes(c))?'Pumping strength':codes.includes('4548-4')?'Average blood sugar':'';
     };
     const panelLabels={high:'▲ Above normal',low:'▼ Below normal',normal:'✓ Normal'};
     const panelFlag=({lo,hi,rangeIssue},[, ,value])=>{
@@ -3481,12 +3481,12 @@ class Component extends DCLogic {
     const capW = (v) => (v || '').replace(/(^|[\s(\/-])([A-Za-z]+)/g, (m0, a, b, off) => a + (off > 0 && SMALLW.indexOf(b.toLowerCase()) >= 0 ? b.toLowerCase() : b.charAt(0).toUpperCase() + b.slice(1)));
     const storageNote=st.remember?(st.rememberMessage||'Saved on this device.'):'Saved in this tab until you sign out.';
     const ADDCFG = {
-      allergies: { btn: '+ Add an allergy or intolerance', title: 'Add an allergy or intolerance', toggle: { label: 'Type', opts: ['Allergy', 'Intolerance'] }, fields: [{ k: 'name', label: 'Allergy or intolerance (medication, food, or other)', req: true, list: 'sg-allergies', ph: 'e.g. Penicillin', cap: true }, { k: 'reaction', label: 'Reaction (optional)', list: 'sg-react', ph: 'e.g. Rash, Hives, Upset stomach', cap: true }] },
+      allergies: { btn:T('+ Add an allergy or intolerance','+ Add an allergy'), title:T('Add an allergy or intolerance','Add an allergy'), toggle: { label: 'Type', opts: ['Allergy', 'Intolerance'] }, fields: [{ k: 'name', label: 'Allergy or intolerance (medication, food, or other)', req: true, list: 'sg-allergies', ph: 'e.g. Penicillin', cap: true }, { k: 'reaction', label: 'Reaction (optional)', list: 'sg-react', ph: 'e.g. Rash, Hives, Upset stomach', cap: true }] },
       conds: { btn: '+ Add a health condition', title: 'Add a health condition', fields: [{ k: 'name', label: 'Condition', req: true, list: 'sg-conds', ph: 'e.g. Asthma', cap: true }, { k: 'date', label: 'When it started (optional)', type: 'date' }, { k: 'note', label: 'Notes (optional)', ph: 'e.g. Diagnosed at urgent care', cap: true }] },
       vax: { btn: '+ Add a vaccine', title: 'Add a vaccine', fields: [{ k: 'name', label: 'Vaccine', req: true, list: 'sg-vax', ph: 'e.g. Influenza (Flu)', cap: true }, { k: 'date', label: 'Date given (optional)', type: 'date' }, { k: 'dose', label: 'Dose (optional)', list: 'sg-dose', ph: 'e.g. Dose 2 of 2, Booster', cap: true }] },
-      tests: { btn: P ? '+ Add a test result from somewhere else' : '+ Add a lab result', title: P ? 'Add a test result from somewhere else' : 'Add a lab result', fields: [{ k: 'name', label: 'Lab test', req: true, list: 'sg-tests', ph: 'e.g. A1c', cap: true }, { k: 'value', label: 'Result (optional)', ph: 'e.g. 7.1' }, { k: 'unit', label: 'Units (optional)', list: 'sg-units', ph: 'e.g. %, mg/dL' }, { k: 'date', label: 'Date of test (optional)', type: 'date' }] },
+      tests: { btn: '+ Add a lab result', title:'Add a lab result', fields: [{ k: 'name', label: 'Lab test', req: true, list: 'sg-tests', ph: 'e.g. A1c', cap: true }, { k: 'value', label: 'Result (optional)', ph: 'e.g. 7.1' }, { k: 'unit', label: 'Units (optional)', list: 'sg-units', ph: 'e.g. %, mg/dL' }, { k: 'date', label: 'Date of test (optional)', type: 'date' }] },
       procs: { btn: T('+ Add a procedure or device','+ Add a test or procedure'), title: T('Add a procedure or device','Add a test or procedure'), fields: [{ k: 'name', label: T('Procedure or device','Test, procedure or device'), req: true, list: 'sg-procs', ph: 'e.g. Colonoscopy', cap: true }, { k: 'date', label: 'Date (optional)', type: 'date' }, { k: 'detail', label: 'Details or outcome (optional)', ph: 'e.g. Normal, Repeat in 10 Years', cap: true }] },
-      visits: { btn: '+ Add a hospitalization or visit', title: 'Add a hospitalization or urgent care visit', toggle: { label: 'Type of visit', opts: ['Hospital stay', 'ER visit', 'Urgent care'] }, fields: [{ k: 'name', label: 'Reason for the visit', req: true, list: 'sg-visits', ph: 'e.g. Pneumonia', cap: true }, { k: 'date', label: 'Date (optional)', type: 'date' }, { k: 'place', label: 'Where (optional)', ph: 'e.g. Del Sol Medical Center', cap: true }] } };
+      visits: { btn:T('+ Add a hospitalization or visit','+ Add a visit'), title:T('Add a hospitalization or urgent care visit','Add a visit'), toggle: { label: 'Type of visit', opts: ['Hospital stay', 'ER visit', 'Urgent care'] }, fields: [{ k: 'name', label: 'Reason for the visit', req: true, list: 'sg-visits', ph: 'e.g. Pneumonia', cap: true }, { k: 'date', label: 'Date (optional)', type: 'date' }, { k: 'place', label: 'Where (optional)', ph: 'e.g. Del Sol Medical Center', cap: true }] } };
     const SUGG = {
       'sg-allergies': ['Penicillin', 'Amoxicillin', 'Cephalexin', 'Sulfa Drugs (Sulfonamides)', 'Codeine', 'Morphine', 'Aspirin', 'Ibuprofen', 'Naproxen', 'Iodinated Contrast', 'Latex', 'Peanuts', 'Tree Nuts', 'Shellfish', 'Fish', 'Eggs', 'Milk', 'Lactose', 'Gluten', 'Soy', 'Bee Stings', 'Adhesive Tape', 'Metformin', 'Lisinopril', 'Statins', 'Vancomycin'],
       'sg-react': ['Rash', 'Hives', 'Itching', 'Swelling', 'Trouble Breathing', 'Anaphylaxis', 'Nausea', 'Vomiting', 'Diarrhea', 'Upset Stomach', 'Dizziness', 'Headache', 'Cough', 'Muscle Aches'],
@@ -3522,6 +3522,11 @@ class Component extends DCLogic {
     const uTag = (u) => (u.src === 'pt' ? T('Patient reported', 'Added by you') : T('Clinician entered', 'Added by care team'));
     const uTagStyle = (u) => (u.src === 'pt' ? 'background:var(--selected-bg);color:var(--link);border:1px solid var(--border)' : 'background:var(--page-bg);color:var(--text);border:1px solid var(--border)');
     const uM = (u) => { const d = u.vals.date; if (!d) return null; const pp2 = d.split('-'); return MI(+pp2[0], +pp2[1]); };
+    if(P && topic==='patientNotes'){
+      for(const a of ALG.filter(a=>a.src==='pt'))patientNoteItems.push({id:a.id,title:a.name,kind:a.kind,addedDate:a.when,details:a.reaction});
+      for(const u of UADD.filter(u=>u.src==='pt'))patientNoteItems.push({id:u.id,title:u.vals.name,kind:u.vals.kind||TOPICS.find(t=>t[0]===u.topic)?.[1],
+        date:fullD(u.vals.date),addedDate:u.when,details:[u.vals.value,u.vals.unit,u.vals.dose,u.vals.detail,u.vals.place,u.vals.note].filter(Boolean).join(' ')});
+    }
     const allergyRows = [];
     for (const [heading,entries] of [
       ['Active',shareableAllergies.filter(a=>a.status==='Active')],
@@ -3565,9 +3570,7 @@ class Component extends DCLogic {
       const matches=PT.conds.filter(groups);
       const education=window.HTT_TEST_EDUCATION?.lookup({name:entry.name,concept:entry.concept})
         || (matches.length?window.HTT_TEST_EDUCATION?.lookup({name:groups(matches[0]).label}):null);
-      const codes=e=>(e.concept?.coding||[]).filter(c=>c.system&&c.code).map(c=>c.system+'|'+c.code);
-      const keys=codes(entry);
-      const same=e=>e.kind===entry.kind && (keys.length&&codes(e).length?codes(e).some(k=>keys.includes(k)):e.name===entry.name);
+      const same=e=>studyKey(e)===studyKey(entry);
       // Only use observations explicitly referenced by this report on this server.
       const points=new Map();
       if(!procedure)for(const lab of LABS)for(const point of lab.vals){
@@ -3600,24 +3603,24 @@ class Component extends DCLogic {
           status:status&&!['completed','final'].includes(status)&&(studyStatus[status]||status)}};
     };
     const panelEntries=P && topic==='procs'?studies:P && topic==='tests'?PT.dated?.tests.filter(e=>e.kind==='Observation'):PT.dated?.[topic];
-    if (recordSource && panelEntries) panelEntries.forEach((entry) => {
+    if (!P && recordSource && panelEntries) panelEntries.forEach((entry) => {
       const at = parseM(entry.date);
       datedEntries.push({m: at ? MI(at[0], at[1]) : null, id: entry.id, kind: ({DiagnosticReport:'Test report',Observation:'Test result',Procedure:'Procedure'})[entry.kind] || entry.kind, kindColor: 'var(--text-2)', name: patientTestName(entry.name), result: entry.kind === 'Procedure' ? (studyStatus[entry.sourceStatus] || '') : entry.result, ref: visitDay(entry.date) || 'Date not listed', flag: '', report: patientReport(entry.report), open: openSD('fhir', entry.id)});
     });
 
-    if (DATED) uOf(topic).forEach((u) => datedEntries.push({ m: uM(u), id: u.id, kind: uTag(u), kindColor: u.src === 'pt' ? 'var(--link)' : 'var(--text)', name: u.vals.name,
+    if (!P && DATED) uOf(topic).forEach((u) => datedEntries.push({ m: uM(u), id: u.id, kind: uTag(u), kindColor: u.src === 'pt' ? 'var(--link)' : 'var(--text)', name: u.vals.name,
       result: topic === 'tests' ? [u.vals.value, u.vals.unit].filter(Boolean).join(' ') : topic === 'vax' ? (u.vals.dose || '') : '', ref: u.vals.date ? fullD(u.vals.date) : '', flag: '', report: topic === 'procs' ? (u.vals.detail || '') : '', open: openSD('uadd', u.id) }));
-    if (topic === 'tests') {
-      LABS.forEach((L) => L.vals.forEach((x, i) => { const level=P&&panelFlag(L,x); const fl = P ? panelLabels[level] : labFlag(L, x); datedEntries.push({level, m: MI(x[0], x[1]), id: L.key + ':' + i, kind: T('Lab', 'Lab result'), kindColor: 'var(--records)', name: L.name, result: [x[2],L.unit,'·',resultDay(x)].filter(x=>x!==''&&x!=null).join(' '), ref: labContext(L,x), comparisonNote:L.comparisonNote, sortDate:Date.parse(x[4]), flag: fl, report: '', open: openSD('lab', L.key,i) }); }));
+    if (!P && topic === 'tests') {
+      LABS.forEach((L) => L.vals.forEach((x, i) => { const fl=labFlag(L,x); datedEntries.push({ m: MI(x[0], x[1]), id: L.key + ':' + i, kind: T('Lab', 'Lab result'), kindColor: 'var(--records)', name: L.name, result: [x[2],L.unit,'·',resultDay(x)].filter(x=>x!==''&&x!=null).join(' '), ref: labContext(L,x), comparisonNote:L.comparisonNote, sortDate:Date.parse(x[4]), flag: fl, report: '', open: openSD('lab', L.key,i) }); }));
     }
-    if (P ? topic==='procs'&&!recordSource : topic==='tests') {
+    if (!P && topic==='tests') {
       IMGORDER.forEach((id) => { const I = IMGS[id]; datedEntries.push({ m: I.at ? I.m : null, id, kind: T('Imaging', 'Scan'), kindColor: 'var(--text-2)', name: I.name, result: '', ref: '', flag: '', report: (P && I.plain ? I.plain : I.res) || '', open: openSD('img', id) }); });
     }
     const RO = st.rptOpen || {};
     const dGroups = []; const gIdx = {};
     datedEntries.sort((a, b) => (b.m == null ? -1e9 : b.m) - (a.m == null ? -1e9 : a.m) || (b.sortDate || 0)-(a.sortDate || 0) || a.name.localeCompare(b.name)).forEach((e) => {
       const key = e.m == null ? 'na' : String(e.m), long = e.report.length > 110, exp = !!RO[e.id];
-      const ent = { comparisonNote:e.comparisonNote,kind: e.kind, kindColor: e.kindColor, name: e.name, open: e.open, hasFlag: !!e.flag, flag: e.flag, flagStyle:e.level?'white-space:normal;background:'+(e.level==='normal'?'#e6f2ec;color:#1f6b47':'#f7e4e6;color:#ae424f'):'white-space: nowrap; background:var(--review-bg);color:var(--review-ink);border:1px solid var(--border)', hasResult: !!e.result, result: e.result, hasRef: !!e.ref, ref: e.ref,
+      const ent = { comparisonNote:e.comparisonNote,kind: e.kind, kindColor: e.kindColor, name: e.name, open: e.open, hasFlag: !!e.flag, flag: e.flag, flagStyle:'white-space: nowrap; background:var(--review-bg);color:var(--review-ink);border:1px solid var(--border)', hasResult: !!e.result, result: e.result, hasRef: !!e.ref, ref: e.ref,
         hasReport: !!e.report, isLong: long, report: long && !exp ? e.report.slice(0, 110).replace(/\s+\S*$/, '') + '…' : e.report, expStr: String(exp), expLabel: exp ? 'Show less' : 'Show full report',
         toggle: event => {
           const report=event?.currentTarget?.parentElement;
@@ -3625,6 +3628,111 @@ class Component extends DCLogic {
         } };
       if (!gIdx[key]) { gIdx[key] = { date: e.m == null ? 'Date not available' : ML(e.m), entries: [] }; dGroups.push(gIdx[key]); }
       gIdx[key].entries.push(ent); });
+
+    const monthLabel=date=>date?.match(/^\d{4}-\d\d/)?ML(MI(...date.slice(0,7).split('-').map(Number))):date;
+    const mentioned=c=>{
+      const date=c.sourceRecords?.flatMap(r=>[r.date,r.resource?.onsetDateTime,r.resource?.onsetPeriod?.start]).filter(Boolean).sort()[0];
+      return date?monthLabel(date):firstOf(c)!=null?ML(firstOf(c)):'Date not listed';
+    };
+    const confirmed=c=>c.sourceRecords?.length&&c.sourceRecords.every(r=>r.verification==='confirmed')?'✓ Confirmed':'';
+    const officeDetails=event=>window.HTTMilestones.visitDetails({event,patient:PT,record:recordSource,plainNote,fallbackDate:'Date not listed'});
+    const latestFirst=(a,b)=>String(b.date||'').localeCompare(String(a.date||''));
+    const alphabetical=(a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base'});
+    const studyKey=e=>{
+      const codes=(e.concept?.coding||[]).filter(c=>c.system&&c.code).map(c=>c.system+'|'+c.code).sort();
+      return e.kind+'|'+(codes.join(',')||e.name);
+    };
+    const sideSeries=new Map();
+    // Pair blood pressure components only within the same source Observation.
+    if(P && topic==='tests' && (st.rTab!=='details')){
+      const pressure=new Map();
+      for(const lab of LABS)lab.vals.forEach((point,index)=>{
+        const bp=lab.concept?.coding?.some(c=>c.system==='http://loinc.org'&&['8480-6','8462-4'].includes(c.code));
+        const key=JSON.stringify([bp?'bp':lab.dimensions?.identity||lab.code||lab.name,lab.dimensions?.unitKey||lab.unit]);
+        if(!sideSeries.has(key))sideSeries.set(key,[]);
+        const group=sideSeries.get(key),obs=bp&&recordSource?.shareSource.origin(point)?.resource;
+        const row={lab,point,index,date:point[4]||[point[0],String(point[1]).padStart(2,'0')].join('-')};
+        if(obs){
+          const pair=pressure.get(obs);
+          if(pair && pair.lab.unit===lab.unit && pair.lab.code!==lab.code){
+            const [sys,dia]=lab.code==='8480-6'?[row,pair]:[pair,row];
+            Object.assign(pair,sys,{reading:sys.point[2]+'/'+dia.point[2]});
+            return;
+          }
+          pressure.set(obs,row);
+        }
+        group.push(row);
+      });
+    }
+    const seriesHistory=group=>{
+      const latest=group[0],history=labHistory(latest.lab,latest.point);
+      const bp=group.some(r=>r.reading);
+      if(bp){history.title='Blood pressure';history.education=null;}
+      history.rows=group.slice().reverse().map(r=>{
+        const {lab,point,reading}=r,range=!reading&&panelRange(lab,history.unit);
+        return {selected:r===latest,date:point[4]?visitDay(point[4]):resultDay(point),
+          value:reading||((bp?lab.name+' ':'')+point[2]),range:range?'Normal: '+range:'',flag:reading?'unknown':panelFlag(lab,point)};
+      });
+      return history;
+    };
+    const sideList=()=>{
+      const cards=[],join=(...values)=>values.filter(Boolean).join(' · ');
+      const hint={tests:'A to Z · latest result shown. Tap one to see all results.',procs:'A to Z · tap one to see every time you had it.',
+        visits:'Newest first.',conds:'Long-term health conditions in your records.'}[topic];
+      if(topic==='tests')for(const [key,group] of sideSeries){
+        const {lab,point,reading}=group.sort(latestFirst)[0],level=reading?'unknown':panelFlag(lab,point);
+        cards.push({name:group.some(r=>r.reading)?'Blood pressure':labTitle(lab),sub:labPlain(lab),
+          pill:panelLabels[level],tone:level==='unknown'?'neutral':level==='normal'?'good':'alert',
+          value:(reading||point[2])+(lab.unit==='%'?'':' ')+(lab.unit||''),meta:point[4]?visitDay(point[4]):resultDay(point),
+          action:group.length+(group.length===1?' result':' results'),open:openSD('series',key)});
+      }
+      if(topic==='procs'||topic==='tests'){
+        const grouped=new Map();
+        for(const e of panelEntries||[]){
+          const key=studyKey(e);
+          if(!grouped.has(key))grouped.set(key,[]);
+          grouped.get(key).push(e);
+        }
+        for(const group of grouped.values()){
+          const e=group.sort(latestFirst)[0],proc=e.kind==='Procedure',plain=patientTestName(e.name);
+          const noun=proc?'time':topic==='tests'?'result':'report';
+          cards.push({name:e.name,sub:plain!==e.name?plain:'',value:e.result&&topic==='tests'?e.result:'',
+            meta:join(proc?'Procedure':'Latest',visitDay(e.date)),action:group.length+' '+noun+(group.length===1?'':'s'),
+            open:openSD('fhir',e.id)});
+        }
+        if(!recordSource&&topic==='procs')for(const id of IMGORDER)cards.push({name:IMGS[id].name,meta:ML(IMGS[id].m),open:openSD('img',id)});
+      }
+      if(topic==='vax')for(const e of panelEntries||[])cards.push({name:e.name,date:e.date,meta:visitDay(e.date),sub:e.result,open:openSD('fhir',e.id)});
+      if(topic==='visits'){
+        for(const e of [...PT.acute,...PT.otherVisits||[]]){
+          const acute=!!e.type,v=acute?det[e.id].visit():officeDetails(e);
+          cards.push({type:v.title,date:e.visitStart||e.date,name:v.dates,sub:visitReason(e.name),color:acute?ENC[e.type][1]:'#4a6378',
+            meta:join(v.nights&&v.nights+(v.nights===1?' night':' nights'),v.place)||'Not listed in this record',
+            open:acute?()=>this.setState({picked:e.id,hover:e.id,rTab:'details',sDet:null}):openSD('fhir',e.id)});
+        }
+      }
+      if(topic==='allergies')for(const a of [...shareableAllergies,...ALG.filter(a=>a.past)]){
+        const label=allergyReviewLabel(a),good=label==='Confirmed by you';
+        cards.push({name:a.name,sub:join(a.kind,a.past?'History · Not shared':'',a.status==='Active'?'':a.status,allergySource(a)),
+          detail:a.reaction?'Reaction: '+a.reaction:'Reaction not recorded',pill:a.past?'':(good?'✓ ':'○ ')+label,
+          tone:a.past?'neutral':good?'good':'review',action:!a.past&&!good?'Review':'Details',
+          meta:a.src==='fhir'&&a.when?'In your records since '+monthLabel(a.when):a.by,open:openSD('allergy',a.id)});
+      }
+      if(topic==='conds')for(const c of CHRONIC_CONDS)cards.push({name:c.name,pill:confirmed(c),tone:confirmed(c)?'good':'neutral',
+        meta:'First mentioned: '+mentioned(c),open:openSD('cond',c.key)});
+      if(topic==='story')for(const c of CONDS)cards.push({name:c.name,sub:storyOf(c).teaser,meta:mentioned(c),action:'Read my story',open:openSD('story',c.key)});
+      for(const u of uOf(topic)){
+        const v=u.vals,open=openSD('uadd',u.id);
+        if(topic==='visits'){
+          const color={'Hospital stay':BRICK,'ER visit':ERC,'Urgent care':UCC}[v.kind];
+          cards.push({name:fullD(v.date)||'Date not given',type:v.kind,date:v.date,color,sub:v.name,meta:join(v.place,uTag(u)),open});
+        }else cards.push({name:v.name,date:v.date,sub:join(v.note,v.detail,v.dose),value:[v.value,v.unit].filter(Boolean).join(' '),
+          meta:join(fullD(v.date),uTag(u)),tone:topic==='tests'?'neutral':'',open});
+      }
+      if(['tests','procs','conds'].includes(topic))cards.sort(alphabetical);
+      if(['vax','visits'].includes(topic))cards.sort(latestFirst);
+      return {cards,hint,caution:topic==='tests'&&LABS.some(l=>l.comparisonNote||l.demoLine||l.missingContext)};
+    };
 
     // side details
     let sd = null; const SD = st.sDet;
@@ -3666,7 +3774,10 @@ class Component extends DCLogic {
           .map(x=>[resultDay(x),[x[2],lab.unit,x[5] && x[5]!=='final'?x[5]:''].filter(s=>s!==''&&s!=null).join(' ')])
           .concat(lab.comparisonNote?[['Comparison',lab.comparisonNote]]:[])};
     }
-    const listLab=P && SD?.kind==='lab' && st.rTab!=='details' && LABS.find(l=>l.key===SD.id);
+    const series=SD?.kind==='series'?sideSeries.get(SD.id):null;
+    if(series)series.sort(latestFirst);
+
+    const listLab=series?.[0].lab || P && SD?.kind==='lab' && st.rTab!=='details' && LABS.find(l=>l.key===SD.id);
     if(listLab)sd={title:listLab.name,lines:[]};
     else if (SD && SD.kind === 'lab') { const L = LABS.find((x) => x.key === SD.id); if (L) { const v = lastVal(L);
       sd = { title: L.name + (L.unit?' ('+L.unit+')':''), color: 'var(--records)', tag: labFlag(L,v), tagStyle: labStatusStyle(labFlag(L,v)), lines: [[T('Latest', 'Latest'), v[2] + ' ' + L.unit + ' · ' + resultDay(v)], ['Result details',labContext(L,v)],...(L.comparisonNote?[['Comparison',L.comparisonNote]]:[])].concat(L.sourceName && L.sourceName!==L.name ? [['Original test name',L.sourceName],['Test code',L.code || 'Not supplied']] : []).concat(L.vals.slice().reverse().slice(0, 12).map((x) => [resultDay(x), x[2] + ' ' + L.unit + (labFlag(L, x) ? ' · ' + labFlag(L, x) : '')])),
@@ -3674,7 +3785,10 @@ class Component extends DCLogic {
     if (SD && SD.kind === 'img') { const I = IMGS[SD.id]; if (I) sd = { title: I.name, color: 'var(--text-2)', tag: '', tagStyle: '', lines: [['Date', ML(I.m)], [T('Result', 'What it showed'), (P && I.plain ? I.plain : I.res) || '—'], [T('Linked condition', 'Listed under'), condName(I.cond)]], goLabel: '', go: null }; }
     const inDet = st.rTab === 'details', inSD = !inDet && !!sd, inRev = !inDet && !inSD && !!st.revOpen, inList = !inDet && !inSD && !inRev;
     const study=P && (inDet?d.study:sd?.study);
-    const milestone=study ? {
+    const office=P&&inSD&&SD?.kind==='fhir'&&PT.otherVisits?.find(e=>e.id===SD.id);
+    const milestone=office?{visit:officeDetails(office),color:'#4a6378',backLabel:'← Back to hospitalizations and visits',
+      back:()=>{this.returnToEntry=this.sidebarOrigin;this.sidebarOrigin=null;this.setState({sDet:null,sTopic:'visits'});}
+    }:study ? {
       lab:studyHistory(study),key:study.id,backLabel:'← Back to tests and procedures',
       back:()=>{
         if(!inDet)this.returnToEntry=this.sidebarOrigin;
@@ -3682,7 +3796,7 @@ class Component extends DCLogic {
         this.setState({sDet:null,picked:null,hover:null,rTab:'meds',revOpen:false});
       }
     }:listLab ? {
-      lab:labHistory(listLab,listLab.vals[SD.index]||lastVal(listLab)),key:SD.id+':'+SD.index,
+      lab:series?seriesHistory(series):labHistory(listLab,listLab.vals[SD.index]||lastVal(listLab)),key:SD.id+':'+SD.index,
       backLabel:'← Back to labs and vitals',
       back:()=>{
         this.returnToEntry=this.sidebarOrigin;
@@ -3701,6 +3815,30 @@ class Component extends DCLogic {
         })
       }:{name:d.t,items:d.milestones()})
     }:null;
+    let sideFacts;
+    if(P&&inSD&&SD?.kind==='cond'){
+      const c=ALL.find(x=>x.key===SD.id),records=c.sourceRecords||[];
+      const orders=MEDORDER.filter(n=>MEDS[n].links.some(l=>l.key===c.key));
+      const status=records.slice().sort(latestFirst).find(r=>r.clinical&&r.clinical!=='Not supplied')?.clinical;
+      sideFacts={title:c.name,pill:confirmed(c),facts:[
+        ['First mentioned in your records',mentioned(c)],['Status',status?.replace(/^./,x=>x.toUpperCase())],
+        ['From',recordSource?.sourceName],...records.filter(r=>r.name&&r.name!==c.name).map(r=>['Original record wording',r.name])],
+        explanation:storyOf(c).intro,active:orders.filter(isCurrent),past:orders.filter(n=>!isCurrent(n)),
+        story:()=>this.setState({sTopic:'story',sDet:{kind:'story',id:c.key}})};
+    }
+    if(P&&inSD&&SD?.kind==='allergy'){
+      const a=ALG.find(x=>x.id===SD.id);
+      sideFacts={title:a.name,sub:a.kind,facts:[['Reaction',a.reaction],
+        ['Status',[a.status,a.certainty==='Confirmed in record'?'Confirmed in your records':a.certainty].filter(Boolean).join(' · ')],
+        ['In your records since',visitDay(a.when)],['From',a.src==='fhir'?recordSource?.sourceName:allergySource(a)]]};
+    }
+    if(P&&inSD&&SD?.kind==='fhir'&&SD.id.startsWith('Observation/')){
+      const selected=PT.dated.tests.find(e=>e.id===SD.id);
+      const rows=PT.dated.tests.filter(e=>studyKey(e)===studyKey(selected)).sort(latestFirst);
+      sideFacts={title:sd.title,facts:rows.map(e=>[visitDay(e.date)||'Date not listed',e.result])};
+    }else if(P&&inSD&&(SD?.kind==='uadd'||(SD?.kind==='fhir'&&!study&&!office))){
+      sideFacts={title:sd.title,sub:sd.tag,facts:sd.lines.filter(([label])=>label!=='Source')};
+    }
     const backTo = P && inDet ? topicLabel0.toLowerCase() : (inDet || inSD) && st.revOpen ? T('Reviews', 'Review') : topic === 'story' ? 'all stories' : topic === 'visits' ? 'hospitalizations and visits' : topicLabel0;
     // Sharing uses confirmed diagnoses, independently of timeline display preferences.
     const shareDiagnoses = CHRONIC_CONDS.filter(c => recordSource ? c.shareDiagnosis === true : !c.custom && c.status.v === 'confirmed');
@@ -3784,7 +3922,8 @@ class Component extends DCLogic {
         'The search returned no '+description[key]+' entries. This does not rule out a history.');
     };
     const visibleCount = topic==='meds'?curNames.length:topic==='allergies'?shareableAllergies.length:DATED?dGroups.length:tItems.length;
-    const panelNote = inList ? statusFor(topic,visibleCount,false) : null;
+    const listView=P&&inList&&['tests','procs','vax','allergies','conds','story','visits'].includes(topic)?sideList():null;
+    const panelNote = inList ? statusFor(topic,listView&&DATED?listView.cards.length:visibleCount,false) : null;
     const sharing = SHARE_CATS.map(([k,label,rows])=>{
       const note=statusFor(k,rows.length,true);
       const selection=rows.length?k:'status-'+k;
@@ -4197,7 +4336,7 @@ class Component extends DCLogic {
         this.setState({ medReviewGuide:false, sTopic:selected, sDet:null, rTab:'meds', revOpen:false, changed:selected==='changed', revFilter:selected==='done'?'done':this.state.revFilter });
       },
       tBg: 'var(--link)', tLine: 'var(--link)', tColor: 'var(--link)', tBorder: 'var(--border)',
-      vReview: inRev || (inList && topic === 'done'), revBack: inRev, milestone, standardSide:!milestone, vDetails: inDet||!!listLab||!!study, vSDet: inSD&&!listLab&&!study, vMeds: inList && topic === 'meds', vChanged: inList && topic === 'changed', vPatientNotes: inList && topic === 'patientNotes', vGeneric: inList && topic !== 'patientNotes' && topic !== 'meds' && topic !== 'changed' && topic !== 'done' && topic !== 'sources' && !DATED, vSources: inList && topic === 'sources', vDated: inList && DATED, dGroups, dEmpty: !panelNote && dGroups.length === 0,
+      vReview: inRev || (inList && topic === 'done'), revBack: inRev, milestone, standardSide:!milestone, sideList:listView,sideFacts,vDetails:inDet||!!milestone,vSDet:inSD&&!milestone, vMeds: inList && topic === 'meds', vChanged: inList && topic === 'changed', vPatientNotes: inList && topic === 'patientNotes', vGeneric: !listView && inList && topic !== 'patientNotes' && topic !== 'meds' && topic !== 'changed' && topic !== 'done' && topic !== 'sources' && !DATED, vSources: inList && topic === 'sources', vDated: !listView && inList && DATED, dGroups, dEmpty: !panelNote && dGroups.length === 0,
       panelNote, tItems, tEmpty: !panelNote && tItems.length === 0, tHasNote: !panelNote && !!tNotes[topic] && (DATED ? dGroups.length > 0 : tItems.length > 0), tNote: tNotes[topic] || '',
       ...(() => {
         const allergy=SD?.kind==='allergy' ? ALG.find(x=>x.id===SD.id) : null;
@@ -4205,27 +4344,28 @@ class Component extends DCLogic {
         const saved=allergyReviews[allergy.id], key=pid+'|'+allergy.id;
         const draft=st.allergyDraft?.key===key?st.allergyDraft:{key,allergen:saved?.allergen||'',reaction:saved?.reaction||'',correction:saved?.correction||'',reactionText:saved?.reactionText||'',error:''};
         const update=patch=>this.setState({allergyDraft:{...draft,...patch,error:''}});
-        const options=(field,labels)=>labels.map(([value,label])=>({value,label,selected:String(draft[field]===value),pick:()=>update({[field]:value})}));
+        const options=(field,labels)=>labels.map(([value,label])=>({value,label:label==='Add reaction'?label:({yes:'✓ Yes',no:'✕ No',unsure:'? Not sure'})[value],selected:String(draft[field]===value),pick:()=>update({[field]:value})}));
         return {showAllergyReview:true,allergyReviewStatus:allergyReviewLabel(allergy),allergyAllergenOptions:options('allergen',[['yes','Yes'],['no','No / incorrect'],['unsure','Not sure']]),allergyReactionOptions:options('reaction',allergy.reaction?[['yes','Yes'],['no','No / incorrect'],['unsure','Not sure']]:[['no','Add reaction'],['unsure','Not sure']]),allergyReactionQuestion:allergy.reaction?'Is the listed reaction correct?':'Do you remember what reaction you had?',allergyCorrectAllergen:draft.allergen==='no',allergyCorrectReaction:draft.reaction==='no',allergyCorrection:draft.correction,allergyReactionText:draft.reactionText,allergyOnCorrection:e=>update({correction:e.target.value}),allergyOnReaction:e=>update({reactionText:e.target.value}),allergyReviewError:draft.error,allergyHasError:!!draft.error,
           allergySave:()=>{if(!draft.allergen||!draft.reaction||(draft.allergen==='no'&&!draft.correction.trim())||(draft.reaction==='no'&&!draft.reactionText.trim())){this.setState({allergyDraft:{...draft,error:'Please answer both questions and enter any corrections.'}});return;}
             const entry={allergen:draft.allergen,reaction:draft.reaction,correction:draft.correction.trim(),reactionText:draft.reactionText.trim(),when:stamp()};
             this.setState({healthLink:'',healthLinkMessage:'',allergyReviews:{...(this.state.allergyReviews||{}),[pid]:{...allergyReviews,[allergy.id]:entry}},allergyDraft:null});
           }};
       })(),
-      patientStory:sd?.patientStory, showDetailTitle:!sd?.patientStory,
-      sdVisitHeading:!!(P && sd?.visit), sdTitle: sd ? sd.title : '', sdColor: sd ? sd.color : 'var(--text)', sdHasTag: !!(sd && sd.tag), sdTag: sd ? sd.tag : '', sdTagStyle: sd ? sd.tagStyle : '', sdLines: sd ? sd.lines.map(([k, v]) => ({ k, v })) : [], sdIsStory: !!(sd && sd.story), sdStoryP: !!(sd && sd.story) && (P || !!recordSource), sdStoryC: !!(sd && sd.story) && !P && !recordSource, sdPLines: sd && sd.story ? sd.story.lines : [], sdGuidedStory: !!(sd?.story?.sections), sdLegacyStory: !!(sd?.story && !sd.story.sections), sdStoryIntro: sd?.story?.intro || '', sdStorySections: sd?.story?.sections || [], sdHead: sd && sd.story ? sd.story.head : '', sdRows: sd && sd.story ? sd.story.rows : [], sdChecks: sd && sd.story ? sd.story.checks : [], sdHasChecks: !!(sd && sd.story && sd.story.checks.length), sdHasGo: !!(sd && sd.go), sdGo: sd && sd.go ? sd.go : null, sdGoLabel: sd ? sd.goLabel : '',
+      patientStory:sd?.patientStory, showDetailTitle:!sideFacts&&!sd?.patientStory,
+      sdVisitHeading:!!(!sideFacts&&P && sd?.visit), sdTitle: sd ? sd.title : '', sdColor: sd ? sd.color : 'var(--text)', sdHasTag: !!(!sideFacts && sd && sd.tag), sdTag: sd ? sd.tag : '', sdTagStyle: sd ? sd.tagStyle : '', sdLines: !sideFacts && sd ? sd.lines.map(([k, v]) => ({ k, v })) : [], sdIsStory: !!(sd && sd.story), sdStoryP: !!(sd && sd.story) && (P || !!recordSource), sdStoryC: !!(sd && sd.story) && !P && !recordSource, sdPLines: sd && sd.story ? sd.story.lines : [], sdGuidedStory: !!(sd?.story?.sections), sdLegacyStory: !!(sd?.story && !sd.story.sections), sdStoryIntro: sd?.story?.intro || '', sdStorySections: sd?.story?.sections || [], sdHead: sd && sd.story ? sd.story.head : '', sdRows: sd && sd.story ? sd.story.rows : [], sdChecks: sd && sd.story ? sd.story.checks : [], sdHasChecks: !!(sd && sd.story && sd.story.checks.length), sdHasGo: !!(!sideFacts && sd && sd.go), sdGo: sd && sd.go ? sd.go : null, sdGoLabel: sd ? sd.goLabel : '',
       storyNote: recordSource ? 'Summary of returned sandbox records. No causes, treatment use, or missing clinical details are inferred.' : T('Summary built from the record (prototype). In the real app, AI would write this. It describes the record only; check it against the timeline.', 'Summary built from your records (prototype). In the real app, AI would write this. It doesn’t give medical advice; check it against your timeline.'),
       ...(() => { const cfg = ADDCFG[topic], af = st.addForm || { vals: {} }, open0 = !!(cfg && af.open && af.topic === topic), vals = af.vals || {}, kind = af.kind || (cfg && cfg.toggle ? cfg.toggle.opts[0] : '');
         const who = P ? pname + ' (patient)' : byLabel;
-        return { addNote: P ? storageNote+' This entry won’t change your clinic’s record.' : 'Saved in Health Through Time™ as added by the care team. It isn’t sent to the EHR automatically, so update the chart there too.', addShow: !!cfg && inList, addIsOpen: open0, addClosed: !open0, addBtn: cfg ? cfg.btn : '', addTitle: cfg ? cfg.title : '', addWho: who, addHasErr: !!st.addErr, addErr: st.addErr || '',
+        return { clinicalAdd:!P, addNote: P ? storageNote+' This entry won’t change your clinic’s record.' : 'Saved in Health Through Time™ as added by the care team. It isn’t sent to the EHR automatically, so update the chart there too.', addShow: !!cfg && inList, addIsOpen: open0, addClosed: !open0, addBtn: cfg ? cfg.btn : '', addTitle: cfg ? cfg.title : '', addWho: who, addHasErr: !!st.addErr, addErr: st.addErr || '',
           addHasToggle: !!(cfg && cfg.toggle), addToggleLabel: cfg && cfg.toggle ? cfg.toggle.label : '',
           addToggle: cfg && cfg.toggle ? cfg.toggle.opts.map((o) => ({ label: o, pressed: String(kind === o), style: kind === o ? 'background:var(--text);color:#fff;border-color:var(--text);font-weight:700' : 'background:#fff;color:var(--text)', pick: () => this.setState({ addForm: Object.assign({}, this.state.addForm, { kind: o }) }) })) : [],
-          addFields: cfg ? cfg.fields.map((f0) => ({ label: f0.label + (f0.req ? '' : ''), type: f0.type || 'text', list: f0.list || '', ph: f0.ph || '', val: vals[f0.k] || '',
-            on: (e) => { const v = f0.cap ? capW(e.target.value) : e.target.value; this.setState({ addForm: Object.assign({}, this.state.addForm, { vals: Object.assign({}, (this.state.addForm || {}).vals, { [f0.k]: v }) }), addErr: '' }); } })) : [],
+          addFields: cfg ? cfg.fields.map((f0) => ({ label:f0.label, field:f0.k, type: f0.type || 'text', list: f0.list || '', ph: f0.ph || '', val: vals[f0.k] || '',
+            on: (e) => { const raw=e.target.value;
+              const v=P ? (f0.k!=='unit' ? raw.replace(/^\s*[a-z]/,x=>x.toUpperCase()) : raw) : f0.cap ? capW(raw) : raw; this.setState({ addForm: Object.assign({}, this.state.addForm, { vals: Object.assign({}, (this.state.addForm || {}).vals, { [f0.k]: v }) }), addErr: '' }); } })) : [],
           addOpen: () => this.setState({ addForm: { open: true, topic, vals: {}, kind: cfg && cfg.toggle ? cfg.toggle.opts[0] : '' }, addErr: '' }),
           addCancel: () => this.setState({ addForm: { open: false, vals: {}, kind: '' }, addErr: '' }),
           addSave: () => { const a0 = this.state.addForm || {}, v0 = Object.assign({}, a0.vals || {}); const nm = (v0.name || '').trim();
-            if (!nm) { this.setState({ addErr: 'Enter a name first.' }); return; }
+            if (!nm) { this.setState({ addErr: P?'Please answer this question.':'Enter a name first.' },()=>document.querySelector('#record-name')?.focus()); return; }
             Object.keys(v0).forEach((k) => { if (typeof v0[k] === 'string') v0[k] = v0[k].trim(); });
             const base = { id: 'u-' + Date.now(), by: who, src: P ? 'pt' : 'clin', when: stamp() };
             if (topic === 'allergies') { const list = ((this.state.allergies || {})[pid] || []).concat([Object.assign(base, { name: v0.name, reaction: v0.reaction || '', kind: a0.kind || 'Allergy' })]);
