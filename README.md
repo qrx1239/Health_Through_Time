@@ -57,7 +57,7 @@ No setup is required. The demo uses the SMART Health IT R4 sandbox in **patient 
 ![Choose a fictional patient. Maya Reyes shows five rheumatoid arthritis treatments and changes in inflammation tests since 2022. Victor Salinas shows colon cancer recurrence, spread, and chemotherapy dose changes. Start with Eleanor Smith to compare conflicting medication records from two clinics, answer as Eleanor, and share her summary.](docs/guide/teaching-patients-simple.png)
 
 1. **Approve access.** Sign-in starts automatically once the patient is ready. Approve access if prompted.
-2. **Explore the timeline.** Select a condition, then open a visit, medication bar, or test result. Start with **Last 5 years** or choose **Custom dates**. Select **What changed** beside **Custom dates** to see highlights. The sidebar updates whenever you change the dates.
+2. **Explore the timeline.** Select a condition, then open a visit, medication bar, or test result. Start with **Last 5 years** or choose **Custom dates**. The sidebar updates whenever you change the dates.
 3. **Prepare for a visit.** Open **Questions for my next visit**, add a question, and select a related record. **Save note** keeps the draft in this tab without sending it.
 
 **Quick tour of the medication features (about 3 minutes)**
@@ -100,24 +100,13 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 
 ### 1. Explore your health timeline
 
-![Four timeline features, numbered like the app. 1, Choose your time frame: follow a condition's visits, medicines, and test results over time, and pick Custom dates to focus on one period, such as the months around a hospital stay, then select What changed to see highlights for those dates. 2, Build my own timeline: pick the records you want to see together, such as furosemide, potassium results, and a hospital stay, then select Save my timeline to name it and reopen it in this tab until you sign out. 3 and 4, Visits, milestones, and medicines: select a milestone or medicine to read the care team's notes when available, and remove a Suggested connection if a medicine may not belong to the condition; the prescription stays on the medication list. 5, Choose which results to show: add lab results, vital signs, procedures, or studies, such as blood pressure before and after a prescription change.](docs/guide/explore-timeline.png)
+![Four timeline features, numbered like the app. 1, Choose your time frame: follow a condition's visits, medicines, and test results over time, and pick Custom dates to focus on one period, such as the months around a hospital stay. 2, Build my own timeline: pick the records you want to see together, such as furosemide, potassium results, and a hospital stay, then select Save my timeline to name it and reopen it in this tab until you sign out. 3 and 4, Visits, milestones, and medicines: select a milestone or medicine to read the care team's notes when available, and remove a Suggested connection if a medicine may not belong to the condition; the prescription stays on the medication list. 5, Choose which results to show: add lab results, vital signs, procedures, or studies, such as blood pressure before and after a prescription change.](docs/guide/explore-timeline.png)
 
 <img src="docs/guide/bars/r1-sub.svg" width="72" height="6" alt="">
 
 ### 2. Review your health information
 
-<table>
-<tr>
-<td width="32%" valign="top"><a href="docs/guide/what-changed.png"><img src="docs/guide/what-changed.png" width="100%" alt="Eleanor’s What changed sidebar for Last 5 years. Health records lists NT-proBNP first, changing from 1,450 to 310 pg/mL since May 10, 2022, with a note that sample results may not be directly comparable."></a></td>
-<td width="68%" valign="top">
-<p><strong>What changed during those dates?</strong></p>
-<p>Select <strong>What changed</strong> beside <strong>Custom dates</strong> or from the side panel menu. Try <strong>Last 5 years</strong> with Eleanor, then narrow the dates. The sidebar updates automatically. Each section shows up to two highlights. Expand the lists below them for more records.</p>
-<p>Under <strong>Health records</strong>, the largest percentage changes come first, whether a result rose or fell. The app ranks results by the change from the first reading to the last. For ranked tests with more than three readings, a bold line shows both values above the three most recent results. The ranking shows the size of a change. It doesn’t tell you which result needs attention first. Check the comparison notes on sample results.</p>
-</td>
-</tr>
-</table>
-
-![Choose a category under Your health information to find records from your clinics. What changed follows the selected timeline dates. What I added collects your notes. Connected records shows each clinic, when its records were updated, and what couldn’t load.](docs/guide/review-health-info.png)
+![Choose a category under Your health information to find records from your clinics. Read My Story follows the selected timeline dates. What I added collects your notes. Connected records shows each clinic, when its records were updated, and what couldn’t load.](docs/guide/review-health-info.png)
 
 <details>
 <summary><img src="docs/guide/bars/r1-details.svg" height="22" alt=""> <strong>Your health information · 7 record categories</strong></summary>
@@ -137,13 +126,11 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 <img src="docs/guide/bars/rule.svg" width="100%" height="2" alt="">
 
 <details>
-<summary><img src="docs/guide/bars/r1-details.svg" height="22" alt=""> <strong>Summaries and reviews · 5 ways to revisit your records</strong></summary>
+<summary><img src="docs/guide/bars/r1-details.svg" height="22" alt=""> <strong>Summaries and records · 3 ways to revisit your records</strong></summary>
 
 | Side panel selection | What patients can do |
 | :--- | :--- |
 | **Read the story** | Choose a condition from the list to open its plain-language summary. |
-| **What changed** | Review health events, medication changes, and test results for the selected time frame, including custom dates. Select a highlight to find its timeline row or open the record. Expand **Fills and doses given** to see the latest recorded fill and dose for each medicine in that period. |
-| **Completed reviews** | Revisit reviews completed during the session. |
 | **What I added** | Look back at personal notes and additions to discuss with the care team. |
 | **Connected records** | See which sources are connected, when records were last updated, and which records could be retrieved. |
 
@@ -752,7 +739,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="164" alt="All automated tests passed"><p>All 360 automated tests passed, including checks for custom date ranges, wallet card updates, the sharing countdown, FHIR mapping, privacy, and sign-in.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="164" alt="All automated tests passed"><p>All 362 automated tests passed, including checks for custom date ranges, wallet card updates, the sharing countdown, FHIR mapping, privacy, and sign-in.</p></td>
 <td width="33%" valign="top"><img src="docs/guide/check-files.png" width="153" alt="4 teaching files validated"><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
 <td width="34%" valign="top"><img src="docs/guide/check-ips.png" width="141" alt="3 summaries validated"><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
 </tr>

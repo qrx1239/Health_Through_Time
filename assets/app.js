@@ -1247,10 +1247,16 @@ class Component extends DCLogic {
     const sourceInfo=host.pendingSample?'You can choose which records to connect to Health Through Time™.':peer?'Each timeline shows one source. Switch to see the other record. Both are fictional.':'';
     const resetSource={spanChoice:null,sDet:null,shareOpen:false,otherSel:{},healthLink:'',healthLinkMessage:'',visitDraftOpen:false,confirmClearVisit:false,visitSaved:false,revOpen:false};
     const pid = this.state.pid, PT = this.D[pid], deceased = !!PT.death;
-    // Display only the source medicines, without modifying saved reviews.
-    const st = deceased ? {...this.state, conf:{}, pedit:{}, added:{[pid]:[]},
-      confPop:null, editPop:null, medReviewGuide:false} : this.state;
     const P = true, T = (c, p) => (P ? p : c);
+    const showReviewTopics = !P;
+    const topicAvailable = key => showReviewTopics || !['changed','done'].includes(key);
+    // Fall back without rewriting saved answers or the original view preference.
+    const view = topicAvailable(this.state.sTopic) ? this.state : {
+      ...this.state, sTopic:'meds', sDet:null, rTab:'meds', revOpen:false, changed:false, revFilter:'all'
+    };
+    // Display only the source medicines, without modifying saved reviews.
+    const st = deceased ? {...view, conf:{}, pedit:{}, added:{[pid]:[]},
+      confPop:null, editPop:null, medReviewGuide:false} : view;
     const MI = (y, m) => y * 12 + (m - 1);
     const MD = (y, m, d) => MI(y, m) + ((d || 1) - 1) / 31;
     const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2840,7 +2846,7 @@ class Component extends DCLogic {
     const counts = { all: reviews.length, open: reviews.filter((r) => r.status === 'open').length, inrev: reviews.filter((r) => r.status === 'inrev').length, done: reviews.filter((r) => r.status === 'done').length };
     const FCOL = { all: ['var(--page-bg)', 'var(--text-2)', 'var(--text-2)'], open: ['var(--review-bg)', 'var(--review-ink)', 'var(--review-ink)'], inrev: ['var(--selected-bg)', 'var(--link)', 'var(--link)'], done: ['var(--confirmed-bg)', 'var(--confirmed-text)', 'var(--confirmed-text)'] }; FCOL.need = FCOL.open; FCOL.wait = FCOL.inrev;
     const CNT = P ? pcounts : counts;
-    const revFilters = (P ? [['all', 'All'], ['need', 'Needs your answer'], ['wait', 'Saved for my visit'], ['done', 'Reviewed']] : [['all', 'All'], ['open', 'Needs review'], ['inrev', 'In review'], ['done', 'Reviewed']]).map(([v, label]) => ({ label: label + ' (' + CNT[v] + ')', pressed: String(fv === v), style: 'background:' + FCOL[v][0] + ';color:' + FCOL[v][1] + ';' + (fv === v ? 'border:2px solid ' + FCOL[v][2] + ';font-weight:700;box-shadow:0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, ' + FCOL[v][2] + ' 20%, transparent)' : 'border:2px solid ' + FCOL[v][0] + ';font-weight:500'), pick: () => this.setState({ revFilter: v }) }));
+    const revFilters = (P ? [['all', 'All'], ['need', 'Needs your answer'], ['wait', 'Saved for my visit'], ['done', 'Reviewed']] : [['all', 'All'], ['open', 'Needs review'], ['inrev', 'In review'], ['done', 'Reviewed']]).filter(([key])=>topicAvailable(key)).map(([v, label]) => ({ label: label + ' (' + CNT[v] + ')', pressed: String(fv === v), style: 'background:' + FCOL[v][0] + ';color:' + FCOL[v][1] + ';' + (fv === v ? 'border:2px solid ' + FCOL[v][2] + ';font-weight:700;box-shadow:0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, ' + FCOL[v][2] + ' 20%, transparent)' : 'border:2px solid ' + FCOL[v][0] + ';font-weight:500'), pick: () => this.setState({ revFilter: v }) }));
 
     const PQ = {
       'rv-gaba': { q: 'What do you take gabapentin for?', info: 'No reason is listed on your prescriptions.', opts: ['I’m not sure'], field: 'e.g. Nerve pain in my feet' },
@@ -3297,7 +3303,7 @@ class Component extends DCLogic {
         })}:null};
     });
     // ---- sidebar topics
-    const TOPICS = [['meds', 'Medications'], ['allergies', 'Allergies'], ['conds', T('Diagnoses / problem list','Health conditions')], ['vax', T('Immunizations','Vaccinations')], ['tests', T('Laboratory and diagnostic results','Labs and vitals')], ['procs', T('Procedures and devices','Tests and procedures')], ['visits', T('Encounters','Hospitalizations and visits')], ['story', T('Condition summaries','Read My Story')], ['changed', T('Clinical updates','What changed')], ['done', 'Completed reviews']].concat(P ? [['patientNotes', 'What I added']] : [], [['sources', P ? 'Connected records' : 'Data sources']]);
+    const TOPICS = [['meds', 'Medications'], ['allergies', 'Allergies'], ['conds', T('Diagnoses / problem list','Health conditions')], ['vax', T('Immunizations','Vaccinations')], ['tests', T('Laboratory and diagnostic results','Labs and vitals')], ['procs', T('Procedures and devices','Tests and procedures')], ['visits', T('Encounters','Hospitalizations and visits')], ['story', T('Condition summaries','Read My Story')], ['changed', T('Clinical updates','What changed')], ['done', 'Completed reviews']].concat(P ? [['patientNotes', 'What I added']] : [], [['sources', P ? 'Connected records' : 'Data sources']]).filter(([key])=>topicAvailable(key));
     const TOPIC_INFO = ['meds', 'allergies', 'conds', 'vax', 'tests', 'procs', 'visits'];
     const TCOL = { done: ['var(--confirmed-bg)', 'var(--confirmed-text)', 'var(--confirmed-text)', 'var(--confirmed-bg)'], story: ['var(--page-bg)', 'var(--text)', 'var(--text)', 'var(--border)'], meds: ['var(--confirmed-bg)', 'var(--confirmed-text)', 'var(--confirmed-text)', 'var(--confirmed-bg)'], conds: ['var(--page-bg)', 'var(--text)', 'var(--text)', 'var(--border)'], allergies: ['var(--med-stopped)', 'var(--text-2)', 'var(--text-2)', 'var(--med-stopped-border)'], tests: ['var(--review-bg)', 'var(--review-text)', 'var(--review-ink)', 'var(--review-bg)'],
       procs: ['var(--page-bg)', 'var(--text-2)', 'var(--text)', 'var(--border)'], vax: ['var(--selected-bg)', 'var(--med-bar-border)', 'var(--selected-text)', 'var(--border)'], visits: ['var(--med-stopped)', 'var(--text-2)', 'var(--text-2)', 'var(--med-stopped-border)'], changed: ['var(--selected-bg)', 'var(--link)', 'var(--link)', 'var(--border)'] };
@@ -4600,7 +4606,9 @@ class Component extends DCLogic {
       showTabsC: false, scMax: '72vh', scRadius: '16px', medHeadStyle: 'text-transform:none;letter-spacing:0;font-size:16px;color:var(--text)',
       medQ: st.medQ || '', onMedQ: (e) => this.setState({ medQ: e.target.value }), medMoreShow: false, medMoreLbl: st.medAll ? 'Show fewer' : 'View all ' + curNames.length + (P ? ' medications →' : ' medications →'), medMore: () => this.setState({ medAll: !this.state.medAll }), medNoMatch: !!(st.medQ || '').trim() && curHit.length === 0,
       ptSpanBtns: spanBtns.map((b) => ({ label: ({ 'Last 1 yr': 'Last year', 'Last 5 yrs': 'Last 5 years', 'Last 10 yrs': 'Last 10 years' })[b.label] || (b.label.indexOf('All') === 0 ? 'All time' : b.label), pressed: b.pressed, pick: b.pick, style: b.pressed === 'true' ? 'background:var(--selected-bg);color:var(--selected-text);border-color:var(--primary);font-weight:700' : 'background:#fff;color:var(--text-2);border-color:var(--border)' })),
+      showChangeShortcut:P && showReviewTopics,
       quickChange: () => {
+        if(!showReviewTopics)return;
         this.sidebarOrigin=null;
         this.setState({medReviewGuide:false, sTopic:'changed', sDet:null, rTab:'meds', revOpen:false, changed:true, mTab:'meds'}, () => {
           const panel=document.getElementById('sidecard');
@@ -4624,6 +4632,7 @@ class Component extends DCLogic {
       quickLabel: T('Start from:', 'Questions to explore:'), quickBtns, selCount: sel.length, selEmpty: sel.length === 0, selChips, canClear: sel.length > 0, clearSel: () => this.setState({ sel: setPid('sel', []), bAdded: setPid('bAdded', []), savedOn: null }),
       searchLabel: T('Search items', 'Search'), searchPh: T('e.g. LVEF, Zometa, echo, hospital', 'e.g. heart, sugar, scan'), bSearch: st.bSearch, onSearch: (e) => this.setState({ bSearch: e.target.value }),
       pickGroups, hasSavedTimelines:savedBtns.length>0, saveTimelineOpen:!!st.saveTimelineOpen, toggleSaveTimeline:()=>this.setState({saveTimelineOpen:!this.state.saveTimelineOpen}), canAddRelated: selConds.length > 0, addRelated, savedBtns, saveName: st.saveName, onSaveName: (e) => this.setState({ saveName: e.target.value }), saveView,
+      showGroupingExplanation:!P && !isBuild,
       logicHead: T('How items are grouped under conditions', 'How items are linked to your conditions'), logicLines,
       onsetVal: st.onsetVal, onOnsetVal: (e) => this.setState({ onsetVal: e.target.value }),
       pe: st.pe, onPeStart: (e) => this.setState({ pe: Object.assign({}, this.state.pe, { start: e.target.value }) }), onPeStop: (e) => this.setState({ pe: Object.assign({}, this.state.pe, { stop: e.target.value }) }),

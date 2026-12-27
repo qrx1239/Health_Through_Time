@@ -6,7 +6,7 @@ const {JSDOM} = require('jsdom');
 const {patient, input} = require('./fixtures.js');
 const root = path.join(__dirname, '..');
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
-async function open({clinician=false,beforeStart,readRxNav,readRiverbend,simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
+async function open({clinician=false,enableReviewTopics=false,beforeStart,readRxNav,readRiverbend,simulateHosting=false,virtualConsole,serverUrl='https://example.org/fhir', fixtureOnly=false, query="", data=input, fail=[], missingPatient=false, signedIn=true, storedChoices={}, patientRecord=patient}={}) {
   const dom = new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'), {url:'https://example.org/Health_Through_Time/' + query,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
   const w=dom.window, errors=[], requests=[];
   for(const [key,value] of Object.entries(storedChoices)) w.sessionStorage.setItem(key,value);
@@ -33,6 +33,10 @@ async function open({clinician=false,beforeStart,readRxNav,readRiverbend,simulat
     // The shipped app selects patient mode. Exercise the alternate template without changing that default.
     if (clinician && script.src.includes('/assets/app.js')) {
       source=source.replace('const P = true, T =','const P = false, T =');
+    }
+    // Exercise the dormant patient feature separately from the shipped navigation.
+    if(enableReviewTopics && script.src.includes('/assets/app.js')){
+      source=source.replace('const showReviewTopics = !P;', 'const showReviewTopics = true;');
     }
     if(simulateHosting && script.src.includes('health-link.js')){
       w.TextEncoder=TextEncoder;
@@ -1194,13 +1198,13 @@ test('secondary clinic stays separate, requires selection and carries provenance
  const clinic=require('../assets/cases/riverbend.json');
  w.fetch=async()=>({ok:true,json:async()=>clinic});
  const sources=async()=>{const select=side().querySelector('select');select.value='sources';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();};
- await sources();
+ button(w,'See where my records come from →').click();await settle();
  assert(!button(w,'+ Connect another'));
  button(w,'Add Riverbend Clinic (sample)').click();await settle();button(w,'Connect Riverbend Clinic').click();await settle();
  button(w,'View Riverbend Clinic (sample)').click();await settle();
  assert.match(side().textContent,/1000 MG/);assert.doesNotMatch(side().textContent,/500 MG/);
  assert.match(side().textContent,/Your prescription from Riverbend Clinic \(sample\) is still listed as active/);
- await sources();
+ button(w,'See where my records come from →').click();await settle();
  assert(!button(w,'+ Connect another'));
  button(w,'View SMART FHIR sandbox').click();await settle();
  assert.match(side().textContent,/500 MG/);assert.doesNotMatch(side().textContent,/1000 MG/);
@@ -2245,7 +2249,7 @@ test('step 6 opens one private visit note, keeps edits and supports the header s
     assert.equal(d.querySelector('#htt-visit-privacy').textContent,
       'Saved in this tab until you sign out. Nothing is sent automatically. To show your care team, choose "Questions for my next visit" when you select Share my health information.');
     assert.match(d.querySelector('#htt-visit-step').previousElementSibling.textContent,/Think a health condition is missing/);
-    assert([...d.querySelectorAll('summary')].some(el=>el.textContent.trim()==='How items are linked to your conditions'));
+    assert(![...d.querySelectorAll('summary')].some(el=>el.textContent.trim()==='How items are linked to your conditions'));
     let scroll;
     w.scrollTo=options=>{scroll=options;};
     const status=d.querySelector('.htt-header-share-button + [aria-live="polite"]');
@@ -4248,8 +4252,38 @@ async function changeEndpoint(w,side,year,month,day) {
   await settle();
 }
 
+test('Patient navigation hides review topics and redundant footers for all three samples',async()=>{
+  for(const sample of ['eleanor','specialty-ra','oncology-crc']){
+    const {w,errors}=await storyCase(sample);
+    try{
+      const d=w.document,menu=d.querySelector('#topicSel');
+      assert(button(w,'Custom dates'));
+      assert(!button(w,'What changed'));
+      assert.doesNotMatch(menu.textContent,/What changed|Completed reviews/);
+      assert(!menu.querySelector('[value=changed],[value=done]'));
+      assert.doesNotMatch(d.body.textContent,/How items are linked to your conditions|Records may be incomplete or incorrect|Read-only FHIR sandbox connection/);
+      assert(button(w,'See where my records come from →'));
+      assert(button(w,'About your records'));
+      assert.deepEqual(errors,[]);
+    }finally{w.close();}
+  }
+});
+
+test('Clinicians retain clinical updates, completed reviews and record explanations',async()=>{
+  const {w,errors}=await storyCase('eleanor',true);
+  try{
+    const d=w.document;
+    assert.match(d.querySelector('#topicSel').textContent,/Clinical updates.*Completed reviews/);
+    assert.match(d.body.textContent,/How items are grouped under conditions/);
+    assert.match(d.body.textContent,/Read-only FHIR sandbox connection/);
+    await recordTopic(w,'done');
+    assert.match(d.querySelector('#revpanel').textContent,/Completed reviews/);
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
 test('What changed shortcut opens the sidebar for the selected dates and keeps the menu in sync',async()=>{
-  const {dom,w,errors}=await open();
+  const {dom,w,errors}=await open({enableReviewTopics:true});
   try {
     const shortcut=button(w,'What changed');
     assert.equal(shortcut.previousElementSibling,button(w,'Custom dates'));
@@ -4283,7 +4317,7 @@ test('What changed ranks relative changes before single, zero-baseline and nonco
   series('Single',['25'],[2]);
   series('Zero',['10','24'],[0,20]);
   series('Uncertain',['10','26'],[1,100],false);
-  const {dom,w,errors}=await open({data:{Observation}});
+  const {dom,w,errors}=await open({enableReviewTopics:true,data:{Observation}});
   try{
     button(w,'All time').click();await settle();
     const side=await medicationChanges(w);
@@ -4303,7 +4337,7 @@ test('What changed shows the first reading only for ranked series with more than
       valueQuantity:{value,unit:'mg/dL'},method:name==='Incomparable'?undefined:{text:'Standard'},
       performer:[{display:'Clinic'}],referenceRange:[{high:{value:100}}]}));
   }
-  const {dom,w,errors}=await open({data:{Observation}});
+  const {dom,w,errors}=await open({enableReviewTopics:true,data:{Observation}});
   try{
     button(w,'All time').click();await settle();
     const side=await medicationChanges(w);
@@ -4319,7 +4353,7 @@ test('What changed shows the first reading only for ranked series with more than
 test('What changed ranks Eleanor’s selected dates and explains collapsed-only sections',async()=>{
   const data={};
   for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
-  const {dom,w,errors}=await open({data,patientRecord:data.Patient[0],beforeStart:w=>{
+  const {dom,w,errors}=await open({enableReviewTopics:true,data,patientRecord:data.Patient[0],beforeStart:w=>{
     const clock=new Date(2026,11,21,12).getTime();
     w.Date=class extends w.Date{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}};
   }});
@@ -4360,7 +4394,7 @@ test('What changed follows all presets, includes both selected days, and resets 
     MedicationDispense:[3,9,17].map(day=>({...common,resourceType:'MedicationDispense',id:'fill'+day,whenHandedOver:date(day),daysSupply:{value:30,unit:'days'}})),
     Procedure:[4,5,10,11].map(day=>({resourceType:'Procedure',id:'p'+day,subject:rx.subject,status:'completed',performedDateTime:date(day),code:{text:'Procedure '+day}}))
   };
-  const {dom,w,errors}=await open({data});
+  const {dom,w,errors}=await open({enableReviewTopics:true,data});
   try {
     await medicationChanges(w);
     const side=()=>w.document.querySelector('.change-list');
@@ -4393,7 +4427,7 @@ for(const file of ['eleanor','specialty-ra','oncology-crc','riverbend']){
   test('What changed groups dated events, medicines, and results for '+file,async()=>{
     const data={};
     for(const {resource:r} of require('../assets/cases/'+file+'.json').entry)(data[r.resourceType]??=[]).push(r);
-    const {dom,w,errors}=await open({data,patientRecord:data.Patient?.[0]||patient});
+    const {dom,w,errors}=await open({enableReviewTopics:true,data,patientRecord:data.Patient?.[0]||patient});
     try{
       button(w,'All time').click();await settle();
       const side=await medicationChanges(w);
@@ -4429,7 +4463,7 @@ test('What changed shows connected orders and changed directions newest first, w
     {...rx,id:'future',authoredOn:monthStartAgo(-1)},
     input.MedicationRequest[1]
   ]};
-  const {dom,w,errors}=await open({data});
+  const {dom,w,errors}=await open({enableReviewTopics:true,data});
   try {
     const side=await medicationChanges(w);
     const rows=side.querySelectorAll('button');
@@ -4452,7 +4486,7 @@ test('What changed uses the latest completed fill and administration without inf
     MedicationDispense:[3,2].map(i=>({...common,resourceType:'MedicationDispense',id:'fill'+i,whenHandedOver:monthStartAgo(i),daysSupply:{value:90,unit:'days'}})),
     MedicationAdministration:[4,1].map(i=>({...common,resourceType:'MedicationAdministration',id:'dose'+i,effectiveDateTime:monthStartAgo(i),dosage:{text:'Dose '+i}}))
   };
-  const {dom,w,errors}=await open({data});
+  const {dom,w,errors}=await open({enableReviewTopics:true,data});
   try {
     const side=await medicationChanges(w);
     const rows=side.querySelectorAll('button');
@@ -4467,7 +4501,7 @@ test('What changed uses the latest completed fill and administration without inf
 });
 
 test('What changed limits the empty message to available records',async()=>{
-  const {dom,w,errors}=await open({data:{MedicationRequest:[input.MedicationRequest[1]]}});
+  const {dom,w,errors}=await open({enableReviewTopics:true,data:{MedicationRequest:[input.MedicationRequest[1]]}});
   try {
     const side=await medicationChanges(w);
     assert.match(side.textContent,/No medication updates found in the available records/);
@@ -4476,7 +4510,7 @@ test('What changed limits the empty message to available records',async()=>{
 });
 
 test('What changed opens a dated patient update even when the connected order has no date',async()=>{
-  const {dom,w,errors}=await open({data:{MedicationRequest:[{...input.MedicationRequest[0],authoredOn:undefined}]}});
+  const {dom,w,errors}=await open({enableReviewTopics:true,data:{MedicationRequest:[{...input.MedicationRequest[0],authoredOn:undefined}]}});
   try {
     w.document.querySelector('#sidecard .medication-card-button').click();await settle();
     button(w,'? Not sure').click();await settle();await saveMedAnswer(w);
@@ -4815,18 +4849,19 @@ test('topic menu reveals the selected option on every open, including Connected 
     const d=w.document, trigger=d.getElementById('topicSel');
     const menu=d.getElementById(trigger.getAttribute('popovertarget'));
     const items=menu.querySelectorAll('[role=menuitemradio]');
-    assert.equal(items.length,12);
+    assert.equal(items.length,10);
+    assert(!menu.querySelector("[value=changed],[value=done]"));
     const revealed=[];
     for(const item of items)item.scrollIntoView=()=>revealed.push(item.value);
     menu.showPopover();
     assert.equal(d.activeElement,items[0]);
     items[0].dispatchEvent(new w.KeyboardEvent('keydown',{key:'End',bubbles:true}));
-    assert.equal(d.activeElement,items[11]);
-    items[11].click();
+    assert.equal(d.activeElement,items[items.length-1]);
+    items[items.length-1].click();
     await settle();
     assert.match(trigger.textContent,/Connected records/);
     menu.showPopover();
-    assert.equal(d.activeElement,items[11]);
+    assert.equal(d.activeElement,items[items.length-1]);
     assert.deepEqual(revealed,['meds','sources']);
     assert.deepEqual(errors,[]);
   } finally {dom.window.close();}
