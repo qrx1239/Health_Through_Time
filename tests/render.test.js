@@ -1773,6 +1773,22 @@ test('Rotation tip belongs to the timeline and stays dismissed while navigating'
  }finally{dom.window.close();}
 });
 
+test('Read my story addresses the patient without changing the source assessment',async()=>{
+ const data={};
+ for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);
+ const {dom,w,errors}=await open({data,patientRecord:data.Patient[0]});
+ try{
+   button(w,'Read my story').click();await settle();
+   const story=w.document.querySelector('#sidecard').textContent;
+   assert.match(story,/You needed to stop halfway up the stairs to catch your breath/);
+   assert.match(story,/Your ankles were swollen. Your care team prescribed furosemide/);
+   assert.doesNotMatch(story,/\b(Eleanor|she|her)\b/i);
+   const notes=w.HTT_RECORD.patientData.conds.flatMap(c=>c.history||[]).flatMap(h=>h.entries);
+   assert(notes.some(e=>e.detail?.startsWith('Eleanor needed to stop halfway')));
+   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
 test('Teaching timeline draws matching lab symbols and connects each visible sample series',async()=>{
  const data={};
  for(const {resource:r} of require('../assets/cases/eleanor.json').entry)(data[r.resourceType]??=[]).push(r);

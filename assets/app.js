@@ -1,5 +1,118 @@
 
 
+// Patient-facing versions of the teaching cases. Require an exact match so
+// unfamiliar notes (including references to other people) stay verbatim.
+const teachingStoryNotes = new Map([
+  ["Eleanor had been thirsty and tired. Repeat testing confirmed type 2 diabetes. Her A1c was 8.6%. She started metformin and chose a short walk after dinner as her first goal.",
+   "You had been thirsty and tired. Repeat testing confirmed type 2 diabetes. Your A1c was 8.6%. You started metformin and chose a short walk after dinner as your first goal."],
+  ["Heart failure symptoms improved; NYHA class II at follow-up. Ejection fraction 38%; NT-proBNP 650 pg/mL after heart-failure medication adjustments in 2023.",
+   "Your heart failure symptoms improved; NYHA class II at follow-up. Ejection fraction 38%; NT-proBNP 650 pg/mL after heart-failure medication adjustments in 2023."],
+  ["Potassium fell to 4.8 mmol/L. Her clinician restarted spironolactone and planned another blood test. Eleanor confirmed she was now following the discharge directions for furosemide.",
+   "Your potassium fell to 4.8 mmol/L. Your clinician restarted spironolactone and planned another blood test. You confirmed you were now following the discharge directions for furosemide."],
+  ["Heart failure clinically improved after the hospitalization and medication titration. NYHA class II; ejection fraction 42% and NT-proBNP 540 pg/mL. Continue monitoring; chronic heart failure remains present.",
+   "Your heart failure improved after the hospitalization and medication titration. NYHA class II; ejection fraction 42% and NT-proBNP 540 pg/mL. Your care team planned to continue monitoring your chronic heart failure."],
+  ["Blood pressure improved to 132/76 mmHg after the 2023 medication changes, compared with 152/88 in May 2022.",
+   "Your blood pressure improved to 132/76 mmHg after the 2023 medication changes, compared with 152/88 in May 2022."],
+  ["Blood pressure elevated again at 146/84 mmHg at post-hospital follow-up; reassess after recovery and heart-failure treatment adjustments.",
+   "Your blood pressure was elevated again at 146/84 mmHg at post-hospital follow-up; your care team planned to reassess it after recovery and heart-failure treatment adjustments."],
+  ["Blood pressure improved to 120/70 mmHg. Hypertension remains an active diagnosis; continue monitoring.",
+   "Your blood pressure improved to 120/70 mmHg. Hypertension remains an active diagnosis; your care team planned to continue monitoring it."],
+  ["Coronary disease remains without angina at follow-up; LDL 73 mg/dL, improved from 120 in May 2022 while atorvastatin was prescribed.",
+   "Your records show coronary disease without angina at follow-up; LDL 73 mg/dL, improved from 120 in May 2022 while atorvastatin was prescribed."],
+  ["Coronary risk-factor review after heart-failure hospitalization: LDL 78 mg/dL; ECG report notes no acute ischemic changes. Ezetimibe added to atorvastatin for further LDL lowering.",
+   "Your coronary risk factors were reviewed after heart-failure hospitalization: LDL 78 mg/dL; ECG report notes no acute ischemic changes. Ezetimibe added to atorvastatin for further LDL lowering."],
+  ["Coronary disease follow-up documents no angina; LDL 60 mg/dL. Ongoing secondary-prevention treatment remains documented.",
+   "Your coronary disease follow-up showed no angina; LDL 60 mg/dL. Ongoing secondary-prevention treatment remains documented."],
+  ["LDL improved from 120 mg/dL in May 2022 to 73 mg/dL with atorvastatin prescribed; continued risk-factor monitoring.",
+   "Your LDL improved from 120 mg/dL in May 2022 to 73 mg/dL with atorvastatin prescribed; continued risk-factor monitoring."],
+  ["LDL increased to 78 mg/dL; clinician added ezetimibe 10 mg daily to ongoing atorvastatin for additional lipid lowering in the setting of coronary disease.",
+   "Your LDL increased to 78 mg/dL. Your clinician added ezetimibe 10 mg daily to ongoing atorvastatin for additional lipid lowering in the setting of coronary disease."],
+  ["LDL improved to 60 mg/dL, compared with 78 in May 2024; ongoing atorvastatin and ezetimibe prescriptions are documented.",
+   "Your LDL improved to 60 mg/dL, compared with 78 in May 2024; ongoing atorvastatin and ezetimibe prescriptions are documented."],
+  ["Her A1c fell to 7.2%. She felt less thirsty. Metformin was her only diabetes medicine.",
+   "Your A1c fell to 7.2%. You felt less thirsty. Metformin was your only diabetes medicine."],
+  ["Her A1c rose to 8.4%. She wanted an affordable pill, so her team added glipizide to metformin.",
+   "Your A1c rose to 8.4%. You wanted an affordable pill, so your care team added glipizide to metformin."],
+  ["Eleanor felt shaky when lunch was late. One home reading was 61 mg/dL. Her team stopped glipizide and prescribed sitagliptin instead.",
+   "You felt shaky when lunch was late. One home reading was 61 mg/dL. Your care team stopped glipizide and prescribed sitagliptin instead."],
+  ["Her A1c rose to 8.1%. Her team added empagliflozin for diabetes and heart failure.",
+   "Your A1c rose to 8.1%. Your care team added empagliflozin for diabetes and heart failure."],
+  ["Her A1c was 7.5%. She reported no more shaky spells.",
+   "Your A1c was 7.5%. You reported no more shaky spells."],
+  ["Eleanor went to the hospital for trouble breathing and fluid buildup from heart failure. Her team also checked her blood sugar. Her A1c was 8.3%.",
+   "You went to the hospital for trouble breathing and fluid buildup from heart failure. Your care team also checked your blood sugar. Your A1c was 8.3%."],
+  ["At her follow-up, Eleanor brought her medicine bottles and glucose log. Her team reviewed which medicines to take at home after discharge.",
+   "At your follow-up, you brought your medicine bottles and glucose log. Your care team reviewed which medicines to take at home after discharge."],
+  ["Her A1c was 8.8%. Her team replaced sitagliptin with weekly semaglutide. Eleanor practiced using the pen in the office.",
+   "Your A1c was 8.8%. Your care team replaced sitagliptin with weekly semaglutide. You practiced using the pen in the office."],
+  ["Her A1c fell to 7.6%, but nausea made meals difficult. Eleanor and her clinician decided to stop semaglutide.",
+   "Your A1c fell to 7.6%, but nausea made meals difficult. You and your clinician decided to stop semaglutide."],
+  ["Her A1c rose to 9.4%, and her morning sugars were often above 200 mg/dL. She started long-acting insulin glargine. A nurse helped her practice a bedtime injection and review what to do for a low reading.",
+   "Your A1c rose to 9.4%, and your morning sugars were often above 200 mg/dL. You started long-acting insulin glargine. A nurse helped you practice a bedtime injection and review what to do for a low reading."],
+  ["Eleanor brought her morning readings and showed the nurse how she used her pen. Her A1c was down to 8.2%.",
+   "You brought your morning readings and showed the nurse how you used your pen. Your A1c was down to 8.2%."],
+  ["Her A1c was 7.4%. She reported taking metformin, empagliflozin and bedtime insulin. She wanted to keep her routine simple and avoid low blood sugar.",
+   "Your A1c was 7.4%. You reported taking metformin, empagliflozin and bedtime insulin. You wanted to keep your routine simple and avoid low blood sugar."],
+  ["Eleanor needed to stop halfway up the stairs to catch her breath. Her clinician diagnosed heart failure and started lisinopril to ease the workload on her heart.",
+   "You needed to stop halfway up the stairs to catch your breath. Your clinician diagnosed heart failure and started you on lisinopril to ease the workload on your heart."],
+  ["Her ankles were swollen. Her team prescribed furosemide to help her body get rid of extra fluid and carvedilol to protect her heart over time.",
+   "Your ankles were swollen. Your care team prescribed furosemide to help your body get rid of extra fluid and carvedilol to protect your heart over time."],
+  ["Stairs still left her breathless. Her cardiologist stopped lisinopril and waited more than 36 hours before starting sacubitril/valsartan in its place.",
+   "Stairs still left you breathless. Your cardiologist stopped lisinopril and waited more than 36 hours before starting sacubitril/valsartan in its place."],
+  ["Her team added spironolactone for heart failure and planned blood tests to watch her potassium.",
+   "Your care team added spironolactone for heart failure and planned blood tests to watch your potassium."],
+  ["Her team added empagliflozin for both heart failure and diabetes. The same prescription appears under both conditions.",
+   "Your care team added empagliflozin for both heart failure and diabetes. The same prescription appears under both conditions."],
+  ["Eleanor gained eight pounds, her ankles swelled, and she had to sleep sitting up. She went to the hospital. The team gave furosemide through an IV to help remove extra fluid.",
+   "You gained eight pounds, your ankles swelled, and you had to sleep sitting up. You went to the hospital. Your care team gave you furosemide through an IV to help remove extra fluid."],
+  ["She could breathe more easily. She went home with new furosemide directions: 40 mg twice a day. This replaced the once-a-day plan on her old bottle.",
+   "You could breathe more easily. You went home with new furosemide directions: 40 mg twice a day. This replaced the once-a-day plan on your old bottle."],
+  ["Her breathing was easier, but her potassium had risen to 5.7 mmol/L. Her clinician asked her to pause spironolactone and arranged another blood test.",
+   "Your breathing was easier, but your potassium had risen to 5.7 mmol/L. Your clinician asked you to pause spironolactone and arranged another blood test."],
+  ["The pharmacist asked Eleanor to read the labels on her bottles. She was still taking furosemide once a day. Together they checked the discharge list, updated her pill schedule to twice a day, and confirmed that spironolactone was still on hold.",
+   "The pharmacist asked you to read the labels on your bottles. You were still taking furosemide once a day. Together, you and the pharmacist checked the discharge list, updated your pill schedule to twice a day, and confirmed that spironolactone was still on hold."],
+  ["Potassium fell to 5.2 mmol/L. Her clinician kept spironolactone on hold until the next blood test.",
+   "Your potassium fell to 5.2 mmol/L. Your clinician kept spironolactone on hold until the next blood test."],
+  ["A week after restarting spironolactone, potassium was 4.7 mmol/L. Her clinician continued the current plan.",
+   "A week after you restarted spironolactone, your potassium was 4.7 mmol/L. Your clinician continued the current plan."],
+  ["Her swelling had settled and she reported no dizziness. Her cardiologist increased carvedilol to its new strength.",
+   "Your swelling had settled and you reported no dizziness. Your cardiologist increased carvedilol to its new strength."],
+  ["Stage IIIB colon cancer (pT3 N1b M0) after right hemicolectomy. KRAS G12D mutation, microsatellite stable. Plan adjuvant chemotherapy with capecitabine and oxaliplatin (CAPOX).",
+   "Your records show stage IIIB colon cancer (pT3 N1b M0) after right hemicolectomy. KRAS G12D mutation, microsatellite stable. Your care team planned adjuvant chemotherapy with capecitabine and oxaliplatin (CAPOX)."],
+  ["Grade 2 sensory neuropathy from oxaliplatin. Oxaliplatin stopped; capecitabine continued at a lower dose.",
+   "You had grade 2 sensory neuropathy from oxaliplatin. Oxaliplatin stopped; capecitabine continued at a lower dose."],
+  ["Grade 2 hand-foot syndrome and grade 2 neuropathy after cycle 4. Capecitabine reduced by 25% to 1,500 mg twice daily. Oxaliplatin stopped. Urea cream for hands and feet.",
+   "You had grade 2 hand-foot syndrome and grade 2 neuropathy after cycle 4. Capecitabine reduced by 25% to 1,500 mg twice daily. Oxaliplatin stopped. Urea cream for hands and feet."],
+  ["Completed adjuvant chemotherapy. CT shows no evidence of disease and CEA is normal. Begin surveillance every 6 months.",
+   "You completed adjuvant chemotherapy. CT shows no evidence of disease and CEA is normal. Your care team planned surveillance every 6 months."],
+  ["Colon cancer has spread to the liver. Not a candidate for surgery because of the number and location of lesions.",
+   "Your colon cancer has spread to the liver. Your records say you were not a candidate for surgery because of the number and location of lesions."],
+  ["Recurrence with liver metastases (stage IVA). KRAS-mutant, so EGFR antibody treatments are not expected to work. Plan FOLFIRI plus bevacizumab every 14 days.",
+   "Your cancer returned with liver metastases (stage IVA). KRAS-mutant, so EGFR antibody treatments are not expected to work. Your care team planned FOLFIRI plus bevacizumab every 14 days."],
+  ["Hospitalized for febrile neutropenia and grade 3 diarrhea after cycle 2. Irinotecan reduced from 180 to 150 mg/m² and next cycle delayed one week. Loperamide reviewed.",
+   "You were hospitalized for febrile neutropenia and grade 3 diarrhea after cycle 2. Irinotecan reduced from 180 to 150 mg/m² and next cycle delayed one week. Loperamide reviewed."],
+  ["New lung metastases on CT.",
+   "Your CT scan showed new lung metastases."],
+  ["Progression on FOLFIRI plus bevacizumab with new lung metastases (stage IVB). Stop FOLFIRI. Start trifluridine/tipiracil with bevacizumab.",
+   "Your cancer progressed on FOLFIRI plus bevacizumab with new lung metastases (stage IVB). Your care team planned to stop FOLFIRI and start trifluridine/tipiracil with bevacizumab."],
+  ["Grade 3 neutropenia (ANC 0.8) during cycle 2 of trifluridine/tipiracil. Day 1 of cycle 3 delayed one week and dose reduced from 35 to 30 mg/m² (55 mg per dose).",
+   "You had grade 3 neutropenia (ANC 0.8) during cycle 2 of trifluridine/tipiracil. Day 1 of cycle 3 delayed one week and dose reduced from 35 to 30 mg/m² (55 mg per dose)."],
+  ["Slow growth in the liver after 14 months of trifluridine/tipiracil with bevacizumab. CEA rising. Discussed next options, including fruquintinib, a clinical trial, or focusing on comfort and quality of life. Patient wants time to talk with family.",
+   "Your records show slow growth in the liver after 14 months of trifluridine/tipiracil with bevacizumab. CEA rising. You discussed next options, including fruquintinib, a clinical trial, or focusing on comfort and quality of life. You want time to talk with family."],
+  ["New rheumatoid arthritis diagnosis with swollen, painful joints. CRP 28 mg/L. Started methotrexate with daily folic acid.",
+   "You had swollen, painful joints when you were diagnosed with rheumatoid arthritis. CRP 28 mg/L. You started methotrexate with daily folic acid."],
+  ["Methotrexate stopped because of nausea and an ALT of 82 U/L. Joint symptoms only partly improved. Plan to start adalimumab.",
+   "Your care team stopped methotrexate because of nausea and an ALT of 82 U/L. Joint symptoms only partly improved. Your care team planned to start adalimumab."],
+  ["Good response to adalimumab. CRP back within range at 5 mg/L.",
+   "You responded well to adalimumab. CRP back within range at 5 mg/L."],
+  ["Symptoms returned on adalimumab (secondary loss of response). CRP 26 mg/L. Changing to etanercept.",
+   "Your symptoms returned on adalimumab (secondary loss of response). CRP 26 mg/L. Your care team planned to switch you to etanercept."],
+  ["Partial response to abatacept with recurring flares. CRP 25 mg/L. Starting tocilizumab.",
+   "You had a partial response to abatacept with recurring flares. CRP 25 mg/L. Your care team planned to start tocilizumab."],
+  ["Sustained improvement on tocilizumab. CRP 4 mg/L. Continue current treatment and routine lab monitoring.",
+   "Your improvement continued on tocilizumab. CRP 4 mg/L. Your care team planned to continue your current treatment and routine lab monitoring."],
+]);
+
 // Keep dates in the model untouched. Move only the displayed flags and labels.
 function layoutMilestones(track) {
   const width=track.clientWidth;
@@ -3057,6 +3170,7 @@ class Component extends DCLogic {
           return match ? ML(MI(+match[1],+match[2])) : '';
         };
         const history=(c.history||[]).slice().sort((a,b)=>MI(a.at[0],a.at[1])-MI(b.at[0],b.at[1]));
+        const storyNote = detail => P && PT.syntheticDemo ? teachingStoryNotes.get(detail) ?? detail : detail;
         const milestones=[];
         for(const h of history){
           for(const e of h.entries||[]){
@@ -3065,7 +3179,7 @@ class Component extends DCLogic {
             else if(h.kind==='firstRecorded')milestones.push(date+': The condition first appears in your available records'+(e.detail?' ('+e.detail+')':'')+'.');
             else if(h.kind==='stage')milestones.push(date+': Your care team documented a change in stage or class: '+e.detail.replace(' → ',' to ')+'.');
             else if(h.kind==='severity')milestones.push(date+': Your records describe a change in severity: '+e.detail.replace(' → ',' to ')+'.');
-            else if(h.kind==='assessment'&&e.detail)milestones.push(date+': Your care team noted: '+e.detail);
+            else if(h.kind==='assessment'&&e.detail)milestones.push(date+': Your care team noted: '+storyNote(e.detail));
             else if(h.kind==='ended')milestones.push(date+': An end or resolution date was recorded.');
             else if(h.kind==='status'||h.kind==='verification')milestones.push(date+': The recorded condition status changed: '+e.detail.replace(' → ',' to ')+'.');
           }
@@ -3073,7 +3187,7 @@ class Component extends DCLogic {
         if (orderedKeys.includes(c.key)) {
           section(kind === 'heart' ? 'Your heart failure visits and medicine changes' : 'Your diabetes visits and treatment changes','◷','var(--records)',history
             .filter(event=>event.kind === 'assessment')
-            .flatMap(event=>event.entries.map(entry=>visitDay(entry.date)+' · '+entry.detail)));
+            .flatMap(event=>event.entries.map(entry=>visitDay(entry.date)+' · '+storyNote(entry.detail))));
         } else section('Where your journey began','◷','var(--records)',milestones.length?milestones.slice(0,5):['No dated condition milestones are available in your records.']);
         const events=[];
         for(const n of MEDORDER.filter(n=>MEDS[n].links.some(l=>l.key===c.key))){
