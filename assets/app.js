@@ -1310,10 +1310,12 @@ class Component extends DCLogic {
         this.setState({conf:{...conf,[pid]:{...conf[pid],[name]:entry}},confPop:null});
       };
       const replacements=P && cur==='no' && !ingredientNames.has(name) ? MEDORDER.filter(n=>n!==name && inMedicationHistory(n)).sort() : [];
-      const answers = (P ? [['yes', '✓ Yes, taking'], ['no', '✕ No, not taking'], ['unsure', '? Not sure']] : [['yes', '✓ Verified, taking'], ['no', '✕ Not taking'], ['unsure', '? Unable to verify']]).map(([v, label]) => ({ label, pressed: String(cur === v),
+      // Timeline rows are built before fill and conflict data. Resolve once at render.
+      let card;
+      const answers = (P ? [['yes', '✓ Yes'], ['no', '✕ No'], ['unsure', '? Not sure']] : [['yes', '✓ Verified, taking'], ['no', '✕ Not taking'], ['unsure', '? Unable to verify']]).map(([v, label]) => ({ label, pressed: String(cur === v),
         style: cur === v ? (v === 'yes' ? 'background:var(--confirmed-text);color:#fff;border-color:var(--confirmed-text)' : v === 'no' ? 'background:var(--text-2);color:#fff;border-color:var(--text-2)' : 'background:var(--review-ink);color:#fff;border-color:var(--review-ink)') : (v === 'yes' ? 'background:#fff;color:var(--confirmed-text);border-color:var(--confirmed-text)' : v === 'no' ? 'background:#fff;color:var(--text-2);border-color:var(--med-stopped-border)' : 'background:#fff;color:var(--review-ink);border-color:var(--review-text)'),
         pick: () => this.setState({cf:{...this.state.cf,ans:v}}) }));
-      return { show: true, scrollKey:'confirm|'+pid+'|'+ctx+'|'+name+(cur==='no'?'|reason':cur?'|answer':''), aria: 'Confirm ' + name, name, q: P ? 'Do you take ' + name + '?' : 'Med rec: is the patient taking ' + name + '? Verify with the patient, caregiver, or fill history.', pname: who, editLbl: P ? 'Taking it differently? Tell us' : 'Different dose or dates? Update med history', recLbl: T('From the record:', 'From your records:'), recordSays: origOf(M), presLbl: 'Prescribed by:', presSays: presNow(name), ...(() => { const pi = peInfo(name); return { peHas: pi.has && pi.differs, peLbl: T('Patient reported', 'You reported') + (pi.when ? ' (' + pi.when + ')' : '') + ':', peSays: pi.has ? pi.youFull : '' }; })(), hasPrev: !!c, prev: c ? 'Last answer: ' + confText(name) : '',
+      return { show: true, scrollKey:'confirm|'+pid+'|'+ctx+'|'+name+(cur==='no'?'|reason':cur?'|answer':''), aria: 'Confirm ' + name, name, patient:P, clinician:!P, get card(){return card ??= reviewDetails(name);}, q: P ? 'Are you still taking this?' : 'Med rec: is the patient taking ' + name + '? Verify with the patient, caregiver, or fill history.', pname: who, editLbl: P ? 'Taking it differently? Tell us' : 'Different dose or dates? Update med history', recLbl: T('From the record:', 'From your records:'), recordSays: origOf(M), presLbl: 'Prescribed by:', presSays: presNow(name), ...(() => { const pi = peInfo(name); return { peHas: pi.has && pi.differs, peLbl: T('Patient reported', 'You reported') + (pi.when ? ' (' + pi.when + ')' : '') + ':', peSays: pi.has ? pi.youFull : '' }; })(), hasPrev: !!c, prev: c ? 'Last answer: ' + confText(name) : '',
         showReplacements:replacements.length>0, replacements,
         replacedBy:replacements.includes(st.cf.replacedBy)?st.cf.replacedBy:'',
         chooseReplacement:e=>this.setState({cf:{...this.state.cf,replacedBy:e.target.value}}),
@@ -2978,15 +2980,19 @@ class Component extends DCLogic {
       const [year, month, day] = (order.authoredOn || '').split('T')[0].split('-');
       return [month, day, year].filter(Boolean).join('/');
     };
-    const orderSummary = med => {
+    const orderForDisplay = med => {
       // Match the order used for current directions, even when a later order was stopped.
-      if (med.orderList) return med.sourceOrders.filter(x=>x.resource.status==='active' && x.context.currentEligible).length+' active orders';
       const orders = med.sourceOrders || [];
       const current = orders.filter(x => x.resource.status === 'active' && x.context.currentEligible);
       const candidates = current.length ? current : orders;
-      if (!candidates.length) return '';
-      const {resource:order, statusText:status} = candidates.slice().sort((a,b) =>
+      return candidates.slice().sort((a,b) =>
         String(a.resource.authoredOn || '').localeCompare(String(b.resource.authoredOn || ''))).pop();
+    };
+    const orderSummary = med => {
+      if (med.orderList) return med.sourceOrders.filter(x=>x.resource.status==='active' && x.context.currentEligible).length+' active orders';
+      const selected=orderForDisplay(med);
+      if(!selected)return '';
+      const {resource:order,statusText:status}=selected;
       const date = writtenDate(order);
       return 'Order: ' + status + ' · ' +
         (date ? 'Written ' + date : 'Date not recorded');
@@ -3018,10 +3024,41 @@ class Component extends DCLogic {
     }
     const reviewReason=name=>deceased ? '' : [conflictText(name),brands.get(name),
       MEDS[name].reviewReason].filter(Boolean).join('\n');
+    function reviewDetails(n){
+      const med=MEDS[n], status=statusOf2(n), pres=presNow(n), order=orderForDisplay(med);
+      const missing='Directions not listed in your records';
+      const directions=order ? order.instructions : med.segs.filter(s=>s[4]!=='gap').at(-1)?.[3] || med.sub;
+      const details=[];
+      const add=(label,value,note='',muted=false,gap=false)=>details.push({label,value,note,muted,gap});
+      const absent=pres==='Prescriber not listed';
+      add('Prescribed by',absent?'Not listed in your records':pres,'',absent);
+      const fills=fillLines(med);
+      if(med.orderList)add('Order',orderSummary(med));
+      else if(order){
+        const date=order.resource.authoredOn?.split('T')[0];
+        add('Order',order.statusText,date?'Written '+fmtD(date):'Date not recorded');
+      }
+      for(const fill of fills){
+        const [value,...note]=fill.text.split(' · ');
+        add(fills.length>1?'Fill history':fill.clinicDose?'Last dose given':'Last filled',
+          value.replace(/^(Last filled|Last dose given) /,''),note.join(' · '),!fill.date,!!fill.gap);
+      }
+      if(fills.length)details.at(-1).fillHelp=true;
+      const pi=peInfo(n);
+      if(pi.has && pi.differs)add('You reported',pi.youFull,pi.when);
+      if(CONF[n])add('Last answer',confText(n));
+      else if(st.cleared?.has(n))add('Previous answer','Your answer from '+st.cleared.get(n).split(' · ')[0]+' was cleared because this prescription was updated.');
+      if(replacementNotes.has(n))add('Replacement',replacementNotes.get(n));
+      if(reviewReason(n))add('Review',reviewReason(n));
+      const missingDose=!med.orderList && (!directions || directions==='Directions not supplied');
+      return {...medicationHeading(n), origin:medicationOrigin(n), statusStyle:status.style,
+        status:status.text.replace('Needs your review','Needs review').replace('Confirmed by you','Confirmed'),
+        missingDose,directions:med.orderList || (missingDose?missing:directions),details};
+    }
     const mkItem = (n) => {
       const open = st.confPop === 'list|' + n, stx = statusOf2(n);
-      const cp = open ? confPopFor(n, 'list') : null, editing = st.editPop === 'list|' + n, ep = editing ? editPopFor(n, 'list') : null;
-      const cpop = confPopFor(n, 'list'), epop = editPopFor(n, 'list');
+      const editing = st.editPop === 'list|' + n, ep = editing ? editPopFor(n, 'list') : null;
+      const cpop = confPopFor(n, 'list'), epop = editPopFor(n, 'list'), cp=open?cpop:null;
       const pi = peInfo(n), heading = medicationHeading(n);
       const ref = 'med:' + n;
       if (deceased && !refFirst[ref]) {
@@ -3031,7 +3068,7 @@ class Component extends DCLogic {
       const fills=fillLines(MEDS[n]);
       const cleared=!CONF[n] && st.cleared?.get(n);
       const clearedNote=cleared?'Your answer from '+cleared.split(' · ')[0]+' was cleared because this prescription was updated.':'';
-      return { clearedNote, fills, hasFills:!!fills.length, ingredientBadge:group && 'Same ingredient · '+group.status, openIngredient:group?.open,
+      return { showSummary:!(P && cpop.show), hideSummary:P && cpop.show, clearedNote, fills, hasFills:!!fills.length, ingredientBadge:group && 'Same ingredient · '+group.status, openIngredient:group?.open,
         ingredientBadgeClass:group?.status==='Answered'?'ingredient-badge answered':'ingredient-badge',
         replacementNote:replacementNotes.get(n), reviewReason:reviewReason(n), orderSummary:orderSummary(MEDS[n]), displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: MEDS[n].orderList ? '' : (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: group && !CONF[n] ? 'display:none' : stx.style, edge: stx.edge, bg: open || editing ? 'var(--page-bg)' : '#fff', cpop, epop,
         open: open || editing, openStr: String(open || editing),

@@ -44,9 +44,12 @@ test('scrolls newly displayed optional reason into view and ignores hidden promp
 test('both timeline and medication-list prompts have scroll markers',()=>{
  const found=[];
  function walk(n){if(Array.isArray(n)){n.forEach(walk);return;}if(!n||typeof n!=='object')return;if(n.a?.['data-med-review'])found.push(n.a);if(n.a?.['data-med-review']==='confirm'){
-   assert.equal(n.c[0].a.class,'med-confirm-fields');
-   assert.equal(n.c[1].a.class,'med-review-options');
-   assert.equal(n.c[2].c[0].a.class,'med-confirm-actions');
+   const [header,fields,question,options,save]=n.c;
+   assert.equal(header.c[0].a.class,'rx-top');
+   assert.equal(fields.a.class,'med-confirm-fields');
+   assert.equal(question.c[0].a.class,'rx-question');
+   assert.equal(options.a.class,'med-review-options');
+   assert.equal(save.c[0].a.class,'med-confirm-actions');
   }
   if(n.c)walk(n.c)}
  walk(template);
