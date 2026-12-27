@@ -747,11 +747,25 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-timeline-card { outline-color: var(--border); }
 .tblmin { background: var(--card-bg) !important; }
 .htt-top-divider { height: 2px; background: #D3CCBF; margin: 0 0 10px; border-radius: 1px; }
-.htt-tight-header > .htt-compact-header:not(:has(.htt-inline-records)) { align-items: center; }
+.htt-tight-header .htt-header-identity { gap:12px; }
+.htt-header-age { color:var(--text-2); }
+/* The page already supplies a 14px gap on either side of the header. */
+.htt-tight-header:has(.htt-patient-notice) { padding:0; margin-bottom:-4px; }
+.htt-tight-header .htt-compact-header:has(.htt-patient-notice) { align-items:flex-start; }
+.htt-tight-header .htt-compact-header:has(.htt-patient-notice) .htt-header-identity {
+  align-self:flex-start; gap:14px;
+}
+.htt-compact-header:has(.htt-patient-notice) .htt-header-age {
+  color:#2E3B39; font-weight:500;
+}
+.htt-tight-header .htt-compact-header-bottom:has(.htt-patient-notice) { padding-block:0; gap:10px; }
+.htt-compact-header-bottom:has(.htt-patient-notice) .htt-compact-share-cell { gap:8px; }
+.htt-compact-header-bottom:has(.htt-patient-notice) .htt-visit-shortcut { margin:0; }
+.htt-attention-line strong { font-weight:700; }
 .htt-compact-header:not(:has(.htt-inline-records)) .htt-compact-share-cell:has(.htt-visit-status:empty) { padding-bottom: 0; }
 
 .htt-patient-notice {
-  display: grid; justify-items: end; gap: 2px; margin-top: 8px; max-width: 100%;
+  display: grid; justify-items: end; gap: 6px; max-width: 100%;
   font-size: 13.5px; line-height: 1.4; color: var(--text);
 }
 .htt-patient-notice .htt-record-retrieved, .htt-notice-line, .htt-attention-line {
@@ -763,7 +777,7 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-patient-notice .refresh-status { flex-basis: 100%; text-align: right; }
 .htt-patient-notice .refresh-status:empty { display: none; }
 .htt-notice-line { position: relative; }
-.htt-notice-line strong { display: flex; align-items: center; gap: 10px; }
+.htt-notice-message { color:#3F4B49; font-size:13px; font-weight:500; display: flex; align-items: center; gap: 10px; }
 .htt-status-icon {
   display: inline-grid; place-items: center; width: 17px; height: 17px; flex: none;
   border-radius: 50%; border: 1.5px solid currentColor; font: 800 12px/1 Inter,sans-serif; color: #4A6378;
@@ -801,6 +815,7 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
   cursor: pointer; font: 700 18px/1 sans-serif;
 }
 @media(max-width:760px) {
+  .htt-tight-header .htt-compact-header-bottom:has(.htt-patient-notice) { border-top:0; }
   .htt-patient-notice { justify-items: start; padding: 0; }
   .htt-patient-notice .htt-record-retrieved, .htt-notice-line, .htt-attention-line { justify-content: flex-start; }
   .htt-notice-line { width: 100%; }

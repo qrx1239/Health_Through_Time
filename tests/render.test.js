@@ -2798,6 +2798,36 @@ test('patient record controls share one notice and only show relevant details',a
   }
 });
 
+test('patient header aligns the name with the actions and emphasizes only reminders',async()=>{
+  const {w}=await open();
+  try{
+    const d=w.document, css=d.createElement('style');
+    css.textContent=fs.readFileSync(path.join(root,'assets/app.css'),'utf8');
+    d.head.append(css);
+    const style=selector=>w.getComputedStyle(d.querySelector(selector));
+    const header=d.querySelector('.htt-tight-header .htt-compact-header');
+    assert(header.querySelector(':scope > .htt-header-identity + .htt-compact-header-bottom'));
+    assert(header.querySelector('.htt-compact-share-cell + .htt-patient-notice'));
+    assert.equal(style('.htt-header-identity').alignSelf,'flex-start');
+    assert.equal(style('.htt-header-identity').gap,'14px');
+    assert.equal(style('.htt-compact-header-bottom').gap,'10px');
+    assert.equal(style('.htt-patient-notice').gap,'6px');
+    assert.equal(style('.htt-notice-message').fontWeight,'500');
+    assert.equal(style('.htt-attention-line strong').fontWeight,'700');
+    assert.equal(style('.htt-header-identity h1 + div > span').fontWeight,'500');
+    // jsdom does not evaluate viewport queries. Exercise the phone rules explicitly.
+    const mobile=d.createElement('style');
+    mobile.textContent=Array.from(css.sheet.cssRules)
+      .filter(rule=>rule.media&&/max-width:\s*760px/.test(rule.conditionText))
+      .flatMap(rule=>Array.from(rule.cssRules,r=>r.cssText)).join('\n');
+    d.head.append(mobile);
+    assert.equal(style('.htt-tight-header .htt-compact-header').flexWrap,'wrap');
+    assert.equal(style('.htt-compact-header-bottom').alignItems,'flex-start');
+    assert.equal(style('.htt-patient-notice').justifyItems,'start');
+    assert.equal(style('.htt-notice-line').justifyContent,'flex-start');
+  }finally{w.close();}
+});
+
 test('patient reminders follow the controls and disappear as their counts clear',async()=>{
   for(const options of [{data:{}},{},{fixtureOnly:true}]){
     const {w}=await open(options);
