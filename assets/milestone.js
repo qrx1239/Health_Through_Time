@@ -459,32 +459,40 @@ if(typeof window!=='undefined'){
       const {title,plain,unit,place,rows,education,conditions,details,guidance,caution}=lab;
       const current=rows.find(r=>r.selected);
       const varying=rows.some(r=>r.range!==current.range);
-      const labels={high:['▲ Above range','▲ High'],low:['▼ Below range','▼ Low'],normal:['✓ In range','Normal']};
-      const flag=(row,top=false)=>labels[row.flag]&&el('b',(top?'ms-pill ':'result-flag ')+row.flag,labels[row.flag][top?0:1]);
+      const {study,labels}=lab;
+      const type=study?.procedure?'procedure':study?'report':'result';
+      const numeric=!study||!!study.metric;
+      const flag=(row,top=false)=>labels[row.flag]&&el('b',(top?'ms-pill ':'result-flag ')+row.flag,labels[row.flag]);
       const heading=text=>el('h3','ms-section',text);
-      const visible=expanded?rows:rows.slice(-10);
+      const visible=expanded||!numeric?rows:rows.slice(-10);
       const source=education?.source;
       return el('article','ms-panel lab-panel',
         el('h2','',title),plain&&box('lab-plain',plain),
-        box('ms-visit',box('result-label','Your result · '+current.date),details&&el('small','',details),
-          box('result-value',el('strong','',[current.value,unit].filter(Boolean).join(' ')),flag(current,true)),
+        box('ms-visit',box('result-label','Your '+type+' · '+current.date),study?.status&&el('small','','Status: '+study.status),details&&el('small','',details),
+          study?.metric&&box('report-metric',study.metric),
+          numeric&&box('result-value',el('strong','',[current.value,unit].filter(Boolean).join(' ')),flag(current,true)),
+          study?.report&&box('report-text',box('result-label','What the report says'),study.report),
+          study?.reason&&box('report-text',box('result-label','Reason'),study.reason),
           box('ms-fields',el('b','','Done at'),place||el('i','','Not listed in this record'))),
-        education&&heading('What this test measures'),
+        education&&heading(study?(study.procedure?'What this procedure is':'What this test is'):'What this test measures'),
         education&&box('',education.text),
         source&&h('a',{href:source,target:'_blank',rel:'noopener noreferrer',referrerPolicy:'no-referrer'},
           'Learn more on '+(source.includes('heart.org/')?'American Heart Association':'MedlinePlus')+' ↗'),
         education&&guidance&&el('p','',guidance),
         conditions.length>0&&heading('May be used to check your condition'+(conditions.length>1?'s':'')),
         conditions.map(name=>el('b','ms-pill lab-condition',name)),
-        heading('Your results over time'),
-        !varying&&el('b','ms-pill '+(current.range?'normal':'no-range'),current.range||'No range listed'),
-        rows.length>10&&h('button',{class:'linkbtn',type:'button','aria-expanded':expanded,onClick:()=>this.setState({expanded:!expanded})},
-          expanded?'Show 10 most recent results':'Show earlier results'),
-        h('table',{'aria-label':title+' results over time'},
-          h('thead',{},h('tr',{},h('th',{scope:'col'},'Date'),h('th',{scope:'col'},unit?'Result ('+unit+')':'Result'))),
-          h('tbody',{},visible.map(row=>h('tr',{'aria-current':row.selected?'true':undefined},
-            h('th',{scope:'row'},row.date,row.selected&&el('span','',' · this result')),
-            h('td',{},el('strong','',row.value),' ',flag(row),varying&&el('small','',row.range||'No range listed')))))),
+        (numeric||rows.length>1)&&h(preact.Fragment,null,
+          heading(numeric?'Your results over time':'Other times you had this '+(study.procedure?'procedure':'test')),
+          numeric&&!varying&&el('b','ms-pill '+(current.range?'normal':'no-range'),current.range||'No range listed'),
+          numeric&&rows.length>10&&h('button',{class:'linkbtn',type:'button','aria-expanded':expanded,onClick:()=>this.setState({expanded:!expanded})},
+            expanded?'Show 10 most recent results':'Show earlier results'),
+          h('table',{'aria-label':title+' history'},
+            h('thead',{},h('tr',{},h('th',{scope:'col'},'Date'),numeric&&h('th',{scope:'col'},study?.metric||(unit?'Result ('+unit+')':'Result')))),
+            h('tbody',{},visible.map(row=>h('tr',{'aria-current':row.selected?'true':undefined},
+              h('th',{scope:'row'},row.open&&!row.selected?h('button',{class:'linkbtn',type:'button',onClick:row.open},row.date):row.date,
+                row.selected&&el('span','',' · this '+type)),
+              numeric&&h('td',{},el('strong','',row.value||'—'),' ',flag(row),varying&&el('small','',row.range||'No range listed')))))),
+          study&&el('small','lab-caution','Tap a date to open that '+type+'.')),
         caution&&el('small','lab-caution',caution));
     }
   }

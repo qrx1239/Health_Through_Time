@@ -2083,24 +2083,24 @@ test('A dated lab marker opens the complete series with the right topic and comp
   assert.equal(d.querySelector('#topicSel').value,'tests');
   assert.equal(card.querySelector('.lab-panel h2').textContent,'NT-proBNP');
   assert.equal(card.querySelector('.lab-plain').textContent,'Heart strain test');
-  assert.match(card.querySelector('.ms-visit').textContent,/Your result · Nov 12, 2024.*840 pg.mL▲ Above rangeDone atSMART FHIR sandbox/);
+  assert.match(card.querySelector('.ms-visit').textContent,/Your result · Nov 12, 2024.*840 pg.mL▲ Above normalDone atSMART FHIR sandbox/);
   assert.doesNotMatch(card.querySelector('.ms-visit').textContent,/Normal|Visit|Previous result/);
   assert.match(card.querySelector('.lab-panel a').href,/medlineplus.gov/);
   assert.deepEqual([...card.querySelectorAll('.lab-condition')].map(n=>n.textContent),['Chronic systolic heart failure']);
   const rows=card.querySelectorAll('.lab-panel tbody tr');
   assert.equal(rows.length,10);
-  assert.match(rows[0].textContent,/May 10, 2022.*1,450 ▲ High/);
-  assert.match(rows[9].textContent,/Nov 10, 2026.*310 ▲ High/);
+  assert.match(rows[0].textContent,/May 10, 2022.*1,450 ▲ Above normal/);
+  assert.match(rows[9].textContent,/Nov 10, 2026.*310 ▲ Above normal/);
   assert.match(card.querySelector('tr[aria-current]').textContent,/Nov 12, 2024 · this result840/);
   assert.match(card.textContent,/Normal: 125 pg.mL or lower/);
   assert.match(card.querySelector('.lab-caution').textContent,/not be directly comparable/);
-  button(w,'← Back to lab results').click();await settle();
+  button(w,'← Back to labs and vitals').click();await settle();
   assert(!card.querySelector('.lab-panel'));
   assert.match(card.textContent,/NT-proBNP/);
   const entry=[...card.querySelectorAll('[data-sidebar-entry]')].find(e=>e.textContent.includes('NT-proBNP')&&e.parentElement.textContent.includes('840 pg/mL'));
   entry.click();await settle();
   assert.match(card.querySelector('tr[aria-current]').textContent,/Nov 12, 2024 · this result840/);
-  button(w,'← Back to lab results').click();await settle();
+  button(w,'← Back to labs and vitals').click();await settle();
   d.querySelector('.tlrow .bar[aria-label^="Carvedilol 25"]').click();await settle();
   assert.equal(d.querySelector('#topicSel').value,'meds');
   assert(button(w,'← Back to medications'));
@@ -5113,13 +5113,13 @@ test('Lab history uses each result’s range and linked visit, without mixing un
    button(w,'All time').click();await settle();
    d.querySelector('[aria-label^="NT-proBNP, 1450"]').click();await settle();
    const panel=d.querySelector('.lab-panel');
-   assert.match(panel.querySelector('.ms-visit').textContent,/✓ In rangeDone atWest Clinic/);
+   assert.match(panel.querySelector('.ms-visit').textContent,/✓ NormalDone atWest Clinic/);
    assert.equal(panel.querySelectorAll('tbody tr').length,9);
-   assert.match(panel.querySelector('tbody').textContent,/1,450 NormalNormal: 1500 pg.mL or lower.*HighNormal: 125 pg.mL or lower/);
+   assert.match(panel.querySelector('tbody').textContent,/1,450 ✓ NormalNormal: 1500 pg.mL or lower.*Above normalNormal: 125 pg.mL or lower/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });
-test('Lab panel names the performer and general source and lists only matching conditions',async()=>{
+test('Lab panel names the performer without assuming a range and lists only matching conditions',async()=>{
  const data=labCase();
  const point=data.Observation.find(o=>o.code?.coding?.[0].code==='2823-3');
  delete point.referenceRange;
@@ -5131,9 +5131,9 @@ test('Lab panel names the performer and general source and lists only matching c
    button(w,'All time').click();await settle();
    d.querySelector('[aria-label^="Potassium, 3 mmol"]').click();await settle();
    const panel=d.querySelector('.lab-panel');
-   assert.match(panel.textContent,/▼ Below rangeDone atNorth Lab.*May be used to check your conditions/);
+   assert.match(panel.textContent,/Done atNorth Lab.*May be used to check your conditions/);
    assert(panel.querySelectorAll('.lab-condition').length>=2);
-   assert.match(panel.textContent,/General adult range: 3.7–5.2 mmol.L \(MedlinePlus potassium test\).*3 ▼ Low/);
+   assert.match(panel.textContent,/No range listed/);assert(!panel.querySelector('.result-flag,.ms-visit .ms-pill'));
    assert.equal(panel.querySelectorAll('tbody tr').length,1);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
@@ -5165,4 +5165,95 @@ test('Clinician result markers retain the original detail rows',async()=>{
    assert.match(d.querySelector('#sidecard').textContent,/Your result.*840.*Previous result.*2,100/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
+});
+
+test('Patient report history uses linked readings, dates and separate sidebar categories',async()=>{
+  const {w,errors}=await storyCase();
+  try{
+    const d=w.document,topic=d.querySelector('#topicSel');
+    assert.match(topic.textContent,/Labs and vitals.*Tests and procedures/);
+    assert.doesNotMatch(topic.textContent,/Lab results|Procedures and devices/);
+    button(w,'All time').click();await settle();
+    d.querySelector('[aria-label^="Heart ultrasound (echo) · Nov 2024"]').click();await settle();
+    assert.equal(d.querySelector('#topicSel').value,'procs');
+    const panel=d.querySelector('.lab-panel');
+    assert.match(panel.textContent,/EchocardiogramHeart ultrasound \(echo\)Your report · Nov 12, 2024Pumping strength38%▼ Below normal/);
+    assert.match(panel.textContent,/What the report saysThe main pumping chamber.*38%.*Done atSMART FHIR sandbox/);
+    assert.match(panel.textContent,/Chronic systolic heart failure.*Normal pumping strength: 50–70%/);
+    const rows=panel.querySelectorAll('tbody tr');
+    assert.equal(rows.length,10);
+    assert.match(rows[0].textContent,/May 10, 2022.*32%/);
+    assert.equal(rows[5],panel.querySelector('tr[aria-current]'));
+    assert.equal(panel.querySelectorAll('td .low').length,10);
+    rows[9].querySelector('button').click();await settle();
+    assert.match(d.querySelector('.ms-visit').textContent,/Nov 10, 2026.*46%/);
+    button(w,'← Back to tests and procedures').click();await settle();
+    const card=d.querySelector('#sidecard');
+    assert.match(card.textContent,/Heart ultrasound/);
+    assert.doesNotMatch(card.textContent,/NT-proBNP/);
+    d.querySelector('[aria-label^="Chest X-ray ·"]').click();await settle();
+    assert.equal(d.querySelector('#topicSel').value,'procs');
+    assert.match(card.textContent,/What the report says/);
+    assert(!card.querySelector('table'));
+    d.querySelector('[aria-label^="NT-proBNP, 840"]').click();await settle();
+    assert.equal(d.querySelector('#topicSel').value,'tests');
+    button(w,'← Back to labs and vitals').click();await settle();
+    assert.doesNotMatch(card.textContent,/Chest X-ray|Heart ultrasound/);
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
+test('Patient CT and procedure views show only available narrative and reason',async()=>{
+  const data={};
+  for(const {resource:r} of require('../assets/cases/oncology-crc.json').entry)(data[r.resourceType]??=[]).push(structuredClone(r));
+  data.Procedure.find(r=>r.code.text==='Right hemicolectomy').reasonCode=[{text:'Recorded reason'}];
+  const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+  try{
+    const d=w.document;
+    button(w,'All time').click();await settle();
+    d.querySelector('[aria-label^="Abdominal or pelvic CT ·"]').click();await settle();
+    assert.equal(d.querySelector('#topicSel').value,'procs');
+    assert.match(d.querySelector('.lab-panel').textContent,/What the report says.*Other times you had this test/);
+    assert.equal(d.querySelectorAll('.lab-panel tbody tr').length,9);
+    d.querySelector('[aria-label^="Colonoscopy ·"]').click();await settle();
+    assert.equal(d.querySelector('#topicSel').value,'procs');
+    button(w,'← Back to tests and procedures').click();await settle();
+    [...d.querySelectorAll('[data-sidebar-entry]')].find(e=>e.textContent.includes('Right hemicolectomy')).click();await settle();
+    const panel=d.querySelector('.lab-panel');
+    assert.match(panel.textContent,/Right hemicolectomyYour procedure.*ReasonRecorded reasonDone at/);
+    assert.doesNotMatch(panel.textContent,/What the report says|No result|Completed/);
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
+test('Clinician sidebar retains diagnostic reports with laboratory results',async()=>{
+  const {w,errors}=await storyCase('eleanor',true);
+  try{
+    const topic=w.document.querySelector('#topicSel');
+    assert.match(topic.textContent,/Laboratory and diagnostic results.*Procedures and devices/);
+    topic.value='tests';topic.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+    assert.match(w.document.querySelector('#sidecard').textContent,/Heart ultrasound|Echocardiogram/);
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
+test('Report flags use each linked range, with no flag for an absent range',async()=>{
+  const data=labCase();
+  const echoes=data.DiagnosticReport.filter(r=>r.code.text==='Echocardiogram');
+  const reading=i=>data.Observation.find(o=>'Observation/'+o.id===echoes[i].result[0].reference);
+  reading(0).valueQuantity.value=50;
+  reading(1).valueQuantity.value=71;
+  delete reading(2).referenceRange;
+  const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+  try{
+    const d=w.document;
+    button(w,'All time').click();await settle();
+    d.querySelector('[aria-label^="Heart ultrasound (echo) · May 2022"]').click();await settle();
+    assert.equal(d.querySelector('.ms-visit .normal').textContent,'✓ Normal');
+    const rows=d.querySelectorAll('.lab-panel tbody tr');
+    assert.equal(rows[1].querySelector('.high').textContent,'▲ Above normal');
+    assert(!rows[2].querySelector('.result-flag'));
+    assert.match(rows[2].textContent,/No range listed/);
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
 });
