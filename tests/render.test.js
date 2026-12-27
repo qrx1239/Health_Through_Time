@@ -511,7 +511,7 @@ test('closing a sidebar medication review restores the selected card and page po
     pane.getBoundingClientRect=()=>({top:100});
     // jsdom has no layout. Mark the inline prompt and its trigger as visible.
     w.HTMLElement.prototype.getClientRects=function(){
-      return this===card || this.matches('[data-med-review]') ? [this.getBoundingClientRect()] : [];
+      return this===card || this.matches('[data-med-review],.htt-sidebar-med-form') ? [this.getBoundingClientRect()] : [];
     };
     card.getBoundingClientRect=()=>({top:480-pane.scrollTop,height:150});
     w.scrollTo=({top})=>{w.scrollY=top;};
@@ -529,6 +529,19 @@ test('closing a sidebar medication review restores the selected card and page po
       assert.equal(w.scrollY,120);
       assert.equal(d.activeElement,card);
     }
+    // Switching to Add should leave the previous review's return position behind.
+    card.click(); await settle();
+    pane.scrollTop=0;
+    w.scrollY=40;
+    const add=d.querySelector('.htt-sidebar-add-med');
+    add.focus();
+    let revealed;
+    w.HTMLElement.prototype.scrollIntoView=function(){revealed=this;};
+    add.click(); await settle();
+    assert.equal(revealed,d.querySelector('.htt-sidebar-med-form'));
+    assert.equal(pane.scrollTop,0);
+    assert.equal(w.scrollY,40);
+    assert.notEqual(d.activeElement,card);
     assert.deepEqual(errors,[]);
   } finally { w.close(); }
 });
