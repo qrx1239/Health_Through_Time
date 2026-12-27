@@ -3376,12 +3376,22 @@ test('Teaching example shows ezetimibe gap on the card and in IPS, without shari
    assert.equal(card('Insulin').querySelector('.refill-line').textContent,'Last filled Dec 6, 2026');
    d.querySelector('.tlrow .bar[aria-label^="Carvedilol 25"]').click();await settle();
    assert.match(d.querySelector('#sidecard .refill-line').textContent,/Last filled Nov 18, 2026/);
-   assert.equal(d.querySelectorAll('#sidecard .refill-note li').length,4);
+   const detail=d.querySelector('#sidecard details.refill-note');
+   assert.equal(detail.open,false);
+   detail.querySelector('summary').click();
+   assert.equal(detail.open,true);
+   assert.equal(detail.querySelectorAll('li').length,4);
    const select=d.querySelector('#sidecard select');
    select.value='meds';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
    card('Ezetimibe').click();await settle();
    const note=d.querySelector('[data-med-review="confirm"] .refill-note');
-   assert.match(note.textContent,/Why fill dates may be missing/);
+   const toggle=note.querySelector('summary');
+   assert.equal(toggle.textContent,'Why fill dates may be missing');
+   assert.equal(note.open,false);
+   toggle.click();
+   assert.equal(note.open,true);
+   toggle.click();
+   assert.equal(note.open,false);
    const reasons=["The clinic doesn't share pharmacy fill records",'Filled at another pharmacy or by mail order',
      'Paid in cash or with a discount card','Samples, or doses given in the clinic'];
    assert.deepEqual([...note.querySelectorAll('li')].map(el=>el.textContent),reasons);
@@ -4580,18 +4590,20 @@ test('topic checkbox includes both clinics, supports a partial picker and clears
   const group=topic('meds'), master=group.querySelector('.topic-check');
   const state=()=>master.getAttribute('aria-checked');
   assert.equal(total(),'15 items selected');
-  assert.equal(state(),'mixed');assert.match(group.textContent,/10 of 11 selected/);
+  assert.equal(state(),'mixed');assert.equal(group.querySelector('.topic-count').textContent,'11 items');
   await click(group.querySelector('.clinic-toggle'));
   const clinics=[...group.querySelectorAll('.flow-toggle')];
   const states=()=>clinics.map(b=>b.getAttribute('aria-checked'));
   assert.deepEqual(states(),['true','false']);
   await click(master);assert.deepEqual(states(),['true','true']);assert.equal(state(),'true');
+  assert.equal(group.querySelector('.topic-count').textContent,'11 items');
   assert.equal(total(),'16 items selected');
   await click(group.querySelector('summary'));
   await click(group.querySelector('input'));
   assert.deepEqual(states(),['mixed','true']);assert.equal(state(),'mixed');
   await click(master);await click(master);
   assert.equal(state(),'false');assert.deepEqual(states(),['false','false']);
+  assert.equal(group.querySelector('.topic-count').textContent,'11 items');
   assert.equal(total(),'5 items selected');
 });
 

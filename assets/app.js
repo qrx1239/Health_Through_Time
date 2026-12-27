@@ -3729,7 +3729,7 @@ class Component extends DCLogic {
         const expanded=!!openTopics[k];
         topics.push({
           k,clinics,label:clinics[0].label,diagnoses:k==='conds',
-          count:chosen?chosen+' of '+total+' selected':total?total+(total===1?' item':' items'):'No records',
+          count:total?total+(total===1?' item':' items'):'No records',
           checked:full?'true':chosen?'mixed':'false',mark:full?'✓':chosen?'−':'',
           disabled:!total||!!st.healthLinkBusy||!!st.refreshing,
           select:()=>available.forEach(c=>c.selectAll(!full)),

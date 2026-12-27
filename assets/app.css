@@ -157,7 +157,8 @@ button{font-family:inherit}
 .medication-copy{display:contents}
 .refill-line,.refill-note{display:block;font-size:12px;line-height:1.45;color:var(--text-2)}
 .refill-line[data-gap="true"]{color:var(--review-ink);font-weight:600}
-.refill-note{margin-top:10px}
+.refill-note{margin-top:6px}
+.refill-note summary{cursor:pointer;font-size:13px;font-weight:650;color:var(--link);padding:5px 0;text-decoration:underline;text-underline-offset:2px}
 .refill-note ul{margin:4px 0;padding-left:18px}
 .medication-copy>span{min-width:0;overflow-wrap:anywhere}
 .medication-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
@@ -1082,7 +1083,6 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .flow-desc,.flow-disclaimer,.quantity,.flow-until {color:var(--text-muted);font-size:14px;line-height:1.4}
 .flow-desc {margin:0 0 13px}
 .flow-stage .share-pick {border:1px solid var(--border);padding:0 12px 0 0;gap:0;border-radius:11px}
-.flow-stage .share-pick:has(>[aria-checked]:not([aria-checked=false])) {background:var(--selected-bg);border-color:var(--link)}
 .flow-stage .share-pick[data-unavailable=true] {background:var(--page-bg);color:var(--text-muted);border-style:dashed}
 .flow-toggle {padding:9px 12px;width:100%;text-align:left;font:inherit;font-size:15px;color:inherit;cursor:pointer;background:none;border:0}
 .flow-toggle:disabled {cursor:default}
@@ -1288,9 +1288,9 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 #htt-sharing-dialog .topic-intro p {flex:1;margin:0}
 #htt-sharing-dialog .topic-intro button {flex:none;font-weight:700}
 #htt-sharing-dialog .htt-share-options {gap:0}
-#htt-sharing-dialog .topic-group[data-theme=events] {--bar:#E8DCC6;--stripe:#C9B48C;--tint:#F7F1E6;--ink:#4A3A20}
-#htt-sharing-dialog .topic-group[data-theme=meds] {--bar:#1E7A73;--tint:#E3F1EF}
-#htt-sharing-dialog .topic-group[data-theme=records] {--bar:#4A6378;--tint:#E6ECF1}
+#htt-sharing-dialog .topic-group[data-theme=events] {--bar:#E8DCC6;--stripe:#C9B48C;--ink:#4A3A20}
+#htt-sharing-dialog .topic-group[data-theme=meds] {--bar:#1E7A73}
+#htt-sharing-dialog .topic-group[data-theme=records] {--bar:#4A6378}
 #htt-sharing-dialog .topic-group h4 {
   margin:14px 0 0;padding:7px 13px;border-radius:9px;background:var(--bar);color:var(--ink,white);
   font-size:17px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1.2
@@ -1299,8 +1299,7 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
   border:1px solid #E6E2DA;border-left:5px solid var(--stripe,var(--bar));border-radius:11px;
   background:white;margin-top:5px;overflow:clip
 }
-#htt-sharing-dialog .topic-line {display:flex;align-items:center;gap:12px;padding:7px 14px 7px 12px}
-#htt-sharing-dialog .topic-line:has([aria-checked]:not([aria-checked=false])) {background:var(--tint)}
+#htt-sharing-dialog .topic-line {background:white;display:flex;align-items:center;gap:12px;padding:7px 14px 7px 12px}
 #htt-sharing-dialog .topic-check {
   display:flex;align-items:center;gap:11px;flex:1;min-width:0;text-align:left;
   padding:0;background:none;border:none;font:inherit;color:inherit;cursor:pointer
@@ -1317,7 +1316,6 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 #htt-sharing-dialog .share-topic button:disabled {cursor:default}
 #htt-sharing-dialog .share-topic button:disabled .pick-box {background:#F2F0EC;border-color:#DAD6CE;opacity:1}
 #htt-sharing-dialog .topic-count {font-size:14px!important;color:var(--text-muted)}
-#htt-sharing-dialog .topic-check:not([aria-checked=false])+.topic-count {font-weight:700;color:#0F6E68}
 #htt-sharing-dialog .clinic-toggle {
   background:white;color:#0F6E68;border:1px solid #BFD9D5;border-radius:24px;
   font:inherit;font-size:12.5px!important;font-weight:650;cursor:pointer;
@@ -1342,7 +1340,7 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 #htt-sharing-dialog .share-clinic .share-pick[data-unavailable=true] :is(.quantity,.share-notice) {color:#AE424F}
 #htt-sharing-dialog .share-clinic .share-pick details[open] {margin:0;padding:0 10px}
 #htt-sharing-dialog .share-clinic details[open] summary {justify-content:flex-end}
-#htt-sharing-dialog .flow-stage .share-pick.visit-choice {background:#FBEDEE;border:1px solid #E9C2C7;border-left:5px solid #AE424F;border-radius:11px}
+#htt-sharing-dialog .flow-stage .share-pick.visit-choice {background:white;border:1px solid #E9C2C7;border-left:5px solid #AE424F;border-radius:11px}
 #htt-sharing-dialog .share-topic :is(button,summary):focus-visible {outline:2px solid #0F6E68;outline-offset:-2px}
 @media(max-width:600px){
   #htt-sharing-dialog .topic-line {display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:6px 10px}
