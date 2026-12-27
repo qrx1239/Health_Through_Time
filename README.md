@@ -482,11 +482,11 @@ Use fictional information only. Anyone using this browser can reopen saved demo 
 
 | Saved&nbsp;item&nbsp;and&nbsp;app&nbsp;control | Default behavior in this tab |
 | :--- | :--- |
-| **Medication&nbsp;review**<br><img src="docs/privacy/meds.png" width="198" alt="Medications"> | Answers and dose edits survive a reload. **Refresh** keeps reviews for unchanged medicines.<br><img src="docs/privacy/refresh.png" width="67" alt="Refresh"> |
+| **Medication&nbsp;review**<br><img src="docs/privacy/meds.png" width="198" alt="Medications"> | Answers and dose edits survive a reload. **Refresh** keeps reviews for unchanged medicines.<br><img src="docs/privacy/refresh.png" width="81" alt="Refresh"> |
 | **Allergy&nbsp;review**<br><img src="docs/privacy/allergies.png" width="198" alt="Allergies"> | Answers stay with the selected patient until sign-out. |
-| **Connected&nbsp;records**<br><img src="docs/privacy/connected.png" width="139" alt="See connected records"> | The app remembers the Riverbend connection and reloads the sample file as needed. Disconnecting or signing out clears the connection. |
+| **Connected&nbsp;records**<br><img src="docs/privacy/connected.png" width="190" alt="See where my records come from"> | The app remembers the Riverbend connection and reloads the sample file as needed. Disconnecting or signing out clears the connection. |
 | **Timeline&nbsp;preferences**<br><img src="docs/privacy/build.png" width="186" alt="Build my own timeline"> | Named views and condition preferences stay with the selected patient until sign-out. |
-| **Visit&nbsp;draft**<br><img src="docs/privacy/visit.png" width="194" alt="Questions for my next visit"> | Questions and selected records stay until sign-out, or until you delete them if **Remember my answers** is on. To remove them sooner, choose **Clear** in **Questions for my next visit**, or delete them in **What I added**. |
+| **Visit&nbsp;draft**<br><img src="docs/privacy/visit.png" width="218" alt="Questions for my next visit"> | Questions and selected records stay until sign-out, or until you delete them if **Remember my answers** is on. To remove them sooner, choose **Clear** in **Questions for my next visit**, or delete them in **What I added**. |
 
 If authorization expires while you’re using the app, signing in again preserves your work in this tab.
 
@@ -751,7 +751,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="31%" valign="middle"><img src="docs/guide/iPhone-timeline.png" width="100%" alt="Maya Reyes in portrait view with buttons to share health information, save visit questions, and print an emergency wallet card."></td>
+<td width="31%" valign="middle"><img src="docs/guide/iPhone-timeline.png" width="100%" alt="Maya Reyes in portrait view with buttons to share health information, write visit questions, and print an emergency wallet card."></td>
 <td valign="middle"><img src="docs/guide/iPhone-timeline-wide.png" width="100%" alt="Maya Reyes in landscape view with sharing, visit questions, and the emergency wallet card beside her name."><p><b>iPhone 13 emulation in Playwright</b></p>These examples show the same fictional patient in portrait and landscape. The phone tests used WebKit emulation on a computer.</td>
 </tr>
 </table>
