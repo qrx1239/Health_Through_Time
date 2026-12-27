@@ -471,7 +471,7 @@ function scopeGranted(scope, resourceType) {
 
 The app reads your clinic’s records and leaves them unchanged. By default, your entries stay in this session. Sign-out clears the tab, including after 15 minutes of inactivity.
 
-Under **Medications**, select **Remember my answers on this device** to keep patient entries, medication and allergy reviews, dose edits, questions, notes, saved timelines, and preferences for this chart. This includes vaccinations, allergies, conditions, medicines, lab results, procedures, and visits you add. Saved entries survive sign-out in the same browser for up to 90 days after the last visit. Turn this on separately for each chart. A changed prescription or allergy may need a new review.
+In the top banner, select **Remember my answers** to keep patient entries, medication and allergy reviews, dose edits, questions, notes, saved timelines, and preferences for this chart. This includes vaccinations, allergies, conditions, medicines, lab results, procedures, and visits you add. Saved entries stay in the same browser after sign-out until you delete them or turn this off. Turn this on separately for each chart. A changed prescription or allergy may need a new review.
 
 Use fictional information only. Anyone using this browser can reopen saved demo entries. Leave the option off on shared devices. To start fresh, close other demo tabs and select **Reset demo** on [Choose a patient](https://qrx1239.github.io/Health_Through_Time/launch.html). Confirm to clear all demo patients’ saved work in this browser. Resetting does not revoke shared links.
 
@@ -739,7 +739,7 @@ const token=await new jose.CompactEncrypt(bytes).setProtectedHeader({alg:'dir',e
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="164" alt="All automated tests passed"><p>All 362 automated tests passed, including checks for custom date ranges, wallet card updates, the sharing countdown, FHIR mapping, privacy, and sign-in.</p></td>
+<td width="33%" valign="top"><img src="docs/guide/check-tests.png" width="164" alt="All automated tests passed"><p>All 364 automated tests passed, including checks for custom date ranges, wallet card updates, the sharing countdown, FHIR mapping, privacy, and sign-in.</p></td>
 <td width="33%" valign="top"><img src="docs/guide/check-files.png" width="153" alt="4 teaching files validated"><p>The HL7 FHIR R4 Validator found zero errors in the three teaching records and the Riverbend sample.</p></td>
 <td width="34%" valign="top"><img src="docs/guide/check-ips.png" width="141" alt="3 summaries validated"><p>All three patients’ summaries passed HL7 IPS profile validation with terminology checking enabled and zero errors.</p></td>
 </tr>
@@ -862,3 +862,5 @@ Select a file below to open it on GitHub.
 <td width="33%" valign="top"><img src="docs/guide/label-sharing-print.png" width="128" alt="Sharing and print"><p>Encrypt summaries, manage sharing links and countdowns, and print summaries and wallet cards.</p><a href="assets/health-link.js">health-link.js</a><br><a href="assets/print.js">print.js</a><br><a href="assets/print.css">print.css</a><br><a href="assets/link-controls.css">link-controls.css</a><br><a href="assets/wallet.js">wallet.js</a> · <a href="assets/wallet.css">wallet.css</a></td>
 </tr>
 </table>
+
+Icons in What I added: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT License).

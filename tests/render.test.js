@@ -2230,16 +2230,15 @@ test('Returning from a sidebar result restores the selected row and focus',async
  }finally{dom.window.close();}
 });
 
-test('step 6 opens one private visit note, keeps edits and supports the header shortcut', async () => {
+test('Floating questions keep edits private until selected for sharing', async () => {
   const {w,dom,errors}=await open({});
   try {
     const d=w.document;
     const step=d.querySelector('#htt-visit-trigger');
-    assert.equal(d.querySelectorAll('#htt-visit-step').length,1);
-    assert.equal(step.querySelector('.htt-prompt-number').textContent,'6');
-    assert.match(step.textContent,/Write down changes or questions/);
+    assert(!d.querySelector('#htt-visit-step'));
+    let scroll;
+    w.scrollTo=options=>{scroll=options;};
     assert.equal(step.getAttribute('aria-expanded'),'false');
-    assert(d.querySelector('.tblmin').compareDocumentPosition(step) & w.Node.DOCUMENT_POSITION_FOLLOWING);
     step.click(); await settle();
     const field=d.querySelector('#htt-visit-note');
     assert.equal(d.activeElement,field);
@@ -2247,26 +2246,17 @@ test('step 6 opens one private visit note, keeps edits and supports the header s
     field.value='My hands feel stiff in the morning.';
     field.dispatchEvent(new w.Event('input',{bubbles:true})); await settle();
     assert.equal(d.querySelector('#htt-visit-privacy').textContent,
-      'Saved in this tab until you sign out. Nothing is sent automatically. To show your care team, choose "Questions for my next visit" when you select Share my health information.');
-    assert.match(d.querySelector('#htt-visit-step').previousElementSibling.textContent,/Think a health condition is missing/);
-    assert(![...d.querySelectorAll('summary')].some(el=>el.textContent.trim()==='How items are linked to your conditions'));
-    let scroll;
-    w.scrollTo=options=>{scroll=options;};
+      'Saved on this device until you sign out. To show your care team, include your questions when you choose Share my health information.');
     const status=d.querySelector('.htt-header-share-button + [aria-live="polite"]');
     assert.equal(status.textContent,'');
-    button(w,'Save note').click(); await settle();
+    d.querySelector('.htt-visit-done').click(); await settle();
     assert.equal(status.textContent,'Note saved');
     assert.equal(step.getAttribute('aria-expanded'),'false');
-    assert.equal(button(w,'Save note'),undefined);
-    assert.equal(d.querySelector('#htt-visit-step .htt-visit-status'),null);
-    assert(status.isConnected);
-    assert.equal(d.activeElement,button(w,'Share my health information'));
-    assert.equal(scroll.top,0);
-    assert.equal(scroll.behavior,'smooth');
+    assert.equal(d.activeElement,step);
+    assert.equal(scroll,undefined);
     assert.equal(d.querySelector('#htt-visit-note'),null);
-    d.querySelectorAll('.mswitch button')[1].click(); await settle();
-    button(w,'Questions for my next visit').click(); await settle();
-    assert.equal(d.querySelector('.pv').dataset.mtab,'timeline');
+    assert.equal(step.textContent,'Questions for my next visit · 1');
+    step.click(); await settle();
     assert.equal(d.querySelector('#htt-visit-note').value,field.value);
     button(w,'Share my health information').click(); await settle();
     const preview=d.querySelector('.htt-share-preview');
@@ -2278,23 +2268,61 @@ test('step 6 opens one private visit note, keeps edits and supports the header s
   } finally { dom.window.close(); }
 });
 
-test('Save note returns to Share without animation for reduced motion',async()=>{
-  const {w,dom,errors}=await open({});
-  try {
-    w.matchMedia=query=>({matches:query==='(prefers-reduced-motion: reduce)'});
-    let scroll;
-    w.scrollTo=options=>{scroll=options;};
-    w.document.querySelector('#htt-visit-trigger').click(); await settle();
-    button(w,'Save note').click(); await settle();
-    assert.equal(scroll.top,0);
-    assert.equal(scroll.behavior,'instant');
-    const status=w.document.querySelector('.htt-visit-status');
-    assert.equal(status.textContent,'Note saved');
-    await new Promise(resolve=>setTimeout(resolve,3100));
-    assert.equal(status.textContent,'');
-    assert.equal(w.document.activeElement,button(w,'Share my health information'));
-    assert.deepEqual(errors,[]);
-  } finally { dom.window.close(); }
+test('Question dialog dismisses in four ways without moving the page',async t=>{
+  const {w}=await open({});
+  t.after(()=>w.close());
+  const d=w.document,trigger=d.querySelector('#htt-visit-trigger');
+  let moved=false;
+  w.scrollTo=w.HTMLElement.prototype.scrollIntoView=()=>{moved=true;};
+  trigger.getBoundingClientRect=()=>({bottom:125,right:700});
+  for(const close of [()=>trigger.click(),()=>d.querySelector('#htt-questions [aria-label=Close]').click(),
+    ()=>d.body.click(),()=>d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}))]){
+    await rememberClick(trigger);
+    const panel=d.querySelector('#htt-questions');
+    assert.equal(panel.style.getPropertyValue('--question-top'),'135px');
+    assert(!panel.querySelector('details').open);
+    close();await settle();
+    assert(!d.querySelector('#htt-questions'));
+    assert.equal(d.activeElement,trigger);
+    assert(!moved);
+  }
+});
+
+test('Saved question lines open and delete individually in What I added',async t=>{
+  const {w}=await open({});
+  t.after(()=>w.close());
+  const d=w.document,trigger=d.querySelector('#htt-visit-trigger');
+  await rememberClick(trigger);
+  const field=d.querySelector('#htt-visit-note');
+  field.value='my BP?\nask Dr. Liu?';
+  field.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
+  await rememberClick(d.querySelector('.htt-visit-done'));
+  assert.match(trigger.textContent,/· 2$/);
+  const select=d.querySelector('#sidecard select');
+  select.value='patientNotes';select.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
+  const area=d.querySelector('.additions');
+  assert.match(area.textContent,/clears when you sign out/);
+  assert.match(area.querySelector('.addition-text').textContent,/Ask Dr. Liu\?Added/);
+  await rememberClick(area.querySelector('.addition-text'));
+  assert.equal(d.querySelector('#htt-visit-note').value,'My BP?\nAsk Dr. Liu?');
+  await rememberClick(trigger);
+  await rememberClick(area.querySelector('.addition-delete'));
+  assert.match(trigger.textContent,/· 1$/);
+  assert.match(area.textContent,/My BP/);
+  assert.doesNotMatch(area.textContent,/Dr. Liu/);
+  await rememberClick(area.querySelector('.addition-delete'));
+  assert.equal(trigger.textContent,'Questions for my next visit');
+  assert.match(area.textContent,/haven’t added/);
+});
+
+test('Addition cards use licensed icons and a mobile bottom sheet',()=>{
+  const icons=path.join(root,'assets/icons');
+  for(const file of ['memo','sneezing_face','pill','test_tube','anatomical_heart','stethoscope'])
+    assert(fs.statSync(path.join(icons,file+'_3d.png')).size>0);
+  assert.match(fs.readFileSync(path.join(icons,'LICENSE-fluentui-emoji.txt'),'utf8'),/Microsoft/);
+  const css=fs.readFileSync(path.join(root,'assets/app.css'),'utf8');
+  assert.match(css,/\.addition-card summary\s*\{[^}]*#E6ECF1/);
+  assert.match(css,/\.question-panel\s*\{[^}]*bottom:0/);
 });
 
 test('Clear visit draft requires in-page confirmation and Cancel preserves the note and selections',async()=>{
@@ -3104,7 +3132,7 @@ test('401 during Refresh offers same-tab SMART sign-in and restores work only fo
     const select=d.querySelector('#sidecard select');
     select.value='allergies';select.dispatchEvent(new win.Event('change',{bubbles:true}));await settle();
     assert.match(d.querySelector('#sidecard').textContent,/Confirmed by you/);
-    button(win,'Questions for my next visit').click();await settle();
+    win.document.querySelector('#htt-visit-trigger').click();await settle();
     assert.equal(d.querySelector('#htt-visit-note').value,'Question before expiry');
     button(win,'Build my own timeline').click();await settle();
     assert.match(d.body.textContent,/My saved view/);
@@ -3761,7 +3789,7 @@ test('Remember answers shows the current storage status and shared-computer warn
    assert.equal(rememberBox(w).checked,checked);
    assert.match(group.querySelector('#remember-warning').textContent,/Leave unchecked on shared computers/);
   }
-  assert.equal(status.textContent,'Saved on this device up to 90 days');
+  assert.equal(status.textContent,'Saved on this device until you delete it');
  }finally{w.close();}
 });
 test('What gets saved opens and closes four details without enabling device storage',async()=>{
@@ -3784,7 +3812,7 @@ test('What gets saved opens and closes four details without enabling device stor
   assert.equal(w.localStorage.length,0);
  }finally{w.close();}
 });
-test('Device memory is opt-in, scoped to the server and expires after 90 days',async()=>{
+test('Device memory is opt-in, scoped to the server and persists after 120 days until turned off',async()=>{
   const {w}=await rememberOpen();
   const stored=await saveExample(w);
   w.close();
@@ -3797,11 +3825,14 @@ test('Device memory is opt-in, scoped to the server and expires after 90 days',a
   assert(!medicationAnswers(other.w));
   other.w.close();
   const [key]=Object.keys(stored);
-  stored[key]=JSON.stringify({...JSON.parse(stored[key]),visited:Date.now()-91*86400000});
-  const expired=await rememberOpen(stored);
-  assert(!rememberBox(expired.w).checked);
-  assert.equal(expired.w.localStorage.length,0);
-  expired.w.close();
+  stored[key]=JSON.stringify({...JSON.parse(stored[key]),visited:Date.now()-120*86400000});
+  const {w:later}=await rememberOpen(stored);
+  assert(rememberBox(later).checked);
+  assert.equal(medicationAnswers(later)['Example medicine A'].status,'unsure');
+  later.confirm=()=>true;
+  await rememberClick(rememberBox(later));
+  assert.equal(later.localStorage.length,0);
+  later.close();
 });
 test('Only matching prescriptions restore, changed orders explain the reset and missing orders are dropped',async()=>{
   const {w}=await rememberOpen();
@@ -4634,7 +4665,7 @@ test('share questions sync with the visit draft and leave existing snapshots unc
    await share();await share();await add('Later question?');
    assert.doesNotMatch(JSON.stringify(snapshot),/Later question/);
    await click(button(w,'Remove'));
-   await share();await click(button(w,'Questions for my next visit'));
+   await share();await click(d.querySelector('#htt-visit-trigger'));
    assert.equal(d.getElementById('htt-visit-note').value,'Later question?');
    w.Date.now=()=>Date.now()+16*60000;w.dispatchEvent(new w.Event('focus'));
    assert(!JSON.stringify(w.sessionStorage).includes('Later question'));
@@ -4828,6 +4859,21 @@ test('Opt-in restores patient entries and questions after sign-out without resto
   }
   await rememberClick(next.document.querySelector('#htt-visit-trigger'));
   assert.equal(next.document.querySelector('#htt-visit-note').value,'Check my vaccine date');
+  await rememberClick(next.document.querySelector('.htt-visit-done'));
+  await topic(next,'patientNotes');
+  const area=next.document.querySelector('.additions');
+  assert.deepEqual([...area.querySelectorAll('summary img')].map(img=>img.src.split('/').pop()),
+    ['memo','sneezing_face','anatomical_heart','stethoscope','test_tube'].map(icon=>icon+'_3d.png'));
+  assert.match(area.textContent,/stays on this device until you delete it/);
+  await rememberClick(area.querySelector('[aria-label="Delete Copper"]'));
+  assert(!area.textContent.includes('Copper'));
+  assert(area.textContent.includes('Flu'));
+  await rememberClick(area.querySelector('.clear-added'));
+  await rememberClick(area.querySelector('.addition-actions button:last-child'));
+  assert(area.textContent.includes('Flu'));
+  await rememberClick(area.querySelector('.clear-added'));
+  await rememberClick(area.querySelector('.addition-actions button'));
+  assert.match(area.textContent,/haven’t added/);
   next.HTT_REMEMBER.resetDemo();
   assert.equal(next.localStorage.length,0);
   const {w:fresh}=await rememberOpen({...next.localStorage},options);

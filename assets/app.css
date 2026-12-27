@@ -685,27 +685,6 @@ button.chip:has(+ #standalone-note) {
 }
 .htt-visit-shortcut:hover,
 button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color:var(--selected-text); }
-#htt-visit-step {
-  min-width:0; border:1px solid #9bbfba; border-radius:14px; background:white;
-  scroll-margin-block:16px;
-}
-.htt-visit-prompt {
-  width:100%; gap:10px; padding:13px 16px; border:0; cursor:pointer;
-  border-radius:13px; text-align:left; background:#e7f3f1; color:var(--text);
-  font-size:14px; line-height:1.4; font-weight:700;
-}
-.htt-visit-prompt:hover { background:#dcefeb; }
-.htt-visit-prompt[aria-expanded=true] { border-radius:13px 13px 0 0; }
-.htt-visit-heading { display:grid; gap:2px; flex:1; }
-.htt-visit-heading strong { color:var(--banner); font-size:16px; }
-.htt-visit-hint { font-size:14px; font-weight:450; color:var(--text-2); }
-.htt-visit-chevron {
-  width:8px; height:8px; margin:0 5px; border:solid var(--primary); border-width:0 2px 2px 0;
-  transform:rotate(45deg); flex:none;
-}
-.htt-visit-prompt[aria-expanded=true] .htt-visit-chevron { transform:rotate(225deg); }
-#htt-timeline-visit:has(button) { padding:16px; }
-#htt-timeline-visit .fld { gap:7px; font-size:15px; }
 #htt-visit-note { width:100%; box-sizing:border-box; padding:10px 12px; line-height:1.5; font-size:16px; border:1px solid #819d98; }
 #htt-visit-privacy { font-size:13px; line-height:1.5; color:var(--text-2); margin:8px 0 12px; }
 .htt-visit-records { border-block:1px solid var(--border); font-size:14px; }
@@ -857,12 +836,6 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-contribution-actions button { min-height:40px; }
 
 /* Patient-entered notes stay grouped in the side panel. */
-.htt-patient-notes { padding:8px 10px; background:var(--selected-bg); border:1px solid var(--border); border-radius:8px; color:var(--text); }
-.htt-patient-notes summary { min-height:38px; cursor:pointer; font-weight:700; padding-block:8px; }
-.htt-patient-notes summary:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
-.htt-patient-notes p { margin:3px 0; font-size:13px; overflow-wrap:anywhere; }
-.htt-patient-notes ul { margin:8px 0 0; padding-left:18px; }
-.htt-patient-notes li+li { margin-top:8px; }
 .htt-patient-note-meta { color:var(--text-2); }
 
 /* Keep medication provenance visible without making it look like a status warning. */
@@ -1729,3 +1702,55 @@ button.record-card:hover{box-shadow:0 2px 8px rgba(20,33,31,.18)}
 .htt-allergy-review .answer[aria-pressed=true]{background:var(--answer);color:white}
 .sidescroll:has(.record-list) .availability-note,.htt-patient-notes>p:last-child,.htt-patient-notes li{box-sizing:border-box}
 .record-form[data-reveal] .am-actions{position:static;background:none;box-shadow:none;padding:12px}
+
+/* Keep visit preparation outside the scrolling timeline and sidebar. */
+#htt-visit-trigger[aria-expanded=true] {background:#E3F1EF!important}
+#htt-visit-trigger::after {content:'⌄';margin-left:5px}
+#htt-visit-trigger[aria-expanded=true]::after {content:'⌃'}
+.question-panel {
+  position:fixed;z-index:10000;top:var(--question-top);right:var(--question-right);
+  width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - var(--question-top) - 12px);
+  box-sizing:border-box;overflow:auto;overscroll-behavior:contain;background:white;
+  border:1px solid #D9D4CA;border-radius:14px;box-shadow:0 12px 32px rgba(20,33,31,.2);
+}
+.question-title,.question-banner,.addition-card summary {display:flex;align-items:center;gap:9px;font-weight:750}
+.question-title {position:sticky;top:0;z-index:1;justify-content:space-between;background:#0F3B3A;color:white;padding:11px 14px;font-size:16px}
+.question-title button,.addition-delete {flex:none;width:24px;height:24px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;padding:0;cursor:pointer}
+.question-body {padding:10px 14px}
+.question-panel .question-banner {font-size:14px;color:var(--text);padding:9px 14px;background:#F1EEE8}
+.question-banner span {background:#4A6378;color:white;width:20px;line-height:20px;text-align:center;border-radius:50%;font-size:12px;flex:none}
+.question-banner small {font-size:13px;font-weight:400;color:var(--text-2)}
+.question-banner::after,.addition-card summary::after {content:'▸';margin-left:auto;color:var(--link)}
+label.question-banner::after {content:none}
+details[open]>.question-banner::after {content:'▾'}
+.question-panel #htt-visit-note {border:1px solid #CEC8BE;border-radius:10px;display:block;line-height:1.35;resize:vertical}
+.question-panel .htt-visit-records details {margin-right:12px}
+.question-panel #htt-visit-privacy {margin:0}
+.question-panel .htt-visit-done {background:#0F3B3A}
+.question-panel summary::-webkit-details-marker,.addition-card summary::-webkit-details-marker {display:none}
+@media(max-width:760px){
+  .question-panel {top:auto;right:0;bottom:0;width:100%;height:86dvh;max-height:86dvh;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+  .question-title button {width:34px;height:34px}
+  @media(prefers-reduced-motion:no-preference){.question-panel {animation:question-slide .2s ease-out}}
+}
+@keyframes question-slide {from {transform:translateY(100%)}}
+.sidescroll:has(.additions) {background:#F1EEE8}
+.additions {display:grid;gap:12px;font-size:13px;line-height:1.45;color:var(--text-2);overflow-wrap:anywhere}
+.addition-card {background:white;border:1px solid #DDD7CC;border-radius:12px;box-shadow:0 1px 4px #14211f16;overflow:hidden;color:var(--text)}
+.addition-card summary {background:#E6ECF1;color:#2E4558;font-size:15px;line-height:1.25;padding:10px 12px;cursor:pointer}
+.addition-card summary::after {content:'⌄';color:#4A6378}
+.addition-card[open] summary::after {content:'⌃'}
+.addition-card img {flex:none}
+.addition-row {display:flex;gap:8px;padding:10px 12px;border-top:1px solid #eee9e2}
+.addition-text {flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;color:inherit;font:inherit;font-size:14px;line-height:1.35;overflow-wrap:anywhere;cursor:pointer}
+.addition-text span,.addition-text small {display:block}
+.addition-text small {color:var(--text-2);font-size:12px;margin-top:4px}
+.addition-delete {border-color:#C9C4BA;background:white}
+.addition-text:hover,.clear-added {text-decoration:underline}
+.addition-empty {padding:12px}
+.addition-actions {display:flex;gap:10px;margin-top:10px}
+.addition-actions button,.clear-added {cursor:pointer;font:inherit;font-weight:700;border:none;border-radius:8px;padding:8px}
+.addition-actions button:first-child {color:white;background:#AC3449}
+.clear-added {justify-self:center;color:#AC3449;background:transparent;padding:2px}
+.addition-memory {text-align:center;font-size:12px}
+@media print {.question-panel {display:none}}

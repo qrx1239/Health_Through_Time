@@ -1,7 +1,7 @@
 // Browser-only answer storage. Hash record identifiers before they ever reach localStorage.
 (function(root){
   'use strict';
-  const prefix='htt-remember:', lifetime=90*86400000;
+  const prefix='htt-remember:';
   const indexes=new WeakMap();
   async function hash(value){
     const bytes=new TextEncoder().encode(JSON.stringify(value));
@@ -53,7 +53,7 @@
     if(!raw)return;
     let saved;
     try{saved=JSON.parse(raw);}catch(_){}
-    if(saved?.remember===true && Number.isFinite(saved.visited) && Date.now()-saved.visited<lifetime &&
+    if(saved?.remember===true && Number.isFinite(saved.visited) &&
        Array.isArray(saved.meds)&&Array.isArray(saved.allergies)&&Array.isArray(saved.added))return saved;
     localStorage.removeItem(key);
   }
@@ -93,8 +93,8 @@
       review:fields(a.review,['allergen','reaction','correction','reactionText','when'])}));
     const uAdds=list(input.uAdds).filter(a=>local(a)&&['conds','vax','tests','procs','visits'].includes(a.topic)&&a.vals?.name)
       .map(a=>({...stamp(a),topic:a.topic,vals:fields(a.vals,['name','date','dose','value','unit','detail','place','note','kind'])}));
-    const visitDrafts={...fields(input.visitDrafts,['question']),selected:flags(input.visitDrafts?.selected),
-      notes:map(input.visitDrafts?.notes,n=>fields(n,['name','sub']))};
+    const visitDrafts={...fields(input.visitDrafts,['question']),dates:strings(input.visitDrafts?.dates),selected:flags(input.visitDrafts?.selected),
+      notes:map(input.visitDrafts?.notes,n=>fields(n,['name','sub','when']))};
     const saved=list(input.saved).filter(v=>v&&!v.builtin&&typeof v.name==='string'&&Array.isArray(v.sel))
       .map(v=>({...fields(v,['name','id']),sel:strings(v.sel),added:strings(v.added),from:v.from,to:v.to,customRange:v.customRange?fields(v.customRange,['from','to']):null}));
     const reports=list(input.reports).filter(r=>r?.id&&Array.isArray(r.at)&&r.at.length===2&&r.at.every(Number.isFinite)).map(r=>({...fields(r,['id','sec','kind','text','when','rm']),at:r.at,approx:!!r.approx}));
