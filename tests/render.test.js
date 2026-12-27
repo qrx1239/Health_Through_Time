@@ -1376,8 +1376,18 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    await click('Stop sharing link 2');
    assert.match(manage().textContent,/Couldn’t confirm/);
    assert(d.getElementById('htt-health-qr'));
+   w.confirm=()=>false;
+   const beforeCancel=calls.length;
+   await click('Stop sharing');
+   assert.equal(calls.length,beforeCancel);
+   assert(d.querySelector('#htt-sharing-dialog #htt-health-qr'));
+   w.confirm=()=>true;
+   await click('Stop sharing');
+   assert(d.querySelector('#htt-sharing-dialog #htt-health-qr'));
    reject=false;
    await click('Stop sharing');
+   assert(!d.getElementById('htt-sharing-dialog'));
+   await share();
    assert.equal(calls.at(-1)[1].headers.authorization,'Bearer secret-demo2');
    assert.match(manage().textContent,/Link 2 · Sharing stopped/);
    assert.match(manage().textContent,/Link 1 · Active/);

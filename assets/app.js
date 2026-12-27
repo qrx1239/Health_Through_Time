@@ -345,7 +345,11 @@ class Component extends DCLogic {
       for(const page of [this,this.peer]){
         if(!page?.state.healthLink || !page.state.linkId)continue;
         const link=window.HTT_HEALTH_LINK.list().find(l=>l.id===page.state.linkId);
-        if(link && link.status!=='Active')page.setState({shareStep:1,healthLink:'',healthLinkManual:false,linkId:null,healthLinkMessage:'Link '+link.number+' · '+link.status});
+        if(link && link.status!=='Active')page.setState({
+          shareStep:1,healthLink:'',healthLinkManual:false,linkId:null,
+          ...(link.status==='Sharing stopped' ? {shareOpen:false,printSections:null,healthLinkMessage:''}
+            : {healthLinkMessage:'Link '+link.number+' · '+link.status})
+        });
       }
     };
     window.addEventListener('htt-links-changed',this.onLinks);
