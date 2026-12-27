@@ -390,7 +390,13 @@ class Component extends DCLogic {
     }
     this.flagTracks=tracks;
   }
+  closeNotice(){
+    document.querySelector('.htt-notice-toggle')?.focus({preventScroll:true});
+    this.setState({noticeOpen:false});
+  }
   componentWillUnmount(){
+    document.removeEventListener('click',this.dismissNotice,true);
+    document.removeEventListener('keydown',this.dismissNotice,true);
     document.removeEventListener('click',this.dismissRemember,true);
     document.removeEventListener('keydown',this.dismissRemember,true);
     this.sourcesObserver?.disconnect();
@@ -411,6 +417,15 @@ class Component extends DCLogic {
       host.setState({});
   }
   componentDidMount() {
+    this.dismissNotice=e=>{
+      if(!this.state.noticeOpen)return;
+      if(e.type==='keydown'){
+        if(e.key!=='Escape')return;
+      }else if(e.target.closest?.('#htt-notice-details, .htt-notice-toggle'))return;
+      this.closeNotice();
+    };
+    document.addEventListener('click',this.dismissNotice,true);
+    document.addEventListener('keydown',this.dismissNotice,true);
     this.dismissRemember=e=>{
       if(!this.state.rememberOpen)return;
       if(e.type==='keydown'){
@@ -4285,7 +4300,7 @@ class Component extends DCLogic {
       eyebrow: T('Longitudinal clinical history · Synthetic patient', 'Your health timeline · Sample patient (synthetic data)'),
       noticeOpen: !!st.noticeOpen, noticeExpanded: String(!!st.noticeOpen),
       sectionsUnavailable: !!recordSource?.unavailable?.length,
-      toggleNotice: () => this.setState({noticeOpen: !this.state.noticeOpen}),
+      toggleNotice: () => this.state.noticeOpen ? this.closeNotice() : this.setState({noticeOpen:true}),
       recordExplanationOpen:!!st.recordExplanationOpen, recordExplanationExpanded:String(!!st.recordExplanationOpen), recordExplanationLabel:(st.recordExplanationOpen?'▾ ':'▸ ')+'About your records', toggleRecordExplanation:()=>this.setState({recordExplanationOpen:!this.state.recordExplanationOpen}),
       aboutHead: T('About this data.', 'About this page.'),
       aboutText: T('Data exchange limitations may result in incomplete or inaccurate information; verify relevant details before making clinical decisions.', 'Some information may be missing or incorrect because healthcare systems don’t always share complete records; review it with your care team.'),
@@ -4467,7 +4482,7 @@ class Component extends DCLogic {
       dCanRemove: !!d.rm, dRemove: () => this.setState({ added: setPid('added', added.filter((a) => a.id !== d.rm)), reports: setPid('reports', reports.filter((r) => r.id !== d.rm)), picked: null }),
       ...(() => { const nAns = pcounts.need, nConf = confirmCount, nExp = CONN0.filter((c) => connOf(c) === 'expired').length;
         const attentionState = entries => ({
-          showReviewBanner: !deceased, attItems: entries, attNone: !entries.length,
+          showReviewBanner: !P && !deceased, patientAttention: P && !deceased ? entries : [], attItems: entries, attNone: !entries.length,
           attState: entries.length ? 'flagged' : 'clear',
           attIconPath: entries.length ? 'M12 7.5v6M12 16.5v.5' : 'M7.5 12l3 3 6-6'
         });
@@ -4492,7 +4507,7 @@ class Component extends DCLogic {
         const panel=document.getElementById('sidecard');
         panel?.querySelector('select')?.focus({preventScroll:true});
       }),
-      openSources: () => this.setState({ sTopic: 'sources', sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }),
+      openSources: () => this.setState({ noticeOpen:false, sTopic: 'sources', sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' }),
       connAddOpen: !!st.connAdd, toggleConnAdd: () => this.setState({ connAdd: !this.state.connAdd }),
       connList: host.pendingSample?[]:CONN0.map((c) => { const stt = connOf(c), setC = (v) => () => this.setState({ connSt: Object.assign({}, this.state.connSt, { [pid]: Object.assign({}, CST, { [c.id]: v }) }) });
         return { sourceClass:peer&&c.name===host.peer.record.sourceName?'clinic-source':'',name: c.name, type: c.type, gives: c.gives, upd: stt === 'ok' ? (P ? 'Last updated: ' : 'Last sync: ') + (CST[c.id] === 'ok' ? 'Just now' : c.upd) : stt === 'expired' ? (P ? 'Last updated: ' : 'Last successful sync: ') + c.upd : 'Not connected',

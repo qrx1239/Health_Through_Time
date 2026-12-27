@@ -2708,11 +2708,57 @@ test('patient record controls share one notice and only show relevant details',a
   }
 });
 
+test('patient reminders follow the controls and disappear as their counts clear',async()=>{
+  for(const options of [{data:{}},{},{fixtureOnly:true}]){
+    const {w}=await open(options);
+    try {
+      const d=w.document, stack=d.querySelector('.htt-patient-notice');
+      assert.equal(d.querySelector('.htt-notice-icon,.htt-review-attention-banner'),null);
+      assert(d.querySelector('.htt-header-share-button').compareDocumentPosition(stack)&4);
+      if(!options.fixtureOnly)assert(stack.firstElementChild.matches('.htt-record-retrieved'));
+      assert.match(stack.querySelector('.htt-notice-line').textContent,/Some of your health information may not appear\.About your records/);
+      const actions=()=>[...stack.querySelectorAll('.htt-notice-line ~ .htt-attention-line button')].map(b=>b.textContent);
+      assert.deepEqual(actions(),options.fixtureOnly?['Answer →','Review →','Sign in →']:options.data?[]:['Review →']);
+      if(options.fixtureOnly){
+        stack.querySelector('.htt-attention-line:last-child button').click();await settle();
+        assert.match(d.querySelector('#sidecard').textContent,/Westside Pharmacy/);
+      }
+    } finally {w.close();}
+  }
+  const css=fs.readFileSync(path.join(root,'assets/app.css'),'utf8');
+  assert.match(css,/\.htt-attention-line button\s*\{\s*background: var\(--review-bg\)/);
+});
+
+test('record details float over the page and restore focus on dismissal',async()=>{
+  const {w}=await open();
+  try {
+    const d=w.document,toggle=d.querySelector('.htt-notice-toggle'),details=d.querySelector('#htt-notice-details');
+    const css=d.createElement('style');
+    css.textContent=fs.readFileSync(path.join(root,'assets/app.css'),'utf8');
+    d.head.append(css);
+    for(const close of [
+      ()=>details.querySelector('[aria-label="Close"]').click(),
+      ()=>toggle.click(),()=>d.body.click(),
+      ()=>d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}))
+    ]){
+      toggle.click();await settle();
+      assert.equal(w.getComputedStyle(details).position,'absolute');
+      assert.match(details.textContent,/What you add here won’t change your medical records.*This app can only show.*Your answers and notes.*See connected records/);
+      details.querySelector('button').focus();
+      close();await settle();
+      assert.equal(toggle.getAttribute('aria-expanded'),'false');
+      assert.equal(details.textContent,'');
+      assert.equal(d.activeElement,toggle);
+    }
+  } finally {w.close();}
+});
+
 test('clinician header keeps its original records row and explanation',async()=>{
   const {w}=await open({clinician:true});
   try {
     const d=w.document;
     assert.equal(d.querySelector('.htt-patient-notice'),null);
+    assert.ok(d.querySelector('.htt-review-attention-banner'));
     assert.ok(d.querySelector('.htt-tight-header .htt-inline-records .refresh-now'));
     d.querySelector('.htt-record-toggle').click(); await settle();
     const text=d.querySelector('#htt-record-explanation-body').textContent;
@@ -2742,7 +2788,7 @@ for(const [field,expected] of [
     try{
       const d=w.document;
       assert.ok(d.body.textContent.includes(expected));
-      assert.equal(d.querySelector('.htt-review-attention-banner,.htt-sidebar-add-med,.add-medication-row'),null);
+      assert.equal(d.querySelector('.htt-attention-line,.htt-review-attention-banner,.htt-sidebar-add-med,.add-medication-row'),null);
       assert.equal(d.querySelectorAll('.htt-top-divider').length, 1);
       assert.ok(d.querySelector('#sidecard').textContent.includes("These are the medication records on file. This person's record shows they have passed away."));
       assert.ok([...d.querySelectorAll('.tlrow')].some(row=>row.textContent.includes('Example medicine A')));
@@ -3661,18 +3707,8 @@ test('Forgetting by checkbox, About your records or sign-out removes only saved 
         const toggle = () => d.querySelector('.htt-notice-toggle');
         assert.equal(toggle().getAttribute('aria-expanded'),'false');
         assert.doesNotMatch(d.querySelector('.htt-patient-notice').textContent,/Your answers and notes/);
-        assert.equal(d.querySelectorAll('.htt-patient-notice strong').length,2);
-        assert.match(d.querySelector('.htt-patient-notice').textContent,/What you add here won’t change your medical records/);
-        assert.equal(toggle().getAttribute('aria-expanded'),'false');
         await rememberClick(toggle());
         assert.match(d.querySelector('.htt-patient-notice').textContent,/Your answers and notes/);
-        assert.equal(toggle().getAttribute('aria-expanded'),'true');
-        const icon = () => d.querySelector('.htt-notice-icon');
-        assert.equal(icon().getAttribute('aria-expanded'),'true');
-        await rememberClick(icon());
-        assert.equal(toggle().getAttribute('aria-expanded'),'false');
-        assert.equal(icon().getAttribute('aria-expanded'),'false');
-        await rememberClick(icon());
         assert.equal(toggle().getAttribute('aria-expanded'),'true');
         assert.ok(d.querySelector('#htt-notice-details').contains(button(w,'Forget my saved answers on this device')));
         await rememberClick(button(w,'Forget my saved answers on this device'));
