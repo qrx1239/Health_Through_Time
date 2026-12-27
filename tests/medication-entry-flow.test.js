@@ -259,8 +259,11 @@ test('Shared patient statements retain selected coding, month precision and PRN 
   const manual={name:'Turmeric',answer:{status:'stopped',start:'2023-04',stop:'2024-01-02'}};
   const bundle=p.w.HTT_HEALTH_LINK.bundle({name:'Example'},[{kind:'meds',label:'Medications',rows:[row,manual]}]);
   const [a,b]=bundle.entry.map(e=>e.resource).filter(r=>r.resourceType==='MedicationStatement');
-  assert.equal(a.medicationCodeableConcept.coding[0].code,'197362');
-  assert.equal(a.medicationCodeableConcept.coding[0].display,row.name+' 5 mg Tab');
+  assert.equal(a.medicationCodeableConcept.text,row.name);
+  const coding=a.medicationCodeableConcept.coding[0];
+  assert.equal(coding.system,'http://www.nlm.nih.gov/research/umls/rxnorm');
+  assert.equal(coding.code,'197362');
+  assert.equal('display' in coding,false);
   assert.equal(a.effectivePeriod.start,'2024-03');
   assert.equal(a.note[0].text,'Dates are approximate.');
   assert.equal(a.dosage[0].asNeededBoolean,true);

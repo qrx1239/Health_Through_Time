@@ -447,7 +447,7 @@ function selectedEntries(sections,patient){
        const notes=[note,approx && (start||stop) && 'Dates are approximate.'].filter(Boolean);
        const statement=entry({resourceType:'MedicationStatement',meta:{source:'urn:htt:patient-report'},
          status:row.answer.status,subject:referenceTo(patient),informationSource:referenceTo(patient),
-         medicationCodeableConcept:{text:row.name,...(coding?{coding:[{system:medicationCoding.system,code:coding,display:medicationCoding.display}]}:{})},
+         medicationCodeableConcept:{text:row.name,...(coding?{coding:[{system:medicationCoding.system,code:coding}]}:{})},
          ...(start||stop?{effectivePeriod:{...(start?{start}:{}),...(stop?{end:stop}:{})}}:{}),
          ...(notes.length?{note:notes.map(text=>({text}))}:{}),
          ...(dose?{dosage:[{text:dose,...(prn?{asNeededBoolean:true}:{})}]}:{}),
