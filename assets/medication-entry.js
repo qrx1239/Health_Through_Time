@@ -197,7 +197,7 @@
         value:f.conditionChanged?f.listCondition:condition,onChange:e=>update({listCondition:e.target.value,conditionChanged:true})})),
       picked&&optional('Add a note',h('textarea',{'aria-label':'Add a note',value:f.note,onInput:e=>update({note:e.target.value})})),
       error&&h('div',{role:'alert',class:'am-error'},error),
-      h('div',{class:'entry-disclaimer'},"This won't change your medical records."),
+      h('div',{class:'entry-disclaimer'},"What you add won't change your medical records."),
       h('div',{class:'am-actions'},button('Save',save),button('Cancel',onCancel)));
   }
   class MedicationEntry extends Component {

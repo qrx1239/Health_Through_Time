@@ -156,7 +156,7 @@
     }
     return rows;
   }
-  const number=n=>Number.isInteger(n)?n.toLocaleString('en-US'):String(n);
+  const number=n=>String(n).replace(/^-?\d+/,digits=>digits.replace(/\B(?=(\d{3})+(?!\d))/g,','));
   function direction(l,old,value){
     if(!Number.isFinite(l.lo)&&!Number.isFinite(l.hi))return '';
     const distance=x=>Math.max(0,(l.lo??-Infinity)-x,x-(l.hi??Infinity));

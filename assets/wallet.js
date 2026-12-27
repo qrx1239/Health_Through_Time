@@ -144,14 +144,20 @@
     dialog.setAttribute('aria-labelledby','wallet-title');
     const controls=add(dialog,'div','wc-controls');
     add(controls,'h2','','Emergency wallet card').id='wallet-title';
-    const close=add(controls,'button','','Close');
-    const print=add(controls,'button','wc-print','Print wallet card');
+    const close=add(controls,'button','wc-close','✕');
+    close.setAttribute('aria-label','Close');
     const remove=()=>{dialog.remove();trigger?.focus?.({preventScroll:true});};
     dialog.addEventListener('close',remove);
     close.onclick=()=>dialog.close?dialog.close():remove();
     add(dialog,'p','wc-help','Only this chart is included. Check your medicines and allergies before printing. Close this preview to update your answers.');
     const paper=add(dialog,'div','wc-paper');
     const instructions=add(dialog,'p','wc-guide');
+    const print=add(dialog,'button','wc-print','Print wallet card');
+    dialog.addEventListener('click',event=>{
+      if(event.target!==dialog)return;
+      const rect=dialog.getBoundingClientRect();
+      if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)close.click();
+    });
     if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');
     try{
       layout(paper,data);

@@ -1754,3 +1754,18 @@ details[open]>.question-banner::after {content:'▾'}
 .clear-added {justify-self:center;color:#AC3449;background:transparent;padding:2px}
 .addition-memory {text-align:center;font-size:12px}
 @media print {.question-panel {display:none}}
+
+/* Shared patient controls and visit summaries */
+.pv[data-patient-view=true] :is(.build-header,.patient-primary,.review-complete,.htt-ingredient-dialog button.primary) {
+  background:#0F3B3A!important;color:white!important;border-color:#0F3B3A!important;
+}
+.build-header .htt-prompt-number {background:white;color:#0F3B3A}
+.pv[data-patient-view=true] .connected-card {background:white!important;border-radius:12px!important;box-shadow:0 1px 4px #14211f16}
+.pv[data-patient-view=true] .connected-card .patient-info-label {background:none;padding:0}
+.pv[data-patient-view=true] .ms-panel:not(.lab-panel) .ms-fields {grid-template-columns:minmax(0,1fr);gap:2px}
+.ms-panel:not(.lab-panel) .ms-fields>b:not(:first-child) {margin-top:6px}
+.remember-answers:has(.remember-close) label {padding-right:25px;white-space:normal}
+.remember-close {
+  position:absolute;right:9px;top:9px;width:24px;height:24px;cursor:pointer;padding:0;
+  border:1px solid #C9C4BA;border-radius:6px;background:white;color:#14211F;font-size:14px;
+}

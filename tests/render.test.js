@@ -2897,7 +2897,7 @@ test('record details float over the page and restore focus on dismissal',async()
     ]){
       toggle.click();await settle();
       assert.equal(w.getComputedStyle(details).position,'absolute');
-      assert.match(details.textContent,/What you add here won’t change your medical records.*This app can only show.*Your answers and notes.*See connected records/);
+      assert.match(details.textContent,/What you add won't change your medical records.*This app can only show.*Your answers and notes.*See connected records/);
       details.querySelector('button').focus();
       close();await settle();
       assert.equal(toggle.getAttribute('aria-expanded'),'false');
@@ -5194,11 +5194,11 @@ test('Lab history uses each result’s range and linked visit, without mixing un
  try{
    const d=w.document;
    button(w,'All time').click();await settle();
-   d.querySelector('[aria-label^="NT-proBNP, 1450"]').click();await settle();
+   d.querySelector('[aria-label^="NT-proBNP, 1,450"]').click();await settle();
    const panel=d.querySelector('.lab-panel');
    assert.match(panel.querySelector('.ms-visit').textContent,/✓ NormalDone atWest Clinic/);
    assert.equal(panel.querySelectorAll('tbody tr').length,9);
-   assert.match(panel.querySelector('tbody').textContent,/1,450 ✓ NormalNormal: 1500 pg.mL or lower.*Above normalNormal: 125 pg.mL or lower/);
+   assert.match(panel.querySelector('tbody').textContent,/1,450 ✓ NormalNormal: 1,500 pg.mL or lower.*Above normalNormal: 125 pg.mL or lower/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });
@@ -5325,7 +5325,7 @@ test('Report flags use each linked range, with no flag for an absent range',asyn
   const echoes=data.DiagnosticReport.filter(r=>r.code.text==='Echocardiogram');
   const reading=i=>data.Observation.find(o=>'Observation/'+o.id===echoes[i].result[0].reference);
   reading(0).valueQuantity.value=50;
-  reading(1).valueQuantity.value=71;
+  reading(1).valueQuantity.value=1234.5;
   delete reading(2).referenceRange;
   const {w,errors}=await open({data,patientRecord:data.Patient[0]});
   try{
@@ -5334,6 +5334,7 @@ test('Report flags use each linked range, with no flag for an absent range',asyn
     d.querySelector('[aria-label^="Heart ultrasound (echo) · May 2022"]').click();await settle();
     assert.equal(d.querySelector('.ms-visit .normal').textContent,'✓ Normal');
     const rows=d.querySelectorAll('.lab-panel tbody tr');
+    assert.match(rows[1].textContent,/1,234\.5%/);
     assert.equal(rows[1].querySelector('.high').textContent,'▲ Above normal');
     assert(!rows[2].querySelector('.result-flag'));
     assert.match(rows[2].textContent,/No range listed/);
@@ -5380,7 +5381,7 @@ test('Patient entry forms share question banners, validation, choice states and 
       const form=card.querySelector('.record-form');
       assert.equal(form.querySelector('.am-title').textContent,'Add '+title);
       assert.equal(form.querySelector('.am-heading span').textContent,'1');
-      assert.match(form.textContent,/This won't change your medical records\.SaveCancel/);
+      assert.match(form.textContent,/What you add won't change your medical records\.SaveCancel/);
       assert.doesNotMatch(form.textContent,/Saved as:/);
       if(['allergies','visits'].includes(key))assert.match(form.querySelector('[aria-pressed=true]').textContent,/✓/);
       form.querySelector('.am-actions button').click();await settle();
@@ -5392,7 +5393,10 @@ test('Patient entry forms share question banners, validation, choice states and 
     }
     const card=await recordTopic(w,'meds');
     card.querySelector('.htt-sidebar-add-med').click();await settle();
-    assert.equal(card.querySelector('.entry-disclaimer').textContent,"This won't change your medical records.");
+    assert.equal(card.querySelector('.entry-disclaimer').textContent,"What you add won't change your medical records.");
+    assert(!card.querySelector(".htt-sidebar-add-med"));
+    await rememberClick(card.querySelector(".htt-sidebar-med-form .am-actions button:last-child"));
+    assert(card.querySelector(".htt-sidebar-add-med"));
     assert.deepEqual(errors,[]);
   }finally{w.close();}
 });
@@ -5422,4 +5426,72 @@ test('Patient details keep allergy review, condition stories and office visits a
     assert.doesNotMatch(card.textContent,/nights|Visit dates|What happened next/);
     assert.deepEqual(errors,[]);
   }finally{w.close();}
+});
+
+test('Patient timeline builder keeps the six categories, selected studies and steps in order',async t=>{
+  const {w,errors}=await storyCase();
+  t.after(()=>w.close());
+  const d=w.document;
+  await rememberClick(button(w,'Build my own timeline'));
+  const groups=[...d.querySelectorAll('#timeline-builder-options button[aria-expanded]')];
+  assert.deepEqual(groups.map(g=>g.firstChild.textContent),['Health conditions','Medications','Labs and vitals','Tests and procedures','Hospital stays and visits','Notes']);
+  await rememberClick(groups[3]);
+  const items=[...d.querySelectorAll('.build-options .pick')];
+  assert(items.some(el=>el.textContent.includes('All scans')));
+  const echo=items.find(el=>el.textContent.includes('Echocardiogram'));
+  await rememberClick(echo);
+  assert.equal(echo.getAttribute('aria-checked'),'true');
+  assert.match(echo.style.borderColor,/74, 99, 120|#4a6378/i);
+  assert(button(w,'Done choosing').classList.contains('patient-primary'));
+  await rememberClick(button(w,'Done choosing'));
+  assert(button(w,'Save my timeline').classList.contains('patient-primary'));
+  assert.match(d.querySelector('.tblmin').textContent,/Echocardiogram|Heart ultrasound/);
+  assert.deepEqual([...d.querySelectorAll('.htt-prompt-number')].map(n=>n.textContent),['1','2','3']);
+  assert.match(d.querySelector('.build-header').textContent,/My custom timeline/);
+  assert.deepEqual(errors,[]);
+});
+
+test('Remember and wallet close controls and patient action styles',async t=>{
+  const {w}=await rememberOpen();
+  t.after(()=>w.close());
+  const d=w.document;
+  await rememberClick(d.querySelector('.remember-trigger'));
+  await rememberClick(d.querySelector('#remember-card [aria-label=Close]'));
+  assert(d.querySelector('#remember-card').hidden);
+  await rememberClick(d.querySelector('.wallet-shortcut'));
+  const wallet=d.querySelector('#htt-wallet');
+  assert.match(wallet.querySelector('.wc-controls').textContent,/Emergency wallet card/);
+  assert(wallet.querySelector('.wc-paper').compareDocumentPosition(wallet.querySelector('.wc-print'))&4);
+  await rememberClick(wallet.querySelector('[aria-label=Close]'));
+  assert(!d.querySelector('#htt-wallet'));
+  const styles=file=>fs.readFileSync(path.join(root,'assets',file+'.css'),'utf8');
+  assert.match(styles('wallet'),/\.wc-controls\s*\{[^}]*background:#0F3B3A/);
+  assert.match(styles('wallet'),/\.wc-print\s*\{[^}]*background:#0F3B3A/);
+  assert.match(styles('app'),/\.build-header,\.patient-primary[^}]*background:#0F3B3A/);
+  assert.match(styles('app'),/\.ms-panel:not\(\.lab-panel\) \.ms-fields\s*\{grid-template-columns:minmax\(0,1fr\)/);
+});
+
+test('Patient sidebar uses lowercase returns, white source cards and formatted lab histories',async t=>{
+  const data=labCase();
+  const points=data.Observation.filter(o=>o.code?.coding?.[0].code==='33762-6');
+  points.at(-1).valueQuantity.value=1234.5;
+  const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+  t.after(()=>w.close());
+  const card=await recordTopic(w,'sources');
+  assert(card.querySelector('.connected-card'));
+  assert.match(card.textContent,/Original FHIR summary and health link/);
+  for(const topic of ['allergies','conds','vax','tests','procs','visits']){
+    await recordTopic(w,topic);
+    const list=[...card.querySelectorAll('.record-card')];
+    if(topic==='tests')assert.match(card.textContent,/1,234\.5 pg.mL/);
+    if(!list.length&&topic==='vax')continue;
+    await rememberClick(topic==='tests'?list.find(x=>x.textContent.includes('NT-proBNP')):list[0]);
+    assert.match(card.textContent,/← Back to [a-z]/);
+    if(topic==='tests')assert.match(card.querySelector('tbody').textContent,/1,450.*2,100/);
+    if(topic==='allergies'){
+      assert.match(card.textContent,/What you add won't change your medical records/);
+      assert(button(w,'Save review').classList.contains('patient-primary'));
+    }
+  }
+  assert.deepEqual(errors,[]);
 });

@@ -1,15 +1,17 @@
 .htt-compact-share-cell:has(.wallet-shortcut) {flex-wrap:wrap}
 #htt-wallet {
   box-sizing:border-box;width:min(760px,96vw);max-width:none;max-height:92vh;
-  padding:20px;border:0;border-radius:16px;background:#f6f4f0;color:#142421;
+  --wallet-pad:20px;padding:var(--wallet-pad);border:0;border-radius:16px;background:#f6f4f0;color:#142421;
   font:15px/1.4 Arial,sans-serif;overflow:auto;
 }
 #htt-wallet::backdrop {background:#09292999}
 #htt-wallet * {box-sizing:border-box}
-.wc-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.wc-controls h2 {margin:0 auto 0 0;font-size:21px}
-.wc-controls button {border:1px solid #106e68;border-radius:8px;padding:10px;color:#106e68;background:white;font-weight:bold;cursor:pointer;min-height:44px}
-.wc-controls .wc-print {background:#106e68;color:white}
+.wc-controls {display:flex;align-items:center;gap:8px;background:#0F3B3A;color:white;
+  margin:calc(-1 * var(--wallet-pad)) calc(-1 * var(--wallet-pad)) 0;padding:12px var(--wallet-pad)}
+.wc-controls h2 {margin:0 auto 0 0;font-size:20px;color:white}
+.wc-close {flex:none;border:1px solid white;background:transparent;color:white;border-radius:6px;padding:0;width:26px;height:26px;cursor:pointer}
+.wc-print {display:block;margin:12px auto 0;padding:10px 20px;min-height:44px;cursor:pointer;
+  background:#0F3B3A;color:white;border:0;border-radius:10px;font:inherit;font-weight:bold}
 .wc-guide,.wc-help {margin:12px 0;color:#33433f}
 .wc-pair {display:flex;flex-wrap:wrap;justify-content:center;margin:12px auto;break-inside:avoid}
 .wc-face {
@@ -41,18 +43,18 @@
 .wc-med:nth-child(even) {background:#eff6f4}
 .wc-foot {min-height:10pt;color:#245d59;font-size:7pt;border-top:.4pt solid #ccd9d5}
 @media screen and (max-width:730px) {
-  #htt-wallet {padding:10px}
+  #htt-wallet {--wallet-pad:10px}
   .wc-pair {gap:8px}
   .wc-paper {min-width:3.375in}
 }
 /* Scale the preview only. The print layout retains the physical card dimensions. */
 @media screen and (max-width:360px) {
-  #htt-wallet {padding:8px}
+  #htt-wallet {--wallet-pad:8px}
   .wc-paper {zoom:0.89}
 }
 @media print {
   body:has(#htt-wallet[open]) {background:white!important}
-  body:has(#htt-wallet[open]) > :not(#htt-wallet),#htt-wallet .wc-help,#htt-wallet .wc-controls {display:none!important}
+  body:has(#htt-wallet[open]) > :not(#htt-wallet),#htt-wallet .wc-help,#htt-wallet .wc-controls,#htt-wallet .wc-print {display:none!important}
   body:has(#htt-wallet[open]) > #htt-wallet[open] {
     display:block!important;position:static!important;width:auto;max-height:none;height:auto;
     overflow:visible;padding:0;margin:0;border-radius:0;background:white;

@@ -186,7 +186,7 @@
             'aria-label':f.label,autocomplete:'off',autocapitalize:f.field==='unit'?'off':'sentences','aria-invalid':!!err,'aria-describedby':err?'record-error':undefined,
             ...(date?{onChange:f.on}:{onInput:f.on})}),err&&h('div',{id:'record-error',role:'alert',class:'am-error'},err)));
       }),
-      h('div',{class:'entry-disclaimer'},"This won't change your medical records."),
+      h('div',{class:'entry-disclaimer'},"What you add won't change your medical records."),
       h('div',{class:'am-actions sidebar-save-actions'},h('button',{type:'button',onClick:m.addSave},'Save'),h('button',{type:'button',onClick:m.addCancel},'Cancel')));
   }
   window.DCLogic = function DCLogic(props){ this.props = props || {}; this.state = {}; };
