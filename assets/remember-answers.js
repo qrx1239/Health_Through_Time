@@ -76,7 +76,7 @@
   }
   function patientMedicine(a,sec){
     return {...fields(a,['id','name','dose','strength','source','start','stop','listStatus','note','at']),
-      sec,approx:!!a.approx,dosage:a.dosage&&fields(a.dosage,['amount','unit','frequency','directions']),
+      sec,approx:!!a.approx,prn:!!a.prn,dosage:a.dosage&&fields(a.dosage,['amount','unit','frequency','directions']),
       medicationCoding:a.medicationCoding&&fields(a.medicationCoding,['system','code','display'])};
   }
   // Only committed patient entries and explicit preferences belong in device memory.

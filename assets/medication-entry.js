@@ -49,6 +49,156 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.HTT_MEDICATION_ENTRY = api;
   const {h, Component} = root.preact;
+  const capital = s => s.charAt(0).toUpperCase()+s.slice(1);
+  const kinds = ['tablet','capsule','gummy','mL','injection','drop','puff','unit','patch','application','packet','scoop','spray','suppository','lozenge','Other'];
+  const frequencyLabels = {'Once daily':'Once a day','Twice daily':'2 times a day','Three times daily':'3 times a day',
+    'Four times daily':'4 times a day','Once weekly':'Once a week',unsure:"I'm not sure",Other:'✎ Something else (type it)'};
+  const forms = [
+    [/\b(MDI|DPI|puffs?)\b/i,'puff'],[/\bdrops?\b/i,'drop'],[/\bsprays?\b/i,'spray'],
+    [/\b(tab|tablet)s?\b/i,'tablet'],[/\b(cap|capsule)s?\b/i,'capsule'],[/\bpatch(es)?\b/i,'patch'],
+    [/\bsupp(ository)?\b/i,'suppository'],[/\blozenges?\b/i,'lozenge'],[/\bpackets?\b/i,'packet']
+  ];
+  function kindFor(name,strength){
+    if(/\b(pens?|kits?)\b/i.test(name+' '+strength))return '';
+    const kind=forms.find(([pattern])=>pattern.test(strength));
+    if(kind)return kind[1];
+    if(!/\b(inj|injection|topical|ophthalmic|otic|IV|nebulizer|inhalation)\b/i.test(name+' '+strength) &&
+       /\b(sol|solution|susp|suspension|syrup|liquid|elixir)\b/i.test(strength))return 'mL';
+    return '';
+  }
+  function stepAmount(raw,delta){
+    const n=Number(root.HTT_DOSE_ENTRY.amount(raw));
+    if(!Number.isFinite(n)||n<=0)return '¼';
+    const scale=n<1 || (n===1 && delta<0)?4:2;
+    const next=Math.max(.25,((delta>0?Math.floor(n*scale):Math.ceil(n*scale))+delta)/scale);
+    const fraction=['','¼','½','¾'][next%1*4];
+    return (Math.floor(next)||'')+fraction;
+  }
+  const strengthLabel=s=>s.replace(/\bTab\b/gi,'tablet').replace(/\bCap\b/gi,'capsule');
+  function patientForm(component){
+    const {value:f,id,DatePicker,conditions,condition,onCancel,onSave,error}=component.props;
+    const {options,active,loading,message,submitted}=component.state;
+    const update=patch=>component.update(patch);
+    const product=f.medicineProduct, variants=product?.variants||[], typed=f.typedName, picked=typed||product;
+    const manual=typed || !variants.length || f.strengthMode==='manual';
+    const automatic=manual?'':kindFor(f.name,f.strength);
+    const stopped=f.listStatus==='stopped', liquid=f.unit==='mL';
+    const qty=root.HTT_DOSE_ENTRY.amount(f.qty);
+    const errors={};
+    const required='Please answer this question.';
+    if(!picked)errors[1]=required;
+    if(!f.unknownStrength && !f.strength.trim())errors[2]=required;
+    if(f.unknownInstructions && f.qty.trim() && root.HTT_DOSE_ENTRY.validate({amount:qty,unit:'tablet',frequency:'once daily',status:'active'}))errors[3]='Check the amount.';
+    if(!f.unknownInstructions){
+      const unit=f.unit==='Other'?f.customUnit.trim():f.unit;
+      if(!qty||!unit)errors[3]=required;
+      else if(root.HTT_DOSE_ENTRY.validate({amount:qty,unit,frequency:'once daily',status:'active'}))
+        errors[3]='Check the amount and what it comes as.';
+      if(f.frequency==='Other'?!f.customFrequency.trim():!f.frequency&&!f.prn)errors[4]=required;
+    }
+    if(!f.listStatus)errors[5]=required;
+    if(!f.start || stopped&&!f.listStop)errors[6]=required;
+    else if(stopped && f.listStop.slice(0,f.start.length)<f.start.slice(0,f.listStop.length))errors[6]='Check that you stopped on or after the start date.';
+    const save=()=>{
+      const first=Object.keys(errors)[0];
+      if(!first)return onSave();
+      component.setState({submitted:true},()=>{
+        const section=root.document.getElementById(id+'-q'+first);
+        section?.focus({preventScroll:true});
+        section?.scrollIntoView({block:'center',inline:'nearest'});
+      });
+    };
+    const button=(text,fn,props={})=>h('button',{type:'button',onClick:fn,...props},text);
+    const input=(key,label,props={})=>h('input',{id:id+'-'+key,type:'text','aria-label':label,value:f[key]||'',
+      onInput:e=>update({[key]:e.target.value}),...props});
+    const option=(value,text)=>h('option',{key:value,value},text);
+    const select=(key,label,items,props={})=>h('select',{id:id+'-'+key,'aria-label':label,value:f[key]||'',
+      onChange:e=>update({[key]:e.target.value}),...props},items);
+    const check=(key,text,fn=value=>update({[key]:value}))=>h('label',{class:'am-check'},
+      h('input',{type:'checkbox',checked:!!f[key],onChange:e=>fn(e.target.checked)}),text);
+    const question=(num,text,...body)=>h('section',{key:num,id:id+'-q'+num,tabIndex:-1,'aria-label':text},
+      h('div',{class:'am-heading'},h('span',{},num),text),h('div',{class:'am-body'},...body,
+        submitted&&errors[num]&&h('div',{class:'am-error',role:'alert'},errors[num])));
+    const hint=text=>h('small',{},text);
+    const reset={strength:'',strengthMode:'',medicationCoding:null,unknownStrength:false,unit:'',qty:'1',customUnit:''};
+    const chooseTyped=()=>{
+      component.cancelSearch();
+      update({...reset,name:capital(f.name.trim()),typedName:true,medicineProduct:null});
+      component.setState({options:[],loading:false,active:-1,open:false,message:''});
+    };
+    const change=()=>{
+      update({...reset,typedName:false,medicineProduct:null,amountEntered:false,frequency:'',customFrequency:'',
+        unknownInstructions:false,prn:false,listStatus:'',start:'',listStop:'',approx:true,note:''});
+      component.lookup(f.name);
+      component.setState({active:-1},()=>root.document.getElementById(id+'-name')?.focus());
+    };
+    const visible=!!f.name.trim()&&!picked&&!component.state.dismissed;
+    const choices=options.concat([{name:'＋ Add “'+f.name.trim()+'” as I typed it',typed:true}]);
+    const choose=item=>item.typed?chooseTyped():component.choose(item);
+    const keys=e=>{
+      if(e.key==='Escape'){component.setState({dismissed:true,active:-1});return;}
+      if(!f.name.trim())return;
+      if(['ArrowDown','ArrowUp'].includes(e.key)){
+        e.preventDefault();
+        const i=e.key==='ArrowDown'?(active+1)%choices.length:active<=0?choices.length-1:active-1;
+        component.setState({active:i,dismissed:false},()=>root.document.getElementById(id+'-option-'+i)?.scrollIntoView({block:'nearest'}));
+      }
+      if(e.key==='Enter' && visible && active>=0 && choices[active]){e.preventDefault();choose(choices[active]);}
+    };
+    const name=picked?h('div',{class:'am-picked'},h('strong',{},f.name),button('Change',change,{class:'am-link'})):
+      h('div',{},input('name','Medication name',{role:'combobox',autoComplete:'off',autocapitalize:'sentences',spellCheck:false,
+        placeholder:'Start typing a medication name','aria-autocomplete':'list','aria-expanded':visible,'aria-controls':id+'-results',
+        'aria-activedescendant':active>=0?id+'-option-'+active:undefined,onKeyDown:keys,
+        onFocus:()=>component.setState({dismissed:false}),
+        onInput:e=>{component.setState({dismissed:false});component.inputName(e);}}),
+      visible&&h('div',{id:id+'-results',role:'listbox',class:'am-results','aria-label':'Matching medications'},
+        choices.map((item,i)=>h('div',{role:'option',id:id+'-option-'+i,'aria-selected':i===active,class:item.typed?'am-typed':'',
+          onMouseDown:e=>e.preventDefault(),onClick:()=>choose(item)},item.name))),
+      h('small',{role:'status'},loading?'Looking for medications…':!visible?'':options.length?'Can’t find it? Keep typing, or enter it yourself.':
+        message.startsWith('Suggestions')?'Suggestions are unavailable. You can still add it.':f.name.trim().length>=2?"Not on the medication list. That's OK, you can still add it.":'Type at least 2 letters to search.'));
+    const strength=value=>update({...strengthPatch(product,value),unit:kindFor(f.name,value),qty:f.unknownInstructions?'':'1',amountEntered:false,customUnit:''});
+    const strengths=variants.map(v=>[v.label,strengthLabel(v.label)]).concat([['__manual__','Other']]);
+    const selected=f.strengthMode==='manual'?'__manual__':f.strength;
+    const pickStrength=!variants.length?null:variants.length>6?
+      select('strength-choice','Which strength?',[option('','Choose a strength'),...strengths.map(([v,t])=>option(v,t))],
+        {value:selected,onChange:e=>strength(e.target.value)}):
+      h('div',{class:'am-strengths'},strengths.map(([v,t])=>button((v===selected?'✓ ':'')+t,()=>strength(v),{'aria-pressed':v===selected})));
+    const plural=Number(qty)>1?({patch:'patches',suppository:'suppositories'}[automatic]||automatic+'s'):automatic;
+    const amount=input('qty','How many each time?',{onInput:e=>update({qty:e.target.value,amountEntered:true}),onFocus:e=>e.target.select(),inputMode:liquid?'decimal':'text'});
+    const date=(key,label)=>h(DatePicker,{key,value:f[key],monthOnly:true,placeholder:'Pick a date','aria-label':label,onInput:e=>update({[key]:e.target.value})});
+    const optional=(label,control)=>h('details',{},h('summary',{},label,h('span',{},' (optional)')),h('div',{class:'am-body'},control));
+    return h('div',{class:'am-form'},
+      h('div',{class:'am-title'},'Add a medication'),
+      question(1,'Medication name',name,typed&&h('div',{class:'am-tip'},"Added as you typed it. It isn't on the medication list, so fill in the rest from the bottle.")),
+      question(2,typed?'What strength is on the label?':'Which strength?',!picked?hint('Pick a medication first.'):pickStrength,
+        picked&&manual&&input('strength','Strength',{placeholder:'e.g. 500 mg',disabled:f.unknownStrength}),
+        typed&&check('unknownStrength',"I don't know",v=>update({unknownStrength:v,strength:''}))),
+      picked&&question(3,'How many each time?',
+        h('div',{class:'am-count'},liquid?amount:h('div',{class:'am-step'},
+          button('−',()=>update({qty:stepAmount(f.qty,-1),amountEntered:true}),{'aria-label':'Decrease amount'}),amount,
+          button('+',()=>update({qty:stepAmount(f.qty,1),amountEntered:true}),{'aria-label':'Increase amount'})),
+          automatic?h('strong',{},liquid?'mL':plural):select('unit','What it comes as',[option('','Choose'),...kinds.map(v=>option(v,v==='Other'?'other':v))])),
+        f.unit==='Other'&&input('customUnit','What it comes as',{placeholder:'Tell us what it comes as'}),
+        hint(automatic?'“'+automatic+'” comes from the strength you picked.':'Pick what it comes as: tablet, capsule, gummy, mL, and more.')),
+      picked&&question(4,'How often?',
+        select('frequency','How often?',[option('','Choose how often'),...frequencies.slice(0,-1).concat('unsure','Other').map(v=>option(v,frequencyLabels[v]||v))],
+          {value:f.unknownInstructions?'unsure':f.frequency,onChange:e=>{
+            const value=e.target.value,unknown=value==='unsure';
+            update({frequency:unknown?'':value,unknownInstructions:unknown,...(!f.amountEntered?{qty:unknown?'':'1'}:{})});
+          }}),
+        f.frequency==='Other'&&h('label',{},'Tell us how often',input('customFrequency','Tell us how often',{autocapitalize:'sentences',onInput:e=>update({customFrequency:capital(e.target.value)})})),
+        check('prn','Only as needed')),
+      picked&&question(5,'Are you taking it now?',h('div',{class:'am-status'},
+        [['active','✓ Yes'],['stopped','✕ I stopped'],['unknown','? Not sure']].map(([v,t])=>button(t,()=>update({listStatus:v}),{'aria-pressed':f.listStatus===v})))),
+      picked&&question(6,stopped?'When did you take it?':'When did you start?',stopped&&h('strong',{},'Started'),date('start','Started'),
+        stopped&&h('strong',{},'Stopped'),stopped&&date('listStop','Stopped'),
+        check('approx',stopped?"I'm not sure of the exact dates":"I'm not sure of the exact date")),
+      picked&&optional('What is it for?',select('listCondition','Related health condition',conditions.map(o=>option(o.v,o.label)),{
+        value:f.conditionChanged?f.listCondition:condition,onChange:e=>update({listCondition:e.target.value,conditionChanged:true})})),
+      picked&&optional('Add a note',h('textarea',{'aria-label':'Add a note',value:f.note,onInput:e=>update({note:e.target.value})})),
+      error&&h('div',{role:'alert',class:'am-error'},error),
+      h('div',{class:'am-actions'},button('Save medication',save),button('Cancel',onCancel)));
+  }
   class MedicationEntry extends Component {
     constructor(props) {
       super(props);
@@ -94,7 +244,7 @@
     }
     choose(medicine) {
       this.cancelSearch();
-      this.update(selectionPatch(medicine));
+      this.update({...selectionPatch(medicine),...(this.props.patient?{qty:'1',unit:'',typedName:false,unknownStrength:false}:{})});
       this.setState({options: [], open: false, active: -1, loading: false,
         message: medicine.variants.length ? 'Medicine selected. Choose its strength below.' : 'Medicine selected. Enter its strength below.'});
     }
@@ -109,6 +259,7 @@
       if (event.key === 'Enter' && open && active >= 0) { event.preventDefault(); this.choose(options[active]); }
     }
     render() {
+      if(this.props.patient)return patientForm(this);
       const f = this.props.value, id = this.props.id, {options, open, active, message, loading} = this.state;
       const required = this.props.required || {}, product = f.medicineProduct, variants = product?.variants || [];
       const manualStrength = f.strengthMode === 'manual' || !variants.length;

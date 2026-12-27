@@ -30,7 +30,7 @@
     constructor(p){super(p);this.state={open:false,y:2026,m:0};this.outside=e=>{if(this.root&&!this.root.contains(e.target))this.setState({open:false});};}
     componentDidMount(){document.addEventListener('pointerdown',this.outside);}
     componentWillUnmount(){document.removeEventListener('pointerdown',this.outside);}
-    toggle(){if(this.state.open){this.setState({open:false});return;}var d=/^\d{4}-\d{2}-\d{2}$/.test(this.props.value||'')?new Date(this.props.value+'T12:00:00'):new Date();this.setState({open:true,y:d.getFullYear(),m:d.getMonth()},()=>this.revealCalendar());}
+    toggle(){if(this.state.open){this.setState({open:false});return;}var date=this.props.value||'';var d=date?new Date(date+(date.length===7?'-01':'')+'T12:00:00'):new Date();this.setState({open:true,y:d.getFullYear(),m:d.getMonth()},()=>this.revealCalendar());}
     // Size the calendar to the actual scroll area and leave room for pinned actions.
     revealCalendar() {
       const calendar=this.root?.querySelector('.htt-date-calendar');
@@ -48,13 +48,13 @@
       for(var y=Math.max(now.getFullYear()+10,s.y);y>=Math.min(1900,s.y);y--)years.push(h('option',{value:y},y));
       for(var i=0;i<first;i++)days.push(h('span',{}));
       for(let day=1;day<=count;day++){let val=String(s.y).padStart(4,'0')+'-'+String(s.m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');days.push(h('button',{type:'button',class:val===p.value?'selected':'','aria-label':months[s.m]+' '+day+', '+s.y,'aria-pressed':val===p.value,onClick:e=>this.choose(val,e)},day));}
-      var display=p.value&&/^\d{4}-\d{2}-\d{2}$/.test(p.value)?p.value.slice(5,7)+'/'+p.value.slice(8,10)+'/'+p.value.slice(0,4):'Choose date';
+      var display=p.value&&/^\d{4}-\d{2}-\d{2}$/.test(p.value)?p.value.slice(5,7)+'/'+p.value.slice(8,10)+'/'+p.value.slice(0,4):p.monthOnly && p.value ? months[Number(p.value.slice(5,7))-1].slice(0,3)+' '+p.value.slice(0,4) : p.placeholder||'Choose date';
       return h('div',{class:'htt-date-picker',ref:el=>this.root=el,style:p.style,onKeyDown:e=>{if(e.key==='Escape'){this.setState({open:false});this.button?.focus();}}},
         h('button',{type:'button',class:'htt-date-trigger',ref:el=>this.button=el,'aria-label':(p['aria-label']||'Choose date')+': '+display,'aria-expanded':s.open,'data-needs-info':p['data-needs-info'],disabled:p.disabled,onClick:e=>{e.preventDefault();e.stopPropagation();this.toggle();}},display,h('span',{'aria-hidden':'true'},'▦')),
         s.open&&h('div',{class:'htt-date-calendar',role:'group','aria-label':'Calendar'},
           h('div',{class:'htt-date-nav'},h('button',{type:'button','aria-label':'Previous month',onClick:()=>this.shift(-1)},'‹'),h('select',{'aria-label':'Month',value:s.m,onChange:e=>this.setState({m:Number(e.target.value)})},months.map((m,i)=>h('option',{value:i},m))),h('select',{'aria-label':'Year',value:s.y,onChange:e=>this.setState({y:Number(e.target.value)})},years),h('button',{type:'button','aria-label':'Next month',onClick:()=>this.shift(1)},'›')),
           h('div',{class:'htt-date-grid'},['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>h('span',{class:'htt-date-weekday'},d)),days),
-          h('div',{class:'htt-date-footer'},h('button',{type:'button',onClick:e=>this.choose('',e)},'Clear'),h('button',{type:'button',onClick:e=>this.choose(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),e)},'Today'))));
+          h('div',{class:'htt-date-footer'},p.monthOnly&&h('button',{type:'button',onClick:e=>this.choose(s.y+'-'+String(s.m+1).padStart(2,'0'),e)},'Use month only'),h('button',{type:'button',onClick:e=>this.choose('',e)},'Clear'),h('button',{type:'button',onClick:e=>this.choose(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),e)},'Today'))));
     }
   }
   // Native pickers can pin the last selection to the trigger and clip the first
@@ -139,6 +139,7 @@
       var children=n.c.map(c=>isDate(c) ? node(Object.assign({},c,{a:Object.assign({},c.a,{'aria-label':c.a['aria-label']||labelText||'Choose date'})}),sc):node(c,sc));
       return h('div',props(n,sc),children);
     }
+    if(n.t==='htt-medication-entry')return h(type,{...props(n,sc),DatePicker});
     return h(type, props(n, sc), kids(n.c, sc));
   }
   window.DCLogic = function DCLogic(props){ this.props = props || {}; this.state = {}; };

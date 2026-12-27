@@ -8,12 +8,12 @@ const root=path.join(__dirname,'..');
 const settle=()=>new Promise(resolve=>setTimeout(resolve,25));
 async function waitFor(check){const until=Date.now()+1800;while(!check()){if(Date.now()>until)throw Error('Timed out waiting for app');await settle();}}
 const reply=[1,['Example catalog medicine (Oral Pill)'],{STRENGTHS_AND_FORMS:[['25 mg Tab','50 mg Tab']],RXCUIS:[['1234','5678']]},[['Example catalog medicine (Oral Pill)']]];
-async function openApp(){
+async function openApp(results=reply){
  const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:'https://example.org/Health_Through_Time/',runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window,errors=[],requests=[];let app;
  w.addEventListener('error',event=>errors.push(event.error||event.message));
  w.matchMedia=()=>({matches:false});w.scrollBy=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
- w.fetch=async(url,options)=>{requests.push({url:String(url),options});return {ok:true,json:async()=>String(url).includes('clinicaltables.nlm.nih.gov')?reply:JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8'))};};
+ w.fetch=async(url,options)=>{requests.push({url:String(url),options});return {ok:true,json:async()=>String(url).includes('clinicaltables.nlm.nih.gov')?results:JSON.parse(fs.readFileSync(path.join(root,'assets/app-template.json'),'utf8'))};};
  w.FHIR={oauth2:{ready:async()=>({patient:{id:patient.id,read:async()=>patient},state:{serverUrl:'https://example.org/fhir'},request:async url=>input[url.url.split('?')[0]]||[]})}};
  for(const script of w.document.querySelectorAll('script[src^="./assets/"]')){
    const file=script.getAttribute('src').split('?')[0];
@@ -35,9 +35,9 @@ async function chooseStartDate(p,form){
 }
 async function chooseProduct(p,scope){
  const name=scope.querySelector('[role="combobox"]');name.focus();await p.change(name,'example');
- await waitFor(()=>scope.querySelector('[role="option"]'));
+ await waitFor(()=>scope.querySelector('[role="option"]:not(.am-typed)'));
  scope.querySelector('[role="option"]').click();await settle();
- await p.change(scope.querySelector('.medication-strength-select'),'50 mg Tab','change');
+ p.button(scope,'50 mg tablet').click();await settle();
 }
 
 test('sidebar medication addition keeps catalog identity, fractional use, and original FHIR records separate',async()=>{
@@ -46,13 +46,12 @@ test('sidebar medication addition keeps catalog identity, fractional use, and or
    p.w.document.querySelector('.htt-sidebar-add-med').click();await settle();
    const form=p.w.document.querySelector('.htt-sidebar-med-form');assert(form);
    await chooseProduct(p,form);
-   assert.equal(p.app.state.f.qty,'');assert.equal(p.app.state.f.frequency,'');
+   assert.equal(p.app.state.f.qty,'1');assert.equal(p.app.state.f.frequency,'');
    await p.change(form.querySelector('[id$="-qty"]'),'1/2');
-   await p.change(form.querySelector('[id$="-unit"]'),'Tablet(s)','change');
+   assert.equal(p.app.state.f.unit,'tablet');
    await p.change(form.querySelector('[id$="-frequency"]'),'Twice daily','change');
    await chooseStartDate(p,form);
-   const status=[...form.querySelectorAll('select')].find(el=>el.querySelector('option[value="active"]'));
-   await p.change(status,'active','change');
+   p.button(form,'✓ Yes').click();await settle();
    p.button(form,'Save medication').click();await settle();
    assert.equal(p.w.document.querySelector('.htt-sidebar-med-form'),null);
    const added=p.app.state.added.dol.at(-1);
@@ -61,7 +60,7 @@ test('sidebar medication addition keeps catalog identity, fractional use, and or
    assert.equal(reloaded.state.pedit.dol[added.name].dose,p.app.state.pedit.dol[added.name].dose);
    assert.equal(added.name,'Example catalog medicine (Oral Pill)');
    assert.equal(added.strength,'50 mg Tab');assert.equal(added.medicationCoding.code,'5678');
-   assert.match(added.dose,/^0\.5 Tablet\(s\) · Twice daily/);
+   assert.match(added.dose,/^0\.5 tablet · Twice daily/);
    assert.match(added.dose,/Strength and form: 50 mg Tab/);
    assert.match(p.w.document.getElementById('sidecard').textContent,/Example catalog medicine/);
    assert.equal(JSON.stringify(input),before);assert.deepEqual(p.errors,[]);
@@ -80,10 +79,10 @@ test('condition missing-medicine and doctor-sample forms use the same product pi
    form=p.w.document.getElementById('card-'+table.ckey).querySelector('.htt-contribution-form');
    await chooseProduct(p,form);
    assert.equal(p.app.state.f.kind,'Samples');
-   const unsure=[...form.querySelectorAll('label')].find(l=>l.textContent.includes('not sure of all')).querySelector('input');
-   unsure.click();await settle();
+   await p.change(form.querySelector('[id$="-frequency"]'),'unsure','change');
    await chooseStartDate(p,form);
-   p.app.renderVals().savePat();await settle();
+   p.button(form,'? Not sure').click();await settle();
+   p.button(form,'Save medication').click();await settle();
    const added=p.app.state.added.dol.at(-1);
    assert.equal(added.source,'Samples');assert.equal(added.medicationCoding.code,'5678');
    assert.match(added.dose,/Instructions incomplete — needs review/);
@@ -97,14 +96,13 @@ test('manual medication entries require complete instructions or an explicit uns
    p.app.renderVals().openSidebarMedForm();await settle();
    const form=p.w.document.querySelector('.htt-sidebar-med-form');
    await p.change(form.querySelector('[role="combobox"]'),'Unlisted product');
-   await p.change(form.querySelector('[id$="-strength"]'),'Patient-entered strength');
+   form.querySelector('.am-typed').click();await settle();
+   form.querySelector('#medication-entry-sidebar-q2 input[type=checkbox]').click();await settle();
    await chooseStartDate(p,form);
-   const status=[...form.querySelectorAll('select')].find(el=>el.querySelector('option[value="active"]'));
-   await p.change(status,'active','change');
+   p.button(form,'✓ Yes').click();await settle();
    p.button(form,'Save medication').click();await settle();
    assert(form.querySelector('[role="alert"]'));assert.equal(p.app.state.added.dol.length,0);
-   const unsure=[...form.querySelectorAll('label')].find(l=>l.textContent.includes('not sure of all')).querySelector('input');
-   unsure.click();await settle();p.button(form,'Save medication').click();await settle();
+   await p.change(form.querySelector('[id$="-frequency"]'),'unsure','change');p.button(form,'Save medication').click();await settle();
    assert.equal(p.app.state.added.dol.at(-1).medicationCoding,null);
    assert.match(p.app.state.added.dol.at(-1).dose,/Instructions incomplete/);
    assert.deepEqual(p.errors,[]);
@@ -170,5 +168,104 @@ test('clearing the visit draft keeps medication answers, edits, added medicines 
      assert.deepEqual(app.state[field].dol,reviews[field].dol);
      assert.deepEqual(JSON.parse(JSON.stringify(restored.state[field].dol)),reviews[field].dol);
    }
+ }finally{p.close();}
+});
+
+async function searchPatientMedicine(p,name){
+ p.app.renderVals().openSidebarMedForm();await settle();
+ const form=p.w.document.querySelector('.am-form');
+ const field=form.querySelector('[role=combobox]');
+ field.focus();await p.change(field,name);
+ await waitFor(()=>form.querySelector('[role=status]')?.textContent && !form.textContent.includes('Looking for medications'));
+ return form;
+}
+function catalog(name,strengths){
+ return [1,[name],{STRENGTHS_AND_FORMS:[strengths],RXCUIS:[strengths.map((_,i)=>String(197361+i))]},[[name]]];
+}
+test('Patient picker preserves capitalization, formats strength and steps through fractional tablets',async()=>{
+ const p=await openApp(catalog('amLODIPine (Oral Pill)',['2.5 mg Tab','5 mg Tab','10 mg Tab']));
+ try{
+  const form=await searchPatientMedicine(p,'amlod');
+  assert.match(form.textContent,/Medication name/);
+  assert.doesNotMatch(form.textContent,/Yellow fields|until you leave|Patient-reported only|\bUnit\b/);
+  assert.equal(form.querySelector('[role=combobox]').getAttribute('autocapitalize'),'sentences');
+  assert.match(form.querySelector('[role=option]:last-child').textContent,/Add “amlod” as I typed it/);
+  form.querySelector('[role=option]').click();await settle();
+  assert.equal(p.app.state.f.name,'amLODIPine (Oral Pill)');
+  p.button(form,'5 mg tablet').click();await settle();
+  assert.equal(p.app.state.f.medicationCoding.code,'197362');
+  for(const [key,value] of [['−','¾'],['−','½'],['−','¼'],['−','¼'],['+','½'],['+','¾'],['+','1'],['+','1½'],['+','2']]){
+   p.button(form,key).click();await settle();
+   assert.equal(form.querySelector('[id$="-qty"]').value,value);
+   assert.equal(form.querySelector('.am-count strong').textContent,['1½','2'].includes(value)?'tablets':'tablet');
+  }
+  p.button(form,'Other').click();await settle();
+  assert.equal(p.app.state.f.medicationCoding,null);
+  assert(form.querySelector('[id$="-strength"]'));
+ }finally{p.close();}
+});
+test('Long inhaler lists use a dropdown, oral liquids accept typed mL and pens allow manual selection',async()=>{
+ const p=await openApp(catalog('Albuterol',['1 MDI','2 DPI','3 puff','4 Cap','5 Sol','6 Susp','7 Pen']));
+ try{
+  const form=await searchPatientMedicine(p,'alb');
+  form.querySelector('[role=option]').click();await settle();
+  const select=form.querySelector('[id$="-strength-choice"]');
+  assert.equal(select.options.length,9);
+  for(const [label,kind] of [['1 MDI','puff'],['2 DPI','puff'],['3 puff','puff'],['4 Cap','capsule'],['5 Sol','mL'],['6 Susp','mL'],['7 Pen','']]){
+   await p.change(select,label,'change');
+   assert.equal(p.app.state.f.unit,kind);
+   if(kind==='mL'){
+    assert(!form.querySelector('.am-step'));
+    await p.change(form.querySelector('[id$="-qty"]'),'2.5');
+    assert.equal(p.app.state.f.qty,'2.5');
+   }
+  }
+  assert(form.querySelector('option[value="gummy"]'));
+ }finally{p.close();}
+});
+test('Typed names work with and without matches, preserve internal capitals and allow custom schedules',async()=>{
+ for(const name of ['fish oil','turmeric','vitamin D3','CoQ10']){
+  const p=await openApp(name==='fish oil'?catalog('Fish oil (IV)',['1 Injection']):[0,[],null,[]]);
+  try{
+   const form=await searchPatientMedicine(p,name);
+   if(name!=='fish oil')assert.match(form.textContent,/Not on the medication list/);
+   form.querySelector('.am-typed').click();await settle();
+   assert.equal(p.app.state.f.name,name[0].toUpperCase()+name.slice(1));
+   assert.equal(p.app.state.f.medicationCoding,null);
+   await p.change(form.querySelector('[id$="-frequency"]'),'Other','change');
+   assert.match(form.textContent,/Tell us how often/);
+   await p.change(form.querySelector('[id$="-customFrequency"]'),'every Monday and Thursday');
+   assert.equal(p.app.state.f.customFrequency,'Every Monday and Thursday');
+   p.button(form,'✕ I stopped').click();await settle();
+   assert.match(form.textContent,/When did you take it\?/);
+   assert.deepEqual([...form.querySelectorAll('.htt-date-trigger')].map(x=>x.getAttribute('aria-label').split(':')[0]),['Started','Stopped']);
+  }finally{p.close();}
+ }
+});
+test('Shared patient statements retain selected coding, month precision and PRN while manual names stay text only',async()=>{
+ const p=await openApp(catalog('amLODIPine (Oral Pill)',['2.5 mg Tab','5 mg Tab']));
+ try{
+  const form=await searchPatientMedicine(p,'amlod');
+  form.querySelector('[role=option]').click();await settle();
+  p.button(form,'5 mg tablet').click();await settle();
+  form.querySelector('[id$="-q4"] input').click();await settle();
+  p.button(form,'✓ Yes').click();await settle();
+  form.querySelector('.htt-date-trigger').click();await settle();
+  await p.change(form.querySelector('[aria-label=Year]'),'2024','change');
+  await p.change(form.querySelector('[aria-label=Month]'),'2','change');
+  p.button(form,'Use month only').click();await settle();
+  p.button(form,'Save medication').click();await settle();
+  const row=p.app.renderVals().shareItems.find(r=>r.name.startsWith('amLODIPine'));
+  const manual={name:'Turmeric',answer:{status:'stopped',start:'2023-04',stop:'2024-01-02'}};
+  const bundle=p.w.HTT_HEALTH_LINK.bundle({name:'Example'},[{kind:'meds',label:'Medications',rows:[row,manual]}]);
+  const [a,b]=bundle.entry.map(e=>e.resource).filter(r=>r.resourceType==='MedicationStatement');
+  assert.equal(a.medicationCodeableConcept.coding[0].code,'197362');
+  assert.equal(a.medicationCodeableConcept.coding[0].display,row.name+' 5 mg Tab');
+  assert.equal(a.effectivePeriod.start,'2024-03');
+  assert.equal(a.note[0].text,'Dates are approximate.');
+  assert.equal(a.dosage[0].asNeededBoolean,true);
+  assert.match(a.dosage[0].text,/as needed/);
+  assert.equal(b.medicationCodeableConcept.coding,undefined);
+  assert.equal(b.effectivePeriod.end,'2024-01-02');
  }finally{p.close();}
 });

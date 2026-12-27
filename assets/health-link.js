@@ -442,11 +442,15 @@ function selectedEntries(sections,patient){
        if(resource.resourceType==='MedicationRequest')orders.push(item);
      }
      if(section.kind==='meds' && row.answer){
+       const {medicationCoding,start,stop,approx,prn,note,dose}=row.answer;
+       const coding=medicationCoding?.system==='http://www.nlm.nih.gov/research/umls/rxnorm' && medicationCoding.code;
+       const notes=[note,approx && (start||stop) && 'Dates are approximate.'].filter(Boolean);
        const statement=entry({resourceType:'MedicationStatement',meta:{source:'urn:htt:patient-report'},
          status:row.answer.status,subject:referenceTo(patient),informationSource:referenceTo(patient),
-         medicationCodeableConcept:{text:row.name},
-         ...(row.answer.note?{note:[{text:row.answer.note}]}:{}),
-         ...(row.answer.dose?{dosage:[{text:row.answer.dose}]}:{}),
+         medicationCodeableConcept:{text:row.name,...(coding?{coding:[{system:medicationCoding.system,code:coding,display:medicationCoding.display}]}:{})},
+         ...(start||stop?{effectivePeriod:{...(start?{start}:{}),...(stop?{end:stop}:{})}}:{}),
+         ...(notes.length?{note:notes.map(text=>({text}))}:{}),
+         ...(dose?{dosage:[{text:dose,...(prn?{asNeededBoolean:true}:{})}]}:{}),
          ...(orders.length?{derivedFrom:orders.map(referenceTo)}:{})});
        entries.push(statement);
        addRef(section,statement);

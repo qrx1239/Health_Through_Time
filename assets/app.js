@@ -2594,7 +2594,7 @@ class Component extends DCLogic {
       const quantity = entry.amount(F.qty), unit = F.unit === 'Other' ? F.customUnit.trim() : F.unit;
       const frequency = F.frequency === 'Other' ? F.customFrequency.trim() : F.frequency;
       const quantityValid = !!quantity && !entry.validate({amount:quantity, unit:'tablet', frequency:'once a day', status:'active'});
-      const incomplete = !F.strength.trim() || !quantityValid || !unit || (!frequency && !F.prn);
+      const incomplete = (!F.unknownStrength && !F.strength.trim()) || !quantityValid || !unit || (!frequency && !F.prn);
       const error = F.qty.trim() && !quantityValid ? 'Enter a quantity greater than zero, such as 1, 0.5, or 1/2.'
         : !F.unknownInstructions && incomplete ? 'Complete the highlighted medication fields, or select that you are not sure of the instructions.' : '';
       // Product strength is kept explicitly separate from the reported amount taken.
@@ -2613,11 +2613,21 @@ class Component extends DCLogic {
     };
     const savePat = () => {
       const F = this.state.f, when = stamp(), isMed = F.kind === 'Missing medicine' || F.kind === 'Samples';
-      const sidebarEntry=secKey==='__medication_list__', targetCondition=sidebarEntry ? (ALL.some(x=>x.key===F.listCondition&&!x.unassigned)?F.listCondition:'') : secKey;
+      const selectedCondition=isMed && F.conditionChanged ? F.listCondition : secKey;
+      const targetCondition=ALL.some(x=>x.key===selectedCondition&&!x.unassigned)?selectedCondition:'';
       if (isMed && MEDORDER.some(n=>n.trim().toLowerCase()===F.name.trim().toLowerCase())) {
         this.setState({fErr:'This medication is already listed. Open its existing entry to review it.'}); return;
       }
-      if(sidebarEntry){if(!['active','stopped','unknown'].includes(F.listStatus)){this.setState({fErr:'Choose whether you currently take this medication.'});return;}if(F.listStatus==='stopped'&&(!F.listStop||!parseM(F.listStop)||F.listStop<F.start)){this.setState({fErr:'Enter a stop date on or after the start date.'});return;}}
+      if(isMed){
+        if(!['active','stopped','unknown'].includes(F.listStatus)){
+          this.setState({fErr:'Choose whether you currently take this medication.'});return;
+        }
+        // Compare only the precision common to both dates.
+        const precision=Math.min(F.start.length,F.listStop.length);
+        if(F.listStatus==='stopped' && (!parseM(F.listStop) || F.listStop.slice(0,precision)<F.start.slice(0,precision))){
+          this.setState({fErr:'Enter a stop date on or after the start date.'});return;
+        }
+      }
       if (F.kind === 'Why I stopped' && !F.stopMed) { this.setState({ fErr: 'Choose which medication you stopped.' }); return; }
       if (!F.name.trim() && F.kind !== 'Why I stopped') { this.setState({ fErr: 'Tell us what you’re adding.' }); return; }
       const at = parseM(F.start), id = 'pt' + Date.now();
@@ -2625,13 +2635,12 @@ class Component extends DCLogic {
       const details = medicineDetails(F);
       if (isMed && details.error) { this.setState({fErr:details.error}); return; }
       const reportedDose = details.dose;
-      // A missing medication is reported as current; receiving a sample alone doesn't say it was taken.
-      const listStatus = sidebarEntry ? F.listStatus : F.kind === 'Samples' ? 'unknown' : 'active';
+      const listStatus = F.listStatus;
       const completePatientEntry = isMed && (listStatus==='stopped' || (listStatus==='active' && !F.unknownInstructions && !window.HTT_DOSE_ENTRY.validate(Object.assign({},details.dosage,{status:'active'}))));
       const patientEntry = completePatientEntry ? {dose:window.HTT_DOSE_ENTRY.format(details.dosage),dosage:details.dosage,status:listStatus,start:F.start,stop:listStatus==='stopped'?F.listStop:'',by:pname,when} : null;
 
       let newAdded = added, newReports = reports, ref, title;
-      if (isMed) { newAdded = added.concat([{ id, sec: targetCondition, link: '', name: F.name.trim(), dose: reportedDose, dosage:details.dosage, strength:F.strength.trim(), medicationCoding:F.medicationCoding, source: F.kind === 'Samples' ? 'Samples' : sidebarEntry ? 'Patient-reported medication' : 'Patient says they take it', start: F.start, stop: sidebarEntry&&F.listStatus==='stopped'?F.listStop:'', listStatus, off: false, note: F.note.trim(), by: 'Patient', at: when, approx: !!F.approx, addToHistory: true }]); ref = 'med:' + F.name.trim(); title = 'Patient added a medication: ' + F.name.trim(); }
+      if (isMed) { newAdded = added.concat([{ id, sec: targetCondition, link: '', name: F.name.trim(), dose: reportedDose, dosage:details.dosage, strength:F.strength.trim(), medicationCoding:F.medicationCoding, source: F.kind === 'Samples' ? 'Samples' : 'Patient-reported medication', prn:!!F.prn, start: F.start, stop: F.listStatus==='stopped'?F.listStop:'', listStatus, off: false, note: F.note.trim(), by: 'Patient', at: when, approx: !!F.approx, addToHistory: true }]); ref = 'med:' + F.name.trim(); title = 'Patient added a medication: ' + F.name.trim(); }
       else { const text = F.kind === 'Why I stopped' ? 'Stopped ' + F.stopMed + ': ' + (F.name.trim() || F.note.trim() || 'no reason given') : F.name.trim() + (F.note.trim() ? '. ' + F.note.trim() : '');
         newReports = reports.concat([{ id, sec: secKey, at, kind: F.kind, text, approx: !!F.approx, when, rm: id }]); ref = F.kind === 'Why I stopped' ? 'med:' + F.stopMed : 'rep:' + id; title = 'Patient added: ' + F.kind.toLowerCase(); }
       const h = { who: 'Patient', when, act: 'comment', text: F.kind + ': ' + (F.name.trim() || F.stopMed) + (F.note.trim() ? ' · ' + F.note.trim() : '') + (F.approx ? ' (date approximate)' : '') };
@@ -3176,6 +3185,7 @@ class Component extends DCLogic {
       const status=answer?.status==='yes' ? 'active' : answer?.status==='no' ? 'not-taken' :
         answer?.status==='unsure' ? 'unknown' : isPatientEnteredMed(name) ? 'active' : '';
       const dose=status==='active' ? edit?.dose || (isPatientEnteredMed(name)?doseOf(name):med.currentDirections) : '';
+      const addedMed=isPatientEnteredMed(name) && added.find(a=>a.name===name && !a.link && a.by==='Patient');
       const reported=status==='not-taken'?'Patient reports not taking':status==='unknown'?'Patient unsure':
         status==='active' ? dose : '';
       const normalizedDose=text=>window.HTT_DOSE_ENTRY.format(window.HTT_DOSE_ENTRY.parse(text)).toLowerCase();
@@ -3198,7 +3208,11 @@ class Component extends DCLogic {
         competingDirections:med.reviewReason?.startsWith('Different directions'),
         reviewReason:med.reviewReason, discrepancy, brandWarning:brands.get(name), brandPartner:brandPartners.get(name),
         sources:()=>orders.map(o=>({resource:o.resource})),
-        answer:status?{status,dose,when:answer?.when||edit?.when}:null};
+        answer:status?{status,dose,when:answer?.when||edit?.when,...(addedMed && {
+          medicationCoding:addedMed.medicationCoding, start:edit?.start || addedMed.start,
+          stop:edit ? (edit.status==='stopped'?edit.stop:'') : addedMed.stop, approx:addedMed.approx,
+          prn:edit ? /\bas needed\b/i.test(edit.dosage?.frequency || '') : addedMed.prn
+        })}:null};
     });
     // ---- sidebar topics
     const TOPICS = [['meds', 'Medications'], ['allergies', 'Allergies'], ['conds', T('Diagnoses / problem list','Health conditions')], ['vax', T('Immunizations','Vaccinations')], ['tests', T('Laboratory and diagnostic results','Lab results')], ['procs', 'Procedures and devices'], ['visits', T('Encounters','Hospitalizations and urgent care visits')], ['story', T('Condition summaries','Read My Story')], ['changed', T('Clinical updates','What changed')], ['done', 'Completed reviews']].concat(P ? [['patientNotes', 'What I added']] : [], [['sources', P ? 'Connected records' : 'Data sources']]);
@@ -4326,6 +4340,7 @@ class Component extends DCLogic {
       histSearchLbl: T('Search current and stopped medications', 'Search your medications'),
       histNote: T('Shows the medication in this table only, for comparison. Its source, indication, dates, and review status stay the same. “Added to view” doesn’t mean it’s wrong, off-label, new, or patient-reported.', 'This only changes what this card shows. It doesn’t change your medical record.'),
       byLabel, f, fManual: !f.link, fErr: st.fErr, hasErr: !!st.fErr, linkOpts, stopOpts,
+      defaultMedCondition:ALL.some(x=>x.key===secKey&&!x.unassigned)?secKey:'',
       medicationFormKey:pid+'|'+formFor+'|'+f.kind,
       onMedicationUpdate:patch=>this.setState({f:Object.assign({},this.state.f,patch),fErr:''}),
       fNonMedKind:f.kind !== 'Missing medicine' && f.kind !== 'Samples',
