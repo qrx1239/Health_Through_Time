@@ -751,7 +751,7 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-compact-header:not(:has(.htt-inline-records)) .htt-compact-share-cell:has(.htt-visit-status:empty) { padding-bottom: 0; }
 
 .htt-patient-notice {
-  display: grid; justify-items: end; gap: 7px; padding: 0 8px;
+  display: grid; justify-items: end; gap: 7px; margin-top: 8px; max-width: 100%;
   font-size: 13.5px; line-height: 1.4; color: var(--text);
 }
 .htt-patient-notice .htt-record-retrieved, .htt-notice-line, .htt-attention-line {
@@ -801,7 +801,7 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
   cursor: pointer; font: 700 18px/1 sans-serif;
 }
 @media(max-width:760px) {
-  .htt-patient-notice { justify-items: start; padding: 0 4px; }
+  .htt-patient-notice { justify-items: start; padding: 0; }
   .htt-patient-notice .htt-record-retrieved, .htt-notice-line, .htt-attention-line { justify-content: flex-start; }
   .htt-notice-line { width: 100%; }
   #htt-notice-details { left: 0; }
@@ -961,7 +961,7 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .htt-sharing-dialog {overscroll-behavior:contain;overflow-wrap:anywhere;scroll-padding-block:12px}
 .htt-sharing-dialog > * {flex-shrink:0}
 .htt-sharing-dialog :is(.htt-share-grid,.htt-share-content){min-height:auto}
-.htt-sharing-dialog :is(button,a,summary,select),.mswitch button,.htt-tight-header button,.htt-floating-sources-button {
+.htt-sharing-dialog :is(button,a,summary,select),.mswitch button,.htt-tight-header button:not(:where(.htt-patient-notice *)),.htt-floating-sources-button {
   min-height:44px!important;white-space:normal;box-sizing:border-box;
 }
 .htt-sharing-header button {flex:none;min-width:64px}
