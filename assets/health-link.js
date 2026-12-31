@@ -372,7 +372,7 @@ function clinicDoseTable(sections){
 const required={meds:'Medication Summary',allergies:'Allergies and Intolerances',conds:'Problems'};
 const emptyText={
  unavailable:'Not available. These records could not be retrieved.',
- withheld:'Not included in this summary.',
+ withheld:'Patient chose not to share this section.',
  nilknown:'None recorded.'
 };
 const allowedTypes=new Set(['MedicationRequest','MedicationStatement','MedicationDispense','MedicationAdministration',
@@ -629,11 +629,16 @@ function bundle(identity,sections,now=new Date().toISOString(),retrievedAt){
    if(included.size)sec.entry=Array.from(included,referenceTo);
    let html=renderers[kind]?renderers[kind](group):group.map(renderSection).join('');
    if(required[kind]&&!included.size){
-     const reason=sections.emptyReasons?.[kind]||'withheld';
-     sec.emptyReason={coding:[{system:'http://terminology.hl7.org/CodeSystem/list-empty-reason',code:reason}]};
-     if(!group.some(s=>s.wholeUnavailable)&&!(kind==='allergies'&&group.length&&reason!=='nilknown'))html='<p>'+emptyText[reason]+'</p>'+html;
+     const reason=sections.emptyReasons?.[kind]||(group.length?'unavailable':'withheld');
+     sec.emptyReason={coding:[{system:'http://terminology.hl7.org/CodeSystem/list-empty-reason',code:reason,
+       ...(reason==='withheld'?{display:'Information Withheld'}:{})}]};
+     if(reason==='withheld')html='<p>'+emptyText.withheld+'</p>';
+     else if(!group.some(s=>s.wholeUnavailable)&&!(kind==='allergies'&&group.length&&reason!=='nilknown'))html='<p>'+emptyText[reason]+'</p>'+html;
    }
 
+   if(included.size && sections.partialKinds?.has(kind)){
+     html='<p>Patient chose to share some, but not all, of these records.</p>'+html;
+   }
    sec.text=narrative(html);
    content.push(sec);
  }

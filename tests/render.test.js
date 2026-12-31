@@ -326,7 +326,7 @@ test('shared diagnosis section excludes findings and context even when shown on 
   assert.match(diagnoses.textContent,/Type 2 diabetes/);assert.match(diagnoses.textContent,/Asthma/);assert.match(diagnoses.textContent,/Past diagnosis/);
   assert.doesNotMatch(diagnoses.textContent,/employment|Body mass|referral|Possible hypertension|Myocardial infarction/);
   assert.match(dialog.querySelector('[data-share-kind="meds"]').textContent,/Example medicine A/);
-  const toggle=[...dialog.querySelectorAll('button')].find(b=>b.getAttribute('role')==='checkbox'&&b.textContent.includes('Chronic diagnoses'));toggle.click();await settle();
+  const toggle=[...dialog.querySelectorAll('button')].find(b=>b.getAttribute('role')==='checkbox'&&b.textContent.includes('Health conditions'));toggle.click();await settle();
   assert.equal(dialog.querySelector('[data-share-kind="conds"]'),null);toggle.click();await settle();
   assert.doesNotMatch(dialog.querySelector('[data-share-kind="conds"]').textContent,/employment|Body mass|referral/);
   assert.deepEqual(errors,[]);dom.window.close();
@@ -2423,7 +2423,7 @@ test('required IPS sections distinguish unavailable, withheld and explicitly abs
    verificationStatus:{coding:[{code:'confirmed'}]},clinicalStatus:{coding:[{code:'active'}]}};
  for(const [fail,records,reason,message] of [
    [true,[],'unavailable','Not available. These records could not be retrieved.'],
-   [false,input.AllergyIntolerance,'withheld','Not included in this summary.'],
+   [false,input.AllergyIntolerance,'withheld','Patient chose not to share this section.'],
    [false,[none],'nilknown','None recorded.']
  ]){
    const {w}=await open({data:{...input,AllergyIntolerance:records},fail:fail?['AllergyIntolerance']:[]});
@@ -4617,7 +4617,7 @@ test('Check lists all chosen records by clinic and returns to the selected categ
    assert.doesNotMatch(check.textContent,/and 2 more|Good to know|See it the way they will|Print summary/);
    const omitted=check.querySelector('.sheet-omitted').textContent;
    assert.match(omitted,/Allergies.*Lab results.*Procedures and devices.*Hospital stays and visits/);
-   assert.doesNotMatch(omitted,/Vaccinations|Chronic diagnoses/);
+   assert.doesNotMatch(omitted,/Vaccinations|Health conditions/);
    const questions=panel.querySelector('.visit-choice');
    assert(!questions.closest('[role=group]'));
    assert.equal(questions.previousElementSibling.textContent,'Your questions');
@@ -5495,4 +5495,79 @@ test('Patient sidebar uses lowercase returns, white source cards and formatted l
     }
   }
   assert.deepEqual(errors,[]);
+});
+
+test('IPS omissions have independent live notices, review actions and withheld sections',async t=>{
+  const {w,topic,click,panel}=await sharingTopics(t);
+  const check=k=>topic(k).querySelector('.topic-check');
+  const notice=k=>topic(k).querySelector('.ips-notice');
+  const labels={conds:'health conditions',meds:'medications',allergies:'allergies'};
+  await click(check('visits'));
+  for(const [k,label] of Object.entries(labels)){
+    assert(!notice(k));
+    if(check(k).getAttribute('aria-checked')!=='true')await click(check(k));
+    await click(check(k));
+    assert(notice(k).closest('[aria-live="polite"]'));
+    assert(notice(k).textContent.includes('You chose not to share your '+label+'.'));
+  }
+  const messages=Object.keys(labels).map(k=>notice(k).querySelector('p').textContent);
+  await click(notice('meds').querySelector('button'));
+  assert.equal(check('meds').getAttribute('aria-checked'),'true');
+  assert(!notice('meds'));assert(notice('conds')&&notice('allergies'));
+  await click(check('meds'));
+  await click(notice('meds').querySelector('button:last-child'));
+  assert.equal(check('meds').getAttribute('aria-checked'),'false');assert(!notice('meds'));
+  await nextStep(w);
+  const review=panel.querySelector('#share-step-2').parentNode;
+  assert.deepEqual([...review.querySelectorAll('.ips-notice p')].map(p=>p.textContent),messages);
+  await click(review.querySelector('.ips-actions button:last-child'));
+  assert.equal(review.querySelectorAll('.ips-notice').length,2);
+  let result;
+  w.HTT_HEALTH_LINK.create=async(id,secs)=>{
+    result=w.HTT_HEALTH_LINK.bundle(id,secs).entry[0].resource.section;
+    return 'https://example.org/test';
+  };
+  await nextStep(w);await click(button(w,'Create my link'));
+  for(const name of ['Medication Summary','Allergies and Intolerances','Problems']){
+    const sec=result.find(s=>s.title===name);
+    assert(!sec.entry);
+    assert.deepEqual(JSON.parse(JSON.stringify(sec.emptyReason.coding[0])),{
+      system:'http://terminology.hl7.org/CodeSystem/list-empty-reason',code:'withheld',display:'Information Withheld'});
+    assert.match(sec.text.div,/Patient chose not to share this section\./);
+  }
+});
+
+test('IPS partial medication selections retain entries and explain omissions across clinics',async t=>{
+  const {w,topic,click}=await sharingTopics(t);
+  const meds=topic('meds');
+  await click(meds.querySelector('.clinic-toggle'));
+  await click(meds.querySelector('summary'));
+  await click(meds.querySelector('input'));
+  assert(!meds.querySelector('.ips-notice'));
+  let result;
+  w.HTT_HEALTH_LINK.create=async(id,secs)=>{
+    result=w.HTT_HEALTH_LINK.bundle(id,secs).entry[0].resource.section;
+    return 'https://example.org/test';
+  };
+  await nextStep(w);await nextStep(w);await click(button(w,'Create my link'));
+  const sec=result.find(s=>s.title==='Medication Summary');
+  assert(sec.entry.length);assert(!sec.emptyReason);
+  assert.match(sec.text.div,/Patient chose to share some, but not all, of these records\./);
+});
+
+test('clearing medications clears reported use and review restores only the chosen topic',async t=>{
+  const {w,topic,click,panel}=await sharingTopics(t);
+  const master=k=>topic(k).querySelector('.topic-check');
+  await click(master('medUse'));
+  await click(master('meds')); // include both clinics
+  await click(master('meds'));
+  assert.equal(master('medUse').getAttribute('aria-checked'),'false');
+  assert(topic('meds').querySelector('.ips-notice'));
+  await nextStep(w);
+  const review=panel.querySelector('#share-step-2').parentNode;
+  await click(review.querySelector('[aria-label="Add it back (Medications)"]'));
+  assert.equal(master('meds').getAttribute('aria-checked'),'true');
+  assert.equal(master('medUse').getAttribute('aria-checked'),'false');
+  assert(!review.textContent.includes('You chose not to share your medications.'));
+  assert(review.textContent.includes('You chose not to share your allergies.'));
 });
