@@ -738,7 +738,7 @@ async function publish(documentBundle,duration,onProgress,retrievedAt,sections){
    const uploaded=await fetch(manifest+'/file',{method:'POST',headers:{'content-type':'application/fhir+json',authorization:'Bearer '+managementToken},body:token,redirect:'error'});
    if(uploaded.status===413)throw Error('Summary too large');
    if(!uploaded.ok||!valid())throw Error('Could not host the summary');
-   const url='https://viewer.tcpdev.org/shlink.html#shlink:/'+base64url(JSON.stringify({url:manifest,key:base64url(key),exp,flag:'P',label:'Health Through Time™ demo summary'}));
+   const url='https://viewer.tcpdev.org/shlink.html#shlink:/'+base64url(JSON.stringify({v: 1,url:manifest,key:base64url(key),exp,flag:'P',label:'Health Through Time™ demo summary'}));
    const number=(links[0]?.number||0)+1;
    links.unshift({id,exp,seconds:periods[duration],number,passcode,token:managementToken,status:'Active'});
    save();check();notify();

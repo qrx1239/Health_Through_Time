@@ -1406,6 +1406,7 @@ test('expiry matches the host, QR and summary, with confirmed per-link revocatio
    assert.equal(payload.exp,expiry);
    const codes=()=>calls.filter(([url,opts])=>opts.method==='POST'&&!url.endsWith('/file')).map(([,opts])=>JSON.parse(opts.body).passcode);
    assert.deepEqual(codes(),['042917']);
+   assert.equal(payload.v,1);
    assert.equal(payload.flag,'P');
    assert.equal(qrValue,url);
    assert(!('passcode' in payload));

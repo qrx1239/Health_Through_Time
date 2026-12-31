@@ -21,6 +21,12 @@ Patients can spot patterns, flag differences in their records, save questions fo
 
 <img src="docs/guide/bars/rx.svg" width="100%" height="10" alt="">
 
+## Standards and versions
+
+- **SMART Health Links (SHL) version 1.** Each QR code contains a link that explicitly sets `v: 1` in its [payload](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html).
+- **FHIR R4 (4.0.1).** The app reads records from the SMART Health IT R4 sandbox. Validation uses FHIR 4.0.1.
+- **International Patient Summary (IPS) 2.0.1.** The project validates sample summaries against the IPS Bundle profile in `hl7.fhir.uv.ips#2.0.1`.
+
 ## Highlights
 
 <table>
