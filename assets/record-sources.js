@@ -161,14 +161,15 @@
   }
   const orders=source=>source.patientData.conds.flatMap(c=>c.meds.filter(m=>!m.ref)
     .flatMap(m=>(m.sourceOrders||[]).map(o=>({source,resource:o.resource,name:m.name,key:o.matchKey,status:o.resource.status,current:o.resource.status==='active' && o.context?.currentEligible,code:rxCode(o)}))));
+  async function resolveCode(code){
+    if(!/^\d+$/.test(code||'')||products.has(code))return;
+    if(!pending.has(code))pending.set(code,lookup(code).finally(()=>pending.delete(code)));
+    const value=await pending.get(code);
+    if(value && !root.HTT_PRIVACY?.ended)products.set(code,value);
+  }
   async function resolveProducts(record){
     const codes=new Set(orders(record).map(o=>o.code).filter(Boolean));
-    await Promise.all([...codes].map(async code=>{
-      if(products.has(code))return;
-      if(!pending.has(code))pending.set(code,lookup(code).finally(()=>pending.delete(code)));
-      const value=await pending.get(code);
-      if(value && !root.HTT_PRIVACY?.ended)products.set(code,value);
-    }));
+    await Promise.all([...codes].map(resolveCode));
     return codes.size>0;
   }
   function brandPair(a,b){
@@ -282,5 +283,5 @@
       }
     }
   }
-  root.HTT_SOURCES={remember,paired,unchanged,checkCurrent,mismatch,read,example,teachingCase,matches,stamp,markOverlap,medicationConflicts,medicationReview,resolveProducts};
+  root.HTT_SOURCES={remember,paired,unchanged,checkCurrent,mismatch,read,example,teachingCase,matches,stamp,markOverlap,medicationConflicts,medicationReview,resolveProducts,resolveCode,rxCode,ingredients:code=>products.get(code)?.ingredients||[]};
 })(window);

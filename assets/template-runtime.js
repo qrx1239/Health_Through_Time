@@ -45,16 +45,17 @@
     shift(n){var d=new Date(this.state.y,this.state.m+n,1);this.setState({y:d.getFullYear(),m:d.getMonth()});}
     render(p,s){
       var now=new Date(), years=[], months=['January','February','March','April','May','June','July','August','September','October','November','December'], days=[], first=new Date(s.y,s.m,1).getDay(), count=new Date(s.y,s.m+1,0).getDate();
-      for(var y=Math.max(now.getFullYear()+10,s.y);y>=Math.min(1900,s.y);y--)years.push(h('option',{value:y},y));
+      const max=p.pastOnly?window.HTT_ADDITIONS.today():null;
+      for(var y=max?now.getFullYear():Math.max(now.getFullYear()+10,s.y);y>=Math.min(1900,s.y);y--)years.push(h('option',{value:y},y));
       for(var i=0;i<first;i++)days.push(h('span',{}));
-      for(let day=1;day<=count;day++){let val=String(s.y).padStart(4,'0')+'-'+String(s.m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');days.push(h('button',{type:'button',class:val===p.value?'selected':'','aria-label':months[s.m]+' '+day+', '+s.y,'aria-pressed':val===p.value,onClick:e=>this.choose(val,e)},day));}
+      for(let day=1;day<=count;day++){let val=String(s.y).padStart(4,'0')+'-'+String(s.m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');days.push(h('button',{type:'button',disabled:!!max&&val>max,class:val===p.value?'selected':'','aria-label':months[s.m]+' '+day+', '+s.y,'aria-pressed':val===p.value,onClick:e=>this.choose(val,e)},day));}
       var display=p.value&&/^\d{4}-\d{2}-\d{2}$/.test(p.value)?p.value.slice(5,7)+'/'+p.value.slice(8,10)+'/'+p.value.slice(0,4):p.monthOnly && p.value ? months[Number(p.value.slice(5,7))-1].slice(0,3)+' '+p.value.slice(0,4) : p.placeholder||'Choose date';
-      return h('div',{class:'htt-date-picker',ref:el=>this.root=el,style:p.style,onKeyDown:e=>{if(e.key==='Escape'){this.setState({open:false});this.button?.focus();}}},
+      return h('div',{class:'htt-date-picker',ref:el=>this.root=el,style:p.style,onKeyDown:e=>{if(e.key==='Escape'&&s.open){e.stopPropagation();this.setState({open:false});this.button?.focus();}}},
         h('button',{type:'button',class:'htt-date-trigger',ref:el=>this.button=el,'aria-label':(p['aria-label']||'Choose date')+': '+display,'aria-expanded':s.open,'data-needs-info':p['data-needs-info'],disabled:p.disabled,onClick:e=>{e.preventDefault();e.stopPropagation();this.toggle();}},display,h('span',{'aria-hidden':'true'},'▦')),
         s.open&&h('div',{class:'htt-date-calendar',role:'group','aria-label':'Calendar'},
-          h('div',{class:'htt-date-nav'},h('button',{type:'button','aria-label':'Previous month',onClick:()=>this.shift(-1)},'‹'),h('select',{'aria-label':'Month',value:s.m,onChange:e=>this.setState({m:Number(e.target.value)})},months.map((m,i)=>h('option',{value:i},m))),h('select',{'aria-label':'Year',value:s.y,onChange:e=>this.setState({y:Number(e.target.value)})},years),h('button',{type:'button','aria-label':'Next month',onClick:()=>this.shift(1)},'›')),
+          h('div',{class:'htt-date-nav'},h('button',{type:'button','aria-label':'Previous month',onClick:()=>this.shift(-1)},'‹'),h('select',{'aria-label':'Month',value:s.m,onChange:e=>this.setState({m:Number(e.target.value)})},months.map((m,i)=>h('option',{value:i},m))),h('select',{'aria-label':'Year',value:s.y,onChange:e=>this.setState({y:Number(e.target.value)})},years),h('button',{type:'button','aria-label':'Next month',disabled:!!max&&new Date(s.y,s.m+1,1)>now,onClick:()=>this.shift(1)},'›')),
           h('div',{class:'htt-date-grid'},['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>h('span',{class:'htt-date-weekday'},d)),days),
-          h('div',{class:'htt-date-footer'},p.monthOnly&&h('button',{type:'button',onClick:e=>this.choose(s.y+'-'+String(s.m+1).padStart(2,'0'),e)},'Use month only'),h('button',{type:'button',onClick:e=>this.choose('',e)},'Clear'),h('button',{type:'button',onClick:e=>this.choose(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),e)},'Today'))));
+          h('div',{class:'htt-date-footer'},p.monthOnly&&h('button',{type:'button',disabled:!!max&&new Date(s.y,s.m,1)>now,onClick:e=>this.choose(s.y+'-'+String(s.m+1).padStart(2,'0'),e)},'Use month only'),h('button',{type:'button',onClick:e=>this.choose('',e)},'Clear'),h('button',{type:'button',onClick:e=>this.choose(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),e)},'Today'))));
     }
   }
   // Native pickers can pin the last selection to the trigger and clip the first
@@ -157,7 +158,7 @@
         c.sub&&h('span',{},c.sub),c.detail&&h('span',{},c.detail),
         h('span',{class:'record-bottom'},h('span',{},c.value&&h('strong',{},c.value),c.value&&c.meta?' · ':'',c.meta),
           h('b',{},(c.action||'Details')+' ›')));
-        return !c.edit?card:h('div',{class:'personal-visit'},card,
+        return !c.edit?card:h('div',{class:'personal-visit','data-glow':c.glow},card,c.linked&&h('small',{class:'entry-hint'},c.linked),
           h('div',{class:'visit-options'},h('button',{type:'button',onClick:c.edit},'Edit'),h('button',{type:'button',onClick:c.remove},'Remove')));
       }),
       caution&&h('small',{},'Some test details are missing, so some results may not be directly comparable.'));
@@ -177,20 +178,22 @@
     if(!m.addIsOpen)return h('button',{type:'button',class:'htt-sidebar-add-med record-add',onClick:m.addOpen},m.addBtn);
     const heading=(num,label,id)=>h(id?'label':'div',{class:'am-heading',for:id},h('span',{'aria-hidden':true},num),
       label.replace(' (optional)',''),label.endsWith('(optional)')&&h('small',{},'(optional)'));
-    return h('div',{class:'am-form record-form','data-reveal':'add',role:'group','aria-label':m.addTitle},
+    return h('div',{class:'am-form record-form',onKeyDown:e=>{if(e.key==='Escape')m.addCancel()},'data-reveal':'add',role:'group','aria-label':m.addTitle},
       h('div',{class:'am-title'},m.addTitle),
       m.addHasToggle&&heading(1,m.addToggleLabel),
       m.addHasToggle&&h('div',{class:'record-options',role:'group','aria-label':m.addToggleLabel},
         m.addToggle.map(o=>h('button',{type:'button','aria-pressed':o.pressed,onClick:o.pick},(o.pressed==='true'?'✓ ':'')+o.label))),
+      m.addHasToggle&&h('p',{class:'entry-hint'},"Not sure? An allergy is when your body reacts, like hives or swelling. An intolerance is a side effect, like an upset stomach."),
       m.addFields.map((f,i)=>{
         const id=i?'record-field-'+i:'record-name',date=f.type==='date',err=!i&&m.addErr;
         return h('section',{},heading(i+(m.addHasToggle?2:1),f.label,date?null:id),
-          h('div',{class:'am-body'},h(date?DatePicker:'input',{id,type:f.type,list:f.list||undefined,value:f.val,placeholder:f.ph,
+          h('div',{class:'am-body'},h(date?DatePicker:'input',{id,pastOnly:date||undefined,type:f.type,list:f.list||undefined,value:f.val,placeholder:f.ph,
             'aria-label':f.label,autocomplete:'off',autocapitalize:f.field==='unit'?'off':'sentences','aria-invalid':!!err,'aria-describedby':err?'record-error':undefined,
             ...(date?{onChange:f.on}:{onInput:f.on})}),err&&h('div',{id:'record-error',role:'alert',class:'am-error'},err)));
       }),
       h('div',{class:'entry-disclaimer'},"What you add won't change your medical records."),
-      h('div',{class:'am-actions sidebar-save-actions'},h('button',{type:'button',onClick:m.addSave},'Save'),h('button',{type:'button',onClick:m.addCancel},'Cancel')));
+      m.addMissing&&h('div',{class:'entry-hint',role:'status'},m.addMissing),
+      h('div',{class:'am-actions sidebar-save-actions'},h('button',{type:'button',disabled:!!m.addMissing,onClick:m.addSave},'Save'),h('button',{type:'button',onClick:m.addCancel},'Cancel')));
   }
   window.DCLogic = function DCLogic(props){ this.props = props || {}; this.state = {}; };
   DCLogic.prototype.setState = function(u, cb){ var p = typeof u === 'function' ? u(this.state, this.props) : u; if (p) this.state = Object.assign({}, this.state, p); if (this.__host) this.__host.forceUpdate(cb); };

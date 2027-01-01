@@ -217,5 +217,5 @@
     f.date.oninput=()=>f.date.setCustomValidity('');
     show(d);
   }
-  window.HTT_VISITS={open,remove,reconcile,records,describe,key,matches};
+  window.HTT_VISITS={ask,open,remove,reconcile,records,describe,key,matches};
 })();

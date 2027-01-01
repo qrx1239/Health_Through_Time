@@ -4868,6 +4868,8 @@ test('Opt-in restores patient entries and questions after sign-out without resto
     ['memo','sneezing_face','anatomical_heart','stethoscope','test_tube'].map(icon=>icon+'_3d.png'));
   assert.match(area.textContent,/stays on this device until you delete it/);
   await rememberClick(area.querySelector('[aria-label="Delete Copper"]'));
+  assert(area.textContent.includes('Copper'));
+  await rememberClick(next.document.querySelector('.visit-check .remove'));
   assert(!area.textContent.includes('Copper'));
   assert(area.textContent.includes('Flu'));
   await rememberClick(area.querySelector('.clear-added'));
@@ -5393,15 +5395,19 @@ test('Patient entry forms share question banners, validation, choice states and 
       const form=card.querySelector('.record-form');
       assert.equal(form.querySelector('.am-title').textContent,'Add '+title);
       assert.equal(form.querySelector('.am-heading span').textContent,'1');
-      assert.match(form.textContent,/What you add won't change your medical records\.SaveCancel/);
+      assert.match(form.textContent,/What you add won't change your medical records\.To save:/);
       assert.doesNotMatch(form.textContent,/Saved as:/);
       if(['allergies','visits'].includes(key))assert.match(form.querySelector('[aria-pressed=true]').textContent,/✓/);
       form.querySelector('.am-actions button').click();await settle();
-      assert.equal(form.querySelector('[role=alert]').textContent,'Please answer this question.');
+      assert(form.querySelector('.am-actions button').disabled);
+      assert.match(form.querySelector('[role=status]').textContent,/To save/);
       const input=form.querySelector('#record-name');
       input.value='example with iPhone';input.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
       assert.equal(input.value,'Example with iPhone');
+      assert(!form.querySelector('.am-actions button').disabled);
       form.querySelector('.am-actions button:last-child').click();await settle();
+      assert.match(w.document.querySelector('.visit-check').textContent,/Discard this/);
+      await rememberClick(w.document.querySelector('.visit-check .remove'));
     }
     const card=await recordTopic(w,'meds');
     card.querySelector('.htt-sidebar-add-med').click();await settle();
@@ -5664,4 +5670,102 @@ test('An incoming visit within three days offers to link local notes, editing an
   await click('.visit-check .remove');
   assert(!d.querySelector('.personal-visit'));
   assert(w.HTT_RECORD.patientData.otherVisits.some(e=>e.id==='Encounter/new-office'));
+});
+
+test('Personal record entries are editable, stay out of clinic selections and opt in separately',async t=>{
+  const data=labCase(),patientRecord=data.Patient[0];
+  const {w,errors}=await open({patientRecord,data,serverUrl:'https://r4.smarthealthit.org'});
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const d=w.document, click=async el=>{assert(el);el.click();await settle()};
+  const set=async text=>{
+    const el=d.querySelector('#record-name');el.value=text;el.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
+  };
+  const kinds=['allergies','vax','conds','tests','procs'];
+  for(const k of kinds){
+    const panel=await recordTopic(w,k);
+    await click(panel.querySelector('.record-add'));
+    await set('Private '+k);
+    await click(panel.querySelector('.sidebar-save-actions button'));
+    const mine=panel.querySelector('.personal-visit');
+    assert(mine,k);assert.equal(mine.dataset.glow,'yes');
+    await click(mine.querySelector('.visit-options button'));
+    assert.equal(d.querySelector('#record-name').value,'Private '+k);
+    await set('Updated '+k);
+    await click(panel.querySelector('.sidebar-save-actions button'));
+    assert(panel.querySelector('.personal-visit').textContent.includes('Updated '+k),k);
+    assert(!panel.textContent.includes('Private '+k));
+  }
+  const share=()=>click(button(w,'Share my health information'));
+  const toggle=k=>d.querySelector('[data-topic="'+k+'"] .topic-check');
+  const docs=[];
+  w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+    docs.push(JSON.stringify(w.HTT_HEALTH_LINK.bundle(id,sections)));
+    return 'https://example.org/synthetic';
+  };
+  await share();
+  for(const k of kinds){
+    assert.equal(toggle('personal-'+k).getAttribute('aria-checked'),'false');
+    if(toggle(k).getAttribute('aria-checked')==='false'&&!toggle(k).disabled)await click(toggle(k));
+  }
+  await click(button(w,'Create my link'));
+  for(const k of kinds)assert(!docs[0].includes('Updated '+k));
+  await share();await share();
+  await click(toggle('personal-tests'));
+  await click(button(w,'Create my link'));
+  assert.match(docs[1],/Updated tests.*Reported by the patient/);
+  assert(!docs[1].includes('Updated allergies'));
+  await share();await share();
+  assert.equal(toggle('personal-tests').getAttribute('aria-checked'),'false');
+  await share();
+  const panel=await recordTopic(w,'tests');
+  await click(panel.querySelector('.personal-visit .visit-options button:last-child'));
+  assert.match(d.querySelector('.visit-check').textContent,/won't change your records/);
+  await click(d.querySelector('.visit-check .remove'));
+  assert(!panel.textContent.includes('Updated tests'));
+});
+
+test('Personal duplicate checks compare RxNorm ingredients, substances and seven-day vaccine dates',async t=>{
+  const {generic,order,rxnav}=require('./rxnav-fixture.js');
+  const data={...input,MedicationRequest:[order(generic)]};
+  const {w,errors}=await open({data,readRxNav:rxnav});
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const d=w.document, api=w.HTT_ADDITIONS;
+  let linked;
+  await api.check(w.HTT_RECORD,'meds',{name:'Lipitor',medicationCoding:{code:'617320'}},id=>linked=id,()=>true);
+  assert.match(d.querySelector('.visit-check h2').textContent,/atorvastatin 40 MG/);
+  d.querySelector('.visit-check .save').click();
+  assert.equal(linked,'order-617311');
+  const panel=await recordTopic(w,'allergies');
+  await rememberClick(panel.querySelector('.record-add'));
+  const field=d.querySelector('#record-name');field.value='example allergy';
+  field.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
+  await rememberClick(panel.querySelector('.sidebar-save-actions button'));
+  assert.match(d.querySelector('.visit-check').textContent,/Example allergy/);
+  await rememberClick(d.querySelector('.visit-check .save'));
+  assert.match(panel.querySelector('.personal-visit').textContent,/Notes linked/);
+  assert.equal(data.AllergyIntolerance.length,1);
+  const v={name:'Flu',date:'2025-02-01'};
+  for(const [date,result] of [['2025-02-08',true],['2025-02-09',false],['2025-01-25',true],['',false]])
+    assert.equal(api.matches('vax',v,{name:'Influenza (Flu)',date}),result);
+  assert(!api.matches('vax',v,{name:'Shingles',date:v.date}));
+  assert(!api.matches('tests',v,{...v,date:'2025-02-02'}));
+});
+
+test('Personal condition refresh links only on approval and preserves local notes',async t=>{
+  const data=structuredClone(input);
+  const {w,errors}=await open({data});
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const d=w.document,panel=await recordTopic(w,'conds');
+  await rememberClick(panel.querySelector('.record-add'));
+  for(const [selector,text] of [['#record-name','Asthma'],['#record-field-2','My notes']]){
+    const field=d.querySelector(selector);
+    field.value=text;field.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
+  }
+  await rememberClick(panel.querySelector('.sidebar-save-actions button'));
+  data.Condition.push({...data.Condition[0],id:'asthma',code:{text:'Asthma'}});
+  await rememberClick(button(w,'Refresh'));
+  assert.match(d.querySelector('.visit-check')?.textContent||'',/Asthma.*\n.*My notes/);
+  await rememberClick(d.querySelector('.visit-check .save'));
+  assert.match(panel.querySelector('.personal-visit').textContent,/My notes.*Notes linked/);
+  assert(!JSON.stringify(data.Condition).includes('My notes'));
 });

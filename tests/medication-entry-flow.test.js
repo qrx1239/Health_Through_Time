@@ -105,7 +105,7 @@ test('manual medication entries require complete instructions or an explicit uns
    await chooseStartDate(p,form);
    p.button(form,'✓ Yes').click();await settle();
    p.button(form,'Save').click();await settle();
-   assert(form.querySelector('[role="alert"]'));assert.equal(p.app.state.added.dol.length,0);
+   assert(p.button(form,'Save').disabled);assert.match(form.querySelector('.entry-hint').textContent,/To save/);assert.equal(p.app.state.added.dol.length,0);
    await p.change(form.querySelector('[id$="-frequency"]'),'unsure','change');p.button(form,'Save').click();await settle();
    assert.equal(p.app.state.added.dol.at(-1).medicationCoding,null);
    assert.match(p.app.state.added.dol.at(-1).dose,/Instructions incomplete/);
@@ -275,4 +275,47 @@ test('Shared patient statements retain selected coding, month precision and PRN 
   assert.equal(b.medicationCodeableConcept.coding,undefined);
   assert.equal(b.effectivePeriod.end,'2024-01-02');
  }finally{p.close();}
+});
+
+test('Medication with blank dose can be saved, shared separately, edited and removed',async()=>{
+ const p=await openApp();
+ try{
+  const d=p.w.document;
+  p.app.renderVals().openSidebarMedForm();await settle();
+  let form=d.querySelector('.htt-sidebar-med-form');
+  await p.change(form.querySelector('[role=combobox]'),'New local medicine');
+  form.querySelector('.am-typed').click();await settle();
+  await p.change(form.querySelector('[id$="-qty"]'),'');
+  await chooseStartDate(p,form);
+  p.button(form,'✓ Yes').click();await settle();
+  assert(!p.button(form,'Save').disabled);
+  p.button(form,'Save').click();await settle();
+  assert.equal(p.app.state.added.dol.at(-1).dosage.amount,'');
+  let m=p.app.renderVals();
+  assert(!m.shareSecs.some(s=>s.rows.some(r=>r.name.includes('New local medicine'))));
+  const personal=m.shareCats.find(c=>c.k==='personal-meds');
+  assert.equal(personal.onStr,'false');personal.selectAll(true);await settle();
+  m=p.app.renderVals();
+  const sec=m.shareSecs.find(s=>s.kind==='personal-meds');
+  assert.match(sec.rows[0].sub,/Reported by the patient/);
+  const doc=p.w.HTT_HEALTH_LINK.bundle({name:'Demo'},[sec]);
+  const report=doc.entry.find(e=>e.resource.resourceType==='MedicationStatement').resource;
+  assert.equal(report.informationSource.reference,doc.entry[1].fullUrl);
+  assert.equal(report.medicationCodeableConcept.text,'New local medicine');
+  assert.match(report.note[0].text,/Reported by the patient/);
+  assert(!doc.entry.some(e=>e.resource.resourceType==='MedicationRequest'));
+  const entry=d.querySelector('.medication-card .entry-tools');
+  assert(entry);
+  p.button(entry,'Edit').click();await settle();
+  form=d.querySelector('.htt-sidebar-med-form');
+  await p.change(form.querySelector('textarea'),'local note');
+  p.button(form,'Save').click();await settle();
+  assert.equal(p.app.state.added.dol.length,1);
+  assert.equal(p.app.state.added.dol[0].note,'Local note');
+  assert(!p.app.renderVals().shareSecs.some(s=>s.kind==='personal-meds'));
+  p.button(d.querySelector('.entry-tools'),'Remove').click();await settle();
+  d.querySelector('.visit-check .remove').click();await settle();
+  assert.equal(p.app.state.added.dol.length,0);
+  assert.deepEqual(p.errors,[]);
+ }finally{p.close()}
 });

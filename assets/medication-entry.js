@@ -87,9 +87,9 @@
     const errors={};
     const required='Please answer this question.';
     if(!picked)errors[1]=required;
-    if(!f.unknownStrength && !f.strength.trim())errors[2]=required;
+    const today=root.HTT_ADDITIONS.today();
     if(f.unknownInstructions && f.qty.trim() && root.HTT_DOSE_ENTRY.validate({amount:qty,unit:'tablet',frequency:'once daily',status:'active'}))errors[3]='Check the amount.';
-    if(!f.unknownInstructions){
+    if(!f.unknownInstructions&&f.qty.trim()){
       const unit=f.unit==='Other'?f.customUnit.trim():f.unit;
       if(!qty||!unit)errors[3]=required;
       else if(root.HTT_DOSE_ENTRY.validate({amount:qty,unit,frequency:'once daily',status:'active'}))
@@ -98,7 +98,10 @@
     }
     if(!f.listStatus)errors[5]=required;
     if(!f.start || stopped&&!f.listStop)errors[6]=required;
+    else if(f.start>today||stopped&&f.listStop>today)errors[6]="Dates in the future can't be picked.";
     else if(stopped && f.listStop.slice(0,f.start.length)<f.start.slice(0,f.listStop.length))errors[6]='Check that you stopped on or after the start date.';
+    const problem=Object.keys(errors)[0];
+    const missing={1:'choose a medication or add the name you typed',3:'check the amount and unit or leave the amount blank',4:'choose how often or select “I’m not sure”',5:'tell us if you take it now',6:errors[6]===required?'choose the dates':errors[6]};
     const save=()=>{
       const first=Object.keys(errors)[0];
       if(!first)return onSave();
@@ -109,8 +112,8 @@
       });
     };
     const button=(text,fn,props={})=>h('button',{type:'button',onClick:fn,...props},text);
-    const input=(key,label,props={})=>h('input',{id:id+'-'+key,type:'text','aria-label':label,value:f[key]||'',
-      onInput:e=>update({[key]:e.target.value}),...props});
+    const input=(key,label,props={})=>h('input',{id:id+'-'+key,type:'text',autocapitalize:'sentences','aria-label':label,value:f[key]||'',
+      onInput:e=>update({[key]:key==='customUnit'?capital(e.target.value):e.target.value,...(key==='strength'?{medicationCoding:null}:{})}),...props});
     const option=(value,text)=>h('option',{key:value,value},text);
     const select=(key,label,items,props={})=>h('select',{id:id+'-'+key,'aria-label':label,value:f[key]||'',
       onChange:e=>update({[key]:e.target.value}),...props},items);
@@ -136,7 +139,7 @@
     const choices=options.concat([{name:'＋ Add “'+f.name.trim()+'” as I typed it',typed:true}]);
     const choose=item=>item.typed?chooseTyped():component.choose(item);
     const keys=e=>{
-      if(e.key==='Escape'){component.setState({dismissed:true,active:-1});return;}
+      if(e.key==='Escape'&&visible){e.stopPropagation();component.setState({dismissed:true,active:-1});return;}
       if(!f.name.trim())return;
       if(['ArrowDown','ArrowUp'].includes(e.key)){
         e.preventDefault();
@@ -165,15 +168,17 @@
       h('div',{class:'am-strengths'},strengths.map(([v,t])=>button((v===selected?'✓ ':'')+t,()=>strength(v),{'aria-pressed':v===selected})));
     const plural=Number(qty)>1?({patch:'patches',suppository:'suppositories'}[automatic]||automatic+'s'):automatic;
     const amount=input('qty','How many each time?',{onInput:e=>update({qty:e.target.value,amountEntered:true}),onFocus:e=>e.target.select(),inputMode:liquid?'decimal':'text'});
-    const date=(key,label)=>h(DatePicker,{key,value:f[key],monthOnly:true,placeholder:'Pick a date','aria-label':label,onInput:e=>update({[key]:e.target.value})});
+    const date=(key,label)=>h(DatePicker,{key,value:f[key],pastOnly:true,monthOnly:true,placeholder:'Pick a date','aria-label':label,onInput:e=>update({[key]:e.target.value})});
     const optional=(label,control)=>h('details',{},h('summary',{},label,h('span',{},' (optional)')),h('div',{class:'am-body'},control));
-    return h('div',{class:'am-form'},
-      h('div',{class:'am-title'},'Add a medication'),
-      question(1,'Medication name',name,typed&&h('div',{class:'am-tip'},"Added as you typed it. It isn't on the medication list, so fill in the rest from the bottle.")),
+    return h('div',{class:'am-form',onKeyDown:e=>{if(e.key==='Escape')onCancel()}},
+
+      h('div',{class:'am-title'},f.editId?'Edit medication':'Add a medication'),
+      question(1,'Medication name',name,typed&&!f.editId&&h('div',{class:'am-tip'},"Added as you typed it. It isn't on the medication list, so fill in the rest from the bottle.")),
       question(2,typed?'What strength is on the label?':'Which strength?',!picked?hint('Pick a medication first.'):pickStrength,
         picked&&manual&&input('strength','Strength',{placeholder:'e.g. 500 mg',disabled:f.unknownStrength}),
-        typed&&check('unknownStrength',"I don't know",v=>update({unknownStrength:v,strength:''}))),
+        typed&&check('unknownStrength',"I don't know",v=>update({unknownStrength:v,strength:'',medicationCoding:null}))),
       picked&&question(3,'How many each time?',
+        hint('Not sure of the dose? You can leave it blank.'),
         h('div',{class:'am-count'},liquid?amount:h('div',{class:'am-step'},
           button('−',()=>update({qty:stepAmount(f.qty,-1),amountEntered:true}),{'aria-label':'Decrease amount'}),amount,
           button('+',()=>update({qty:stepAmount(f.qty,1),amountEntered:true}),{'aria-label':'Increase amount'})),
@@ -195,10 +200,11 @@
         check('approx',stopped?"I'm not sure of the exact dates":"I'm not sure of the exact date")),
       picked&&optional('What is it for?',select('listCondition','Related health condition',conditions.map(o=>option(o.v,o.label)),{
         value:f.conditionChanged?f.listCondition:condition,onChange:e=>update({listCondition:e.target.value,conditionChanged:true})})),
-      picked&&optional('Add a note',h('textarea',{'aria-label':'Add a note',value:f.note,onInput:e=>update({note:e.target.value})})),
+      picked&&optional('Add a note',h('textarea',{'aria-label':'Add a note',autocapitalize:'sentences',value:f.note,onInput:e=>update({note:capital(e.target.value)})})),
       error&&h('div',{role:'alert',class:'am-error'},error),
       h('div',{class:'entry-disclaimer'},"What you add won't change your medical records."),
-      h('div',{class:'am-actions'},button('Save',save),button('Cancel',onCancel)));
+      problem&&h('div',{class:'entry-hint',role:'status'},'To save: '+missing[problem]+(missing[problem].endsWith('.')?'':'.')),
+      h('div',{class:'am-actions'},button('Save',save,{disabled:!!problem}),button('Cancel',onCancel)));
   }
   class MedicationEntry extends Component {
     constructor(props) {

@@ -38,7 +38,9 @@ function freshness(generatedAt,retrievedAt,sections=[],exp){
  const expiry=generatedAt && exp?' · Link expires '+summaryTime(exp*1000):'';
  const bullets=[
    "A snapshot of what the patient chose to share. It won't update, and some information may be missing.",
-   "Shown as each clinic sent it, not independently checked. Missing doesn't mean it didn't happen."
+   sections.some(s=>s.kind==='patientVisits'||s.kind?.startsWith('personal-'))
+     ? "Patient entries are labeled separately. Clinic records and patient entries have not been independently checked."
+     : "Shown as each clinic sent it, not independently checked. Missing doesn't mean it didn't happen."
  ];
  const clinic=s=>s.clinic||s.sourceStamp?.split(' · ')[0];
  const clinics=new Set(sections.map(clinic).filter(Boolean));
@@ -409,8 +411,8 @@ function selectedEntries(sections,patient){
    refs.get(section).add(item);
  };
  for(const section of sections){
-   // Personal visit notes are narrative only. Never import an Encounter for them.
-   if(section.kind==='visitPrep'||section.kind==='patientVisits')continue;
+   // Only medication entries also have structured patient statements.
+   if(section.kind==='visitPrep'||section.kind==='patientVisits'||(section.kind?.startsWith('personal-')&&section.kind!=='personal-meds'))continue;
    const source=section.source?.() || {};
    for(const value of source.identifiers||[])identifiers.add(value);
    if(!scopes.has(source))scopes.set(source,new Map());
@@ -442,13 +444,13 @@ function selectedEntries(sections,patient){
        addRef(section,item);
        if(resource.resourceType==='MedicationRequest')orders.push(item);
      }
-     if(section.kind==='meds' && row.answer){
+     if((section.kind==='meds'||section.kind==='personal-meds') && row.answer){
        const {medicationCoding,start,stop,approx,prn,note,dose}=row.answer;
        const coding=medicationCoding?.system==='http://www.nlm.nih.gov/research/umls/rxnorm' && medicationCoding.code;
        const notes=[note,approx && (start||stop) && 'Dates are approximate.'].filter(Boolean);
        const statement=entry({resourceType:'MedicationStatement',meta:{source:'urn:htt:patient-report'},
          status:row.answer.status,subject:referenceTo(patient),informationSource:referenceTo(patient),
-         medicationCodeableConcept:{text:row.name,...(coding?{coding:[{system:medicationCoding.system,code:coding}]}:{})},
+         medicationCodeableConcept:{text:row.medicationName||row.name,...(coding?{coding:[{system:medicationCoding.system,code:coding}]}:{})},
          ...(start||stop?{effectivePeriod:{...(start?{start}:{}),...(stop?{end:stop}:{})}}:{}),
          ...(notes.length?{note:notes.map(text=>({text}))}:{}),
          ...(dose?{dosage:[{text:dose,...(prn?{asNeededBoolean:true}:{})}]}:{}),

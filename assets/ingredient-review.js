@@ -146,5 +146,17 @@
         h('span',{class:group.status==='Answered'?'':'order-review'},group.status))),
       selected&&h(Dialog,{key:selected.id,group:selected,close}));
   }
-  root.HTT_IngredientReview=Object.assign(Review,{build,addReports,shortLabel});
+  // Compare base ingredients even when the strengths or brand names differ.
+  function sameIngredient(entry,order){
+    const code=entry.medicationCoding?.code;
+    if(code&&order.code===code)return true;
+    const left=root.HTT_SOURCES.ingredients(code),right=root.HTT_SOURCES.ingredients(order.code);
+    if(left.length&&right.length)return left.some(l=>right.some(r=>l.id===r.id));
+    const names=(s,parts)=>[s,s.match(/\[([^\]]+)\]$/)?.[1],
+      s.replace(/\s*\([^)]*\)$/, '').split(/\s+\d+(?:\.\d+)?\s*(?:mg|g|mcg|units?|%)\b/i)[0],
+      ...parts.map(p=>p.name)].filter(Boolean).map(x=>x.trim().toLowerCase());
+    const known=names(order.name,right);
+    return names(entry.name,left).some(n=>known.includes(n));
+  }
+  root.HTT_IngredientReview=Object.assign(Review,{sameIngredient,build,addReports,shortLabel});
 })(window);

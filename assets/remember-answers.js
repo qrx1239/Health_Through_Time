@@ -75,7 +75,7 @@
     return result;
   }
   function patientMedicine(a,sec){
-    return {...fields(a,['id','name','dose','strength','source','start','stop','listStatus','note','at']),
+    return {...fields(a,['id','name','dose','strength','source','start','stop','listStatus','note','at','linkedTo']),
       sec,approx:!!a.approx,prn:!!a.prn,dosage:a.dosage&&fields(a.dosage,['amount','unit','frequency','directions']),
       medicationCoding:a.medicationCoding&&fields(a.medicationCoding,['system','code','display'])};
   }
@@ -89,10 +89,10 @@
     const flags=x=>map(x,v=>v===true);
     const stamp=a=>({...fields(a,['id','when']),src:'pt',by});
     const local=a=>a?.src==='pt' && typeof a.id==='string' && a.id.startsWith('u-');
-    const allergies=list(input.allergies).filter(local).map(a=>({...stamp(a),...fields(a,['name','reaction','kind']),
+    const allergies=list(input.allergies).filter(local).map(a=>({...stamp(a),...fields(a,['name','reaction','kind','linkedTo']),
       review:fields(a.review,['allergen','reaction','correction','reactionText','when'])}));
     const uAdds=list(input.uAdds).filter(a=>local(a)&&['conds','vax','tests','procs','visits'].includes(a.topic)&&a.vals?.name)
-      .map(a=>({...stamp(a),topic:a.topic,vals:fields(a.vals,['name','date','dose','value','unit','detail','place','note','kind','nights','condition','custom','symptoms','other','link'])}));
+      .map(a=>({...stamp(a),topic:a.topic,vals:fields(a.vals,['name','date','dose','value','unit','detail','place','note','kind','nights','condition','custom','symptoms','other','link','linkedTo'])}));
     const visitDrafts={...fields(input.visitDrafts,['question']),dates:strings(input.visitDrafts?.dates),selected:flags(input.visitDrafts?.selected),
       notes:map(input.visitDrafts?.notes,n=>fields(n,['name','sub','when']))};
     const saved=list(input.saved).filter(v=>v&&!v.builtin&&typeof v.name==='string'&&Array.isArray(v.sel))

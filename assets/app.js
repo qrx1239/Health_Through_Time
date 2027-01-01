@@ -1275,6 +1275,7 @@ class Component extends DCLogic {
           this.setState({uAdds:{...all,dol:all.dol.map(a=>a.id===u.id?{...a,vals:{...a.vals,link}}:a)}});
         });
       }
+      window.HTT_ADDITIONS.reconcile(this,previous,next);
       this.checkProducts();
     }catch(error){
       if(window.HTT_PRIVACY.ended || this.record!==previous)return;
@@ -1598,7 +1599,9 @@ class Component extends DCLogic {
       (s.stable || []).forEach((x) => addLink(x[0], s.key, x[5] || 'doc', x[6] || 'The prescription lists this condition.'));
     });
     const recordedMedNames = new Set(MEDORDER);
+    const noteOnly=a=>a.by==='Patient'&&!a.link&&(a.linkedTo||recordedMedNames.has(a.name));
     added.forEach((a) => {
+      if(noteOnly(a))return;
       const when = a.at, who = a.by;
       if (a.link) { addLink(a.link, a.sec, 'doc', 'Linked to this condition by ' + who + ' on ' + when + ' (in this app only).' + (a.off ? ' Marked off-label.' : ''), { off: a.off, linkedBy: who, note: a.note, rm: a.id }); return; }
       const s0 = parseM(a.start) || [2026, 12], sp = parseM(a.stop);
@@ -1661,6 +1664,15 @@ class Component extends DCLogic {
     const R = (o) => { const r = Object.assign({}, blankRow, o); if (r.ptEncSub) { r.hasSub = true; r.sub = P ? 'Hospital stays and visits' : 'Inpatient, ED & urgent care'; if (!P) r.label = 'Encounters'; r.subColor = r.subColor || 'var(--text-2)'; } r.notAxRec = !r.axRec; r.notLab = !r.isLab; r.compactName = !!(r.isLab || r.isStudy); r.notCompactName = !r.compactName; r.labLabelClass = r.isLab ? 'compact-lab' : r.isStudy ? 'compact-study' : ''; r.axBox = r.axRec ? 'margin: 0 16px; padding: 6px 0 6px; border-top: 1px solid var(--page-bg); border-bottom: 2px solid var(--text-2)' : 'padding: 6px 16px 0; border-top: 1px solid var(--page-bg)'; return r; };
     const dotBase = (id, left, size, bg, tip, extra) => Object.assign({ rot: '0deg', left, top: 20 - size / 2 - 2, size, ml: -(size / 2) - 2, bg, border: '2px solid #fff', radius: '50%', op: 1, txt: '', showVal: false, valTop: 0, tipTop: 20 - size / 2 - 4, pick: pick(id) }, hover(id, left, tip), extra || {});
 
+    const additions=window.HTT_ADDITIONS;
+    const localEntries=k=>additions.personal(st,pid,k);
+    const sourceRecord=recordSource||{patientData:PT,allergies:(st.allergies?.[pid]||[]).filter(a=>a.src!=='pt')};
+    const savedEntry=(topic,id,editing)=>{
+      clearTimeout(this.visitTimer);
+      this.visitTimer=setTimeout(()=>this.setState({entryGlow:null,visitMessage:''}),3100);
+      return {entryGlow:id,visitMessage:additions.labels[topic]+(editing?' updated.':' added.'),
+        shareSel:{...this.state.shareSel,[additions.key(topic)]:false},healthLink:'',printSections:null};
+    };
     const visits=window.HTT_VISITS;
     const personalVisits=(st.uAdds?.[pid]||[]).filter(u=>u.topic==='visits'&&u.src==='pt');
     const clinicVisits=visits.records(PT);
@@ -2797,11 +2809,11 @@ class Component extends DCLogic {
       const a = { id: 'add' + Date.now(), sec: secKey, link: F.link, name: F.name.trim(), dose: F.link ? F.dose.trim() : details.dose, dosage:F.link ? null : details.dosage, strength:F.strength.trim(), medicationCoding:F.medicationCoding, source: F.source, start: F.start, stop: F.stop, off: !!F.off, note: F.note.trim(), by: byLabel, at: stamp() };
       this.setState({ added: setPid('added', added.concat([a])), formFor: null, picked: a.link ? null : a.id });
     };
-    const savePat = () => {
+    const savePat = (linkedTo=null) => {
       const F = this.state.f, when = stamp(), isMed = F.kind === 'Missing medicine' || F.kind === 'Samples';
       const selectedCondition=isMed && F.conditionChanged ? F.listCondition : secKey;
       const targetCondition=ALL.some(x=>x.key===selectedCondition&&!x.unassigned)?selectedCondition:'';
-      if (isMed && MEDORDER.some(n=>n.trim().toLowerCase()===F.name.trim().toLowerCase())) {
+      if (isMed && added.some(a=>a.id!==F.editId&&!a.link&&a.name.trim().toLowerCase()===F.name.trim().toLowerCase())) {
         this.setState({fErr:'This medication is already listed. Open its existing entry to review it.'}); return;
       }
       if(isMed){
@@ -2816,17 +2828,28 @@ class Component extends DCLogic {
       }
       if (F.kind === 'Why I stopped' && !F.stopMed) { this.setState({ fErr: 'Choose which medication you stopped.' }); return; }
       if (!F.name.trim() && F.kind !== 'Why I stopped') { this.setState({ fErr: 'Tell us what you’re adding.' }); return; }
-      const at = parseM(F.start), id = 'pt' + Date.now();
+      if(isMed&&typeof linkedTo!=='string'){
+        if(F.start>additions.today()||F.listStatus==='stopped'&&F.listStop>additions.today())return;
+        if(this.checkingMedication===F)return;
+        const old=added.find(a=>a.id===F.editId);
+        if(old&&old.name===F.name&&old.strength===F.strength)return savePat(old.linkedTo||'');
+        this.checkingMedication=F;
+        const checked=additions.check(sourceRecord,'meds',F,savePat,()=>this.state.f===F&&this.state.formFor===st.formFor&&this.record===recordSource&&!window.HTT_PRIVACY?.ended);
+        Promise.resolve(checked).finally(()=>{if(this.checkingMedication===F)this.checkingMedication=null});
+        return checked;
+      }
+      const at = parseM(F.start), id = F.editId||'pt' + Date.now();
       if (!at) { this.setState({fErr:'Choose an approximate or exact date.'}); return; }
-      const details = medicineDetails(F);
+      const incomplete=isMed&&(!F.qty.trim()||!F.strength.trim());
+      const details = medicineDetails(incomplete?{...F,unknownInstructions:true}:F);
       if (isMed && details.error) { this.setState({fErr:details.error}); return; }
       const reportedDose = details.dose;
       const listStatus = F.listStatus;
-      const completePatientEntry = isMed && (listStatus==='stopped' || (listStatus==='active' && !F.unknownInstructions && !window.HTT_DOSE_ENTRY.validate(Object.assign({},details.dosage,{status:'active'}))));
+      const completePatientEntry = isMed && (listStatus==='stopped' || (listStatus==='active' && !incomplete && !F.unknownInstructions && !window.HTT_DOSE_ENTRY.validate(Object.assign({},details.dosage,{status:'active'}))));
       const patientEntry = completePatientEntry ? {dose:window.HTT_DOSE_ENTRY.format(details.dosage),dosage:details.dosage,status:listStatus,start:F.start,stop:listStatus==='stopped'?F.listStop:'',by:pname,when} : null;
 
       let newAdded = added, newReports = reports, ref, title;
-      if (isMed) { newAdded = added.concat([{ id, sec: targetCondition, link: '', name: F.name.trim(), dose: reportedDose, dosage:details.dosage, strength:F.strength.trim(), medicationCoding:F.medicationCoding, source: F.kind === 'Samples' ? 'Samples' : 'Patient-reported medication', prn:!!F.prn, start: F.start, stop: F.listStatus==='stopped'?F.listStop:'', listStatus, off: false, note: F.note.trim(), by: 'Patient', at: when, approx: !!F.approx, addToHistory: true }]); ref = 'med:' + F.name.trim(); title = 'Patient added a medication: ' + F.name.trim(); }
+      if (isMed) { newAdded = added.filter(a=>a.id!==id).concat([{ id, linkedTo, sec: targetCondition, link: '', name: F.name.trim(), dose: reportedDose, dosage:details.dosage, strength:F.strength.trim(), medicationCoding:F.medicationCoding, source: F.kind === 'Samples' ? 'Samples' : 'Patient-reported medication', prn:!!F.prn, start: F.start, stop: F.listStatus==='stopped'?F.listStop:'', listStatus, off: false, note: F.note.trim(), by: 'Patient', at: when, approx: !!F.approx, addToHistory: true }]); ref = 'med:' + F.name.trim(); title = 'Patient added a medication: ' + F.name.trim(); }
       else { const text = F.kind === 'Why I stopped' ? 'Stopped ' + F.stopMed + ': ' + (F.name.trim() || F.note.trim() || 'no reason given') : F.name.trim() + (F.note.trim() ? '. ' + F.note.trim() : '');
         newReports = reports.concat([{ id, sec: secKey, at, kind: F.kind, text, approx: !!F.approx, when, rm: id }]); ref = F.kind === 'Why I stopped' ? 'med:' + F.stopMed : 'rep:' + id; title = 'Patient added: ' + F.kind.toLowerCase(); }
       const h = { who: 'Patient', when, act: 'comment', text: F.kind + ': ' + (F.name.trim() || F.stopMed) + (F.note.trim() ? ' · ' + F.note.trim() : '') + (F.approx ? ' (date approximate)' : '') };
@@ -2837,8 +2860,20 @@ class Component extends DCLogic {
       if(newPatientMedication) list=list.map(r=>r.ref===ref && r.status!=='done'
         ? Object.assign({},r,{status:'done',history:r.history.concat([{who:'Patient',when,act:'review',
           text:'Patient entered medication information in this app.',outcome:'Added by patient in this app only'}])}) : r);
-      const confirmationPatch=patientEntry?{pedit:setPid('pedit',Object.assign({},this.state.pedit[pid],{[F.name.trim()]:patientEntry})),conf:setPid('conf',Object.assign({},this.state.conf[pid],{[F.name.trim()]:{status:listStatus==='active'?'yes':'no',by:pname,when,via:'tap'}}))}:{};
-      this.setState({ ...confirmationPatch, added: setPid('added', newAdded), reports: setPid('reports', newReports), rev: setPid('rev', list), formFor: null, picked: id, ...(isMed?{showPast:listStatus!=='active'||st.showPast,medQ:'',sTopic:'meds',rTab:'meds',sDet:null,revOpen:false}: {}) });
+      const confirmationPatch=patientEntry&&newPatientMedication&&!linkedTo?{pedit:setPid('pedit',Object.assign({},this.state.pedit[pid],{[F.name.trim()]:patientEntry})),conf:setPid('conf',Object.assign({},this.state.conf[pid],{[F.name.trim()]:{status:listStatus==='active'?'yes':'no',by:pname,when,via:'tap'}}))}:{};
+      if(isMed){
+        const old=added.find(a=>a.id===id);
+        if(old&&!recordedMedNames.has(old.name)){
+          for(const field of ['conf','pedit']){
+            const map={...(confirmationPatch[field]||st[field])[pid]};
+            if(old.name!==F.name.trim()||!confirmationPatch[field])delete map[old.name];
+            confirmationPatch[field]=setPid(field,map);
+          }
+        }
+        if(old)list=list.filter(r=>r.id!=='rv'+id||r.ref===ref).filter((r,i,all)=>all.findLastIndex(x=>x.id===r.id)===i);
+        if(linkedTo||!newPatientMedication)list=reviews.filter(r=>r.id!=='rv'+id);
+      }
+      this.setState({ ...(isMed?savedEntry('meds',id,!!F.editId):{}),...confirmationPatch, added: setPid('added', newAdded), reports: setPid('reports', newReports), rev: setPid('rev', list), formFor: null, picked: id, ...(isMed?{showPast:listStatus!=='active'||st.showPast,medQ:'',sTopic:'meds',rTab:'meds',sDet:null,revOpen:false}: {}) });
     };
     const saveCond = () => {
       const F = this.state.f; if (!F.name.trim()) { this.setState({ fErr: 'Add the condition name.' }); return; }
@@ -3792,6 +3827,32 @@ class Component extends DCLogic {
       });
       return history;
     };
+    const editLocal=(k,a)=>{
+      if(k==='meds'){
+        const dose=a.dosage||{}, freq=(dose.frequency||'').replace(/\s*as needed$/i,'');
+        const standard=window.HTT_MEDICATION_ENTRY.frequencies;
+        this.setState({formFor:'__medication_list__',sTopic:'meds',sDet:null,rTab:'meds',confPop:null,editPop:null,fErr:'',
+          f:{...BLANK,editId:a.id,name:a.name,typedName:true,strength:a.strength||'',medicationCoding:a.medicationCoding,
+            kind:a.source==='Samples'?'Samples':'Missing medicine',qty:dose.amount||'',unit:dose.unit||'',
+            frequency:standard.includes(freq)?freq:freq?'Other':'',customFrequency:freq,amountEntered:true,
+            unknownInstructions:!freq&&!a.prn,prn:a.prn,listStatus:a.listStatus,start:a.start,listStop:a.stop||'',
+            note:a.note||'',approx:a.approx,conditionChanged:true,listCondition:a.sec||''}});
+        return;
+      }
+      this.setState({sTopic:k,sDet:null,rTab:'meds',addErr:'',addForm:{open:true,topic:k,editId:a.id,
+        vals:a.vals||{name:a.name,reaction:a.reaction||''},kind:a.kind||''}});
+    };
+    const localActions=(k,a)=>({edit:()=>{
+      const start=()=>editLocal(k,a);
+      if(st.addForm?.dirty||st.formFor&&st.f.dirty)additions.discard(start);else start();
+    },remove:()=>additions.remove(()=>removeAddition(a)),
+      glow:st.entryGlow===a.id?'yes':'',pill:'Added by you',linked:(a.vals||a).linkedTo?'Notes linked to your record':''});
+    const personalMeds=localEntries('meds');
+    for(const item of medItems){
+      const a=item.isMed&&personalMeds.find(a=>a.name===item.name&&!noteOnly(a));
+      if(a)Object.assign(item,localActions('meds',a));
+    }
+    const medNotes=personalMeds.filter(noteOnly).map(a=>({...localActions('meds',a),text:additions.describe(a)}));
     const sideList=()=>{
       const cards=[],join=(...values)=>values.filter(Boolean).join(' · ');
       const hint={tests:'A to Z · latest result shown. Tap one to see all results.',procs:'A to Z · tap one to see every time you had it.',
@@ -3833,7 +3894,7 @@ class Component extends DCLogic {
         cards.push({name:a.name,sub:join(a.kind,a.past?'History · Not shared':'',a.status==='Active'?'':a.status,allergySource(a)),
           detail:a.reaction?'Reaction: '+a.reaction:'Reaction not recorded',pill:a.past?'':(good?'✓ ':'○ ')+label,
           tone:a.past?'neutral':good?'good':'review',action:!a.past&&!good?'Review':'Details',
-          meta:a.src==='fhir'&&a.when?'In your records since '+monthLabel(a.when):a.by,open:openSD('allergy',a.id)});
+          meta:a.src==='fhir'&&a.when?'In your records since '+monthLabel(a.when):a.src==='pt'?'':a.by,...(a.src==='pt'?localActions(topic,a):{}),open:openSD('allergy',a.id)});
       }
       if(topic==='conds')for(const c of CHRONIC_CONDS)cards.push({name:c.name,pill:confirmed(c),tone:confirmed(c)?'good':'neutral',
         meta:'First mentioned: '+mentioned(c),open:openSD('cond',c.key)});
@@ -3846,8 +3907,8 @@ class Component extends DCLogic {
             edit:()=>editPatientVisit(u),remove:()=>visits.remove(()=>saveVisit(u,null)),pill:'Added by you',
             detail:[v.link&&clinicVisits.some(r=>r.id===v.link)&&'Notes linked to a visit in your records',v.condition,v.symptoms,v.other].filter(Boolean).join(' · ')
           }:{}),name:fullD(v.date)||'Date not given',type:v.kind,date:v.date,color,sub:v.name,meta:u.src==='pt'?v.place:join(v.place,uTag(u)),open});
-        }else cards.push({name:v.name,date:v.date,sub:join(v.note,v.detail,v.dose),value:[resultText(v.value),v.unit].filter(Boolean).join(' '),
-          meta:join(fullD(v.date),uTag(u)),tone:topic==='tests'?'neutral':'',open});
+        }else cards.push({...(u.src==='pt'?localActions(topic,u):{}),name:v.name,date:v.date,sub:join(v.note,v.detail,v.dose),value:[resultText(v.value),v.unit].filter(Boolean).join(' '),
+          meta:join(fullD(v.date),u.src!=='pt'&&uTag(u)),tone:topic==='tests'?'neutral':'',open});
       }
       if(['tests','procs','conds'].includes(topic))cards.sort(alphabetical);
       if(['vax','visits'].includes(topic))cards.sort(latestFirst);
@@ -3966,14 +4027,14 @@ class Component extends DCLogic {
     // Sharing uses confirmed diagnoses, independently of timeline display preferences.
     const shareDiagnoses = CHRONIC_CONDS.filter(c => recordSource ? c.shareDiagnosis === true : !c.custom && c.status.v === 'confirmed');
     const fromRecord=row=>()=>[recordSource?.shareSource?.origin(row)].filter(Boolean);
-    const SHARE_CATS = [['meds', 'Medications', shareItems],
-      ['conds', 'Health conditions', shareDiagnoses.map(c => ({sources:()=>(c.sourceRecords||[]).map(x=>({resource:x.resource})),name:c.name,sub:(c.sourceRecords || []).length && c.sourceRecords.every(r=>['resolved','inactive','remission'].includes(r.clinical)) ? 'Past diagnosis' : '',right:'Confirmed in record',color:'var(--text-2)'}))], ['allergies', 'Allergies', shareableAllergies.map(a => ({ sources:fromRecord(a),name:a.name,review:allergyReviews[a.id],added:a.src==='pt',recorded:a.when,reaction:a.reaction,sub:allergyDescription(a), right:reviewForSharing(a), color:'var(--text-2)' }))],
-      ['tests', 'Lab results', uOf('tests').map((u) => ({ name: u.vals.name, ipsLab:{date:u.vals.date,value:u.vals.value,unit:u.vals.unit}, sub: [[resultText(u.vals.value), u.vals.unit].filter(Boolean).join(' '), fullD(u.vals.date)].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' })).concat(LABS.flatMap(L=>(L.noTrend?L.vals.slice().reverse():[lastVal(L)]).map(v=>({
+    const SHARE_CATS = [['meds', 'Medications', shareItems.filter(r=>!r.patientEntered)],
+      ['conds', 'Health conditions', shareDiagnoses.map(c => ({sources:()=>(c.sourceRecords||[]).map(x=>({resource:x.resource})),name:c.name,sub:(c.sourceRecords || []).length && c.sourceRecords.every(r=>['resolved','inactive','remission'].includes(r.clinical)) ? 'Past diagnosis' : '',right:'Confirmed in record',color:'var(--text-2)'}))], ['allergies', 'Allergies', shareableAllergies.filter(a=>a.src!=='pt').map(a => ({ sources:fromRecord(a),name:a.name,review:allergyReviews[a.id],added:a.src==='pt',recorded:a.when,reaction:a.reaction,sub:allergyDescription(a), right:reviewForSharing(a), color:'var(--text-2)' }))],
+      ['tests', 'Lab results', uOf('tests').filter(a=>a.src!=='pt').map((u) => ({ name: u.vals.name, ipsLab:{date:u.vals.date,value:u.vals.value,unit:u.vals.unit}, sub: [[resultText(u.vals.value), u.vals.unit].filter(Boolean).join(' '), fullD(u.vals.date)].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' })).concat(LABS.flatMap(L=>(L.noTrend?L.vals.slice().reverse():[lastVal(L)]).map(v=>({
         sources:fromRecord(v),name:L.name, sub:[resultText(v[2]),L.unit,'·',resultDay(v)].filter(x=>x!==''&&x!=null).join(' '), reviewReason:L.comparisonNote,
         ipsLab:{date:v[4],value:v[2],unit:L.unit,flag:v[3],low:L.lo,high:L.hi},
         extra:labContext(L,v),right:labFlag(L,v),color:labStatusInk(labFlag(L,v))
       }))))],
-      ['procs', 'Procedures and devices', uOf('procs').map((u) => ({ date:u.vals.date,added:true,name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').map((u) => ({ date:u.vals.date,dose:u.vals.dose,added:true,name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
+      ['procs', 'Procedures and devices', uOf('procs').filter(a=>a.src!=='pt').map((u) => ({ date:u.vals.date,added:true,name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').filter(a=>a.src!=='pt').map((u) => ({ date:u.vals.date,dose:u.vals.dose,added:true,name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
       ['visits', 'Hospital stays and visits', uOf('visits').filter(u=>u.src!=='pt').map((u) => ({ date:u.vals.date,added:true,name: u.vals.kind + ': ' + u.vals.name, sub: fullD(u.vals.date), right: uTag(u), color: 'var(--link)' })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => ({ sources:fromRecord(PT.acute.find(row=>row.id===e.id)),name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m), right: '', color: 'var(--text-2)' })))]];
     if(useReports.length||useUnavailable)SHARE_CATS.push(['medUse','Reported medication use',useReports.map(r=>({name:r.name,sub:r.sub,extra:r.extra,fromPatient:r.fromPatient,codes:r.codes,sources:fromRecord(r)}))]);
     // Imported non-numeric results and documented events have their own
@@ -4027,7 +4088,7 @@ class Component extends DCLogic {
       if(key==='allergies' && negativeAllergies.length){
         const statements=[...new Set(negativeAllergies.map(a=>a.negative))];
         const details=negativeAllergies.map(a=>a.negative+' · '+a.status+' · '+a.certainty).join('. ')+'.';
-        if(shareableAllergies.length) return note('Check allergy records',
+        if(sharing?shown:shareableAllergies.length) return note('Check allergy records',
           details+' Review this information alongside the listed entries.','warning');
         const confirmed=negativeAllergies.every(a=>a.certainty==='Confirmed in record' && a.status==='Active');
         if(!confirmed)return note('Allergy statement needs review',details,'warning');
@@ -4052,6 +4113,25 @@ class Component extends DCLogic {
       const selection=rows.length?k:'status-'+k;
       return {k,label,rows,note,selection,enabled:!!(rows.length||note)};
     });
+    const isPersonal=k=>k==='patientVisits'||k.startsWith('personal-');
+    const personalLabels={meds:'Medications',conds:'Health conditions',allergies:'Allergies',tests:'Lab results',vax:'Vaccinations',procs:'Tests and procedures'};
+    for(const [topic,label] of Object.entries(personalLabels)){
+      const items=localEntries(topic);
+      if(!items.length)continue;
+      const k=additions.key(topic);
+      sharing.push({k,selection:k,label:label+' you added',enabled:true,rows:items.map(a=>{
+        const edit=topic==='meds'&&!noteOnly(a)&&st.pedit[pid]?.[a.name];
+        const value=edit?{...a,listStatus:edit.status,dose:edit.dose||a.dose,start:edit.start||a.start,stop:edit.stop}:a;
+        const sub='Reported by the patient. Not from a clinic record.';
+        const row={name:additions.describe(value),sub};
+        if(topic==='meds'){
+          row.medicationName=value.name;
+          row.answer={status:value.listStatus||'unknown',start:value.start,stop:value.stop,approx:value.approx,
+            medicationCoding:value.medicationCoding,prn:value.prn,dose:value.dose,note:[sub,value.note].filter(Boolean).join(' ')};
+        }
+        return row;
+      })});
+    }
     if(personalVisits.length)sharing.push({
       k:'patientVisits',selection:'patientVisits',label:'Visits you added',enabled:true,
       rows:personalVisits.map(u=>({name:visits.describe(u.vals),sub:'Reported by the patient. Not from a clinic record.'}))
@@ -4136,7 +4216,7 @@ class Component extends DCLogic {
       };
       const detail=(sTopic,sDet)=>()=>this.setState({sTopic,sDet,rTab:'meds',revOpen:false,addForm:{open:false,vals:{},kind:''}});
       const row=(item,name,extra,description,meta,open)=>({name,extra,detail:description,meta,open,
-        label:name||extra,time:Number(item.id.slice(2))||0,remove:()=>removeAddition(item)});
+        label:name||extra,time:Number(item.id.slice(2))||0,remove:()=>item.topic==='visits'?visits.remove(()=>removeAddition(item)):additions.remove(()=>removeAddition(item))});
       const notes=questions.map((q,i)=>({
         extra:q,label:q,time:Date.parse(visitDraft.dates?.[i])||0,
         meta:join(dateText(visitDraft.dates?.[i]),discussed.length?'About: '+discussed.join(', '):''),
@@ -4233,14 +4313,16 @@ class Component extends DCLogic {
             const sub = product.combination ? [r.name,r.sub].filter(Boolean).join('\n') : r.sub;
             return {...r,heading,sub,hasSub:!!sub};
           })};
-        section.clinic=k==='patientVisits'?'Reported by the patient':source?.sourceName;
-        section.retrievedAt=source?.retrievedAt;
+        if(!isPersonal(k)){
+          section.clinic=source?.sourceName;
+          section.retrievedAt=source?.retrievedAt;
+        }else delete section.source;
         if(k==='medUse' && source?.unavailable?.includes('MedicationStatement') && !chosen.length)section.wholeUnavailable=true;
         if(note && sources[k]){
           section.missing=missingTypes(source,k);
           section.wholeUnavailable=section.missing.length===sources[k].length;
         }
-        if(field==='otherSel')section.sourceStamp=window.HTT_SOURCES.stamp(peer.record);
+        if(field==='otherSel'&&!isPersonal(k))section.sourceStamp=window.HTT_SOURCES.stamp(peer.record);
         shareSecs.push(section);
       }
       const prep=k==='visitPrep';
@@ -4275,9 +4357,9 @@ class Component extends DCLogic {
     const shareGroups=[];
     const openTopics=st.shareExpanded||{};
     const topicOrder=[
-      ['events','Key health events',['visits','patientVisits','conds']],
-      ['meds','Medications',['meds','medUse','medEvents']],
-      ['records','Health records',['tests','procs','vax','allergies']]
+      ['events','Key health events',['visits','patientVisits','conds','personal-conds']],
+      ['meds','Medications',['meds','personal-meds','medUse','medEvents']],
+      ['records','Health records',['tests','personal-tests','procs','personal-procs','vax','personal-vax','allergies','personal-allergies']]
     ];
     if(st.shareOpen)for(const [theme,title,keys] of topicOrder){
       const topics=[];
@@ -4286,8 +4368,8 @@ class Component extends DCLogic {
           const c=choices.find(choice=>choice.k===k);
           if(!c)return [];
           const clinic=(i?peer.record:recordSource)?.sourceName||'My records';
-          return [{...c,clinic:k==='patientVisits'?'Added by you':clinic,groupLabel:i?'Optional second source':'Choose what to share',
-            chooseLabel:k==='patientVisits'?c.chooseLabel:c.chooseLabel+' from '+clinic,checkLabel:k==='patientVisits'?c.label:c.label+' from '+clinic,
+          return [{...c,clinic:isPersonal(k)?'Added by you':clinic,groupLabel:i?'Optional second source':'Choose what to share',
+            chooseLabel:isPersonal(k)?c.chooseLabel:c.chooseLabel+' from '+clinic,checkLabel:isPersonal(k)?c.label:c.label+' from '+clinic,
             clinicCount:c.items.length && c.onStr!=='mixed'
               ? c.items.length+(c.items.length===1?' item':' items') : c.amount}];
         });
@@ -4299,7 +4381,7 @@ class Component extends DCLogic {
         const full=total>0 && total===chosen;
         const expanded=!!openTopics[k];
         topics.push({
-          k,clinics,personal:k==='patientVisits',label:clinics[0].label,diagnoses:k==='conds',
+          k,clinics,personal:isPersonal(k),label:clinics[0].label,diagnoses:k==='conds',
           count:total?total+(total===1?' item':' items'):'No records',
           checked:full?'true':chosen?'mixed':'false',mark:full?'✓':chosen?'−':'',
           disabled:!total||!!st.healthLinkBusy||!!st.refreshing,
@@ -4312,7 +4394,7 @@ class Component extends DCLogic {
             }
           },
           hidden:!expanded,expanded:String(expanded),panelId:'share-clinics-'+k,
-          toggleLabel:k==='patientVisits'?(expanded?'Hide visits':'Show visits'):expanded?'Hide clinics':'Show clinics',
+          toggleLabel:k.startsWith('personal-')?(expanded?'Hide entries':'Show entries'):isPersonal(k)?(expanded?'Hide visits':'Show visits'):expanded?'Hide clinics':'Show clinics',
           expand:()=>this.setState({shareExpanded:{...openTopics,[k]:!expanded}})
         });
       }
@@ -4360,7 +4442,7 @@ class Component extends DCLogic {
     const toggleAllTopics=()=>this.setState({shareExpanded:allExpanded?{}:
       Object.fromEntries(topicList.map(t=>[t.k,true]))});
     if(peer){
-      for(const section of shareSecs.slice(0,firstOther))section.sourceStamp=window.HTT_SOURCES.stamp(recordSource);
+      for(const section of shareSecs.slice(0,firstOther))if(!isPersonal(section.kind))section.sourceStamp=window.HTT_SOURCES.stamp(recordSource);
       const otherSections=shareSecs.slice(firstOther);
       if(otherSections.length)otherSections[0].refreshWarning=peer.record.refreshWarning;
 
@@ -4479,7 +4561,7 @@ class Component extends DCLogic {
       if(skipped.length)omitted.push((clinic?clinic+' – ':'')+skipped.join(', '));
       sections.forEach((sec,i)=>{
         const items=sec.rows.map(row=>{
-          if(sec.kind==='patientVisits')return row.heading+' — '+row.sub;
+          if(isPersonal(sec.kind))return row.heading+' — '+row.sub;
           if(sec.kind==='visitPrep')return row.sub||row.heading;
           if(['meds','medUse','medEvents'].includes(sec.kind))return window.HTT_HEALTH_LINK?.shortName?.(row.name)||row.name;
           return row.heading;
@@ -4590,7 +4672,8 @@ class Component extends DCLogic {
       onTopic: (e) => {
         const selected=e.target.value;
         this.sidebarOrigin=null;
-        this.setState({ medReviewGuide:false, sTopic:selected, sDet:null, rTab:'meds', revOpen:false, changed:selected==='changed', revFilter:selected==='done'?'done':this.state.revFilter });
+        const switchTopic=()=>this.setState({addForm:{open:false,vals:{}},formFor:null, medReviewGuide:false, sTopic:selected, sDet:null, rTab:'meds', revOpen:false, changed:selected==='changed', revFilter:selected==='done'?'done':this.state.revFilter });
+        if(st.addForm?.dirty||st.formFor&&st.f.dirty){if(e.target.tagName==='SELECT')e.target.value=topic;additions.discard(switchTopic)}else switchTopic();
       },
       tBg: 'var(--link)', tLine: 'var(--link)', tColor: 'var(--link)', tBorder: 'var(--border)',
       vReview: inRev || (inList && topic === 'done'), revBack: inRev, milestone, standardSide:!milestone, sideList:listView,sideFacts,vDetails:inDet||!!milestone,vSDet:inSD&&!milestone, vMeds: inList && topic === 'meds', vChanged: inList && topic === 'changed', vPatientNotes: inList && topic === 'patientNotes', vGeneric: !listView && inList && topic !== 'patientNotes' && topic !== 'meds' && topic !== 'changed' && topic !== 'done' && topic !== 'sources' && !DATED, vSources: inList && topic === 'sources', vDated: !listView && inList && DATED, dGroups, dEmpty: !panelNote && dGroups.length === 0,
@@ -4612,24 +4695,39 @@ class Component extends DCLogic {
       sdVisitHeading:!!(!sideFacts&&P && sd?.visit), sdTitle: sd ? sd.title : '', sdColor: sd ? sd.color : 'var(--text)', sdHasTag: !!(!sideFacts && sd && sd.tag), sdTag: sd ? sd.tag : '', sdTagStyle: sd ? sd.tagStyle : '', sdLines: !sideFacts && sd ? sd.lines.map(([k, v]) => ({ k, v })) : [], sdIsStory: !!(sd && sd.story), sdStoryP: !!(sd && sd.story) && (P || !!recordSource), sdStoryC: !!(sd && sd.story) && !P && !recordSource, sdPLines: sd && sd.story ? sd.story.lines : [], sdGuidedStory: !!(sd?.story?.sections), sdLegacyStory: !!(sd?.story && !sd.story.sections), sdStoryIntro: sd?.story?.intro || '', sdStorySections: sd?.story?.sections || [], sdHead: sd && sd.story ? sd.story.head : '', sdRows: sd && sd.story ? sd.story.rows : [], sdChecks: sd && sd.story ? sd.story.checks : [], sdHasChecks: !!(sd && sd.story && sd.story.checks.length), sdHasGo: !!(!sideFacts && sd && sd.go), sdGo: sd && sd.go ? sd.go : null, sdGoLabel: sd ? sd.goLabel : '',
       storyNote: recordSource ? 'Summary of returned sandbox records. No causes, treatment use, or missing clinical details are inferred.' : T('Summary built from the record (prototype). In the real app, AI would write this. It describes the record only; check it against the timeline.', 'Summary built from your records (prototype). In the real app, AI would write this. It doesn’t give medical advice; check it against your timeline.'),
       ...(() => { const cfg = ADDCFG[topic], af = st.addForm || { vals: {} }, open0 = !!(cfg && af.open && af.topic === topic), vals = af.vals || {}, kind = af.kind || (cfg && cfg.toggle ? cfg.toggle.opts[0] : '');
-        const who = P ? pname + ' (patient)' : byLabel;
-        return { clinicalAdd:!P, addNote: P ? storageNote+' This entry won’t change your clinic’s record.' : 'Saved in Health Through Time™ as added by the care team. It isn’t sent to the EHR automatically, so update the chart there too.', addShow: !!cfg && inList, addIsOpen: open0, addClosed: !open0, addBtn: cfg ? cfg.btn : '', addTitle: cfg ? cfg.title : '', addWho: who, addHasErr: !!st.addErr, addErr: st.addErr || '',
+        const who = P ? 'You' : byLabel;
+          const missing=!vals.name?.trim()?'To save: enter '+({allergies:'what you reacted to',conds:'the condition',vax:'the vaccine',tests:'the lab test',procs:'the test or procedure'}[topic]||'a name')+'.':
+            vals.date>additions.today()?'To save: choose today or an earlier date.':'';
+        return { clinicalAdd:!P, addNote: P ? storageNote+' This entry won’t change your clinic’s record.' : 'Saved in Health Through Time™ as added by the care team. It isn’t sent to the EHR automatically, so update the chart there too.', addShow: !!cfg && inList, addIsOpen: open0, addClosed: !open0, addBtn: cfg ? cfg.btn : '', addMissing:missing,addTitle: cfg ? (af.editId?cfg.title.replace(/^Add an? /,'Edit '):cfg.title) : '', addWho: who, addHasErr: !!st.addErr, addErr: st.addErr || '',
           addHasToggle: !!(cfg && cfg.toggle), addToggleLabel: cfg && cfg.toggle ? cfg.toggle.label : '',
-          addToggle: cfg && cfg.toggle ? cfg.toggle.opts.map((o) => ({ label: o, pressed: String(kind === o), style: kind === o ? 'background:var(--text);color:#fff;border-color:var(--text);font-weight:700' : 'background:#fff;color:var(--text)', pick: () => this.setState({ addForm: Object.assign({}, this.state.addForm, { kind: o }) }) })) : [],
+          addToggle: cfg && cfg.toggle ? cfg.toggle.opts.map((o) => ({ label: o, pressed: String(kind === o), style: kind === o ? 'background:var(--text);color:#fff;border-color:var(--text);font-weight:700' : 'background:#fff;color:var(--text)', pick: () => this.setState({ addForm: Object.assign({}, this.state.addForm, { kind: o,dirty:true }) }) })) : [],
           addFields: cfg ? cfg.fields.map((f0) => ({ label:f0.label, field:f0.k, type: f0.type || 'text', list: f0.list || '', ph: f0.ph || '', val: vals[f0.k] || '',
             on: (e) => { const raw=e.target.value;
-              const v=P ? (f0.k!=='unit' ? raw.replace(/^\s*[a-z]/,x=>x.toUpperCase()) : raw) : f0.cap ? capW(raw) : raw; this.setState({ addForm: Object.assign({}, this.state.addForm, { vals: Object.assign({}, (this.state.addForm || {}).vals, { [f0.k]: v }) }), addErr: '' }); } })) : [],
+              const v=P ? (f0.k!=='unit' ? raw.replace(/^\s*[a-z]/,x=>x.toUpperCase()) : raw) : f0.cap ? capW(raw) : raw; this.setState({ addForm: Object.assign({}, this.state.addForm, { dirty:true,vals: Object.assign({}, (this.state.addForm || {}).vals, { [f0.k]: v }) }), addErr: '' }); } })) : [],
           addOpen: () => P&&topic==='visits'?editPatientVisit():this.setState({ addForm: { open: true, topic, vals: {}, kind: cfg && cfg.toggle ? cfg.toggle.opts[0] : '' }, addErr: '' }),
-          addCancel: () => this.setState({ addForm: { open: false, vals: {}, kind: '' }, addErr: '' }),
+          addCancel: () => {
+            const close=()=>this.setState({addForm:{open:false,vals:{}},addErr:''});
+            if(af.dirty)additions.discard(close);else close();
+          },
           addSave: () => { const a0 = this.state.addForm || {}, v0 = Object.assign({}, a0.vals || {}); const nm = (v0.name || '').trim();
             if (!nm) { this.setState({ addErr: P?'Please answer this question.':'Enter a name first.' },()=>document.querySelector('#record-name')?.focus()); return; }
             Object.keys(v0).forEach((k) => { if (typeof v0[k] === 'string') v0[k] = v0[k].trim(); });
-            const base = { id: 'u-' + Date.now(), by: who, src: P ? 'pt' : 'clin', when: stamp() };
-            if (topic === 'allergies') { const list = ((this.state.allergies || {})[pid] || []).concat([Object.assign(base, { name: v0.name, reaction: v0.reaction || '', kind: a0.kind || 'Allergy' })]);
-              this.setState({ healthLink:'',healthLinkMessage:'',allergies: Object.assign({}, this.state.allergies, { [pid]: list }), addForm: { open: false, vals: {}, kind: '' }, addErr: '' }); return; }
-            if (cfg.toggle) v0.kind = a0.kind || cfg.toggle.opts[0];
-            const list = ((this.state.uAdds || {})[pid] || []).concat([Object.assign(base, { topic, vals: v0 })]);
-            this.setState({ uAdds: Object.assign({}, this.state.uAdds, { [pid]: list }), addForm: { open: false, vals: {}, kind: '' }, addErr: '' }); } }; })(),
+            if(missing)return;
+            const id=a0.editId||'u-'+Date.now();
+            const save=linkedTo=>{
+              const base={id,by:who,src:P?'pt':'clin',when:stamp()};
+              const patch={...savedEntry(topic,id,!!a0.editId),addForm:{open:false,vals:{}},addErr:''};
+              if(topic==='allergies'){
+                patch.allergies=setPid('allergies',allergyEntries.filter(a=>a.id!==id).concat({...base,name:nm,reaction:v0.reaction||'',kind:a0.kind||'Allergy',linkedTo}));
+                patch.allergyReviews=setPid('allergyReviews',Object.fromEntries(Object.entries(allergyReviews).filter(([key])=>key!==id)));
+              }else patch.uAdds=setPid('uAdds',UADD.filter(u=>u.id!==id).concat({...base,topic,vals:{...v0,linkedTo}}));
+              this.setState(patch);
+            };
+            const old=localEntries(topic).find(a=>a.id===id),prior=old?.vals||old;
+            const unchanged=prior&&prior.name===nm&&prior.date===v0.date;
+            if(!P||!['allergies','vax'].includes(topic)||unchanged)return save(unchanged?prior.linkedTo||'':'');
+            additions.check(sourceRecord,topic,v0,save,()=>this.state.addForm===a0&&!window.HTT_PRIVACY?.ended);
+          } }; })(),
       suggLists: Object.keys(SUGG).map((id) => ({ id, opts: SUGG[id] })),
       sideBack: () => { if (this.state.rTab === 'details') this.setState({ rTab: 'meds' }); else if (this.state.sDet) {
         this.returnToEntry=this.sidebarOrigin;
@@ -4749,7 +4847,7 @@ class Component extends DCLogic {
       askClearAdded:()=>this.setState({clearAdded:true},()=>document.querySelector('.addition-actions button:last-child')?.focus()),
       cancelClearAdded:()=>this.setState({clearAdded:false}),
       deleteAdded:()=>{if(st.clearAdded)removeAddition();},
-      canEnterMed:P&&!deceased, showAddMedication:P&&!deceased&&formFor!=='__medication_list__', sidebarMedFormOpen:P&&!deceased&&formFor==='__medication_list__', openSidebarMedForm:()=>{
+      medNotes,canEnterMed:P&&!deceased, showAddMedication:P&&!deceased&&formFor!=='__medication_list__', sidebarMedFormOpen:P&&!deceased&&formFor==='__medication_list__', openSidebarMedForm:()=>{
         // Opening a new form supersedes the review's return scroll and focus.
         this.medicationPosition=null;
         this.setState({formFor:'__medication_list__',f:Object.assign({},BLANK,{addToHistory:true}),fErr:'',confPop:null,editPop:null,medReviewGuide:false});
@@ -4764,7 +4862,7 @@ class Component extends DCLogic {
       visitButtonLabel:'Questions for my next visit'+(questions.length?' · '+questions.length:''),
       visitPrivacy:st.remember?'Saved on this device until you delete it.':'Saved on this device until you sign out.',
       toggleVisitDraft:() => showVisitDraft(!this.state.visitDraftOpen),
-      visitMessage:st.visitMessage,shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareExpanded:{},shareNotices:{},reviewDismissed:{},shareStep:1,editingQuestion:null,shareSel:{...this.state.shareSel,patientVisits:false},shareOpen: !this.state.shareOpen,printSections:null,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
+      visitMessage:st.visitMessage,shareOpen: st.shareOpen, shareOpenStr: String(st.shareOpen), toggleShare: () => {if(!this.state.healthLinkBusy)this.setState({ visitDraftOpen:false,confirmClearVisit:false,visitSaved:false, otherSel:{},shareExpanded:{},shareNotices:{},reviewDismissed:{},shareStep:1,editingQuestion:null,shareSel:{...Object.fromEntries(Object.entries(this.state.shareSel).filter(([k])=>!isPersonal(k)))},shareOpen: !this.state.shareOpen,printSections:null,healthLink:'',healthLinkMessage:'',healthLinkManual:false });}, shareItems, shareCount: shareItems.length,
       canRemember:!!(P&&!deceased&&window.HTT_REMEMBER?.index(recordSource)),remember:!!st.remember,
       rememberMessage:st.rememberMessage||'',forgetAnswers:()=>this.forgetAnswers(),
       toggleRemember:e=>this.toggleRemember(e.target.checked),
@@ -4913,7 +5011,7 @@ class Component extends DCLogic {
       byLabel, f, fManual: !f.link, fErr: st.fErr, hasErr: !!st.fErr, linkOpts, stopOpts,
       defaultMedCondition:ALL.some(x=>x.key===secKey&&!x.unassigned)?secKey:'',
       medicationFormKey:pid+'|'+formFor+'|'+f.kind,
-      onMedicationUpdate:patch=>this.setState({f:Object.assign({},this.state.f,patch),fErr:''}),
+      onMedicationUpdate:patch=>this.setState({f:Object.assign({},this.state.f,patch,{dirty:true}),fErr:''}),
       fNonMedKind:f.kind !== 'Missing medicine' && f.kind !== 'Samples',
       contributionNameSuggestions: (() => {
         const medications = ['Ozempic (semaglutide)','Wegovy (semaglutide)','Mounjaro (tirzepatide)','Zepbound (tirzepatide)','Trulicity (dulaglutide)','Jardiance (empagliflozin)','Farxiga (dapagliflozin)','Metformin','Lisinopril','Losartan','Amlodipine','Atorvastatin','Rosuvastatin','Gabapentin','Levothyroxine','Ibuprofen','Acetaminophen','Aspirin','Omeprazole','Pantoprazole','Furosemide','Hydrochlorothiazide','Insulin glargine','Albuterol','Prednisone','Amoxicillin','Vitamin D','Turmeric'];
@@ -4954,7 +5052,10 @@ class Component extends DCLogic {
       fStopKind: f.kind === 'Why I stopped', fMedKind: f.kind === 'Missing medicine' || f.kind === 'Samples', fWhatLabel: kindLbl[f.kind][0], fWhatPh: kindLbl[f.kind][1],
       onLink: setF('link'), onName: setF('name'), onDose: setF('dose'), onSource: setF('source'), onStart: setF('start'), onStop: setF('stop'),
       onOff: setF('off', true), onNote: setF('note'), onCode: setF('code'), onKind: setF('kind'), onStopMed: setF('stopMed'), onApprox: setF('approx', true),
-      saveMed, savePat, saveCond, cancelForm: () => this.setState({ formFor: null, fErr: '' }),
+      saveMed, savePat, saveCond, cancelForm: () => {
+        const close=()=>this.setState({formFor:null,fErr:''});
+        if(this.state.f.dirty)additions.discard(close);else close();
+      },
       canAddCond: !P && !isBuild && formFor !== 'cond', showPatCondNote: P && !isBuild, condOpen: formFor === 'cond' && !P && !isBuild,
       openCond: () => this.setState({ formFor: 'cond', fErr: '', f: Object.assign({}, BLANK) }),
       fillNote:window.HTT_HEALTH_LINK?.fillNote,hasDetailFills:!!detailFills.length,

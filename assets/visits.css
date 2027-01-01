@@ -130,3 +130,12 @@ body:has(.visit-dialog[open]){overflow:hidden}
   .visit-dialog footer{gap:.25rem}
   .visit-dialog footer button{font-size:.85rem;min-height:2rem}
 }
+.entry-hint{display:block;padding:.55rem .7rem;border-radius:.55rem;background:var(--review-bg);color:var(--events-title);font-size:.9rem;line-height:1.4;margin:.35rem 0}
+.am-form .am-actions button:disabled,.htt-date-calendar button:disabled{background:var(--border)!important;color:var(--text-2)!important;cursor:default;border-color:var(--border)!important}
+.medication-list .medication-card:has(.entry-tools){outline:1px dashed var(--records);outline-offset:-1px}
+.extra-med,.entry-tools{background:white;padding:.6rem;overflow-wrap:anywhere;color:var(--text)}
+.entry-tools .visit-options{margin-top:.4rem;justify-content:flex-start}
+.entry-tools .visit-tag{margin:0}
+@media(prefers-reduced-motion:no-preference){
+  :is(.personal-visit,.entry-tools)[data-glow=yes]{animation:visit-glow 3s ease-out}
+}
