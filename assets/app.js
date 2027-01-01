@@ -1739,7 +1739,7 @@ class Component extends DCLogic {
         const link = fadeUnlinked ? (e.rel || {})[ctx] : ['doc'];
         const hosp = e.type === 'hosp', sel = selEv && selEv.id === e.id, left = pos(e.m), hid = ctx + '-' + e.id;
         const tip = ENC[e.type][0] + ' · ' + ML(e.m) + '\n' + e.name + '' + (hosp ? '\nLength: ' + e.stay : '') + (fadeUnlinked ? (link ? '\n' + (link[0] === 'doc' ? 'Linked to this condition in the record' : 'Suggested link (not documented)') : '\nNot linked to this condition') : '');
-        return Object.assign(dotBase(e.id, left, hosp ? 12 : 8, ENC[e.type][1], tip), { op: link ? (link[0] === 'sug' ? 0.7 : 1) : 0.3, border: sel ? '2px solid var(--text)' : '1.5px solid #fff', pick: pick(e.id, hid) }, hover(hid, left, tip));
+        return Object.assign(dotBase(e.id, left, hosp ? 12 : 8, ENC[e.type][1], tip), { visitKind:e.type, op: link ? (link[0] === 'sug' ? 0.7 : 1) : 0.3, border: sel ? '2px solid var(--text)' : '1.5px solid #fff', pick: pick(e.id, hid) }, hover(hid, left, tip));
       });
       return R({ domId:'row-'+ctx+'-acute-visits', label: T('Hospital, ER & urgent care', 'Visits'), ptEncSub: true, color: 'var(--text)', bg: '#FFFFFF', hasSub: false, sub: '', dots });
     };
@@ -2393,14 +2393,17 @@ class Component extends DCLogic {
     };
     const {legendRow,eventLegend,medicationLegend,labLegend,studyLegend,contributionLegend}=(()=>{
       const legendRow = entries => ({isLocalLegend:true,isLine:false,legendEntries:entries});
-      const item = (label,style,mark='')=>({label,style,mark,isVisit:label==='Visit',notVisit:label!=='Visit'});
+      const item = (label,style,mark='')=>({label,style,mark,notVisit:true});
       const swatch=(bg,border)=>'width:24px;height:10px;border-radius:4px;background:'+bg+';border:1px solid '+border;
       const circle=(bg,border)=>'width:12px;height:12px;border-radius:50%;background:'+bg+';border:1px solid '+border;
       const diamond=(bg,border)=>'width:10px;height:10px;border-radius:2px;transform:rotate(45deg);background:'+bg+';border:1px solid '+border;
-      const eventLegend = [
-        {...item('Visit','width:19px;height:19px'),isVisit:false,notVisit:true,kind:'event-visit'},
-        {...item('Condition milestone','width:19px;height:19px'),kind:'event-milestone'}
-      ];
+      // Both the condition cards and custom timelines use this clinician-only key.
+      const eventLegend = P ? [] : [{...legendRow([
+        ...['hosp','er','uc','doctor'].map(visitKind=>({
+          visitKind,label:visitKind==='doctor'?'Doctor visit':ENC[visitKind][0]
+        })),
+        {...item('Diagnosis record','width:24px;height:24px'),kind:'event-milestone'}
+      ]),sectionAccent:'events'}];
       const medicationLegendEntries = [
         item('Recorded supply / taking reported',swatch('var(--med-bar)','var(--med-bar-border)')),
         item('Discontinued / no longer taking',swatch('var(--med-stopped)','var(--med-stopped-border)')),
@@ -2639,7 +2642,7 @@ class Component extends DCLogic {
         group.segs=segments;group.h=Math.max(30,Math.max(1,lanes.length)*18+8+(keep?.orderCaption?18:0));
       }
       const eventEnd=displayRows.findIndex(r=>r.isSec||r.isMedicationEnd||r.isRecSec);
-      if(!P&&eventEnd>=0)displayRows.splice(eventEnd,0,legendRow(eventLegend));
+      if(eventEnd>=0)displayRows.splice(eventEnd,0,...eventLegend);
       const missingMeds = loadErrors(['MedicationRequest','MedicationDispense','MedicationAdministration']);
       if (missingMeds.length) {
         const index = displayRows.findIndex(row=>row.isSec);
@@ -2721,7 +2724,7 @@ class Component extends DCLogic {
     const eventRows=bRows.filter(r=>r.ptEncSub || String(r.label).startsWith('Condition milestones · ') || String(r.label).startsWith('Dx records · '));
     const medicineRows=bRows.filter(r=>r.medSourceName).sort((a,b)=>alphabeticMedicines(a.medSourceName,b.medSourceName));
     const recordRows=bRows.slice(1).filter(r=>!eventRows.includes(r)&&!medicineRows.includes(r));
-    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(eventRow),{...legendRow(eventLegend),sectionAccent:'events'}]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows,{...legendRow(medicationLegend(medicineRows)),sectionAccent:'medicines'}]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...withRecordLegends(recordRows)]:[])];
+    const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(eventRow),...eventLegend]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows,{...legendRow(medicationLegend(medicineRows)),sectionAccent:'medicines'}]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...withRecordLegends(recordRows)]:[])];
     const buildTable = { isCond: false, isBuildCard: true, showCardBody: true, name: st.savedOn ? (st.saved[pid].find((v) => v.id === st.savedOn) || {}).name || T('Your view', 'My custom timeline') : T('Your view', 'My custom timeline'),
       summary: T('Everything below shares one timeline. Items keep their own source, review status, and patient comments wherever they appear.', 'Everything below is on the same timeline, so you can see what happened before, during, and after.'),
       ckey:'build',showAddMedicationRow:false,histLabel:'+ Add medication',histOpen:st.histOpen==='build',histStr:String(st.histOpen==='build'),histEmpty:st.histOpen==='build'&&!MEDORDER.some(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())),histItems:st.histOpen==='build'?MEDORDER.slice().sort(alphabeticMedicines).filter(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())).map(n=>({name:n,status:MEDS[n].sub,statusColor:'var(--text-2)',under:MEDS[n].links.map(l=>condName(l.key)).join(' · '),action:has('med:'+n)?'Already here':'+ Add to this view',actionColor:has('med:'+n)?'var(--text-2)':'var(--link)',aria:'Add '+n+' to this view',pick:()=>{this.setState({sel:setPid('sel',[...new Set(this.state.sel[pid].concat('med:'+n))]),histOpen:null,histQ:'',savedOn:null})}})):[],toggleHist:()=>this.setState({histOpen:st.histOpen==='build'?null:'build',histQ:''}),rows: withSectionAxes(customRows,'build'), cardBorder: '0', showLabChips: false, chipGroups: [], showFooter: false, emptyNote: { show: sel.length === 0, text: T('Pick items above to build your timeline.', 'Choose information above to begin building your timeline.') }, flags: [] };

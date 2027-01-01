@@ -5769,3 +5769,31 @@ test('Personal condition refresh links only on approval and preserves local note
   assert.match(panel.querySelector('.personal-visit').textContent,/My notes.*Notes linked/);
   assert(!JSON.stringify(data.Condition).includes('My notes'));
 });
+
+test('Key health events has a five-symbol key only for clinicians on condition and custom timelines',async t=>{
+  const key='htt-views:'+encodeURIComponent('https://example.org/fhir|'+patient.id);
+  const storedChoices={[key]:JSON.stringify({dol:[{id:'events',name:'Saved events',sel:['cond:condition-diabetes','enc:er'],from:2020*12,to:2026*12+11}]})};
+  for(const clinician of [false,true]){
+    const {w,errors}=await open({clinician,storedChoices});
+    t.after(()=>w.close());
+    const d=w.document;
+    function check(){
+      assert(d.querySelector('[data-event-row]'));
+      const legends=[...d.querySelectorAll('[data-section-legend="events"]')];
+      assert(!d.querySelector('[data-legend-kind="event-visit"]'));
+      if(!clinician){assert.equal(legends.length,0);return}
+      assert(legends.length);
+      for(const legend of legends){
+        assert.deepEqual([...legend.children].map(el=>el.textContent.trim()),
+          ['Hospital stay','ER visit','Urgent care','Doctor visit','Diagnosis record']);
+        assert.deepEqual([...legend.querySelectorAll('.visit-icon')].map(el=>el.dataset.vkind),['hosp','er','uc','doctor']);
+        assert(legend.querySelector('[data-legend-kind="event-milestone"]'));
+      }
+    }
+    check();
+    await rememberClick(button(w,clinician?'Build custom view':'Build my own timeline'));
+    await rememberClick([...d.querySelectorAll('button')].find(b=>b.textContent.includes('Saved events')));
+    check();
+    assert.deepEqual(errors,[]);
+  }
+});
