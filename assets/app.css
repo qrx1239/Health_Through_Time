@@ -44,9 +44,13 @@
 
 body{margin:0;background:var(--page-bg)}
 button{font-family:inherit}
-.bar{position:absolute;top:7px;height:26px;border:0;border-radius:6px;cursor:pointer;padding:0 8px;font-size:12px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden}
+.bar{position:absolute;box-sizing:border-box;top:10px;height:34px;border:0;border-radius:17px;cursor:pointer;padding:0;font-size:15px;font-weight:700;line-height:1.2;text-overflow:ellipsis;text-align:left;white-space:nowrap;overflow:hidden}
 .dot{position:absolute;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;z-index:2;box-sizing:content-box}
-.tick{position:absolute;top:4px;height:32px;width:4px;margin-left:-3px;background:var(--selected-text);border:1px solid #fff;border-radius:2px;z-index:3;padding:0;cursor:pointer}
+/* Inset the text, never widen a short dispense interval to fit its padding. */
+.bar .dose-text{display:block;padding:0 10px;overflow:hidden;text-overflow:ellipsis}
+.bar[data-review="true"] .dose-text{padding-left:29px}
+.tlrow > div:has(>div>.bar){display:grid;align-items:center}
+.tick{position:absolute;box-sizing:border-box;top:7px;height:40px;width:4px;margin-left:-3px;background:var(--selected-text);border:1px solid #fff;border-radius:2px;z-index:3;padding:0;cursor:pointer}
 .chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--border);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px}
 .tip{position:absolute;z-index:20;background:var(--text);color:#fff;font-size:12px;line-height:1.45;padding:8px 10px;border-radius:8px;white-space:pre-line;width:max-content;max-width:260px;pointer-events:none;box-shadow:0 4px 12px rgba(16,24,40,0.25)}
 .sechead:focus-visible{outline:3px solid var(--review-text) !important;outline-offset:2px}
@@ -567,8 +571,20 @@ button{font-family:inherit}
 .dated-section-years { flex:1; min-width:0; height:22px; line-height:22px; position:relative;
   color:var(--text); font-size:13px; font-weight:800; letter-spacing:0;
   text-transform:none; font-variant-numeric:tabular-nums; }
-.dated-section-years > span { position:absolute; transform:translateX(-50%); white-space:nowrap;
+.axis-month,.axis-band { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+.axis-band { container:year / inline-size; display:flex; justify-content:center; }
+.dated-section-years > .axis-month,.dated-section-years > .axis-band > span {
   background:#FFFFFF; box-shadow:inset 0 0 0 1px var(--border); border-radius:4px; padding:0 4px; }
+/* Size each label against its clipped band, including the badge padding and a gap. */
+@container year (width < calc(4ch + 12px)){
+  .dated-section-years > .axis-band > span{padding-inline:2px}
+}
+@container year (width < calc(4ch + 6px)){
+  .axis-band > span{display:none}
+}
+@media(max-width:900px){
+  .tlscroll .dated-section-heading{min-width:620px}
+}
 @media(max-width:760px) {
   .dated-section-title { font-size:11px; letter-spacing:.02em; }
 }

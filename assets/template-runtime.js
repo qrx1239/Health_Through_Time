@@ -111,6 +111,18 @@
           group.items.map(o=>h('button',{type:'button',role:'menuitemradio',tabIndex:-1,
             value:o.v,'aria-checked':o.sel,onClick:choose},o.label))))));
   }
+  // A band can fit its label but still be partly off the scrollable phone viewport.
+  const yearEdges=window.IntersectionObserver && new IntersectionObserver(entries=>{
+    for(const {target,intersectionRect,boundingClientRect} of entries){
+      const clipped=intersectionRect.width>0 && intersectionRect.width<boundingClientRect.width-0.5;
+      target.style.visibility=clipped?'hidden':'';
+    }
+  },{threshold:[0,0.99,1]});
+  class YearLabel extends PComponent {
+    componentDidMount(){yearEdges?.observe(this.base)}
+    componentWillUnmount(){yearEdges?.unobserve(this.base)}
+    render({label}){return h('span',{},label)}
+  }
   function node(n, sc){
     if (n.t==='select' && n.a.id==='topicSel' && typeof HTMLElement.prototype.showPopover==='function') {
       const groups=n.c.filter(c=>c.t==='optgroup').map(g=>({
@@ -142,6 +154,12 @@
     }
     if(n.t==='htt-side-list')return recordList(sc);
     if(n.t==='htt-side-facts')return recordFacts(sc.sideFacts);
+    if(n.t==='htt-axis-label'){
+      const {left,label,band}=sc.yl;
+      const style={left:left+'%'};
+      if(!band)return h('span',{class:'axis-month',style},label);
+      return h('span',{class:'axis-band',style:{...style,width:band+'%'}},h(YearLabel,{label}));
+    }
     if(n.t==='htt-add-button'){
       const {kind,label,help,...attrs}=props(n,sc);
       return h('button',{...attrs,type:'button',class:'htt-add-button add-'+kind+'-inline',

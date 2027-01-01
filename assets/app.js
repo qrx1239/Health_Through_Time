@@ -1507,13 +1507,14 @@ class Component extends DCLogic {
       const every = SPAN <= 13 ? 1 : 3;
       for (let m = Math.ceil(rFrom); m <= rTo; m++) { const left = pos(m); if (m > rFrom) axisLines.push({ left, bg: m % 12 === 0 ? 'var(--grid-line)' : 'var(--page-bg)' }); if (m % every === 0) axisLabels.push({ left: Math.max(3, Math.min(97, left + 50 / SPAN)), label: MN[m % 12] + (m % 12 === 0 || m === rFrom ? ' ' + String(Math.floor(m / 12)).slice(2) : '') }); }
     } else {
-      const big = SPAN > 140;
-      for (let y = Math.ceil(rFrom / 12); y * 12 <= rTo; y++) {
-        if (big && y % 5 !== 0) continue;
-        // Use the label's centered position for its guide in every chart row.
-        const left = pos(y * 12);
-        axisLabels.push({ left, label: String(y) });
-        axisLines.push({ left, bg: 'var(--grid-line)' });
+      const step = SPAN > 140 ? 5 : 1;
+      const firstYear = Math.floor(rFrom / 12);
+      for (let y = firstYear - firstYear % step; y * 12 <= rTo; y += step) {
+        // Keep guides at calendar boundaries. Clip the label band to the displayed months.
+        if (y * 12 >= rFrom) axisLines.push({ left:pos(y * 12), bg:'var(--grid-line)' });
+        const start = pos(Math.max(rFrom, y * 12));
+        const end = pos(Math.min(rTo + 1, (y + step) * 12));
+        axisLabels.push({ left:(start + end) / 2, band:end - start, label:String(Math.max(y,firstYear)) });
       }
     }
 
@@ -2209,6 +2210,11 @@ class Component extends DCLogic {
       const segs = SEGS.map((s) => {
         const [id, a, b, label, kind, d] = s;
         const displaySig = kind === 'gap' ? '' : timelineDose(displayMed,label);
+        // Keep the full timeline dose beside the original directions, even on narrow bars.
+        const detail = det[id];
+        if(id===st.picked && displaySig && detail && !detail.l.some(([key])=>key==='Dose'||key==='Timeline dose')){
+          detail.l=[['Timeline dose',displaySig],...detail.l];
+        }
         const sm = d?.startMonth ?? MI(a[0], a[1]), em = d?.endMonth ?? (b ? MI(b[0], b[1]) : NOWM + 1);
         if (em < rFrom || (em===rFrom && sm<rFrom) || sm >= rTo + 1) return null;
         const left = Math.max(0, pos(sm)), right = Math.min(100, pos(em));
@@ -2238,8 +2244,8 @@ class Component extends DCLogic {
         const supplyColor = stoppedSupply ? 'var(--med-stopped)' : 'var(--med-bar)';
         const supplyInk = stoppedSupply ? 'var(--text-muted)' : 'var(--med-bar-text)';
         const supplyBorder = stoppedSupply ? '1px solid var(--med-stopped-border)' : '1px solid var(--med-bar-border)';
-        return Object.assign({ left, width, mid: Math.round((left + width / 2) * 10) / 10, needConf, dotBg, dotBorder, reviewMarkStyle: orderMark && d.directionsChange ? 'transform:rotate(-45deg);top:0;left:0' : 'top:0;left:0', padL: needConf ? 10 : 8, aria: tip.replace(/\n/g, ', ') + (needConf ? ', Needs your review' : ''),
-          pick: event => { pick(id)(event); if (canReview) this.setState({ confPop: ctx + '|' + name, editPop: null, cf: reviewDraft(name), cfErr: '', mTab: narrowNow()?'meds':'timeline' }); }, label: !orderMark && displaySig && width >= Math.max(4,displaySig.length * 0.95) ? displaySig : '', orderCaption: false, caption: displaySig, sourceName:name, sourceId:id, isSupply:(disp && !!d.hasSupply)||admin, isOrderMarker:orderMark, isDoseChange:orderMark&&!!d.directionsChange, isAdministration:admin, statusNotRecorded:neutral && !orderMark && !admin && !(disp && d.hasSupply) && !gap, markerStyle:orderMark ? (needConf && !d.directionsChange ? 'width:16px;height:16px;border-radius:50%;transform:translate(-50%,0);padding:0;min-width:0;overflow:visible' : d.directionsChange?'width:12px;height:12px;border-radius:2px;transform:translate(-50%,1px) rotate(45deg);padding:0;min-width:0':'width:12px;height:12px;border-radius:50%;transform:translate(-50%,1px);padding:0;min-width:0') : admin?'border-radius:4px':'', actualRight:right, captionAlign: left > 65 ? 'right: ' + (100-left) + '%; transform: translateX(-6px)' : 'left: ' + left + '%; transform: translateX(6px)', barTop:8,barHeight:22,barDisplay:'block',captionTop:8,
+        return Object.assign({ left, width, mid: Math.round((left + width / 2) * 10) / 10, needConf, dotBg, dotBorder, reviewMarkStyle: orderMark ? 'left:50%;transform:translate(-50%,-50%)'+(d.directionsChange?' rotate(-45deg)':'') : '', aria: tip.replace(/\n/g, ', ') + (needConf ? ', Needs your review' : ''),
+          pick: event => { pick(id)(event); if (canReview) this.setState({ confPop: ctx + '|' + name, editPop: null, cf: reviewDraft(name), cfErr: '', mTab: narrowNow()?'meds':'timeline' }); }, label: orderMark ? '' : displaySig, orderCaption: false, caption: displaySig, sourceName:name, sourceId:id, isSupply:(disp && !!d.hasSupply)||admin, isOrderMarker:orderMark, isDoseChange:orderMark&&!!d.directionsChange, isAdministration:admin, statusNotRecorded:neutral && !orderMark && !admin && !(disp && d.hasSupply) && !gap, markerStyle:orderMark ? (needConf && !d.directionsChange ? 'width:16px;height:16px;border-radius:50%;transform:translate(-50%,0);padding:0;min-width:0;overflow:visible' : d.directionsChange?'width:16px;height:16px;border-radius:2px;transform:translate(-50%,0) rotate(45deg);padding:0;min-width:0;overflow:visible':'width:12px;height:12px;border-radius:50%;transform:translate(-50%,1px);padding:0;min-width:0') : '', actualRight:right, captionAlign: left > 65 ? 'right: ' + (100-left) + '%; transform: translateX(-6px)' : 'left: ' + left + '%; transform: translateX(6px)', barDisplay:'block',captionTop:8,
           shadow: (near(sm) || (b && near(em))) ? '0 0 0 2px #fff, 0 0 0 5px ' + BRICK : 'none',
           bg: orderMark && needConf && !d.directionsChange ? 'var(--review-bg)' : orderMark && d.directionsChange ? 'var(--review-bg)' : admin ? 'var(--med-bar)' : disp&&d.hasSupply ? supplyColor : orderMark ? 'var(--page-bg)' : gap ? 'repeating-linear-gradient(45deg,var(--border) 0 4px,#fff 4px 8px)' : neutral ? 'var(--border)' : man ? (active ? 'var(--med-bar)' : 'var(--med-stopped)') : active ? 'var(--med-bar)' : 'var(--med-stopped)',
           fg: orderMark&&d.directionsChange ? 'var(--review-ink)' : admin ? 'var(--selected-text)' : disp&&d.hasSupply ? supplyInk : orderMark ? 'var(--text-2)' : neutral ? 'var(--text-2)' : active ? 'var(--med-bar-text)' : 'var(--text-muted)', border: orderMark && needConf && !d.directionsChange ? '1px solid var(--review-text)' : orderMark&&d.directionsChange ? '1px solid var(--review-text)' : admin ? '1px solid var(--med-bar-border)' : disp&&d.hasSupply ? supplyBorder : orderMark ? '1px solid var(--text-muted)' : gap ? (AV ? '2px solid var(--link)' : '1px solid var(--med-stopped-border)') : AV ? '2px solid var(--link)' : pe ? '2px solid var(--link)' : neutral ? '1px solid var(--med-stopped-border)' : man ? (active ? '2px dashed var(--med-bar-border)' : '2px dashed var(--med-stopped-border)') : active ? '1px solid var(--med-bar-border)' : '1px solid var(--med-stopped-border)' }, hover(ctx + '-' + id, left + width / 2, tip + (needConf ? '\nSome medication information needs your review. Click here to review or update it.' : '')));
@@ -2257,7 +2263,7 @@ class Component extends DCLogic {
           const left = pos(NOWM);
           if(left>=0 && left<=100) {
             const tip = name+'\nDose: '+(timelineDose(displayMed,PE.dose)||'Not recorded')+'\nDirections: '+(PE.dose||'Not recorded');
-            segs.push(Object.assign({left,width:0,mid:left,needConf:false,padL:0,label:'',orderCaption:true,caption:PE.status==='stopped'?'Stopped':(timelineDose(displayMed,PE.dose)||'Updated'),reportedCaption:true,captionAlign:'right: '+(100-left)+'%; transform: translateX(-6px)',bg:PE.status==='stopped'?'var(--med-stopped)':'var(--confirmed-bg)',fg:PE.status==='stopped'?'var(--text-2)':'var(--confirmed-text)',border:PE.status==='stopped'?'1px solid var(--med-stopped-border)':'1px solid var(--confirmed-text)',shadow:'none',pick:pick(id),hideBar:true,barDisplay:'none',barTop:8,barHeight:22,captionTop:8},hover(id,left,tip)));
+            segs.push(Object.assign({left,width:0,mid:left,needConf:false,label:'',orderCaption:true,caption:PE.status==='stopped'?'Stopped':(timelineDose(displayMed,PE.dose)||'Updated'),reportedCaption:true,captionAlign:'right: '+(100-left)+'%; transform: translateX(-6px)',bg:PE.status==='stopped'?'var(--med-stopped)':'var(--confirmed-bg)',fg:PE.status==='stopped'?'var(--text-2)':'var(--confirmed-text)',border:PE.status==='stopped'?'1px solid var(--med-stopped-border)':'1px solid var(--confirmed-text)',shadow:'none',pick:pick(id),hideBar:true,barDisplay:'none',captionTop:8},hover(id,left,tip)));
           } else if(latest)latest.orderCaption=!!latest.caption;
         }
       }
@@ -2297,6 +2303,37 @@ class Component extends DCLogic {
       outR.hasSub = false; outR.subEdit = false; outR.subPlain = false; outR.hasTags = false; outR.tags = [];
       return outR;
     };
+
+    // Use the same dose lanes for grouped records and Build my view. Point events
+    // have no duration, so reserve a separate strip below the dose intervals.
+    function layoutMedicine(group){
+      const segments=group.segs.slice().sort((a,b)=>a.left-b.left || b.width-a.width);
+      const lanes=[], markers=[];
+      const height=34, pitch=height+6;
+      for(const seg of segments){
+        if(seg.hideBar)continue;
+        if(seg.isOrderMarker){markers.push(seg);continue}
+        let lane=lanes.findIndex(right=>right<=seg.left+0.01);
+        if(lane<0)lane=lanes.length;
+        lanes[lane]=seg.actualRight ?? seg.left+seg.width;
+        seg.barTop=10+lane*pitch;
+      }
+      const markerTop=10+lanes.length*pitch;
+      for(const seg of markers)seg.barTop=markerTop+2;
+      const notesTop=markerTop+(markers.length?26:0);
+      for(const dot of group.dots)dot.top=notesTop;
+      const captionTop=notesTop+(group.dots.length?26:0);
+      // Retain only one order/report callout for a row, with supply SIGs printed inside sufficiently wide bars.
+      // A visible dose label in a nearby documented span makes a second change caption redundant.
+      for(const seg of segments){if(seg.isDoseChange && segments.some(other=>other!==seg && other.isSupply && other.label && other.caption===seg.caption && other.left>=seg.left-0.6 && other.left<=seg.left+3))seg.orderCaption=false;}
+      const captions=segments.filter(x=>x.orderCaption);
+      const keep=captions.filter(x=>x.reportedCaption).pop() || captions[captions.length-1];
+      captions.forEach(x=>{x.orderCaption=x===keep;});
+      if(keep && group.medHasSupply && !keep.reportedCaption && !keep.isDoseChange)keep.orderCaption=false;
+      for(const seg of segments)seg.captionTop=captionTop;
+      group.segs=segments;
+      group.h=Math.max(54,captionTop+(keep?.orderCaption?26:0)+4);
+    }
 
     // condition tables
     const openKey = P ? 'openPt' : 'open';
@@ -2640,27 +2677,8 @@ class Component extends DCLogic {
           group.removeView=()=>{const current=this.state.hidden[pid] || {};this.setState({hidden:setPid('hidden',Object.assign({},current,{[s.key]:[...new Set((current[s.key]||[]).concat(names.map(n=>'med:'+n)))]}))});};
           group.removeAria='Remove '+group.label+' from this view';
         }
-        // Separate genuinely overlapping regimens into lanes; never hide a recorded fill or invent dates.
-        const lanes=[];
-        const segments=group.segs.slice().sort((a,b)=>a.left-b.left || b.width-a.width);
-        for(const seg of segments){
-          if(seg.hideBar){seg.lane=0;seg.barDisplay='none';continue;}
-          const start=seg.left,end=Math.max(start+0.6,seg.actualRight ?? start+seg.width);
-          let lane=lanes.findIndex(right=>right<=start+0.01);
-          if(lane<0)lane=lanes.length;
-          lanes[lane]=end;seg.lane=lane;
-          seg.barTop=4+lane*18;seg.barHeight=14;
-        }
-        // Retain only one order/report callout for a row, with supply SIGs printed inside sufficiently wide bars.
-        // A visible dose label in a nearby documented span makes a second change caption redundant.
-        for(const seg of segments){if(seg.isDoseChange && segments.some(other=>other!==seg && other.isSupply && other.label && other.caption===seg.caption && other.left>=seg.left-0.6 && other.left<=seg.left+3))seg.orderCaption=false;}
-        const captions=segments.filter(x=>x.orderCaption);
-        const keep=captions.filter(x=>x.reportedCaption).pop() || captions[captions.length-1];
-        captions.forEach(x=>{x.orderCaption=x===keep;});
-        if(keep && group.medHasSupply && !keep.reportedCaption && !keep.isDoseChange)keep.orderCaption=false;
-        for(const seg of segments){if(seg.barTop==null)seg.barTop=4; if(seg.barHeight==null)seg.barHeight=14;seg.captionTop=4+Math.max(1,lanes.length)*18;}
-        group.segs=segments;group.h=Math.max(30,Math.max(1,lanes.length)*18+8+(keep?.orderCaption?18:0));
       }
+      displayRows.filter(row=>row.medSourceName).forEach(layoutMedicine);
       const eventEnd=displayRows.findIndex(r=>r.isSec||r.isMedicationEnd||r.isRecSec);
       if(eventEnd>=0)displayRows.splice(eventEnd,0,...eventLegend);
       const missingMeds = loadErrors(['MedicationRequest','MedicationDispense','MedicationAdministration']);
@@ -2744,6 +2762,7 @@ class Component extends DCLogic {
 
     const eventRows=bRows.filter(r=>r.ptEncSub || r.isDiagnosisRow);
     const medicineRows=bRows.filter(r=>r.medSourceName).sort((a,b)=>alphabeticMedicines(a.medSourceName,b.medSourceName));
+    medicineRows.forEach(layoutMedicine);
     const recordRows=bRows.slice(1).filter(r=>!eventRows.includes(r)&&!medicineRows.includes(r));
     const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(eventRow),...eventLegend]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows,{...legendRow(medicationLegend(medicineRows)),sectionAccent:'medicines'}]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...withRecordLegends(recordRows)]:[])];
     const buildTable = { isCond: false, isBuildCard: true, showCardBody: true, name: st.savedOn ? (st.saved[pid].find((v) => v.id === st.savedOn) || {}).name || T('Your view', 'My custom timeline') : T('Your view', 'My custom timeline'),

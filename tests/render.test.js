@@ -5881,3 +5881,45 @@ test('Condition timeline add buttons use shared controls and keep patient record
     assert.equal(d.querySelector('[data-topic="'+topic+'"] .topic-check').getAttribute('aria-checked'),'false');
   }
 });
+
+test('Timeline years center on clipped bands while guides stay at January and dose markers clear bars',async t=>{
+  const {w,errors}=await eleanorStoryAt('2027-01-15T12:00:00Z');
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const card=w.document.querySelector('.htt-timeline-card');
+  const axes=card.querySelectorAll('.dated-section-years');
+  assert(axes.length>=3);
+  for(const axis of axes){
+    const labels=[...axis.querySelectorAll('.axis-band')];
+    assert.deepEqual(labels.map(e=>e.textContent),['2022','2023','2024','2025','2026','2027']);
+    assert.equal(parseFloat(labels[0].style.left),18.3/2);
+    assert(Math.abs(parseFloat(labels[1].style.left)-28.3)<0.001);
+    assert.equal(parseFloat(labels.at(-1).style.left),(98.3+100)/2);
+  }
+  const bar=card.querySelector('.bar[aria-label^="Furosemide"]');
+  const plot=bar.parentElement.parentElement;
+  assert.equal(plot.firstElementChild.style.left,'18.3%');
+  const diamond=[...plot.querySelectorAll('.bar')].find(b=>b.style.transform.includes('rotate'));
+  assert(diamond);
+  assert(parseFloat(diamond.style.top)>parseFloat(bar.style.top)+34);
+  assert.match(bar.getAttribute('aria-label'),/Dose: 40 mg/);
+  const short=card.querySelector('.bar[aria-label^="Spironolactone"]');
+  short.click();await settle();
+  const panel=w.document.querySelector('#sidecard').textContent;
+  assert.match(panel,/Timeline dose +12\.5 mg/);
+  assert.match(panel,/Take half a tablet daily/);
+  button(w,'Last year').click();await settle();
+  assert.equal(card.querySelectorAll('.dated-section-years')[0].querySelectorAll('.axis-month').length,12);
+});
+
+test('Long timelines center labels within five-year groups',async t=>{
+  const data={Condition:[{...input.Condition[0],recordedDate:'2000-01-01'}],
+    Observation:[{...input.Observation[0],effectiveDateTime:'2024-12-01'}]};
+  const {w,errors}=await open({data,beforeStart:w=>{
+    w.Date=class extends w.Date {constructor(...args){super(...(args.length?args:[Date.UTC(2024,11,15)]))}};
+  }});
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  button(w,'All time').click();await settle();
+  const labels=[...w.document.querySelector('.dated-section-years').querySelectorAll('.axis-band')];
+  assert.deepEqual(labels.map(l=>[l.textContent,l.style.left]),[
+    ['2000','10%'],['2005','30%'],['2010','50%'],['2015','70%'],['2020','90%']]);
+});
