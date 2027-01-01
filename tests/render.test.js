@@ -1840,13 +1840,26 @@ test('Rotation tip belongs to the timeline and stays dismissed while navigating'
  }finally{dom.window.close();}
 });
 
-async function storyCase(sample='eleanor',clinician=false){
+async function storyCase(sample='eleanor',clinician=false,beforeStart){
   const data={};
   for(const {resource:r} of require('../assets/cases/'+sample+'.json').entry)(data[r.resourceType]??=[]).push(r);
-  return open({data,patientRecord:data.Patient[0],clinician});
+  return open({data,patientRecord:data.Patient[0],clinician,beforeStart});
 }
+
+// Eleanor's two initial medication orders are dated Jan 1, 2022.
+// Anchor only the date-sensitive story tests, inside their own browser window.
+function eleanorStoryAt(iso='2026-12-20T12:00:00Z'){
+  const clock=Date.parse(iso);
+  return storyCase('eleanor',false,w=>{
+    w.Date=class extends w.Date {
+      constructor(...args){super(...(args.length?args:[clock]));}
+      static now(){return clock;}
+    };
+  });
+}
+
 test('Read my story groups changes and compares only the chosen period',async()=>{
-  const {w,errors}=await storyCase();
+  const {w,errors}=await eleanorStoryAt();
   try{
     const d=w.document;
     button(w,'Read my story').click();await settle();
@@ -1860,6 +1873,23 @@ test('Read my story groups changes and compares only the chosen period',async()=
     assert.doesNotMatch(d.querySelector('#sidecard').textContent,/✦ Story|Connections worth exploring|Looking ahead|How your treatment changed|Other tests in your records|How your health has changed|better overall|Eleanor/);
     assert.equal(panel.querySelector('.rs-year strong').textContent,'2022');
     assert(w.HTT_RECORD.patientData.conds.flatMap(c=>c.history||[]).flatMap(h=>h.entries).some(e=>e.detail?.startsWith('Eleanor needed to stop halfway')));
+    assert.deepEqual(errors,[]);
+  }finally{w.close();}
+});
+
+test('Read my story moves the five-year window forward in January and keeps older orders in All time',async()=>{
+  const {w,errors}=await eleanorStoryAt('2027-01-15T12:00:00Z');
+  try{
+    const d=w.document;
+    button(w,'Read my story').click();await settle();
+    assert.match(d.querySelector('.rs-period').textContent,/Feb 2022 – Jan 2027/);
+    const groupedOrders=()=>[...d.querySelectorAll('.rs-drug')].map(b=>b.textContent);
+    assert(!groupedOrders().includes('carvedilol'));
+    assert(!groupedOrders().includes('furosemide'));
+    d.querySelector('.rs-toggle').click();await settle();
+    [...d.querySelectorAll('.rs-menu button')].find(b=>b.textContent==='All time').click();await settle();
+    assert(groupedOrders().includes('carvedilol'));
+    assert(groupedOrders().includes('furosemide'));
     assert.deepEqual(errors,[]);
   }finally{w.close();}
 });
@@ -1886,7 +1916,7 @@ test('All three patients can open each timeline story and return to the story li
 });
 
 test('Story time menu closes and keeps presets and custom dates in sync with the timeline',async()=>{
-  const {w,errors}=await storyCase();
+  const {w,errors}=await eleanorStoryAt();
   try{
     const d=w.document,find=s=>d.querySelector(s);
     button(w,'Read my story').click();await settle();
@@ -1919,7 +1949,7 @@ test('Story time menu closes and keeps presets and custom dates in sync with the
 });
 
 test('Story events open existing visit, milestone and medication details',async()=>{
-  const {w,errors}=await storyCase();
+  const {w,errors}=await eleanorStoryAt();
   try{
     const d=w.document;
     button(w,'Read my story').click();await settle();
