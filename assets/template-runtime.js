@@ -136,6 +136,40 @@
         h('span',{id:this.helpId,class:'htt-add-help'},help));
     }
   }
+  // The sideways scroller is the sticky containing block, so express the
+  // viewport top in its coordinates. Each section bounds its own header.
+  class TimelineScroll extends PComponent {
+    componentDidMount(){
+      this.sync=()=>{
+        const box=this.base.getBoundingClientRect();
+        const offset=Math.max(0,Math.min(box.height,-box.top));
+        this.base.style.setProperty('--pin',offset+'px');
+        for(const title of this.base.querySelectorAll('.calendar-heading')){
+          const stuck=offset>0&&Math.abs(title.getBoundingClientRect().top)<1;
+          title.classList.toggle('pinned',stuck);
+        }
+      };
+      window.addEventListener('scroll',this.sync,{passive:true});
+      window.addEventListener('resize',this.sync);
+      this.sync();
+    }
+    componentDidUpdate(){this.sync()}
+    componentWillUnmount(){
+      window.removeEventListener('scroll',this.sync);
+      window.removeEventListener('resize',this.sync);
+    }
+    render({attrs,children}){return h('div',attrs,children)}
+  }
+  function detailHeading({tone,label,title}){
+    const icon={events:'stethoscope',medicines:'pill',records:'memo'}[tone];
+    return h('header',{class:'detail-heading','data-tone':tone},
+      h('small',{},label),h('h2',{},h('img',{src:'./assets/icons/'+icon+'_3d.png',alt:'',width:20,height:20}),title));
+  }
+  function todayLine(today,header=false){
+    if(!today)return null;
+    return h('span',{class:'today-line','aria-hidden':true,style:{left:today.left+'%'}},
+      header&&h('span',{title:'Today, '+today.label,style:today.left<10?{left:'3px',right:'auto'}:{}},'Today'));
+  }
   class CalendarHeader extends PComponent {
     componentDidMount(){
       if(window.ResizeObserver){
@@ -161,6 +195,7 @@
             style:{'--tick':(m%12?14-m%12:18)+'px'},'data-jan':m%12===0?'yes':null,
             onMouseEnter:()=>highlight(i,true),onMouseLeave:()=>highlight(i,false),onFocus:()=>highlight(i,true),onBlur:()=>highlight(i,false),
             onClick:()=>cal.selectMonth(m,card)},h('span',{'aria-hidden':true,style:{left:i<3?'0':i>=ticks.length-3?'auto':'50%',right:i>=ticks.length-3?'0':'auto',transform:i<3||i>=ticks.length-3?'none':'translateX(-50%)'}},label)))),
+          todayLine(cal.today,true),
           s&&h('button',{type:'button',class:'period-chip'+(s.stay?' hospital':''),style:{left:'clamp('+(s.stay?110:48)+'px,'+(s.left+s.width/2)+'%,calc(100% - '+(s.stay?110:48)+'px))'},
             onClick:cal.clearPeriod,'aria-label':'Clear '+s.label},s.label+' ×')));
     }
@@ -228,6 +263,18 @@
       return out;
     }
     if (n.t === 'sc-if'){ var w = (n.a.value || '').match(WHOLE); var c = w ? lookup(w[1], sc) : n.a.value; return c ? kids(n.c, sc) : null; }
+    if(n.t==='sc-for'&&sc.calendar&&n.a.as==='row'&&n.a.list==='{{sec.rows}}'){
+      const groups=[];
+      for(const row of sc.sec.rows){
+        if(!groups.length||row.isEventSec||row.isSec||row.isRecSec)groups.push([]);
+        const children=groups.at(-1);
+        if(row.emptyPeriod){
+          children.push(h('div',{class:'empty-period','data-section-accent':row.sectionAccent},
+            'Nothing recorded in this time frame. ',h('button',{type:'button',class:'linkbtn',onClick:sc.calendar.allTime},'Show all time')));
+        }else children.push(...kids(n.c,Object.assign(Object.create(sc),{row})));
+      }
+      return groups.map(children=>h('div',{class:'timeline-section'},children));
+    }
     if (n.t === 'sc-for'){ var lw = (n.a.list || '').match(WHOLE), list = lw ? lookup(lw[1], sc) : null, as = n.a.as || 'item', out2 = [];
       if (list && list.length) for (var i = 0; i < list.length; i++){ var s2 = Object.create(sc); s2[as] = list[i]; s2.$index = i; out2.push.apply(out2, kids(n.c, s2)); }
       return out2; }
@@ -245,6 +292,8 @@
     const cal=sc.calendar;
     if(cal){
       const cls=n.a?.class;
+      if(cls==='tlscroll')return h(TimelineScroll,{attrs:props(n,sc)},kids(n.c,sc));
+      if(cls==='sidescroll'&&cal.header)return h('div',props(n,sc),detailHeading(cal.header),kids(n.c,sc));
       if(cls==='dot'){
         const attrs=props(n,sc);
         attrs.style+=';--dot-left:'+sc.dt.left+'%';
@@ -261,7 +310,7 @@
           const i=Math.floor((e.clientX-box.left)*cal.ticks.length/box.width);
           if(cal.ticks[i])cal.selectMonth(cal.ticks[i].m,sc.sec.ckey);
         }},kids(n.c,sc),s&&h('span',{'aria-hidden':true,class:'period-band'+(s.stay?' hospital':''),style:{left:s.left+'%',width:s.width+'%'}}),
-        sc.row.prior&&h('button',{type:'button',class:'prior-date',onClick:sc.row.prior.pick},sc.row.prior.label));
+        todayLine(cal.today),sc.row.prior&&h('button',{type:'button',class:'prior-date',onClick:sc.row.prior.pick},sc.row.prior.label));
       }
       if(n.a?.id==='sidecard'){
         const back=cal.period?.detail, stay=sc.milestone?.visit?.type==='hosp';

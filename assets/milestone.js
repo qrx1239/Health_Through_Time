@@ -74,7 +74,7 @@
     }
     return out;
   }
-  function visitDetails({event,patient,record,plainNote=text=>text,fallbackDate}){
+  function visitDetails({event,patient,record,plainNote=text=>text,patientDate,fallbackDate}){
     const origin=row=>record?.shareSource.origin(row)?.resource;
     const raw=origin(event)||{},hospital=event.type==='hosp';
     const office=event.kind==='Encounter';
@@ -86,6 +86,7 @@
       dates=(start.slice(0,7)===end.slice(0,7)?format(start)+'–'+Number(end.slice(8))+', '+end.slice(0,4):
         format(start,{year:start.slice(0,4)===end.slice(0,4)?undefined:'numeric'})+' – '+format(end,{year:'numeric'}));
     }
+    if(patientDate&&start)dates=patientDate(start,end);
     const reasons=[...(raw.reasonCode||[]).map(r=>r.text||r.coding?.[0]?.display),...(raw.reasonReference||[]).map(r=>r.display)].filter(Boolean);
     if(!record&&event.name)reasons.push(event.name);
     const stays=hospital?[]:patient.acute.filter(e=>e.type==='hosp'&&origin(e));
@@ -114,7 +115,7 @@
       for(const item of excerpts([{text:plain}],visitSymptoms)){
         if(seen.has(item.sentence))continue;
         seen.add(item.sentence);
-        symptoms.push({...item,date:format(date)});
+        symptoms.push({...item,date:patientDate?patientDate(date):format(date)});
       }
       if(date===end)for(const line of directions(plain))instructions.add(line);
     }
@@ -124,7 +125,7 @@
       next:next&&stays.find(e=>origin(e).id===next.id)?.id,
       place:raw.serviceProvider?.display||raw.location?.find(x=>x.location?.display)?.location.display||record?.sourceName||event.place,
       doctors:(raw.participant||[]).map(x=>x.individual).filter(x=>x?.display&&!/Patient|RelatedPerson/.test(x.reference||'')).map(x=>x.display),
-      diagnoses:diagnoses.sort((a,b)=>a.rank-b.rank),symptoms,instructions:[...instructions],discharge:end&&format(end)};
+      diagnoses:diagnoses.sort((a,b)=>a.rank-b.rank),symptoms,instructions:[...instructions],discharge:end&&(patientDate?patientDate(end):format(end))};
   }
   function activity(name,detail){
     if(!/rheumatoid arthritis/i.test(name))return;

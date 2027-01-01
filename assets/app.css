@@ -1924,3 +1924,30 @@ details[open]>.question-banner::after {content:'▾'}
 
 .pv[data-patient-view=true] .calendar-heading .month-ticks button:focus-visible{background:transparent!important;color:var(--section-ink)!important}
 .period-panel h2:focus,.stay-panel h2:focus{outline:none}
+
+/* The native sticky position stays within each section during sideways scrolling. */
+.timeline-section{position:relative;display:flow-root}
+.timeline-section .calendar-heading{position:sticky;top:var(--pin,0);z-index:10}
+.timeline-section .calendar-heading.pinned{box-shadow:inset 5px 0 var(--heading-accent),0 4px 6px color-mix(in srgb,var(--text) 17%,transparent)}
+.timeline-section .dated-section-title{overflow-wrap:anywhere;padding-right:1px;letter-spacing:-.04em}
+.timeline-section .dated-section-title img{flex:none}
+.timeline-section .timeline-track{scroll-margin-top:60px}
+.timeline-section .tip{z-index:14;pointer-events:none}
+.timeline-section [data-section-legend]{min-width:916px;box-sizing:border-box}
+.detail-heading{flex:none;padding:11px 13px;border-left:6px solid var(--detail-accent);background:var(--detail-tint);border-radius:7px}
+.detail-heading[data-tone=events]{--detail-accent:var(--events-title);--detail-tint:var(--events-tint)}
+.detail-heading[data-tone=medicines]{--detail-accent:var(--meds);--detail-tint:var(--meds-tint)}
+.detail-heading[data-tone=records]{--detail-accent:var(--records);--detail-tint:var(--records-tint)}
+.detail-heading small{display:block;font-size:.75rem;font-weight:800;text-transform:uppercase;color:var(--detail-accent);letter-spacing:.04em}
+.detail-heading h2{display:flex;gap:8px;align-items:center;font-size:1.1875rem;line-height:1.23;color:var(--text);margin:4px 0 0;font-weight:700;overflow-wrap:anywhere}
+.detail-heading img{flex:none}
+#sidecard:has(.stay-panel) .sidebar-back{margin:0;padding:0;background:var(--card-bg)}
+#sidecard:has(.stay-panel) .sidebar-back button{color:var(--link)}
+.today-line{position:absolute;inset-block:0;border-left:2px dashed var(--primary);z-index:6;pointer-events:none}
+.today-line span{position:absolute;bottom:1px;right:3px;background:var(--card-bg);border-radius:4px;color:var(--text);padding:0 3px;font:700 11px/14px system-ui;pointer-events:auto}
+.timeline-track:has(.today-line) .lab-latest-value{z-index:7;paint-order:stroke fill;-webkit-text-stroke:3px var(--card-bg)}
+.empty-period{margin:0 16px;padding:12px 16px;border-left:5px solid var(--section-fill);font-size:15px;color:var(--text-muted)}
+.empty-period[data-section-accent=events]{border-color:var(--events-title)}
+.empty-period button{color:var(--link);font:inherit;font-weight:700;text-decoration:underline}
+.detail-heading[data-tone=medicines] small{color:color-mix(in srgb,var(--meds) 90%,var(--text))}
+.pv[data-patient-view=true] .tlscroll .timeline-section :is(.dated-section-title,.rowlbl){width:max(190px,7rem)!important}

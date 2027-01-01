@@ -388,7 +388,7 @@ test('preview and QR document match sidebar order details without sharing past o
   assert.doesNotMatch(documentText,/Medication information is based on|An active prescription does not necessarily/);
   assert.match(documentText,/<td><span [^>]*>Fill data unavailable<\/span><\/td>/);
   assert.doesNotMatch(documentText,/Past medicine/);
-  assert.match(preview,/Order status — Active · Written 04\/09\/2026/);
+  assert.match(preview,/Order status — Active · Written Apr 9, 2026/);
   assert.match(preview,/Order status — Active · Date not recorded/);
   assert.doesNotMatch(preview,/Past medicine/);
   assert.deepEqual(errors,[]);dom.window.close();
@@ -769,13 +769,13 @@ test('order review distinguishes different strengths, competing directions and p
     if(i===2)assert.match(qr,/Fill data unavailable.*Fill data unavailable.*Confirm with patient/s);
     if(i===3)assert.doesNotMatch(qr,/Old directions/);
     if(i===0){
-      assert.match(preview.textContent,/02\/08\/2026/);
-      assert.match(preview.textContent,/04\/19\/2026/);
+      assert.match(preview.textContent,/Feb 8, 2026/);
+      assert.match(preview.textContent,/Apr 19, 2026/);
     }
     if(i===2)assert.match(preview.textContent,/2 active orders/);
     for(const text of [sidebar,preview.textContent]){
       if(i===0){assert.match(text,/Multiple strengths/);}
-      if(i===1){assert.match(text,/Different directions/);assert.match(text,/01\/21\/2026 — Take 1 tablet daily/);assert.match(text,/05\/02\/2026 — Take 2 tablets daily/);}
+      if(i===1){assert.match(text,/Different directions/);assert.match(text,/Jan 21, 2026 — Take 1 tablet daily/);assert.match(text,/May 2, 2026 — Take 2 tablets daily/);}
       if(i===2){assert.match(text,/Possible duplicate/);}
       if(i===3)assert.doesNotMatch(text,/Multiple strengths|Different directions|Possible duplicate|Old directions/);
     }
@@ -1167,8 +1167,8 @@ test('lab sidebar and preview explain comparisons while IPS lists concise result
       assert(view.includes(warning),view.slice(0,450));
       assert.doesNotMatch(view,/No trend shown/i);
       if (warning==='Result may still change' || warning==='The unit is missing') assert.match(view,/with past results/);
-      assert(view.includes('05/12/2026'));
-      if(warning!=='Corrected')assert(view.includes('02/07/2026'));
+      assert(view.includes('May 12, 2026'));
+      if(warning!=='Corrected')assert(view.includes('Feb 7, 2026'));
       if(warning==='Different units')assert(view.includes('5.3 mmol/L')&&view.includes('92 mg/dL'));
     }
     assert.deepEqual(errors,[]);dom.window.close();
@@ -1999,8 +1999,8 @@ test('Teaching timeline draws matching lab symbols and connects each visible sam
   assert(w.HTT_RECORD.patientData.labs[0].noTrend);
   button(w,'Expand all').click();await settle();
   const readings=[...d.querySelectorAll('.tlrow .dot')].map(el=>el.getAttribute('aria-label')||'');
-  for(const measurement of ['Systolic blood pressure, 120 mmHg','Diastolic blood pressure, 70 mmHg'])
-    assert(readings.some(label=>label.startsWith(measurement+', 11/10/2026')),measurement);
+  for(const measurement of ['Systolic blood pressure · 120 mmHg','Diastolic blood pressure · 70 mmHg'])
+    assert(readings.some(label=>label.startsWith(measurement+' · Nov 10, 2026')),measurement);
   assert.deepEqual(errors,[]);
  }finally{dom.window.close();}
 });
@@ -2075,7 +2075,7 @@ test('oncology blood pressure shows systolic results and keeps unmeasured diasto
     d.querySelector('.test-picker-toggle').click();await settle();
     const choice=[...d.querySelectorAll('.test-picker-results .test-choice')].find(el=>el.textContent.includes('Systolic blood pressure'));
     choice.querySelector('input').click();await settle();
-    assert([...d.querySelectorAll('.tlrow .dot')].some(el=>el.getAttribute('aria-label')?.includes('Systolic blood pressure, 134 mmHg')));
+    assert([...d.querySelectorAll('.tlrow .dot')].some(el=>el.getAttribute('aria-label')?.includes('Systolic blood pressure · 134 mmHg')));
     let doc;
     w.HTT_HEALTH_LINK.create=async(id,sections)=>{
       doc=w.HTT_HEALTH_LINK.bundle(id,sections);return 'https://example.org/test';
@@ -2115,7 +2115,7 @@ test('A dated lab marker opens the complete series with the right topic and comp
  const {dom,w,errors}=await open({data,patientRecord:data.Patient[0]});
  try{
   const d=w.document;
-  d.querySelector('[aria-label^="NT-proBNP, 840"]').click();await settle();
+  d.querySelector('[aria-label^="NT-proBNP · 840"]').click();await settle();
   const card=d.querySelector('#sidecard');
   assert.equal(d.querySelector('#topicSel').value,'tests');
   assert.equal(card.querySelector('.lab-panel h2').textContent,'NT-proBNP');
@@ -2153,9 +2153,9 @@ test('Overlapping potassium markers let patients choose the exact dated result o
   const d=w.document;
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
   w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
-  const row=d.querySelector('[aria-label^="Potassium, 5.7"]').closest('.tlrow');
+  const row=d.querySelector('[aria-label^="Potassium · 5.7"]').closest('.tlrow');
   const marks=[...row.querySelectorAll('.dot[data-lab-flag]')];
-  const may=['05/08/2024','05/10/2024','05/14/2024','05/21/2024'];
+  const may=['May 8, 2024','May 10, 2024','May 14, 2024','May 21, 2024'];
   marks.forEach((mark,i)=>{
    const clustered=may.some(day=>mark.getAttribute('aria-label').includes(day));
    mark.getBoundingClientRect=()=>({left:clustered?100+i:200+i*40,top:20,width:8,height:8});
@@ -3420,7 +3420,7 @@ test('Opsynvi and macitentan open one review from either card and save no draft 
      const box=groupDialog(w);
      assert.equal(box.querySelector('h2').textContent,'Same ingredient in more than one medicine');
      assert.equal(box.querySelectorAll('section').length,2);
-     for(const value of ['Dr. Example','Prescriber not listed','Written 03/01/2022','SMART FHIR sandbox',
+     for(const value of ['Dr. Example','Prescriber not listed','Written Mar 1, 2022','SMART FHIR sandbox',
        'macitentan 10 mg','tadalafil 40 mg','double dose of macitentan','Which one are you taking now?'])assert(box.textContent.includes(value),value);
      await groupClick(groupButton(w,'macitentan 10 MG'));
      assert.match(box.textContent,/Opsynvi also contained tadalafil/);
@@ -4471,7 +4471,7 @@ test('What changed follows all presets, includes both selected days, and resets 
     button(w,'Custom dates').click();await settle();
     await changeEndpoint(w,'From',year,5,5);
     await changeEndpoint(w,'To',year,5,10);
-    assert.equal(period(),'Custom datesMay 5, '+year+' – May 10, '+year);
+    assert.equal(period(),'Custom datesMay 5–10, '+year);
     assert.equal(side().querySelectorAll('.labs .change-entry').length,2);
     assert.equal(side().querySelector('.labs .change-empty').textContent,'No lab or vital sign results in these dates.');
     const dates=()=>[...side().querySelectorAll('.rx .change-entry small')].map(x=>x.textContent);
@@ -5056,7 +5056,7 @@ test('Condition check-in opens from the timeline, keeps details collapsed and re
  const {w,errors}=await open({data,patientRecord:data.Patient[0]});
  try{
    const d=w.document;
-   const flag=d.querySelector('[data-event-marker="milestone"][aria-label*="May 2025"]');
+   const flag=d.querySelector('[data-event-marker="milestone"][aria-label*="May 13, 2025"]');
    flag.click();await settle();
    const panel=d.querySelector('.ms-panel');
    assert.equal(d.querySelector('#topicSel').value,'conds');
@@ -5239,7 +5239,7 @@ test('Lab history uses each result’s range and linked visit, without mixing un
  try{
    const d=w.document;
    button(w,'All time').click();await settle();
-   d.querySelector('[aria-label^="NT-proBNP, 1,450"]').click();await settle();
+   d.querySelector('[aria-label^="NT-proBNP · 1,450"]').click();await settle();
    const panel=d.querySelector('.lab-panel');
    assert.match(panel.querySelector('.ms-visit').textContent,/✓ NormalDone atWest Clinic/);
    assert.equal(panel.querySelectorAll('tbody tr').length,9);
@@ -5257,7 +5257,7 @@ test('Lab panel names the performer without assuming a range and lists only matc
  try{
    const d=w.document;
    button(w,'All time').click();await settle();
-   d.querySelector('[aria-label^="Potassium, 3 mmol"]').click();await settle();
+   d.querySelector('[aria-label^="Potassium · 3 mmol"]').click();await settle();
    const panel=d.querySelector('.lab-panel');
    assert.match(panel.textContent,/Done atNorth Lab.*May be used to check your conditions/);
    assert(panel.querySelectorAll('.lab-condition').length>=2);
@@ -5273,7 +5273,7 @@ test('No range means no badge or history flags, and no linked conditions means n
  const {w,errors}=await open({data,patientRecord:data.Patient[0]});
  try{
    const d=w.document;
-   const mark=d.querySelector('[aria-label^="NT-proBNP, 840"]');
+   const mark=d.querySelector('[aria-label^="NT-proBNP · 840"]');
    for(const c of w.HTT_RECORD.patientData.conds)c.suggestedLabKeys=[];
    mark.click();await settle();
    const panel=d.querySelector('.lab-panel');
@@ -5288,7 +5288,7 @@ test('Clinician result markers retain the original detail rows',async()=>{
  const {w,errors}=await open({data,patientRecord:data.Patient[0],clinician:true});
  try{
    const d=w.document;
-   d.querySelector('[aria-label^="NT-proBNP, 840"]').click();await settle();
+   d.querySelector('[aria-label^="NT-proBNP · 840"]').click();await settle();
    assert(!d.querySelector('.lab-panel'));
    assert.match(d.querySelector('#sidecard').textContent,/Your result.*840.*Previous result.*2,100/);
    assert.deepEqual(errors,[]);
@@ -5302,7 +5302,7 @@ test('Patient report history uses linked readings, dates and separate sidebar ca
     assert.match(topic.textContent,/Labs and vitals.*Tests and procedures/);
     assert.doesNotMatch(topic.textContent,/Lab results|Procedures and devices/);
     button(w,'All time').click();await settle();
-    d.querySelector('[aria-label^="Heart ultrasound (echo) · Nov 2024"]').click();await settle();
+    d.querySelector('[aria-label^="Heart ultrasound (echo) · Nov 12, 2024"]').click();await settle();
     assert.equal(d.querySelector('#topicSel').value,'procs');
     const panel=d.querySelector('.lab-panel');
     assert.match(panel.textContent,/EchocardiogramHeart ultrasound \(echo\)Your report · Nov 12, 2024Pumping strength38%▼ Below normal/);
@@ -5323,7 +5323,7 @@ test('Patient report history uses linked readings, dates and separate sidebar ca
     assert.equal(d.querySelector('#topicSel').value,'procs');
     assert.match(card.textContent,/What the report says/);
     assert(!card.querySelector('table'));
-    d.querySelector('[aria-label^="NT-proBNP, 840"]').click();await settle();
+    d.querySelector('[aria-label^="NT-proBNP · 840"]').click();await settle();
     assert.equal(d.querySelector('#topicSel').value,'tests');
     button(w,'← Back to labs and vitals').click();await settle();
     assert.doesNotMatch(card.textContent,/Chest X-ray|Heart ultrasound/);
@@ -5376,7 +5376,7 @@ test('Report flags use each linked range, with no flag for an absent range',asyn
   try{
     const d=w.document;
     button(w,'All time').click();await settle();
-    d.querySelector('[aria-label^="Heart ultrasound (echo) · May 2022"]').click();await settle();
+    d.querySelector('[aria-label^="Heart ultrasound (echo) · May 10, 2022"]').click();await settle();
     assert.equal(d.querySelector('.ms-visit .normal').textContent,'✓ Normal');
     const rows=d.querySelectorAll('.lab-panel tbody tr');
     assert.match(rows[1].textContent,/1,234\.5%/);
@@ -5917,7 +5917,7 @@ test('Timeline years center on clipped bands while guides stay at January and th
   assert(diamond);
   assert.equal(parseFloat(diamond.style.top)+6.5,parseFloat(bar.style.top)+14);
   assert.equal(bar.parentElement.style.height,'40px');
-  assert.match(diamond.getAttribute('aria-label'),/^Directions changed .*twice daily/);
+  assert.match(diamond.getAttribute('aria-label'),/^Furosemide 40 mg twice a day .*Directions changed/);
   assert.equal(diamond.style.zIndex,'4');
   const next=plot.querySelector('[data-after-change=true]');
   assert.equal(diamond.style.left,next.style.left);
@@ -5926,7 +5926,7 @@ test('Timeline years center on clipped bands while guides stay at January and th
   assert.equal(next.querySelector('.dose-text').textContent,'40 mg twice a day');
   diamond.click();await settle();
   assert.match(w.document.querySelector('#sidecard').textContent,/Previous recorded directions +Take 1 tablet daily/);
-  assert.match(bar.getAttribute('aria-label'),/Dose: 40 mg/);
+  assert.match(bar.getAttribute('aria-label'),/^Furosemide 40 mg once a day · Filled/);
   const short=card.querySelector('.bar[aria-label^="Spironolactone"]');
   short.click();await settle();
   const panel=w.document.querySelector('#sidecard').textContent;
@@ -5995,12 +5995,12 @@ test('Calendar selection links all sections, visits, monthly results and stay de
   assert.match(panel().textContent,/1 hospital stay, 5 doctor visits, and changes to 2 medicines/);
   assert.match(panel().textContent,/ER visits: None this month.*Urgent care: None this month/);
   assert.match(panel().textContent,/Furosemide changed to 40 mg twice a day.*Spironolactone restarted at 12.5 mg/);
-  assert.match(panel().textContent,/Potassium 5.7 mmol.L on May 8.*Chest X-ray/);
+  assert.match(panel().textContent,/Potassium 5.7 mmol.L · May 8.*Chest X-ray/);
   await click([...panel().querySelectorAll('.period-item')].find(b=>b.textContent.startsWith('Potassium')));
   assert(d.querySelector('.lab-panel'));
   await click(d.querySelector('.period-back'));
   await click(panel().querySelector('.period-item'));
-  assert.deepEqual(chips(),Array(3).fill('Hospital stay · May 1–5 ×'));
+  assert.deepEqual(chips(),Array(3).fill('Hospital stay · May 1–5, 2024 ×'));
   assert(!panel()&&d.querySelector('.stay-panel'));
   await click(d.querySelector('.period-back'));
   assert(panel());
@@ -6013,4 +6013,49 @@ test('Calendar selection links all sections, visits, monthly results and stay de
   assert.deepEqual(chips(),Array(3).fill('Jun 2024 ×'));
   await click(card.querySelector('.period-chip'));
   assert(!panel()&&!card.querySelector('.period-band'));
+});
+
+test('Patient timeline dates, labels, detail headers and date filters stay consistent',async t=>{
+  const data=labCase();
+  const {w,errors}=await open({data,patientRecord:data.Patient[0],beforeStart:w=>{
+    w.Date=class extends w.Date {
+      constructor(...args){super(...(args.length?args:[new Date(2026,11,20,12).getTime()]));}
+    };
+  }});
+  t.after(()=>{w.close();assert.deepEqual(errors,[]);});
+  const date=w.HTT_patientDate;
+  assert.equal(date('2022-05-10'),'May 10, 2022');
+  assert.equal(date('2022-05'),'May 2022');
+  assert.equal(date('2024-05-01','2024-05-05'),'May 1–5, 2024');
+  assert.equal(date('2024-04-28','2024-05-03'),'Apr 28 – May 3, 2024');
+  assert.equal(date('2023-12-30','2024-01-02'),'Dec 30, 2023 – Jan 2, 2024');
+  const card=()=>w.document.querySelector('.htt-timeline-card');
+  const click=async el=>{assert(el);el.click();await settle();};
+  const count=()=>Number(card().querySelector('.dated-section-title').getAttribute('aria-label').match(/\((\d+)\)/)[1]);
+  const today=()=>card().querySelectorAll('.calendar-heading .today-line').length;
+  assert.equal(today(),3);
+  for(const [selector,tone,pattern] of [
+    ['.dot[title^="NT-proBNP · 2,100"]','records',/^NT-proBNP · 2,100 pg.mL · May 14, 2024 · Above normal$/],
+    ['.dot[data-vkind=hosp]','events',/^Hospital stay · .* · May 1–5, 2024$/],
+    ['.bar[aria-label^="Furosemide"]','medicines',/^Furosemide 40 mg once a day · Filled Jan 1, 2022/]
+  ]){
+    const el=card().querySelector(selector);
+    assert(el,selector);
+    assert.match(el.title,pattern);
+    assert.match(el.getAttribute('aria-label'),pattern);
+    await click(el);
+    assert.equal(w.document.querySelector('.detail-heading').dataset.tone,tone);
+  }
+  const initial=count();
+  await click(button(w,'Last year'));
+  assert(count()<initial);
+  await click(button(w,'Custom dates'));
+  await changeEndpoint(w,'From',2026,12,1);
+  await changeEndpoint(w,'To',2026,12,2);
+  assert.equal(today(),0);
+  assert.equal(count(),0);
+  assert.match(card().querySelector('.empty-period').textContent,/Nothing recorded in this time frame\.\s*Show all time/);
+  await click(card().querySelector('.empty-period button'));
+  assert(count()>=initial);
+  assert.equal(today(),3);
 });
