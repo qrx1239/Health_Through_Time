@@ -4824,13 +4824,14 @@ test('Opt-in restores patient entries and questions after sign-out without resto
   for(const [value,name] of Object.entries(examples)){
     await topic(w,value);
     await rememberClick([...d.querySelectorAll('#sidecard button')].find(el=>el.textContent.trim().startsWith('+ Add')));
-    const field=d.querySelector('#sidecard input[list^="sg-"]');
+    if(value==='visits')await rememberClick(d.querySelector('.visit-dialog input[value="Urgent care"]'));
+    const field=value==='visits'?d.querySelector('.visit-dialog input[name=reason]'):d.querySelector('#sidecard input[list^="sg-"]');
     assert(field,value);
     field.value=name;
     field.dispatchEvent(new w.Event('input',{bubbles:true}));
     field.dispatchEvent(new w.Event('change',{bubbles:true}));
     await settle();
-    await rememberClick(d.querySelector('#sidecard .sidebar-save-actions button'));
+    await rememberClick(d.querySelector(value==='visits'?'.visit-dialog .save':'#sidecard .sidebar-save-actions button'));
     assert(d.querySelector('#sidecard').textContent.includes(name),value);
     if(value==='vax'){
       assert.equal(w.localStorage.length,0);
@@ -5379,6 +5380,16 @@ test('Patient entry forms share question banners, validation, choice states and 
       const add=card.querySelector('.record-add');
       assert.equal(add.textContent,'+ Add '+title);
       add.click();await settle();
+      if(key==='visits'){
+        const modal=w.document.querySelector('.visit-dialog');
+        assert.equal(modal.querySelector('h2').textContent,'Add a visit');
+        assert.match(modal.textContent,/This won't change your records/);
+        assert.equal(modal.querySelectorAll('input:checked').length,0);
+        assert.equal(modal.querySelector('.save').disabled,true);
+        modal.querySelector('footer button').click();
+        assert(!modal.isConnected);
+        continue;
+      }
       const form=card.querySelector('.record-form');
       assert.equal(form.querySelector('.am-title').textContent,'Add '+title);
       assert.equal(form.querySelector('.am-heading span').textContent,'1');
@@ -5570,4 +5581,87 @@ test('clearing medications clears reported use and review restores only the chos
   assert.equal(master('medUse').getAttribute('aria-checked'),'false');
   assert(!review.textContent.includes('You chose not to share your medications.'));
   assert(review.textContent.includes('You chose not to share your allergies.'));
+});
+
+test('Personal visits stay separate from clinic encounters and require a new opt-in to share',async t=>{
+  const data=labCase(),patientRecord=data.Patient[0];
+  const {w,errors}=await open({patientRecord,data,serverUrl:'https://r4.smarthealthit.org'});
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const d=w.document,click=async el=>{assert(el);el.click();await settle()};
+  const visits=await recordTopic(w,'visits');
+  const count=visits.querySelectorAll('.record-card').length;
+  await click(visits.querySelector('.record-add'));
+  const form=d.querySelector('.visit-dialog');
+  const set=(k,v)=>{
+    const input=form.querySelector('[name="'+k+'"]');
+    input.value=v;input.dispatchEvent(new w.Event('input',{bubbles:true}));
+  };
+  set('reason','private reason');
+  assert(form.querySelector('.save').disabled);
+  await click(form.querySelector('[value="Doctor visit"]'));
+  set('date','2026-08-16');
+  set('other','private symptom');
+  await click(form.querySelector('.save'));
+  assert.match(d.querySelector('.visit-check').textContent,/Is this the same visit/);
+  await click(d.querySelector('.visit-check .save'));
+  assert.equal(visits.querySelectorAll('.record-card').length,count+1);
+  assert.match(visits.querySelector('.personal-visit').textContent,/Notes linked.*Private symptom/);
+  assert(!d.querySelector('.dot[data-added=yes]'));
+  const share=()=>click(button(w,'Share my health information'));
+  const toggle=k=>d.querySelector('[data-topic="'+k+'"] .topic-check');
+  const docs=[];
+  w.HTT_HEALTH_LINK.create=async(id,sections)=>{
+    docs.push(w.HTT_HEALTH_LINK.bundle(id,sections));
+    return 'https://example.org/synthetic';
+  };
+  await share();
+  assert.equal(toggle('patientVisits').getAttribute('aria-checked'),'false');
+  await click(toggle('visits'));
+  await click(button(w,'Create my link'));
+  assert(!JSON.stringify(docs[0]).includes('Private symptom'));
+  await share();await share();
+  if(toggle('visits').getAttribute('aria-checked')==='true')await click(toggle('visits'));
+  await click(toggle('patientVisits'));
+  await click(button(w,'Create my link'));
+  const personal=docs[1].entry[0].resource.section.find(s=>s.title==='Visits you added');
+  assert.match(personal.text.div,/Private reason.*Private symptom.*Reported by the patient. Not from a clinic record./);
+  assert(!personal.entry);
+  assert(!docs[1].entry.some(e=>e.resource.resourceType==='Encounter'));
+  await share();await share();
+  assert.equal(toggle('patientVisits').getAttribute('aria-checked'),'false');
+});
+
+test('An incoming visit within three days offers to link local notes, editing and removal leave the record intact',async t=>{
+  const data=labCase(),patientRecord=data.Patient[0];
+  const {w,errors}=await open({patientRecord,data,serverUrl:'https://r4.smarthealthit.org'});
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const d=w.document,click=async selector=>{const b=d.querySelector(selector);assert(b,selector);b.click();await settle()};
+  const record={...data.Encounter.find(r=>r.class.code==='AMB'),id:'new-office',period:{start:'2026-10-17'}};
+  const rows=[{date:'2026-10-17',kind:'Doctor visit'}];
+  for(const [date,kind,n] of [['2026-10','Doctor visit',0],['2026-10-13','Doctor visit',0],['2026-10-17','ER visit',0],['2026-10-14','Doctor visit',1]])
+    assert.equal(w.HTT_VISITS.matches({date,kind},rows).length,n);
+  await click('.add-visit-inline');
+  await click('.visit-dialog [value="Doctor visit"]');
+  const set=(key,value)=>{
+    const el=d.querySelector('.visit-dialog [name="'+key+'"]');
+    el.value=value;el.dispatchEvent(new w.Event('input',{bubbles:true}));
+  };
+  set('reason','local notes');set('date','2026-10-14');
+  await click('.visit-dialog footer .save');
+  assert(d.querySelector('.dot[data-added=yes]'));
+  data.Encounter.push(record);
+  button(w,'Refresh').click();await settle();
+  assert.match(d.querySelector('.visit-check')?.textContent||'',/Keep your notes with it/);
+  await click('.visit-check .save');
+  assert(!d.querySelector('.dot[data-added=yes]'));
+  await recordTopic(w,'visits');
+  await click('.personal-visit .visit-options button');
+  set('reason','updated notes');
+  await click('.visit-dialog .save');
+  assert.match(d.querySelector('.personal-visit').textContent,/Updated notes/);
+  await click('.personal-visit .visit-options button:last-child');
+  assert.match(d.querySelector('.visit-check').textContent,/Your records won't change/);
+  await click('.visit-check .remove');
+  assert(!d.querySelector('.personal-visit'));
+  assert(w.HTT_RECORD.patientData.otherVisits.some(e=>e.id==='Encounter/new-office'));
 });

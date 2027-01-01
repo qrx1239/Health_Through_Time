@@ -92,7 +92,7 @@
     const allergies=list(input.allergies).filter(local).map(a=>({...stamp(a),...fields(a,['name','reaction','kind']),
       review:fields(a.review,['allergen','reaction','correction','reactionText','when'])}));
     const uAdds=list(input.uAdds).filter(a=>local(a)&&['conds','vax','tests','procs','visits'].includes(a.topic)&&a.vals?.name)
-      .map(a=>({...stamp(a),topic:a.topic,vals:fields(a.vals,['name','date','dose','value','unit','detail','place','note','kind'])}));
+      .map(a=>({...stamp(a),topic:a.topic,vals:fields(a.vals,['name','date','dose','value','unit','detail','place','note','kind','nights','condition','custom','symptoms','other','link'])}));
     const visitDrafts={...fields(input.visitDrafts,['question']),dates:strings(input.visitDrafts?.dates),selected:flags(input.visitDrafts?.selected),
       notes:map(input.visitDrafts?.notes,n=>fields(n,['name','sub','when']))};
     const saved=list(input.saved).filter(v=>v&&!v.builtin&&typeof v.name==='string'&&Array.isArray(v.sel))

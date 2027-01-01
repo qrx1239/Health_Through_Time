@@ -341,8 +341,8 @@ button{font-family:inherit}
 /* Inline add row: aligned to the existing timeline label column. */
 .add-medication-row{display:flex;align-items:stretch;margin:0 16px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);min-height:38px;background:#fff}
 .rowlbl.add-medication-cell{padding:4px 8px;justify-content:center;border-left:3px solid transparent;background:var(--page-bg)}
-.add-medication-inline{font:inherit;font-size:12px;font-weight:600;color:var(--link);cursor:pointer;border:1px dashed var(--link);border-radius:5px;background:#fff;min-height:30px;width:100%;text-align:left;padding:4px 7px}
-.add-medication-inline:hover{background:var(--selected-bg)}.add-medication-inline:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+:is(.add-medication-inline,.add-visit-inline){font:inherit;font-size:12px;font-weight:600;color:var(--link);cursor:pointer;border:1px dashed var(--link);border-radius:5px;background:#fff;min-height:30px;width:100%;text-align:left;padding:4px 7px}
+:is(.add-medication-inline,.add-visit-inline):hover{background:var(--selected-bg)}:is(.add-medication-inline,.add-visit-inline):focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .add-medication-empty{flex:1;min-width:0;background:#fff}.inline-medication-picker{margin:6px 16px 10px}
 
 /* Match native Safari select and search control dimensions. */
@@ -624,7 +624,7 @@ button{font-family:inherit}
 [data-study-marker="procedure"], [data-legend-kind="procedure"] { --study-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20transform%3D%22rotate(-45%2012%2012)%22%3E%3Crect%20x%3D%221%22%20y%3D%227%22%20width%3D%2222%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%234A6378%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%227.9%22%20width%3D%228%22%20height%3D%228.2%22%20rx%3D%221%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20fill%3D%22%234A6378%22%20d%3D%22M10%2010h1.3v1.3H10zm2.7%202.7H14V14h-1.3zM10%2012.7h1.3V14H10zm2.7-2.7H14v1.3h-1.3z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
 
 /* Use matching round badges in Key Health Events and its legend. */
-[data-event-marker="visit"],[data-legend-kind="event-visit"] {
+[data-event-marker="visit"],[data-legend-kind="event-visit"],.visit-icon[data-vkind=hosp] {
   --event-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23B5533A%22%20d%3D%22M2%209l10-7%2010%207v12a1%201%200%200%201-1%201H3a1%201%200%200%201-1-1z%22%2F%3E%3Cpath%20stroke%3D%22%23fff%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20d%3D%22M12%2010v7m-3.5-3.5h7%22%2F%3E%3C%2Fsvg%3E"); --event-border:color-mix(in srgb, var(--visit) 36%, white);
 }
 [data-event-marker="milestone"],[data-legend-kind="event-milestone"] {
@@ -704,8 +704,8 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-visit-actions button { min-height:44px; }
 .htt-visit-done { padding:8px 24px; color:white; background:var(--primary); font-size:15px; font-weight:700; border:0; border-radius:10px; cursor:pointer; }
 .htt-visit-done:hover { background:var(--banner); }
-.htt-timeline-card .add-medication-inline { color: var(--link); background: var(--meds-tint); border-color: var(--meds); }
-.htt-timeline-card .add-medication-inline:hover { background: var(--med-bar); }
+.htt-timeline-card :is(.add-medication-inline,.add-visit-inline) { color: var(--link); background: var(--meds-tint); border-color: var(--meds); }
+.htt-timeline-card :is(.add-medication-inline,.add-visit-inline):hover { background: var(--med-bar); }
 .htt-timeline-card .row-remove-view { color: var(--text-muted); border-color: var(--med-stopped-border); }
 .htt-timeline-card .row-remove-view:hover { color: var(--text); background: var(--card-bg); border-color: var(--text-muted); }
 .htt-timeline-card .test-picker-toggle {

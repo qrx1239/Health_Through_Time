@@ -150,13 +150,16 @@
     return h('div',{class:'record-list'},
       cards.length>0&&hint&&h('small',{},hint),
       !cards.length&&!panelNote&&h('div',{class:'record-card neutral'},'No information available'),
-      cards.map(c=>h('button',{type:'button',class:'record-card '+(c.tone||''),style:c.color?{'--stripe':c.color}:null,
+      cards.map(c=>{const card=h('button',{type:'button',class:'record-card '+(c.tone||''),style:c.color?{'--stripe':c.color}:null,
         'data-sidebar-entry':'true',onClick:c.open},
-        c.type&&h('b',{class:'record-type'},(c.type==='Hospital stay'?'✚ ':'')+c.type),
+        c.type&&h('b',{class:'record-type'},c.visitKind&&h('span',{'aria-hidden':'true',class:'visit-icon','data-vkind':c.visitKind,'data-added':c.edit?'yes':''}),c.type),
         h('span',{class:'record-heading'},h('strong',{},c.name),c.pill&&h('b',{class:'record-pill'},c.pill)),
         c.sub&&h('span',{},c.sub),c.detail&&h('span',{},c.detail),
         h('span',{class:'record-bottom'},h('span',{},c.value&&h('strong',{},c.value),c.value&&c.meta?' · ':'',c.meta),
-          h('b',{},(c.action||'Details')+' ›')))),
+          h('b',{},(c.action||'Details')+' ›')));
+        return !c.edit?card:h('div',{class:'personal-visit'},card,
+          h('div',{class:'visit-options'},h('button',{type:'button',onClick:c.edit},'Edit'),h('button',{type:'button',onClick:c.remove},'Remove')));
+      }),
       caution&&h('small',{},'Some test details are missing, so some results may not be directly comparable.'));
   }
   function recordFacts(m){

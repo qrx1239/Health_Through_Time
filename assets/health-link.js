@@ -409,7 +409,8 @@ function selectedEntries(sections,patient){
    refs.get(section).add(item);
  };
  for(const section of sections){
-   if(section.kind==='visitPrep')continue;
+   // Personal visit notes are narrative only. Never import an Encounter for them.
+   if(section.kind==='visitPrep'||section.kind==='patientVisits')continue;
    const source=section.source?.() || {};
    for(const value of source.identifiers||[])identifiers.add(value);
    if(!scopes.has(source))scopes.set(source,new Map());

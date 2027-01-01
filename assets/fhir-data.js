@@ -733,12 +733,13 @@
     for (const r of lists.Encounter || []) {
       if (r.status === 'entered-in-error') continue;
       const when = r.period?.start, at = remember(when);
-      const cls = r.class?.code || '', type = ['IMP','ACUTE','NONAC'].includes(cls) ? 'hosp' : cls === 'EMER' ? 'er' : null;
+      const cls = r.class?.code || '', type = ['IMP','ACUTE','NONAC'].includes(cls) ? 'hosp' : cls === 'EMER' ? 'er' :
+        cls === 'UC' || r.type?.some(t=>[t.text,...(t.coding||[]).map(c=>c.display)].some(x=>/^urgent care( visit| encounter)?$/i.test(x||''))) ? 'uc' : null;
       const name = (r.reasonCode || []).map(x => label(x)).join('; ') || (r.type || []).map(x => label(x)).join('; ') || 'Encounter';
       const period = [r.period?.start, r.period?.end].filter(Boolean).join(' to ');
       const place = r.location?.map(x => x.location?.display).filter(Boolean).join(', ') || r.serviceProvider?.display || '';
       if (!at || !type) {
-        otherVisits.push(linked({...displayRow(r, name, when, cls, period), visitEnd:r.period?.end, place},r));
+        otherVisits.push(linked({...displayRow(r, name, when, cls, period), visitType:type, visitEnd:r.period?.end, place},r));
         continue;
       }
       const rel = {};

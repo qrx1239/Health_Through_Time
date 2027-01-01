@@ -30,6 +30,7 @@ test('condition cards show dated suggested procedures and allow hiding them',()=
   for(const file of ['clinical-reference-ranges','patient-test-education']){
     new Function('window',fs.readFileSync(require.resolve('../assets/'+file+'.js'),'utf8'))(win);
   }
+  new Function("window",fs.readFileSync(require.resolve("../assets/patient-visits.js"),"utf8"))(win);
   class DCLogic {constructor(){} setState(p){this.state={...this.state,...p}}}
   const source=fs.readFileSync(require.resolve('../assets/app.js'),'utf8');
   const Component=new Function('window','DCLogic',source+'\nreturn Component;')(win,DCLogic);
