@@ -1757,6 +1757,8 @@ class Component extends DCLogic {
       }
       return '';
     };
+    const conditionChanges = 'Changes in your condition';
+    const diagnosisLabel = T('Diagnosis records', conditionChanges);
     const dxRow = (s, label, ctx0) => { const ctx = ctx0 || s.key;
       if (recordSource && !s.custom && !s.unassigned) {
         const history = s.history || [];
@@ -1870,8 +1872,8 @@ class Component extends DCLogic {
           return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'var(--text-muted)':'var(--link)',tip),{milestoneName:milestoneValue(events),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid var(--link)':'1.5px solid #fff'});
         });
         const months=history.map(e=>MI(e.at[0],e.at[1]));
-        const sub=!months.length?'Date not available in your records':months.every(m=>m<rFrom)?'Milestones before selected date range':months.every(m=>m>rTo)?'Milestones after selected date range':'No milestones in selected date range';
-        return R({label:label||'Condition milestones',color:'var(--text)',bg:'#FFFFFF',domId:'row-'+ctx+'-dx-'+s.key,dots,badge:badgeFor('dx:'+s.key,ctx),pop:popFor('dx:'+s.key,ctx),hasSub:!dots.length,sub:!dots.length?sub:''});
+        const sub=!months.length?'Date not available in your records':months.every(m=>m<rFrom)?'Changes before selected date range':months.every(m=>m>rTo)?'Changes after selected date range':'No changes in selected date range';
+        return R({isDiagnosisRow:true,label:label||diagnosisLabel,color:'var(--text)',bg:'#FFFFFF',domId:'row-'+ctx+'-dx-'+s.key,dots,badge:badgeFor('dx:'+s.key,ctx),pop:popFor('dx:'+s.key,ctx),hasSub:!dots.length,sub:!dots.length?sub:''});
       }
       const dots = s.dx.map(([at, codes, what, src, first], i) => {
         const mm = MI(at[0], at[1]), id = s.key + '-dx' + i, left = pos(mm);
@@ -1881,7 +1883,7 @@ class Component extends DCLogic {
         if (!inR(mm)) return null;
         return Object.assign(dotBase(id, left, first ? 10 : 8, P ? 'var(--link)' : 'var(--link)', s.name + '\n' + ML(mm)), { radius: P ? '1px' : (src === 'prob' ? '2px' : '50%'), rot: P ? '45deg' : '0deg', txt: '', border: '1.5px solid #fff' });
       }).filter(Boolean);
-      return R({ label: label || T('Diagnosis records', 'Condition milestones'), color: 'var(--text)', bg: '#FFFFFF', domId: 'row-' + ctx + '-dx-' + s.key, dots, badge: badgeFor('dx:' + s.key, ctx), pop: popFor('dx:' + s.key, ctx), hasSub: dots.length === 0, sub: dots.length === 0 ? 'Nothing in this date range' : '' });
+      return R({ isDiagnosisRow:true, label: label || diagnosisLabel, color: 'var(--text)', bg: '#FFFFFF', domId: 'row-' + ctx + '-dx-' + s.key, dots, badge: badgeFor('dx:' + s.key, ctx), pop: popFor('dx:' + s.key, ctx), hasSub: dots.length === 0, sub: dots.length === 0 ? 'Nothing in this date range' : '' });
     };
     const imgRow = (ids, label, rel) => {
       const dots = ids.map((id) => IMGS[id]).filter((I) => I && inR(I.m)).map((I) => dotBase(I.id, pos(I.m), 24, 'var(--text-muted)', I.name + ' · ' + ML(I.m) + '\n' + (P ? I.plain : I.res), {studyMarker:String(I.id).startsWith('report-') ? 'test-report' : 'test-no-report'}));
@@ -2491,7 +2493,7 @@ class Component extends DCLogic {
       const eventRows=[R({isEventSec:true,isLine:false,label:'Key health events'}),...loadErrors(['Encounter'])];
       if(P)eventRows.push(eventRow(visitRow(s.key,false)),eventRow(visitRow(s.key,true)));
       else if(!unavailable.includes('Encounter'))eventRows.push(eventRow(encRow(s.key,['hosp','er','uc'],true)));
-      if (s.dx.length || (recordSource && !s.custom && !s.unassigned)) eventRows.push(eventRow(P?{...dxRow(s),label:'Changes in your condition',hasSub:true,sub:'When it was diagnosed, changed, or ended.'}:dxRow(s)));
+      if (s.dx.length || (recordSource && !s.custom && !s.unassigned)) eventRows.push(eventRow(P?{...dxRow(s),hasSub:true,sub:'When it was diagnosed, changed, or ended.'}:dxRow(s)));
       if(P&&!deceased)eventRows.push({isVisitEnd:true,undated,addVisit:()=>editPatientVisit()});
       const rows = [R({ isAxis: true, isLine: false, label: 'Timeline', axRec: false })];
       const ownImg = (s.img || []).map((x) => x[0]);
@@ -2710,7 +2712,7 @@ class Component extends DCLogic {
     const bRows = [R({ isAxis: true, isLine: false, label: 'Timeline' })];
     const encTypes = ['hosp', 'er', 'uc'].filter((t) => has('enc:' + t));
     if (encTypes.length) bRows.push(optionalBuild(encRow('build', encTypes, false),encTypes.map(t=>'enc:'+t)));
-    sel.filter((k) => k.indexOf('cond:') === 0).forEach((k) => { const s = ALL.find((x) => x.key === k.slice(5)); if (s) bRows.push(optionalBuild(dxRow(s, T('Dx records · ', 'Condition milestones · ') + s.name, 'build'),[k])); });
+    sel.filter((k) => k.indexOf('cond:') === 0).forEach((k) => { const s = ALL.find((x) => x.key === k.slice(5)); if (s) bRows.push(optionalBuild(dxRow(s, T('Dx records', conditionChanges) + ' · ' + s.name, 'build'),[k])); });
     const bImg = has('img:all') ? IMGORDER : sel.filter((k) => k.indexOf('img:') === 0).map((k) => k.slice(4));
     if (bImg.length) bRows.push(optionalBuild(imgRow(bImg),sel.filter(k=>k.startsWith('img:'))));
     sel.filter(k=>k.startsWith('study:')).forEach(k=>{const g=STUDIES[k.slice(6)];if(g)bRows.push(optionalBuild(studyRow(g,'build'),[k]));});
@@ -2721,7 +2723,7 @@ class Component extends DCLogic {
       const isAdd = (st.bAdded[pid] || []).indexOf(n) >= 0;
       const r = medRow(n, 'build', {}, (under.length ? T('Under: ', 'Part of: ') + under.join(', ') : 'Not assigned') + ' · ' + (P && MEDS[n].why ? MEDS[n].why : MEDS[n].sub), { added: isAdd, remove: () => this.setState({ sel: setPid('sel', this.state.sel[pid].filter((x) => x !== 'med:' + n)), bAdded: setPid('bAdded', (this.state.bAdded[pid] || []).filter((x) => x !== n)), savedOn:null }) }); if (r) bRows.push(r); });
 
-    const eventRows=bRows.filter(r=>r.ptEncSub || String(r.label).startsWith('Condition milestones · ') || String(r.label).startsWith('Dx records · '));
+    const eventRows=bRows.filter(r=>r.ptEncSub || r.isDiagnosisRow);
     const medicineRows=bRows.filter(r=>r.medSourceName).sort((a,b)=>alphabeticMedicines(a.medSourceName,b.medSourceName));
     const recordRows=bRows.slice(1).filter(r=>!eventRows.includes(r)&&!medicineRows.includes(r));
     const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(eventRow),...eventLegend]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows,{...legendRow(medicationLegend(medicineRows)),sectionAccent:'medicines'}]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...withRecordLegends(recordRows)]:[])];
@@ -2736,7 +2738,7 @@ class Component extends DCLogic {
     const imagingChoices = [pickItem('img:all', T('All imaging', 'All scans'), IMGORDER.length + ' studies · search to pick one')].concat(IMGORDER.map((id) => pickItem('img:' + id, IMGS[id].name, ML(IMGS[id].m))));
     const procedureChoices = Object.values(STUDIES).map(g=>pickItem('study:'+g.key,g.label,g.entries.length+' recorded entries'));
     const pickGroups = [
-      grp(T('Conditions', 'Health conditions'), ALL.filter((s) => !s.unassigned).map((s) => pickItem('cond:' + s.key, s.name, P ? 'Diagnosis records' : (s.custom ? 'Entered by hand · diagnosis records' : 'Diagnosis records')))),
+      grp(T('Conditions', 'Health conditions'), ALL.filter((s) => !s.unassigned).map((s) => pickItem('cond:' + s.key, s.name, P ? conditionChanges : (s.custom ? 'Entered by hand · diagnosis records' : 'Diagnosis records')))),
       grp('Medications', MEDORDER.map((n) => pickItem('med:' + n, n, MEDS[n].links.length ? MEDS[n].links.map((l) => condName(l.key)).join(', ') : 'Not assigned'))),
       grp(T('Labs & measurements', 'Labs and vitals'), LABS.map((l) => pickItem('lab:' + l.key, l.name, l.unit + ' · ref ' + l.ref, (l.sourceName || '') + ' ' + (l.code || '')))),
       ...(P ? [grp('Tests and procedures',[...imagingChoices,...procedureChoices])] :
@@ -3527,7 +3529,7 @@ class Component extends DCLogic {
           section(kind === 'heart' ? 'Your heart failure visits and medicine changes' : 'Your diabetes visits and treatment changes','◷','var(--records)',history
             .filter(event=>event.kind === 'assessment')
             .flatMap(event=>event.entries.map(entry=>visitDay(entry.date)+' · '+storyNote(entry.detail))));
-        } else section('Where your journey began','◷','var(--records)',milestones.length?milestones.slice(0,5):['No dated condition milestones are available in your records.']);
+        } else section('Where your journey began','◷','var(--records)',milestones.length?milestones.slice(0,5):['Your records don’t show dates for changes in your condition.']);
         const events=[];
         for(const n of MEDORDER.filter(n=>MEDS[n].links.some(l=>l.key===c.key))){
           const M=MEDS[n], link=M.links.find(l=>l.key===c.key), product=medicineParts(n);
@@ -4960,7 +4962,7 @@ class Component extends DCLogic {
       conditionEmptyText: conditionOptions.length ? 'No ongoing conditions are selected. You can choose conditions to display or use Show all recorded conditions to see other source entries.' : 'No condition records were returned. Check Record availability for details.',
       tables: displayedTables, yearBackground, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose what to show'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
           howBars: recordSource ? 'Colored bars estimate medication supply. Green: active order; red: stopped or cancelled order; gray: other or unknown order status. Markers without supply duration show dates only.' : 'Medication dates recorded in your history.', howDots: 'Visits and test results over time.', howTapK: 'Tap an item:', howTap: 'See its details.', chipHint: 'Tap a test to show or hide it. This only changes your view.', dotHint: 'Select a dot or medication for details.',
-          legVisit: 'Visit', legDx: 'Condition milestones', legLab: 'Test result', legMed: 'Medication', sideTitle: 'Your health information', findMed: 'Find a medication', noMatch: 'No current medication matches',
+          legVisit: 'Visit', legDx: conditionChanges, legLab: 'Test result', legMed: 'Medication', sideTitle: 'Your health information', findMed: 'Find a medication', noMatch: 'No current medication matches',
           footTitle: 'Connected records', footLinked: 'sources linked', footExp: 'needs sign-in', footNote: 'Records may be incomplete or incorrect. Review them with your care team.', footBtn: 'Manage connections',
           srcIntro: sourceInfo || (recordSource ? 'This session reads records from one SMART FHIR test server. Record availability shows which requests succeeded.' : 'Places you connected so Health Through Time™ can read your records. To fix something in your records, contact that office.'), srcOk: '✓ Connected', srcExpLbl: '⚠ Sign-in expired' }
         : { title: 'Patient health summary', viewTag: 'Clinician view', overTitle: 'Patient timeline', overSub: 'Medications, results, and encounters on one timeline.', overSub2: 'Condition-specific tests and studies are preselected from available records. Adjust the timeline for clinical review; the source record remains unchanged.',
@@ -5062,7 +5064,7 @@ class Component extends DCLogic {
       canAddCond: !P && !isBuild && formFor !== 'cond', showPatCondNote: P && !isBuild, condOpen: formFor === 'cond' && !P && !isBuild,
       openCond: () => this.setState({ formFor: 'cond', fErr: '', f: Object.assign({}, BLANK) }),
       fillNote:window.HTT_HEALTH_LINK?.fillNote,hasDetailFills:!!detailFills.length,
-      conditionUpdates:d.conditionUpdates || [], hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), eventHeading:P && (d.isEvent ? 'Visit' : d.conditionUpdates || String(d.ref || '').startsWith('dx:') ? 'Condition milestone' : ''), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0, kind, meta, tone]) => {
+      conditionUpdates:d.conditionUpdates || [], hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), eventHeading:P && (d.isEvent ? 'Visit' : d.conditionUpdates || String(d.ref || '').startsWith('dx:') ? conditionChanges : ''), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0, kind, meta, tone]) => {
         const v=k==='Source'?srcOrg(v0):v0;
         return { k,
         labStyle:d.isLabPoint?'lab-field lab-'+(kind||'detail'):'',

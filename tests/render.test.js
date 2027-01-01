@@ -5777,8 +5777,11 @@ test('Key health events has a five-symbol key only for clinicians on condition a
     const {w,errors}=await open({clinician,storedChoices});
     t.after(()=>w.close());
     const d=w.document;
-    function check(){
-      assert(d.querySelector('[data-event-row]'));
+    function check(custom=false){
+      const label=clinician?(custom?'Dx records':'Diagnosis records'):'Changes in your condition';
+      const rows=[...d.querySelectorAll('[data-event-row="milestone"] .rowlbl')];
+      assert(rows.some(row=>row.textContent.includes(label+(custom?' · Type 2 diabetes':''))),label);
+      assert.doesNotMatch(d.body.textContent,/condition milestones?/i);
       const legends=[...d.querySelectorAll('[data-section-legend="events"]')];
       assert(!d.querySelector('[data-legend-kind="event-visit"]'));
       if(!clinician){assert.equal(legends.length,0);return}
@@ -5793,7 +5796,7 @@ test('Key health events has a five-symbol key only for clinicians on condition a
     check();
     await rememberClick(button(w,clinician?'Build custom view':'Build my own timeline'));
     await rememberClick([...d.querySelectorAll('button')].find(b=>b.textContent.includes('Saved events')));
-    check();
+    check(true);
     assert.deepEqual(errors,[]);
   }
 });
