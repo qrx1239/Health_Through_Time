@@ -209,24 +209,27 @@
           todayLine(cal.today,true)));
     }
   }
-  function sectionHeading(row,attrs,hint,cal){
+  function sectionHeading(row,attrs,cal){
     const tone=attrs['data-section-tone'],icon={events:'stethoscope',medicines:'pill',records:'memo'}[tone];
     const title=row.label.replace('Health Records','Health records'),s=cal.selection;
     return h('div',{class:attrs.class+' compact-heading','data-section-tone':tone,'data-section-heading':tone},
       h('button',{type:'button',class:'dated-section-title','aria-expanded':row.sectionExpanded,'aria-label':title,onClick:row.toggleSection},
         h('span',{'aria-hidden':true},row.sectionCaret),h('img',{src:'./assets/icons/'+icon+'_3d.png',width:18,height:18,alt:''}),
         h('span',{class:'section-name'},title)),
-      s&&h('button',{type:'button',class:'period-chip'+(s.stay?' hospital':''),onClick:cal.clearPeriod,'aria-label':'Clear '+s.label},s.label+' ×'),
-      h('span',{class:'section-hint'},hint));
+      s&&h('button',{type:'button',class:'period-chip'+(s.stay?' hospital':''),onClick:cal.clearPeriod,'aria-label':'Clear '+s.label},s.label+' ×'));
   }
   function sectionRows(children){
     const rows=[];
+    let heading=-1;
     for(const child of children){
       if(typeof child==='string'&&!child.trim())continue;
-      const tone=child?.props?.['data-section-legend'];
-      if(tone&&rows.at(-1)?.props?.class==='htt-add-row'){
-        const add=rows.pop();
-        rows.push(h('div',{class:'timeline-footer','data-section-accent':tone},child,add));
+      const attrs=child?.props;
+      if(attrs?.['data-section-heading'])heading=rows.length;
+      if(attrs?.class==='htt-add-row'&&heading>=0){
+        const bar=rows[heading];
+        rows[heading]=preact.cloneElement(bar,null,bar.props.children,child);
+      }else if(attrs?.['data-section-legend']){
+        rows.push(h('div',{class:'timeline-footer','data-section-accent':attrs['data-section-legend']},child));
       }else rows.push(child);
     }
     return rows;
@@ -306,7 +309,10 @@
             'Nothing recorded in this time frame. ',h('button',{type:'button',class:'linkbtn',onClick:sc.calendar.allTime},'Show all time')));
         }else children.push(...kids(n.c,Object.assign(Object.create(sc),{row,axis})));
       }
-      return h('div',{class:'timeline-stack'},axis.bar,groups.map(children=>h('div',{class:'timeline-section'},sectionRows(children))));
+      return h('div',{class:'timeline-stack'},
+        axis.bar&&sc.sec.ckey!=='build'&&h('p',{class:'htt-action-hint htt-numbered-prompt timeline-hint'},
+          h('span',{class:'htt-prompt-number'},'3'),' Choose what to show, then tap anything for details'),
+        axis.bar,groups.map(children=>h('div',{class:'timeline-section'},sectionRows(children))));
     }
     if (n.t === 'sc-for'){ var lw = (n.a.list || '').match(WHOLE), list = lw ? lookup(lw[1], sc) : null, as = n.a.as || 'item', out2 = [];
       if (list && list.length) for (var i = 0; i < list.length; i++){ var s2 = Object.create(sc); s2[as] = list[i]; s2.$index = i; out2.push.apply(out2, kids(n.c, s2)); }
@@ -343,16 +349,13 @@
         return h('button',attrs,kids(n.c,sc),sc.dt.count&&h('span',{class:'cluster-target','aria-hidden':true}));
       }
       if(sc.axis&&cls==='htt-category-horizontal-divider')return null;
-      if(sc.axis&&/^htt-action-hint htt-(event|med|test)-hint/.test(cls)){
-        sc.axis.hint=kids(n.c,sc);
-        return null;
-      }
+      if(sc.axis&&/^htt-action-hint htt-(event|med|test)-hint/.test(cls))return null;
       if(cls?.includes('dated-section-heading')){
         if(!sc.axis.bar){
           const period=sc.ptSpanBtns.find(b=>b.pressed==='true')?.label||'Custom dates';
           sc.axis.bar=h(CalendarHeader,{cal,card:sc.sec.ckey,labels:kids(n.c[1].c,sc),period});
         }
-        return sectionHeading(sc.row,props(n,sc),sc.axis.hint,cal);
+        return sectionHeading(sc.row,props(n,sc),cal);
       }
       if(cls==='timeline-track'){
         const s=cal.selection;

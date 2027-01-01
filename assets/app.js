@@ -2590,6 +2590,13 @@ class Component extends DCLogic {
             kind==='events'?r.visitLine||r.ptEncSub||r.isDiagnosisRow:r.medSourceName)));
           return missing?[header,empty(sectionAccent)]:[header];
         }
+        // Keep actions available without revealing the collapsed clinical rows.
+        if(P&&collapsed){
+          if(row.isVisitEnd)return [{...row,undated:[]}];
+          if(row.isMedicationEnd||row.addRecord)return [row];
+          if(row.isRecordSubhead&&rows.some(r=>r.addRecord&&r.addKind===recordActions[row.recordSubkind]?.kind))return [{...row,sectionAccent}];
+          return [];
+        }
         if(collapsed||row.isAxis)return [];
         if(P&&row.isRecordSubhead){
           const next=rows.findIndex((r,i)=>i>index&&r.isRecordSubhead);
@@ -2610,7 +2617,7 @@ class Component extends DCLogic {
         ...['hosp','er','uc','doctor'].map(visitKind=>({
           visitKind,label:visitKind==='doctor'?'Doctor visit':ENC[visitKind][0]
         })),
-        ...(P?[{visitKind:'doctor',count:2,label:'Number of visits close together'}]:[]),
+        ...(P?[{visitKind:'doctor',count:2,label:'Number of visits'}]:[]),
         {...item(T('Diagnosis record','Change in your condition (diagnosed, better, worse, or ended)'),'width:24px;height:24px'),kind:'event-milestone'}
       ]),sectionAccent:'events'}];
       const medicationLegendEntries = [

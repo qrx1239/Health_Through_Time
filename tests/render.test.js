@@ -5832,7 +5832,7 @@ test('Key health events has distinct patient and clinician keys on condition and
       if(!clinician){
         assert(legends.length);
         for(const legend of legends)assert.deepEqual([...legend.children].map(el=>el.textContent.trim()),
-          ['Hospital stay','ER visit','Urgent care','Doctor visit','Number of visits close together','Change in your condition (diagnosed, better, worse, or ended)']);
+          ['Hospital stay','ER visit','Urgent care','Doctor visit','Number of visits','Change in your condition (diagnosed, better, worse, or ended)']);
         return;
       }
       assert(legends.length);
@@ -5878,6 +5878,16 @@ test('Condition timeline add buttons use shared controls and keep patient record
     assert.equal(b.querySelector('[aria-hidden=true]').textContent,'+');
     assert(!b.hasAttribute('aria-label'));
   });
+  for(const section of card.querySelectorAll('.timeline-section')){
+    const toggle=section.querySelector('.dated-section-title');
+    const before=[...section.querySelectorAll('.htt-add-button')].map(b=>b.title);
+    assert(before.length);
+    await click(toggle);
+    assert.equal(toggle.getAttribute('aria-expanded'),'false');
+    assert(!section.querySelector('.timeline-track'));
+    assert.deepEqual([...section.querySelectorAll('.htt-add-button')].map(b=>b.title),before);
+    await click(toggle);
+  }
   for(const [kind,i,name] of [['lab',2,'Home reading'],['procedure',3,'Outside scan']]){
     await click(card.querySelector('.add-'+kind+'-inline'));
     const form=d.querySelector('.record-form');
@@ -5890,7 +5900,7 @@ test('Condition timeline add buttons use shared controls and keep patient record
     input.value=name;
     input.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
     await click(form.querySelector('.am-actions button'));
-    const record=card.querySelector('.add-'+kind+'-inline').closest('.timeline-footer').previousElementSibling;
+    const record=[...card.querySelectorAll('.htt-own-record')].find(r=>r.textContent.includes(name));
     assert.equal(record.querySelector('strong').textContent,name);
     assert.equal(record.querySelector('.visit-tag').textContent,'Added by you');
     assert.equal([...d.querySelectorAll('.htt-own-record')].filter(r=>r.textContent.includes(name)).length,1);
@@ -5914,12 +5924,13 @@ test('Timeline years center on clipped bands while guides stay at January and th
   assert.equal(axes.length,1);
   assert.equal(card.querySelector('.calendar-label').textContent,'Timeline · Last 5 years');
   const sections=[...card.querySelectorAll('.timeline-section')];
-  assert.deepEqual(sections.map(s=>s.querySelector('.section-hint').textContent.trim().replace(/\s+/g,' ')),
-    ['3 Tap a visit for details','4 Tap a medication for details','5 Tap a result for details']);
+  assert.equal(card.querySelector('.calendar-heading').previousElementSibling.textContent,'3 Choose what to show, then tap anything for details');
+  assert(!card.querySelector('.section-hint,.timeline-footer .htt-add-button'));
   assert.deepEqual(sections.map(s=>s.querySelectorAll('.timeline-footer').length),[1,1,2]);
-  for(const footer of card.querySelectorAll('.timeline-footer')){
-    assert(footer.firstElementChild.matches('[data-section-legend]'));
-    const add=footer.querySelector('.htt-add-button');
+  const actions=['.compact-heading .add-visit-inline','.compact-heading .add-medication-inline',
+    '[data-record-subkind=labs] .add-lab-inline','[data-record-subkind=procedures] .add-procedure-inline'];
+  for(const selector of actions){
+    const add=card.querySelector(selector);
     assert(add.title);
     assert.equal(w.document.getElementById(add.getAttribute('aria-describedby')).textContent,add.title);
   }

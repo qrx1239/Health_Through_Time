@@ -1848,13 +1848,19 @@ details[open]>.question-banner::after {content:'▾'}
 .compact-heading .dated-section-title{width:auto;cursor:pointer;color:inherit;background:none;border:0;padding:3px 12px;line-height:1.2;font-family:inherit;font-size:1rem;font-weight:700;text-align:left;flex:0 1 auto}
 .compact-heading .dated-section-title:after{content:"";position:absolute;inset:0}
 .compact-heading .dated-section-title>span:first-child{font-size:11px}
-.compact-heading .section-hint{display:flex;align-items:center;gap:6px;margin-left:auto;padding:3px 12px;font-size:13px;font-weight:600;opacity:.9;pointer-events:none}
+.timeline-hint{margin:0 16px 6px}
+.timeline-hint .htt-prompt-number{background:var(--banner)}
+.compact-heading:has(.htt-add-row){min-height:38px}
+.timeline-section [data-record-subkind]:has(.htt-add-row){display:flex;align-items:center;padding:4px 12px 4px 8px!important}
+.timeline-section .htt-add-row{position:relative;left:auto;z-index:1;width:auto;flex:none;margin-left:auto;padding:0;background:none}
+.compact-heading .htt-add-row{margin-right:12px}
+.timeline-section .htt-add-button{min-height:26px;padding:2px 9px;gap:6px}
+.timeline-section .htt-add-button strong{font-size:.8125rem}
+.timeline-section .htt-add-circle{width:16px;height:16px;font-size:13px}
 .compact-heading .period-chip{position:relative;transform:none;top:auto;margin-left:auto;white-space:normal}
 .timeline-footer{margin:0 16px;display:flex;align-items:center;gap:8px;padding:6px 12px 5px;background:var(--card-bg);border-top:1px solid var(--border);border-left:4px solid var(--section-fill)}
 .timeline-footer[data-section-accent=events]{border-left:5px solid var(--events-title)}
 .pv[data-patient-view=true] .timeline-footer [data-section-legend]{min-width:0;flex:1;margin:0!important;padding:0!important;border:0!important}
-.pv[data-patient-view=true] .timeline-footer .htt-add-row{position:static;width:auto;flex:none;margin-left:auto;padding:0;background:none}
-.timeline-footer .htt-add-button{min-height:32px;padding:3px 8px}
 .timeline-section [data-record-subkind]{margin-top:0!important}
 .timeline-section>div:has(>div>.test-picker-toggle){padding-block:1px 2px!important}
 .compact-heading .dated-section-title:focus-visible:after{outline:2px solid currentColor;outline-offset:-3px}
