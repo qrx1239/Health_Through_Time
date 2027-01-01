@@ -5888,7 +5888,7 @@ test('Condition timeline add buttons use shared controls and keep patient record
   }
 });
 
-test('Timeline years center on clipped bands while guides stay at January and dose markers clear bars',async t=>{
+test('Timeline years center on clipped bands while guides stay at January and the directions marker aligns with its bars',async t=>{
   const {w,errors}=await eleanorStoryAt('2027-01-15T12:00:00Z');
   t.after(()=>{w.close();assert.deepEqual(errors,[])});
   const card=w.document.querySelector('.htt-timeline-card');
@@ -5906,7 +5906,17 @@ test('Timeline years center on clipped bands while guides stay at January and do
   assert.equal(plot.firstElementChild.style.left,'18.3%');
   const diamond=[...plot.querySelectorAll('.bar')].find(b=>b.style.transform.includes('rotate'));
   assert(diamond);
-  assert(parseFloat(diamond.style.top)>parseFloat(bar.style.top)+34);
+  assert.equal(parseFloat(diamond.style.top)+6.5,parseFloat(bar.style.top)+14);
+  assert.equal(bar.parentElement.style.height,'52px');
+  assert.match(diamond.getAttribute('aria-label'),/^Directions changed .*twice daily/);
+  assert.equal(diamond.style.zIndex,'4');
+  const next=plot.querySelector('[data-after-change=true]');
+  assert.equal(diamond.style.left,next.style.left);
+  assert.equal(next.style.top,bar.style.top);
+  assert.equal(bar.querySelector('.dose-text').textContent,'40 mg once a day');
+  assert.equal(next.querySelector('.dose-text').textContent,'40 mg twice a day');
+  diamond.click();await settle();
+  assert.match(w.document.querySelector('#sidecard').textContent,/Previous recorded directions +Take 1 tablet daily/);
   assert.match(bar.getAttribute('aria-label'),/Dose: 40 mg/);
   const short=card.querySelector('.bar[aria-label^="Spironolactone"]');
   short.click();await settle();
@@ -5928,4 +5938,26 @@ test('Long timelines center labels within five-year groups',async t=>{
   const labels=[...w.document.querySelector('.dated-section-years').querySelectorAll('.axis-band')];
   assert.deepEqual(labels.map(l=>[l.textContent,l.style.left]),[
     ['2000','10%'],['2005','30%'],['2010','50%'],['2015','70%'],['2020','90%']]);
+});
+
+test('Medication timeline distinguishes a restart, a strength change and a gap in recorded fills',async t=>{
+  const data=labCase();
+  const beforeStart=w=>{
+    w.Date=class extends w.Date {constructor(...args){super(...(args.length?args:[Date.UTC(2026,11,20)]))}};
+  };
+  const {w,errors}=await open({data,patientRecord:data.Patient[0],beforeStart});
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const card=w.document.querySelector('.htt-timeline-card');
+  const labels=name=>[...card.querySelectorAll('.bar[aria-label^="'+name+'"] .dose-text')].map(el=>el.textContent);
+  assert.deepEqual(labels('Spironolactone'),['12.5 mg','Restarted 12.5 mg']);
+  assert.deepEqual(labels('Carvedilol'),['12.5 mg','25 mg']);
+  assert(!card.querySelector('.rowlbl .htt-medication-origin'));
+  assert(card.querySelector('.row-title wbr'));
+  const legend=card.querySelector('[data-section-legend=medicines]');
+  assert.match(legend.textContent,/Taking.*Stopped.*Needs your review.*Directions changed/);
+  // A missing intermediate fill leaves an actual space between two same-dose supply bars.
+  const gapData={...data,MedicationDispense:data.MedicationDispense.filter(r=>r.id!=='eds-complex-care-185')};
+  const gap=await open({data:gapData,patientRecord:data.Patient[0],beforeStart});
+  t.after(()=>gap.w.close());
+  assert([...gap.w.document.querySelectorAll('.dose-text')].some(el=>el.textContent.startsWith('Restarted 40 mg')));
 });

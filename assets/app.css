@@ -44,13 +44,15 @@
 
 body{margin:0;background:var(--page-bg)}
 button{font-family:inherit}
-.bar{position:absolute;box-sizing:border-box;top:10px;height:34px;border:0;border-radius:17px;cursor:pointer;padding:0;font-size:15px;font-weight:700;line-height:1.2;text-overflow:ellipsis;text-align:left;white-space:nowrap;overflow:hidden}
+.bar{position:absolute;box-sizing:border-box;top:12px;height:28px;border:0;border-radius:14px;cursor:pointer;padding:0;font-size:14px;font-weight:700;line-height:1.2;text-overflow:ellipsis;text-align:left;white-space:nowrap;overflow:hidden}
 .dot{position:absolute;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;z-index:2;box-sizing:content-box}
 /* Inset the text, never widen a short dispense interval to fit its padding. */
 .bar .dose-text{display:block;padding:0 10px;overflow:hidden;text-overflow:ellipsis}
 .bar[data-review="true"] .dose-text{padding-left:29px}
+.bar[data-after-change="true"] .dose-text{padding-left:18px}
+.bar[data-after-change="true"][data-review="true"] .dose-text{padding-left:37px}
 .tlrow > div:has(>div>.bar){display:grid;align-items:center}
-.tick{position:absolute;box-sizing:border-box;top:7px;height:40px;width:4px;margin-left:-3px;background:var(--selected-text);border:1px solid #fff;border-radius:2px;z-index:3;padding:0;cursor:pointer}
+.tick{position:absolute;box-sizing:border-box;top:9px;height:34px;width:4px;margin-left:-3px;background:var(--selected-text);border:1px solid #fff;border-radius:2px;z-index:3;padding:0;cursor:pointer}
 .chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--border);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px}
 .tip{position:absolute;z-index:20;background:var(--text);color:#fff;font-size:12px;line-height:1.45;padding:8px 10px;border-radius:8px;white-space:pre-line;width:max-content;max-width:260px;pointer-events:none;box-shadow:0 4px 12px rgba(16,24,40,0.25)}
 .sechead:focus-visible{outline:3px solid var(--review-text) !important;outline-offset:2px}
@@ -333,9 +335,15 @@ button{font-family:inherit}
 /* Compact, display-only remove control at the top right of the row heading. */
 .row-heading{display:flex;align-items:flex-start;gap:4px;min-width:0;width:100%}
 .row-heading>.row-title{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-.row-remove-view{display:inline-flex;position:relative;order:-1;flex:0 0 11px;width:11px;height:11px;box-sizing:border-box;align-items:center;justify-content:center;padding:0;border:1px solid var(--med-stopped-border);border-radius:2px;background:#fff;color:var(--text-2);cursor:pointer;margin:0;align-self:flex-start}
-.row-remove-view svg{width:7px;height:7px;flex:none}
-.row-remove-view::before{content:'';position:absolute;inset:-6px}
+.rowlbl:has(.row-remove-view){position:relative;padding-right:30px}
+.tlrow[data-section-accent=medicines]>.rowlbl{justify-content:center;padding-block:4px}
+.tlrow[data-section-accent=medicines] .row-title{font-size:15px!important;font-weight:700!important;line-height:1.25}
+.row-remove-view{display:inline-flex;position:absolute;top:5px;right:5px;width:20px;height:20px;box-sizing:border-box;align-items:center;justify-content:center;padding:0;border:1px solid var(--med-stopped-border);border-radius:5px;background:var(--card-bg);color:var(--text-2);cursor:pointer;margin:0}
+.row-remove-view svg{width:20px;height:20px;flex:none}
+.row-remove-view::before{content:'';position:absolute;inset:-3px}
+@media(max-width:900px){
+  .tlrow[data-section-accent=medicines] .row-title{font-size:13px!important}
+}
 .row-remove-view:hover{background:var(--med-stopped);border-color:var(--text-2)}
 .row-remove-view:focus-visible{outline:2px solid var(--text-2);outline-offset:2px}
 
@@ -349,17 +357,17 @@ button{font-family:inherit}
 .htt-own-record{display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere;color:var(--text);font-size:.94rem}
 .htt-add-button{
   --add-ink:var(--primary);--add-tint:var(--selected-bg);
-  box-sizing:border-box;display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-width:0;min-height:44px;
+  box-sizing:border-box;display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-width:0;min-height:40px;
   font:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
-  background:var(--card-bg);color:var(--add-ink);border:2px solid var(--add-ink);border-radius:8px;padding:6px 10px;
+  background:var(--card-bg);color:var(--add-ink);border:1.5px solid var(--add-ink);border-radius:8px;padding:4px 12px 4px 8px;
 }
 .add-visit-inline{--add-ink:var(--events-title);--add-tint:var(--events-tint)}
 .add-medication-inline{--add-ink:var(--meds);--add-tint:var(--meds-tint)}
 .add-lab-inline,.add-procedure-inline{--add-ink:var(--records);--add-tint:var(--records-tint)}
 .htt-add-button:hover{background:var(--add-tint)}
 #app .htt-add-button:focus-visible{outline:2px solid var(--add-ink)!important;outline-offset:2px}
-.htt-add-circle{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;color:var(--card-bg);background:var(--add-ink);font:bold 16px/1 system-ui}
-.htt-add-button strong{display:block;min-width:0;font-size:.9375rem;line-height:1.3;font-weight:700}
+.htt-add-circle{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;color:var(--card-bg);background:var(--add-ink);font:bold 14px/1 system-ui}
+.htt-add-button strong{display:block;min-width:0;font-size:.875rem;line-height:1.3;font-weight:700}
 .htt-add-help{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 @media print{.htt-add-row,.htt-add-button{display:none}}
 .inline-medication-picker{margin:6px 16px 10px}

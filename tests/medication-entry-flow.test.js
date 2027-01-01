@@ -88,6 +88,7 @@ test('condition missing-medicine and doctor-sample forms use the same product pi
    p.button(form,'? Not sure').click();await settle();
    p.button(form,'Save').click();await settle();
    const added=p.app.state.added.dol.at(-1);
+   assert.equal(p.w.document.getElementById('card-'+table.ckey).querySelector('.rowlbl .htt-medication-origin')?.textContent,'You added');
    assert.equal(added.source,'Samples');assert.equal(added.medicationCoding.code,'5678');
    assert.match(added.dose,/Instructions incomplete — needs review/);
    assert.deepEqual(p.errors,[]);

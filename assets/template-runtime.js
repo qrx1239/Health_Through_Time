@@ -167,6 +167,11 @@
     }
     if(n.t==='htt-side-list')return recordList(sc);
     if(n.t==='htt-side-facts')return recordFacts(sc.sideFacts);
+    if(n.t==='htt-row-name'){
+      const {label,medSourceName}=sc.row;
+      if(!medSourceName||!label.includes('/'))return label;
+      return label.split('/').flatMap((part,i)=>i?['/',h('wbr'),part]:[part]);
+    }
     if(n.t==='htt-axis-label'){
       const {left,label,band}=sc.yl;
       const style={left:left+'%'};
