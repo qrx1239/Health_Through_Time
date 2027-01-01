@@ -2440,13 +2440,31 @@ class Component extends DCLogic {
       return {legendRow,eventLegend,medicationLegend,labLegend,studyLegend,contributionLegend};
     })();
     // Group legends with their own Health Records rows, even when those rows have no dated markers.
-    const withRecordLegends = (rows, conditionCard=false) => {
+    // Keep the card association local. It is not a clinical link or part of the shared narrative.
+    const recordActions={
+      labs:{topic:'tests',kind:'lab',help:'A result from another lab, or a reading you took at home'},
+      procedures:{topic:'procs',kind:'procedure',help:'A scan, heart test, or procedure done somewhere else'}
+    };
+    const cardRecords=(kind,cardKey,items)=>{
+      const action=recordActions[kind];
+      if(!P||!cardKey||!action)return [];
+      const {topic,help}=action;
+      const own=localEntries(topic).filter(a=>a.vals.timelineCard===cardKey)
+        .map(a=>({personalRecord:true,recordText:additions.describe(a)}));
+      if(!deceased&&(own.length||items.some(r=>r.isLab||r.isStudy))){
+        own.push({addRecord:()=>openRecordForm(topic,cardKey),addKind:action.kind,
+          addTitle:topic==='tests'?'Add a lab or vital':'Add a test or procedure',addHelp:help});
+      }
+      return own;
+    };
+    const withRecordLegends = (rows, conditionCard) => {
       const records = rows.map(withLabPicker);
       const groups = [
         ['Labs and vitals','labs',records.filter(r=>r.isLab).concat(conditionCard ? loadErrors(['Observation']) : []),labLegend],
         ['Tests and procedures','procedures',records.filter(r=>r.isStudy).concat(conditionCard ? loadErrors(['DiagnosticReport','Procedure']) : []),studyLegend],
         ['Patient contributions','contributions',records.filter(r=>r.isContribution),contributionLegend]
       ];
+      for(const [,kind,items] of groups)items.push(...cardRecords(kind,conditionCard,items));
       const assigned = new Set(groups.flatMap(group=>group[2]));
       return [
         ...groups.flatMap(([label,recordSubkind,items,entries]) => items.length || (!records.length && recordSubkind==='labs')
@@ -2655,7 +2673,7 @@ class Component extends DCLogic {
       const medEnd=displayRows.findIndex(r=>r.isMedicationEnd);
       if(medEnd>=0&&displayRows.some(r=>r.isSec))displayRows.splice(medEnd+1,0,legendRow(medicationLegend(displayRows)));
       const recStart=displayRows.findIndex(r=>r.isRecSec);
-      if(recStart>=0)displayRows.push(...withRecordLegends(displayRows.splice(recStart+1),true));
+      if(recStart>=0)displayRows.push(...withRecordLegends(displayRows.splice(recStart+1),s.key));
       const medHeader=displayRows.find(r=>r.isSec);
       if(medHeader && recordSource && !missingMeds.length)medHeader.label='Medications (' + grouped.size + ')';
       return {
@@ -2686,7 +2704,7 @@ class Component extends DCLogic {
         chipKey: s.key, showLabChips: true, showPatientTestGuide:P && expanded && !!s.testGuide?.length, testGuideText:(s.testGuide||[]).join(' · '), testPicker: testPickerFor(s.key), rows: withSectionAxes(displayRows,s.key),
         emptyNote: { show: false, text: '' },
         isAdded: !!s.custom, addedTag: s.custom ? s.by + ' · ' + s.at : '', cardBorder: s.custom ? '2px dashed var(--text-muted)' : s.unassigned ? '1.5px dashed var(--med-stopped-border)' : '1px solid var(--border)',
-        showFooter: (P && formFor !== s.key) || formFor === s.key || (!!s.custom && !P), canOpen: formFor !== s.key, medFormOpen: formFor === s.key && !P, patFormOpen: formFor === s.key && P, canRemove: !!s.custom && !P, showManualMedEntry:!P,
+        showFooter: !deceased || (!!s.custom && !P), canOpen: !deceased && formFor !== s.key, medFormOpen: formFor === s.key && !P, patFormOpen: formFor === s.key && P, canRemove: !!s.custom && !P, showManualMedEntry:!P,
         canCustomize: !P, custOpen: custOn, custStr: String(custOn), custLabel: custOn ? 'Done customizing' : 'Customize table',
         toggleCust: () => this.setState({ cust: custOn ? null : s.key, addPick: '' }),
         addPick: st.cust === s.key ? st.addPick : '', addOpts, onAddPick: (e) => this.setState({ addPick: e.target.value }),
@@ -2694,10 +2712,11 @@ class Component extends DCLogic {
         hasHidden: hid.length > 0, hiddenList, hasHiddenContributions:hid.includes('rep:row'), restoreContributions:()=>{const current=this.state.hidden[pid]||{};this.setState({hidden:setPid('hidden',Object.assign({},current,{[s.key]:(current[s.key]||[]).filter(ref=>ref!=='rep:row')}))});},
         openInBuild: () => this.setState({ mode: 'build', sel: setPid('sel', buildSel), bAdded: setPid('bAdded', extHere.slice()), savedOn: null, bPanel: false }),
         histOpen: histOn, histStr: String(histOn), histItems, histEmpty: histOn && histItems.length === 0,
-        showAddMedicationRow:!deceased,
-        histLabel: '+ Add medication',
+        showAddMedicationRow:!deceased && displayRows.some(r=>r.medSourceName),
+        histLabel: 'Add a medication',
         toggleHist: () => this.setState({ histOpen: histOn ? null : s.key, histQ: '', [openKey]:Object.assign({},this.state[openKey],{[pid]:Object.assign({},open,{[s.key]:true})}) }),
-        addLabel: P ? '+ Add missing item' : '+ Add a med to ' + s.name,
+        addLabel: P ? 'Add something missing' : 'Add a med to ' + s.name,
+        addHelp: P ? 'A symptom, care you got elsewhere, or anything else' : 'Including vitamins and over-the-counter medicines',
         openForm: () => openContribution(s.key),
         remove: () => this.setState({ conds: setPid('conds', conds.filter((c) => c.key !== s.key)), added: setPid('added', added.filter((a) => a.sec !== s.key)), formFor: null })
       };
@@ -2729,7 +2748,7 @@ class Component extends DCLogic {
     const customRows=[bRows[0],...(eventRows.length?[R({isEventSec:true,isLine:false,label:'Key health events'}),...eventRows.map(eventRow),...eventLegend]:[]),...(medicineRows.length?[R({isSec:true,isLine:false,label:'Medications (' + medicineRows.length + ')'}),...medicineRows,{...legendRow(medicationLegend(medicineRows)),sectionAccent:'medicines'}]:[]),...(recordRows.length?[R({isRecSec:true,isLine:false,label:'Health Records'}),...withRecordLegends(recordRows)]:[])];
     const buildTable = { isCond: false, isBuildCard: true, showCardBody: true, name: st.savedOn ? (st.saved[pid].find((v) => v.id === st.savedOn) || {}).name || T('Your view', 'My custom timeline') : T('Your view', 'My custom timeline'),
       summary: T('Everything below shares one timeline. Items keep their own source, review status, and patient comments wherever they appear.', 'Everything below is on the same timeline, so you can see what happened before, during, and after.'),
-      ckey:'build',showAddMedicationRow:false,histLabel:'+ Add medication',histOpen:st.histOpen==='build',histStr:String(st.histOpen==='build'),histEmpty:st.histOpen==='build'&&!MEDORDER.some(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())),histItems:st.histOpen==='build'?MEDORDER.slice().sort(alphabeticMedicines).filter(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())).map(n=>({name:n,status:MEDS[n].sub,statusColor:'var(--text-2)',under:MEDS[n].links.map(l=>condName(l.key)).join(' · '),action:has('med:'+n)?'Already here':'+ Add to this view',actionColor:has('med:'+n)?'var(--text-2)':'var(--link)',aria:'Add '+n+' to this view',pick:()=>{this.setState({sel:setPid('sel',[...new Set(this.state.sel[pid].concat('med:'+n))]),histOpen:null,histQ:'',savedOn:null})}})):[],toggleHist:()=>this.setState({histOpen:st.histOpen==='build'?null:'build',histQ:''}),rows: withSectionAxes(customRows,'build'), cardBorder: '0', showLabChips: false, chipGroups: [], showFooter: false, emptyNote: { show: sel.length === 0, text: T('Pick items above to build your timeline.', 'Choose information above to begin building your timeline.') }, flags: [] };
+      ckey:'build',showAddMedicationRow:false,histLabel:'Add a medication',histOpen:st.histOpen==='build',histStr:String(st.histOpen==='build'),histEmpty:st.histOpen==='build'&&!MEDORDER.some(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())),histItems:st.histOpen==='build'?MEDORDER.slice().sort(alphabeticMedicines).filter(n=>n.toLowerCase().includes(st.histQ.trim().toLowerCase())).map(n=>({name:n,status:MEDS[n].sub,statusColor:'var(--text-2)',under:MEDS[n].links.map(l=>condName(l.key)).join(' · '),action:has('med:'+n)?'Already here':'+ Add to this view',actionColor:has('med:'+n)?'var(--text-2)':'var(--link)',aria:'Add '+n+' to this view',pick:()=>{this.setState({sel:setPid('sel',[...new Set(this.state.sel[pid].concat('med:'+n))]),histOpen:null,histQ:'',savedOn:null})}})):[],toggleHist:()=>this.setState({histOpen:st.histOpen==='build'?null:'build',histQ:''}),rows: withSectionAxes(customRows,'build'), cardBorder: '0', showLabChips: false, chipGroups: [], showFooter: false, emptyNote: { show: sel.length === 0, text: T('Pick items above to build your timeline.', 'Choose information above to begin building your timeline.') }, flags: [] };
 
     const q = st.bSearch.trim().toLowerCase();
     const pickedColor=T('var(--text)','#4A6378');
@@ -3646,7 +3665,7 @@ class Component extends DCLogic {
       allergies: { btn:T('+ Add an allergy or intolerance','+ Add an allergy'), title:T('Add an allergy or intolerance','Add an allergy'), toggle: { label: 'Type', opts: ['Allergy', 'Intolerance'] }, fields: [{ k: 'name', label: 'Allergy or intolerance (medication, food, or other)', req: true, list: 'sg-allergies', ph: 'e.g. Penicillin', cap: true }, { k: 'reaction', label: 'Reaction (optional)', list: 'sg-react', ph: 'e.g. Rash, Hives, Upset stomach', cap: true }] },
       conds: { btn: '+ Add a health condition', title: 'Add a health condition', fields: [{ k: 'name', label: 'Condition', req: true, list: 'sg-conds', ph: 'e.g. Asthma', cap: true }, { k: 'date', label: 'When it started (optional)', type: 'date' }, { k: 'note', label: 'Notes (optional)', ph: 'e.g. Diagnosed at urgent care', cap: true }] },
       vax: { btn: '+ Add a vaccine', title: 'Add a vaccine', fields: [{ k: 'name', label: 'Vaccine', req: true, list: 'sg-vax', ph: 'e.g. Influenza (Flu)', cap: true }, { k: 'date', label: 'Date given (optional)', type: 'date' }, { k: 'dose', label: 'Dose (optional)', list: 'sg-dose', ph: 'e.g. Dose 2 of 2, Booster', cap: true }] },
-      tests: { btn: '+ Add a lab result', title:'Add a lab result', fields: [{ k: 'name', label: 'Lab test', req: true, list: 'sg-tests', ph: 'e.g. A1c', cap: true }, { k: 'value', label: 'Result (optional)', ph: 'e.g. 7.1' }, { k: 'unit', label: 'Units (optional)', list: 'sg-units', ph: 'e.g. %, mg/dL' }, { k: 'date', label: 'Date of test (optional)', type: 'date' }] },
+      tests: { btn: 'Add a lab or vital', title:'Add a lab or vital', fields: [{ k: 'name', label: 'Lab test', req: true, list: 'sg-tests', ph: 'e.g. A1c', cap: true }, { k: 'value', label: 'Result (optional)', ph: 'e.g. 7.1' }, { k: 'unit', label: 'Units (optional)', list: 'sg-units', ph: 'e.g. %, mg/dL' }, { k: 'date', label: 'Date of test (optional)', type: 'date' }] },
       procs: { btn: T('+ Add a procedure or device','+ Add a test or procedure'), title: T('Add a procedure or device','Add a test or procedure'), fields: [{ k: 'name', label: T('Procedure or device','Test, procedure or device'), req: true, list: 'sg-procs', ph: 'e.g. Colonoscopy', cap: true }, { k: 'date', label: 'Date (optional)', type: 'date' }, { k: 'detail', label: 'Details or outcome (optional)', ph: 'e.g. Normal, Repeat in 10 Years', cap: true }] },
       visits: { btn:T('+ Add a hospitalization or visit','+ Add a visit'), title:T('Add a hospitalization or urgent care visit','Add a visit'), toggle: { label: 'Type of visit', opts: ['Hospital stay', 'ER visit', 'Urgent care'] }, fields: [{ k: 'name', label: 'Reason for the visit', req: true, list: 'sg-visits', ph: 'e.g. Pneumonia', cap: true }, { k: 'date', label: 'Date (optional)', type: 'date' }, { k: 'place', label: 'Where (optional)', ph: 'e.g. Del Sol Medical Center', cap: true }] } };
     const SUGG = {
@@ -3655,7 +3674,7 @@ class Component extends DCLogic {
       'sg-conds': ['Asthma', 'COPD', 'Anxiety', 'Depression', 'Migraine', 'Hypothyroidism', 'Hyperthyroidism', 'Gout', 'GERD (Acid Reflux)', 'Osteoarthritis', 'Rheumatoid Arthritis', 'Sleep Apnea', 'Atrial Fibrillation', 'Glaucoma', 'Kidney Stones', 'Anemia', 'Obesity', 'Prediabetes', 'High Blood Pressure', 'High Cholesterol', 'Type 2 Diabetes', 'Heart Failure', 'Chronic Kidney Disease'],
       'sg-vax': ['Influenza (Flu)', 'COVID-19', 'Tdap (Tetanus, Diphtheria, Pertussis)', 'Td (Tetanus, Diphtheria)', 'Shingrix (Shingles)', 'Pneumococcal (PCV20)', 'Pneumococcal (PCV21)', 'RSV', 'Hepatitis A', 'Hepatitis B', 'HPV', 'MMR (Measles, Mumps, Rubella)', 'Varicella (Chickenpox)', 'Meningococcal'],
       'sg-dose': ['Dose 1 of 2', 'Dose 2 of 2', 'Dose 1 of 3', 'Dose 2 of 3', 'Dose 3 of 3', 'Single Dose', 'Booster', 'Annual Dose'],
-      'sg-tests': LABS.map((L) => L.name).concat(['A1c', 'Glucose', 'eGFR', 'Creatinine', 'Potassium', 'Sodium', 'LDL', 'HDL', 'Total Cholesterol', 'Triglycerides', 'Hemoglobin', 'Platelets', 'White Blood Cells', 'TSH', 'Vitamin D', 'Vitamin B12', 'INR', 'PSA', 'ALT', 'AST', 'Magnesium', 'Urine Albumin']).filter((v, i, a) => a.indexOf(v) === i),
+      'sg-tests': LABS.map((L) => L.name).concat(['Blood pressure', 'Heart rate', 'Weight', 'Temperature', 'Oxygen level', 'Blood sugar (home check)', 'A1c', 'Glucose', 'eGFR', 'Creatinine', 'Potassium', 'Sodium', 'LDL', 'HDL', 'Total Cholesterol', 'Triglycerides', 'Hemoglobin', 'Platelets', 'White Blood Cells', 'TSH', 'Vitamin D', 'Vitamin B12', 'INR', 'PSA', 'ALT', 'AST', 'Magnesium', 'Urine Albumin']).filter((v, i, a) => a.indexOf(v) === i),
       'sg-units': ['%', 'mg/dL', 'mmol/L', 'g/dL', 'K/µL', 'U/L', 'ng/mL', 'pg/mL', 'mL/min/1.73m²', 'mIU/L', 'seconds'],
       'sg-procs': ['Colonoscopy', 'Upper Endoscopy (EGD)', 'Cataract Surgery', 'Knee Replacement', 'Hip Replacement', 'Heart Stent', 'Cardiac Catheterization', 'Pacemaker', 'Implantable Defibrillator (ICD)', 'Port Placement', 'Insulin Pump', 'Continuous Glucose Monitor (CGM)', 'CPAP Machine', 'Hernia Repair', 'Gallbladder Removal', 'Appendectomy', 'Hysterectomy', 'C-Section', 'Biopsy', 'Mammogram', 'Bone Density Scan (DEXA)', 'Dialysis Access (Fistula)'],
       'sg-visits': window.HTT_VISIT_WORDS?.diagnoses || [] };
@@ -3831,6 +3850,15 @@ class Component extends DCLogic {
           value:reading||((bp?lab.name+' ':'')+resultText(point[2])),range:range?'Normal: '+range:'',flag:reading?'unknown':panelFlag(lab,point)};
       });
       return history;
+    };
+    const openRecordForm=(topic,timelineCard)=>{
+      if(P&&topic==='visits')return editPatientVisit();
+      const start=()=>this.setState({
+        ...(timelineCard?{sTopic:topic,sDet:null,rTab:'meds',mTab:'meds',revOpen:false,histOpen:null,formFor:null}:{}),
+        addForm:{open:true,topic,vals:timelineCard?{timelineCard}:{},kind:ADDCFG[topic]?.toggle?.opts[0]||''},addErr:''
+      },()=>{if(timelineCard)document.getElementById('record-name')?.focus()});
+      if(timelineCard&&(st.addForm?.dirty||st.formFor&&st.f.dirty))additions.discard(start);
+      else start();
     };
     const editLocal=(k,a)=>{
       if(k==='meds'){
@@ -4709,7 +4737,7 @@ class Component extends DCLogic {
           addFields: cfg ? cfg.fields.map((f0) => ({ label:f0.label, field:f0.k, type: f0.type || 'text', list: f0.list || '', ph: f0.ph || '', val: vals[f0.k] || '',
             on: (e) => { const raw=e.target.value;
               const v=P ? (f0.k!=='unit' ? raw.replace(/^\s*[a-z]/,x=>x.toUpperCase()) : raw) : f0.cap ? capW(raw) : raw; this.setState({ addForm: Object.assign({}, this.state.addForm, { dirty:true,vals: Object.assign({}, (this.state.addForm || {}).vals, { [f0.k]: v }) }), addErr: '' }); } })) : [],
-          addOpen: () => P&&topic==='visits'?editPatientVisit():this.setState({ addForm: { open: true, topic, vals: {}, kind: cfg && cfg.toggle ? cfg.toggle.opts[0] : '' }, addErr: '' }),
+          addOpen: () => openRecordForm(topic),
           addCancel: () => {
             const close=()=>this.setState({addForm:{open:false,vals:{}},addErr:''});
             if(af.dirty)additions.discard(close);else close();

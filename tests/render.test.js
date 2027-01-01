@@ -2973,7 +2973,7 @@ for(const [field,expected] of [
     try{
       const d=w.document;
       assert.ok(d.body.textContent.includes(expected));
-      assert.equal(d.querySelector('.htt-attention-line,.htt-review-attention-banner,.htt-sidebar-add-med,.add-medication-row'),null);
+      assert.equal(d.querySelector('.htt-attention-line,.htt-review-attention-banner,.htt-sidebar-add-med,.htt-add-button'),null);
       assert.equal(d.querySelectorAll('.htt-top-divider').length, 1);
       assert.ok(d.querySelector('#sidecard').textContent.includes("These are the medication records on file. This person's record shows they have passed away."));
       assert.ok([...d.querySelectorAll('.tlrow')].some(row=>row.textContent.includes('Example medicine A')));
@@ -4853,7 +4853,7 @@ test('Opt-in restores patient entries and questions after sign-out without resto
   const examples={vax:'Flu',allergies:'Kiwi',tests:'Copper',visits:'Urgent care visit',procs:'Surgery',conds:'Asthma'};
   for(const [value,name] of Object.entries(examples)){
     await topic(w,value);
-    await rememberClick([...d.querySelectorAll('#sidecard button')].find(el=>el.textContent.trim().startsWith('+ Add')));
+    await rememberClick([...d.querySelectorAll('#sidecard button')].find(el=>el.matches('.record-add')));
     if(value==='visits')await rememberClick(d.querySelector('.visit-dialog input[value="Urgent care"]'));
     const field=value==='visits'?d.querySelector('.visit-dialog input[name=reason]'):d.querySelector('#sidecard input[list^="sg-"]');
     assert(field,value);
@@ -5414,10 +5414,10 @@ test('Patient cards group complete lab and study histories independently of time
 test('Patient entry forms share question banners, validation, choice states and privacy wording',async()=>{
   const {w,errors}=await storyCase();
   try{
-    for(const [key,title] of Object.entries({allergies:'an allergy',conds:'a health condition',vax:'a vaccine',tests:'a lab result',procs:'a test or procedure',visits:'a visit'})){
+    for(const [key,title] of Object.entries({allergies:'an allergy',conds:'a health condition',vax:'a vaccine',tests:'a lab or vital',procs:'a test or procedure',visits:'a visit'})){
       const card=await recordTopic(w,key);
       const add=card.querySelector('.record-add');
-      assert.equal(add.textContent,'+ Add '+title);
+      assert.equal(add.textContent,(key==='tests'?'Add ':'+ Add ')+title);
       add.click();await settle();
       if(key==='visits'){
         const modal=w.document.querySelector('.visit-dialog');
@@ -5835,5 +5835,49 @@ test('Key health events has a five-symbol key only for clinicians on condition a
     await rememberClick([...d.querySelectorAll('button')].find(b=>b.textContent.includes('Saved events')));
     check(true);
     assert.deepEqual(errors,[]);
+  }
+});
+
+test('Condition timeline add buttons use shared controls and keep patient records on the selected card',async t=>{
+  const {w,errors}=await storyCase();
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const d=w.document,card=d.querySelector('.htt-timeline-card');
+  const click=async el=>{assert(el);el.click();await settle()};
+  const labels=[
+    ['Add a visit',"Care you got that isn't in your records"],
+    ['Add a medication','Including vitamins and over-the-counter medicines'],
+    ['Add a lab or vital','A result from another lab, or a reading you took at home'],
+    ['Add a test or procedure','A scan, heart test, or procedure done somewhere else'],
+    ['Add something missing','A symptom, care you got elsewhere, or anything else']
+  ];
+  const buttons=[...card.querySelectorAll('.htt-add-button')];
+  assert.equal(buttons.length,labels.length);
+  buttons.forEach((b,i)=>{
+    const [label,help]=labels[i];
+    assert.equal(b.querySelector('strong').textContent,label);
+    assert.equal(b.querySelector('small').textContent,help);
+    assert.equal(b.querySelector('[aria-hidden=true]').textContent,'+');
+    assert.equal(b.getAttribute('aria-label'),label+'. '+help+'.');
+  });
+  for(const [kind,i,name] of [['lab',2,'Home reading'],['procedure',3,'Outside scan']]){
+    await click(card.querySelector('.add-'+kind+'-inline'));
+    const form=d.querySelector('.record-form');
+    assert.equal(form.getAttribute('aria-label'),labels[i][0]);
+    const input=form.querySelector('#record-name');
+    if(kind==='lab'){
+      const choices=[...input.list.options].map(o=>o.value);
+      for(const vital of ['Blood pressure','Heart rate','Weight','Temperature','Oxygen level','Blood sugar (home check)'])assert(choices.includes(vital),vital);
+    }
+    input.value=name;
+    input.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
+    await click(form.querySelector('.am-actions button'));
+    const record=card.querySelector('.add-'+kind+'-inline').parentElement.previousElementSibling;
+    assert.equal(record.querySelector('strong').textContent,name);
+    assert.equal(record.querySelector('.visit-tag').textContent,'Added by you');
+    assert.equal([...d.querySelectorAll('.htt-own-record')].filter(r=>r.textContent.includes(name)).length,1);
+  }
+  await click(button(w,'Share my health information'));
+  for(const topic of ['personal-tests','personal-procs']){
+    assert.equal(d.querySelector('[data-topic="'+topic+'"] .topic-check').getAttribute('aria-checked'),'false');
   }
 });

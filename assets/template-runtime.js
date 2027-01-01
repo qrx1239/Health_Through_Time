@@ -142,6 +142,13 @@
     }
     if(n.t==='htt-side-list')return recordList(sc);
     if(n.t==='htt-side-facts')return recordFacts(sc.sideFacts);
+    if(n.t==='htt-add-button'){
+      const {kind,label,help,...attrs}=props(n,sc);
+      return h('button',{...attrs,type:'button',class:'htt-add-button add-'+kind+'-inline',
+        'aria-label':label+'. '+help+'.'},
+        h('span',{class:'htt-add-circle','aria-hidden':'true'},'+'),
+        h('span',{},h('strong',{},label),h('small',{},help)));
+    }
     if(n.t==='htt-add-record')return addRecord(sc);
     if(n.t==='htt-story')return h(window.HTTStory,{...props(n,sc),DatePicker});
     if(n.t==='htt-medication-entry')return h(type,{...props(n,sc),DatePicker});

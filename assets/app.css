@@ -338,12 +338,26 @@ button{font-family:inherit}
 .test-picker-toggle:hover{filter:brightness(.94)}
 .test-picker-toggle:focus-visible{outline:2px solid var(--med-bar-border);outline-offset:2px}
 
-/* Inline add row: aligned to the existing timeline label column. */
-.add-medication-row{display:flex;align-items:stretch;margin:0 16px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);min-height:38px;background:#fff}
-.rowlbl.add-medication-cell{padding:4px 8px;justify-content:center;border-left:3px solid transparent;background:var(--page-bg)}
-:is(.add-medication-inline,.add-visit-inline){font:inherit;font-size:12px;font-weight:600;color:var(--link);cursor:pointer;border:1px dashed var(--link);border-radius:5px;background:#fff;min-height:30px;width:100%;text-align:left;padding:4px 7px}
-:is(.add-medication-inline,.add-visit-inline):hover{background:var(--selected-bg)}:is(.add-medication-inline,.add-visit-inline):focus-visible{outline:2px solid var(--link);outline-offset:2px}
-.add-medication-empty{flex:1;min-width:0;background:#fff}.inline-medication-picker{margin:6px 16px 10px}
+/* Keep actions inside the visible portion of a horizontally scrolling timeline. */
+.htt-add-row,.htt-own-record{position:sticky;left:0;box-sizing:border-box;width:100%;padding:12px 16px;background:var(--card-bg)}
+.htt-add-row:has(.add-visit-inline){background:var(--events-tint)}
+.htt-own-record{display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere;color:var(--text);font-size:.94rem}
+.htt-add-button{
+  --add-ink:var(--primary);--add-tint:var(--selected-bg);
+  box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;max-width:440px;min-width:0;min-height:56px;
+  font:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+  background:var(--card-bg);color:var(--add-ink);border:2px solid var(--add-ink);border-radius:10px;padding:8px 14px;
+}
+.add-visit-inline{--add-ink:var(--events-title);--add-tint:var(--events-tint)}
+.add-medication-inline{--add-ink:var(--meds);--add-tint:var(--meds-tint)}
+.add-lab-inline,.add-procedure-inline{--add-ink:var(--records);--add-tint:var(--records-tint)}
+.htt-add-button:hover{background:var(--add-tint)}
+#app .htt-add-button:focus-visible{outline:2px solid var(--add-ink)!important;outline-offset:2px}
+.htt-add-circle{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;color:var(--card-bg);background:var(--add-ink);font:bold 20px/1 system-ui}
+.htt-add-button strong{display:block;font-size:1rem;line-height:1.3;font-weight:700}
+.htt-add-button small{display:block;font-size:.8125rem;line-height:1.4;font-weight:400;color:var(--text-2)}
+@media print{.htt-add-row,.htt-add-button{display:none}}
+.inline-medication-picker{margin:6px 16px 10px}
 
 /* Match native Safari select and search control dimensions. */
 .test-picker-filters select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2333433F' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
@@ -704,8 +718,6 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-visit-actions button { min-height:44px; }
 .htt-visit-done { padding:8px 24px; color:white; background:var(--primary); font-size:15px; font-weight:700; border:0; border-radius:10px; cursor:pointer; }
 .htt-visit-done:hover { background:var(--banner); }
-.htt-timeline-card :is(.add-medication-inline,.add-visit-inline) { color: var(--link); background: var(--meds-tint); border-color: var(--meds); }
-.htt-timeline-card :is(.add-medication-inline,.add-visit-inline):hover { background: var(--med-bar); }
 .htt-timeline-card .row-remove-view { color: var(--text-muted); border-color: var(--med-stopped-border); }
 .htt-timeline-card .row-remove-view:hover { color: var(--text); background: var(--card-bg); border-color: var(--text-muted); }
 .htt-timeline-card .test-picker-toggle {
@@ -830,7 +842,6 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .section-heading-caret { flex:none; width:.65rem; font-size:.85em; }
 
 /* Keep long history forms reachable above the app's fixed bottom bar. */
-.htt-contribution-entry-help { flex-basis:100%; margin:0; color:var(--text-2); font-size:12px; line-height:1.4; }
 .htt-contribution-form {
   box-sizing:border-box; max-height:var(--contribution-height,75dvh);
   overflow-y:auto; scrollbar-gutter:stable; scroll-padding-bottom:4rem;

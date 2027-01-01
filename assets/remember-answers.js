@@ -93,7 +93,7 @@
       review:fields(a.review,['allergen','reaction','correction','reactionText','when'])}));
     const uAdds=list(input.uAdds).filter(a=>local(a)&&['conds','vax','tests','procs','visits'].includes(a.topic)&&
       (a.vals?.name || (a.topic==='visits'&&a.vals?.kind&&a.vals.date)))
-      .map(a=>({...stamp(a),topic:a.topic,vals:fields(a.vals,['name','date','dose','value','unit','detail','place','note','kind','nights','dxUnknown','condition','custom','symptoms','other','link','linkedTo'])}));
+      .map(a=>({...stamp(a),topic:a.topic,vals:fields(a.vals,['name','date','dose','value','unit','detail','place','note','kind','nights','timelineCard','dxUnknown','condition','custom','symptoms','other','link','linkedTo'])}));
     const visitDrafts={...fields(input.visitDrafts,['question']),dates:strings(input.visitDrafts?.dates),selected:flags(input.visitDrafts?.selected),
       notes:map(input.visitDrafts?.notes,n=>fields(n,['name','sub','when']))};
     const saved=list(input.saved).filter(v=>v&&!v.builtin&&typeof v.name==='string'&&Array.isArray(v.sel))
