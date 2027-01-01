@@ -437,6 +437,30 @@ if(typeof window!=='undefined'){
       values.map(x=>box('',x)):el('i','','Not listed in this record')));
     const section=title=>el('h3','ms-section',title);
     const missing=text=>box('ms-muted',text);
+    if(v.type==='hosp'){
+      const [reason,...others]=v.reasons;
+      const plain=reason?.replace(/^acute decompensated heart failure$/i,'Your heart failure got worse suddenly');
+      const missingFields=[!reason&&'why you were there',!v.place&&'hospital name',!v.route&&'where you were admitted from',!v.doctors.length&&'your doctor’s name'].filter(Boolean);
+      const sources=[...new Set(v.symptoms.map(x=>x.date))];
+      return h('article',{class:'ms-panel acute-panel stay-panel'},
+        h('h2',{tabIndex:-1},h('span',{class:'visit-icon','data-vkind':'hosp','aria-hidden':true}),v.title),
+        box('ms-date',v.dates,v.nights?' · '+v.nights+(v.nights===1?' night':' nights'):''),
+        plain&&box('stay-reason',el('b','','Why you were there'),el('strong','',plain),
+          plain!==reason&&el('small','','Your record says: '+reason),
+          others.length>0&&box('','Also listed: '+others.join(', '))),
+        v.place&&box('stay-fact',el('small','','Hospital'),v.place),
+        v.route&&box('stay-fact',el('small','','Admitted from'),v.route),
+        v.doctors.length>0&&box('stay-fact',el('small','','Doctor'),v.doctors.join(', ')),
+        missingFields.length>0&&missing('Not in your record: '+new Intl.ListFormat('en').format(missingFields)+'.'),
+        section('What you were feeling'),
+        v.symptoms.length?box('',el('ul','',v.symptoms.map(x=>el('li','',x.sentence.split(window.HTTMilestones.visitSymptoms).map((word,i)=>i%2?el('strong','',word):word)))),
+          el('small','','From your care team’s note · '+sources.join(', '))):missing('No symptoms were written in this record.'),
+        section('Diagnoses'),
+        v.diagnoses.length?v.diagnoses.map(x=>box('ms-row',x.name,x.code&&el('code','ms-pill',x.code))):missing('No diagnoses listed for this visit.'),
+        section('Directions when you went home'),
+        v.instructions.length?box('acute-directions',v.instructions.map(line=>el('strong','',line)),
+          el('small','','From your care team’s discharge note · '+v.discharge)):missing('Directions not available in this record'));
+    }
     return h('article',{class:'ms-panel acute-panel',key:v.type+v.dates},
       h('h2',{style:{color}},h('span',{'aria-hidden':true,style:{background:color}},'+'),v.title),
       box('ms-visit',box('ms-date',v.dates,v.nights&&el('b','ms-pill',v.nights+(v.nights===1?' night':' nights'))),

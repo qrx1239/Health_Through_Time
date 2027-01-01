@@ -2052,7 +2052,7 @@ for (const [sample, expected] of [
         });
         const latest = row.querySelector('.lab-latest-value');
         assert.equal(latest.style.left, dots[dots.length - 1].style.left);
-        assert.equal(parseFloat(latest.style.top), ys[ys.length - 1] - 20);
+        assert.equal(parseFloat(latest.style.top), ys[ys.length - 1]);
         const lab = w.HTT_RECORD.patientData.labs.find(l => l.name.startsWith(name));
         assert(lab.noTrend && lab.demoLine);
         assert(!lab.demoGuide);
@@ -3591,7 +3591,7 @@ test('Individual stopped orders outside a detected group retain the replacement 
 });
 
 test('Milestones show changed values, keep accessible names and leave other flags unlabeled',async()=>{
- for(const [file,expected] of [['eleanor','Class III'],['specialty-ra','Moderate activity'],['oncology-crc','Stage IVB']]){
+ for(const [file,expected] of [['eleanor','Class IIImore limits'],['specialty-ra','Moderate activity'],['oncology-crc','Stage IVB']]){
    const data={};
    for(const {resource:r} of require('../assets/cases/'+file+'.json').entry)(data[r.resourceType]??=[]).push(r);
    const {w,errors}=await open({data,patientRecord:data.Patient[0]});
@@ -3613,10 +3613,10 @@ test('Milestones show changed values, keep accessible names and leave other flag
      }
      if(file==='specialty-ra'){
        const track=flags[0].parentElement;
-       Object.defineProperty(track,'clientWidth',{value:300});
+       Object.defineProperty(track,'clientWidth',{value:688});
        for(const label of labels)Object.defineProperty(label,'scrollWidth',{value:88});
        w.layoutMilestones(track);
-       const centers=flags.map(el=>parseFloat(el.style.left)*3+parseFloat(el.style.translate));
+       const centers=flags.map(el=>parseFloat(el.style.left)*6.88+parseFloat(el.style.translate));
        assert(centers.every((x,i)=>!i || x-centers[i-1]>=23.99));
        const shown=labels.filter(el=>el.style.visibility==='visible').map(el=>parseFloat(el.style.left));
        assert(shown.length>0 && shown.length<labels.length);
@@ -5175,9 +5175,13 @@ test('Acute panel shows Eleanor’s two linked symptoms, diagnoses and only the 
    d.querySelector('[data-event-marker="visit"]').click();await settle();
    const panel=d.querySelector('.acute-panel');
    assert.equal(d.querySelector('#topicSel').value,'visits');
-   assert.equal(panel.firstElementChild.style.color,'var(--visit)');
-   assert.match(panel.textContent,/Hospital stayMay 1–5, 20244 nightsReasonAcute decompensated heart failureDiabetes checked during heart failure stayAdmitted fromNot listed in this recordHospitalSMART FHIR sandboxDoctorNot listed in this record/);
-   assert.equal(panel.querySelectorAll('.ms-icon.stop').length,2);
+   assert(panel.querySelector('h2 .visit-icon[data-vkind=hosp]'));
+   assert.match(panel.textContent,/Hospital stayMay 1–5, 2024 · 4 nightsWhy you were thereYour heart failure got worse suddenlyYour record says: Acute decompensated heart failure.*Diabetes.*HospitalSMART FHIR sandbox/);
+   assert.equal(panel.querySelector('.ms-muted').textContent,'Not in your record: where you were admitted from and your doctor’s name.');
+   assert.doesNotMatch(panel.textContent,/Not listed in this record/);
+   assert.match(panel.textContent,/What you were feeling/);
+   assert.equal(panel.querySelectorAll('.ms-icon.stop').length,0);
+   assert.equal(panel.querySelectorAll('li').length,2);
    assert.match(panel.textContent,/You gained eight pounds, your ankles swelled, and you had to sleep sitting up.*You went to the hospital for trouble breathing and fluid buildup/);
    assert.match(panel.textContent,/Chronic systolic heart failureI50.22Type 2 diabetesE11.9/);
    assert.deepEqual([...panel.querySelectorAll('.acute-directions strong')].map(x=>x.textContent),['New furosemide directions: 40 mg twice a day.']);
@@ -5201,7 +5205,7 @@ test('Acute panel opens a linked stay from an emergency visit',async()=>{
    assert.match(panel.textContent,/Directions not available in this record/);
    assert(!panel.querySelector('.ms-date .ms-pill'));
    button(w,'Admitted to the hospital').click();await settle();
-   assert.match(d.querySelector('.acute-panel').textContent,/Hospital stayApr 2–3, 20231 night/);
+   assert.match(d.querySelector('.acute-panel').textContent,/Hospital stayApr 2–3, 2023 · 1 night/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });
@@ -5807,7 +5811,7 @@ test('Personal condition refresh links only on approval and preserves local note
   assert(!JSON.stringify(data.Condition).includes('My notes'));
 });
 
-test('Key health events has a five-symbol key only for clinicians on condition and custom timelines',async t=>{
+test('Key health events has distinct patient and clinician keys on condition and custom timelines',async t=>{
   const key='htt-views:'+encodeURIComponent('https://example.org/fhir|'+patient.id);
   const storedChoices={[key]:JSON.stringify({dol:[{id:'events',name:'Saved events',sel:['cond:condition-diabetes','enc:er'],from:2020*12,to:2026*12+11}]})};
   for(const clinician of [false,true]){
@@ -5821,7 +5825,12 @@ test('Key health events has a five-symbol key only for clinicians on condition a
       assert.doesNotMatch(d.body.textContent,/condition milestones?/i);
       const legends=[...d.querySelectorAll('[data-section-legend="events"]')];
       assert(!d.querySelector('[data-legend-kind="event-visit"]'));
-      if(!clinician){assert.equal(legends.length,0);return}
+      if(!clinician){
+        assert(legends.length);
+        for(const legend of legends)assert.deepEqual([...legend.children].map(el=>el.textContent.trim()),
+          ['Hospital stay','ER visit','Urgent care','Doctor visit','Number of visits close together','Change in your condition (diagnosed, better, worse, or ended)']);
+        return;
+      }
       assert(legends.length);
       for(const legend of legends){
         assert.deepEqual([...legend.children].map(el=>el.textContent.trim()),
@@ -5907,7 +5916,7 @@ test('Timeline years center on clipped bands while guides stay at January and th
   const diamond=[...plot.querySelectorAll('.bar')].find(b=>b.style.transform.includes('rotate'));
   assert(diamond);
   assert.equal(parseFloat(diamond.style.top)+6.5,parseFloat(bar.style.top)+14);
-  assert.equal(bar.parentElement.style.height,'52px');
+  assert.equal(bar.parentElement.style.height,'40px');
   assert.match(diamond.getAttribute('aria-label'),/^Directions changed .*twice daily/);
   assert.equal(diamond.style.zIndex,'4');
   const next=plot.querySelector('[data-after-change=true]');
@@ -5960,4 +5969,48 @@ test('Medication timeline distinguishes a restart, a strength change and a gap i
   const gap=await open({data:gapData,patientRecord:data.Patient[0],beforeStart});
   t.after(()=>gap.w.close());
   assert([...gap.w.document.querySelectorAll('.dose-text')].some(el=>el.textContent.startsWith('Restarted 40 mg')));
+});
+
+test('Calendar selection links all sections, visits, monthly results and stay details',async t=>{
+  const data=labCase();
+  const {w,errors}=await open({data,patientRecord:data.Patient[0],beforeStart:w=>{
+    w.Date=class extends w.Date {constructor(...args){super(...(args.length?args:[Date.UTC(2026,11,20)]))}};
+  }});
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const d=w.document,card=d.querySelector('.htt-timeline-card');
+  const click=async el=>{assert(el);el.click();await settle()};
+  const tick=card.querySelector('.month-ticks [aria-label="May 2024"]');
+  const hospital=card.querySelector('.dot[data-vkind=hosp]');
+  const group=card.querySelector('.dot[aria-label="5 doctor visits in May 2024"]');
+  assert.equal(group.dataset.count,'5');
+  assert(card.querySelector('.dot[aria-label="2 doctor visits, May–Jun 2023"]'));
+  assert.equal(card.querySelectorAll('.dot[data-event-marker=milestone]').length,3);
+  assert.match(card.querySelector('.prior-date').textContent,/Diagnosed Mar 2021/);
+  await click(group);
+  assert.equal(d.querySelectorAll('.period-item').length,5);
+  await click(tick);
+  const chips=()=>[...card.querySelectorAll('.period-chip')].map(x=>x.textContent);
+  assert.deepEqual(chips(),Array(3).fill('May 2024 ×'));
+  const panel=()=>d.querySelector('.period-panel');
+  assert.match(panel().textContent,/1 hospital stay, 5 doctor visits, and changes to 2 medicines/);
+  assert.match(panel().textContent,/ER visits: None this month.*Urgent care: None this month/);
+  assert.match(panel().textContent,/Furosemide changed to 40 mg twice a day.*Spironolactone restarted at 12.5 mg/);
+  assert.match(panel().textContent,/Potassium 5.7 mmol.L on May 8.*Chest X-ray/);
+  await click([...panel().querySelectorAll('.period-item')].find(b=>b.textContent.startsWith('Potassium')));
+  assert(d.querySelector('.lab-panel'));
+  await click(d.querySelector('.period-back'));
+  await click(panel().querySelector('.period-item'));
+  assert.deepEqual(chips(),Array(3).fill('Hospital stay · May 1–5 ×'));
+  assert(!panel()&&d.querySelector('.stay-panel'));
+  await click(d.querySelector('.period-back'));
+  assert(panel());
+  await click(hospital);
+  assert.equal(card.querySelectorAll('.period-chip.hospital').length,3);
+  assert(!panel());
+  await click(tick);
+  assert(!card.querySelector('.hospital')&&!d.querySelector('.stay-panel'));
+  tick.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await settle();
+  assert.deepEqual(chips(),Array(3).fill('Jun 2024 ×'));
+  await click(card.querySelector('.period-chip'));
+  assert(!panel()&&!card.querySelector('.period-band'));
 });

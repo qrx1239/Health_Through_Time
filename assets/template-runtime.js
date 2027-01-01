@@ -136,6 +136,83 @@
         h('span',{id:this.helpId,class:'htt-add-help'},help));
     }
   }
+  class CalendarHeader extends PComponent {
+    componentDidMount(){
+      if(window.ResizeObserver){
+        this.observer=new ResizeObserver(()=>this.props.cal.resize(this.track.clientWidth));
+        this.observer.observe(this.track);
+      }
+    }
+    componentWillUnmount(){this.observer?.disconnect()}
+    render({cal,row,attrs,card,labels}){
+      const tone=attrs['data-section-tone'],icon={events:'stethoscope',medicines:'pill',records:'memo'}[tone];
+      const {ticks,selection:s}=cal;
+      const title=row.label.replace('Health Records','Health records');
+      const highlight=(i,on)=>{
+        const root=this.track.closest('.pv');
+        root.style.setProperty('--hover-start',100*i/ticks.length+'%');
+        root.style.setProperty('--hover-width',on?100/ticks.length+'%':'0%');
+      };
+      return h('div',{class:attrs.class+' calendar-heading','data-section-tone':tone,'data-section-heading':tone},
+        h('button',{type:'button',class:'axlbl dated-section-title','aria-expanded':row.sectionExpanded,'aria-label':title,onClick:row.toggleSection},
+          h('span',{'aria-hidden':true},row.sectionCaret),h('img',{src:'./assets/icons/'+icon+'_3d.png',width:20,height:20,alt:'','aria-hidden':true}),title),
+        h('div',{class:'dated-section-years',ref:el=>this.track=el},labels,
+          h('div',{class:'month-ticks','data-card':card},ticks.map(({m,label},i)=>h('button',{type:'button',key:m,'aria-label':label,'data-month':m,
+            style:{'--tick':(m%12?14-m%12:18)+'px'},'data-jan':m%12===0?'yes':null,
+            onMouseEnter:()=>highlight(i,true),onMouseLeave:()=>highlight(i,false),onFocus:()=>highlight(i,true),onBlur:()=>highlight(i,false),
+            onClick:()=>cal.selectMonth(m,card)},h('span',{'aria-hidden':true,style:{left:i<3?'0':i>=ticks.length-3?'auto':'50%',right:i>=ticks.length-3?'0':'auto',transform:i<3||i>=ticks.length-3?'none':'translateX(-50%)'}},label)))),
+          s&&h('button',{type:'button',class:'period-chip'+(s.stay?' hospital':''),style:{left:'clamp('+(s.stay?110:48)+'px,'+(s.left+s.width/2)+'%,calc(100% - '+(s.stay?110:48)+'px))'},
+            onClick:cal.clearPeriod,'aria-label':'Clear '+s.label},s.label+' ×')));
+    }
+  }
+  function periodPanel(panel){
+    const {title,group,visits,conditions,meds,results}=panel;
+    const kinds=[['hosp','Hospital stays','hospital stay'],['er','ER visits','ER visit'],['uc','Urgent care','urgent care visit'],['doctor','Doctor visits','doctor visit']];
+    const counts=kinds.map(([k,,name])=>{
+      const n=visits.filter(v=>v.kind===k).length;
+      return n?n+' '+name+(n>1?'s':''):'';
+    }).filter(Boolean);
+    const total=new Set(meds.map(m=>m.name)).size;
+    if(total)counts.push('changes to '+total+' medicine'+(total===1?'':'s'));
+    if(!counts.length&&conditions.length)counts.push('Condition updates');
+    if(!counts.length&&results.length)counts.push('Tests or lab results');
+    const summary=counts.length?new Intl.ListFormat('en').format(counts)+'.':'Nothing was recorded this month.';
+    const entries=items=>items.map(x=>h('button',{type:'button',class:'period-item',onClick:x.open},h('strong',{},x.name),x.text&&((x.kind?' · ':' ')+x.text)));
+    const heading=(text,tone)=>h('h3',{class:tone},text);
+    return h('section',{class:'period-panel'},
+      h('header',{},h('button',{type:'button',class:'period-close','aria-label':'Close summary',onClick:panel.close},'×'),
+        !group&&h('b',{},'WHAT HAPPENED IN'),h('h2',{tabIndex:-1,'aria-live':'polite','aria-label':group?title:'What happened in '+title},title),
+        [-1,1].map(i=>panel[i]&&h('button',{type:'button',onClick:panel[i].go},i<0?'← '+panel[i].name:panel[i].name+' →'))),
+      group?entries(visits):h(preact.Fragment,null,
+        h('p',{},h('strong',{style:{color:'var(--records)'}},'Quick summary: '),summary),
+        heading('Key health events','events'),
+        kinds.map(([kind,name])=>{
+          const items=visits.filter(v=>v.kind===kind);
+          return h('div',{class:'period-visits'},h('span',{class:'visit-icon','data-vkind':kind,'aria-hidden':true}),
+            h('strong',{},name),items.length?h('span',{class:'period-count'},items.length):h('span',{style:{color:'var(--text-muted)'}},': None this month'),entries(items));
+        }),
+        conditions.length>0&&h('div',{class:'period-visits'},h('span',{'data-legend-kind':'event-milestone','aria-hidden':true}),h('strong',{},conditions.every(x=>x.name==='Follow-up notes')?'Condition notes':'Changes in your condition'),entries(conditions)),
+        heading('Medications','medicines'),meds.length?entries(meds):'No changes recorded this month.',
+        heading('Tests and lab results','records'),results.length?entries(results):'None this month.'));
+  }
+  class CalendarKeys extends PComponent {
+    componentDidMount(){
+      this.key=e=>{
+        const c=this.props.cal;
+        if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('input,textarea,select,[role=dialog],[contenteditable]'))return;
+        if(e.key==='Escape'&&(c.period||c.selection)){e.preventDefault();c.clearPeriod();return}
+        const tick=e.target.closest?.('[data-month]');
+        if(c.period?.detail||!['ArrowLeft','ArrowRight'].includes(e.key)||(!tick&&c.period?.month==null))return;
+        e.preventDefault();
+        const next=(tick?Number(tick.dataset.month):c.period.month)+(e.key==='ArrowLeft'?-1:1);
+        if(tick)tick.parentElement.querySelector('[data-month="'+next+'"]')?.focus();
+        c.selectMonth(next,tick?.parentElement.dataset.card||c.period?.card);
+      };
+      document.addEventListener('keydown',this.key);
+    }
+    componentWillUnmount(){document.removeEventListener('keydown',this.key)}
+    render({cal}){return h('span',{class:'period-status',role:'status'},cal.selection?.label||'')}
+  }
   function node(n, sc){
     if (n.t==='select' && n.a.id==='topicSel' && typeof HTMLElement.prototype.showPopover==='function') {
       const groups=n.c.filter(c=>c.t==='optgroup').map(g=>({
@@ -164,6 +241,35 @@
       var labelText=n.c.filter(c=>typeof c==='object' && c.t==='span').map(c=>c.c.filter(x=>typeof x==='string').map(x=>interp(x,sc)).join('')).join(' ').trim();
       var children=n.c.map(c=>isDate(c) ? node(Object.assign({},c,{a:Object.assign({},c.a,{'aria-label':c.a['aria-label']||labelText||'Choose date'})}),sc):node(c,sc));
       return h('div',props(n,sc),children);
+    }
+    const cal=sc.calendar;
+    if(cal){
+      const cls=n.a?.class;
+      if(cls==='dot'){
+        const attrs=props(n,sc);
+        attrs.style+=';--dot-left:'+sc.dt.left+'%';
+        return h('button',attrs,kids(n.c,sc),sc.dt.count&&h('span',{class:'cluster-target','aria-hidden':true}));
+      }
+      if(cls?.includes('dated-section-heading')){
+        return h(CalendarHeader,{cal,row:sc.row,card:sc.sec.ckey,attrs:props(n,sc),labels:kids(n.c[1].c,sc)});
+      }
+      if(cls==='timeline-track'){
+        const s=cal.selection;
+        return h('div',{...props(n,sc),onClick:e=>{
+          if(e.target.closest('button,a,input,[role=button]'))return;
+          const box=e.currentTarget.getBoundingClientRect();
+          const i=Math.floor((e.clientX-box.left)*cal.ticks.length/box.width);
+          if(cal.ticks[i])cal.selectMonth(cal.ticks[i].m,sc.sec.ckey);
+        }},kids(n.c,sc),s&&h('span',{'aria-hidden':true,class:'period-band'+(s.stay?' hospital':''),style:{left:s.left+'%',width:s.width+'%'}}),
+        sc.row.prior&&h('button',{type:'button',class:'prior-date',onClick:sc.row.prior.pick},sc.row.prior.label));
+      }
+      if(n.a?.id==='sidecard'){
+        const back=cal.period?.detail, stay=sc.milestone?.visit?.type==='hosp';
+        return h('div',{...props(n,sc),'data-calendar-panel':cal.period||stay?'yes':null},
+          h(CalendarKeys,{cal}),back&&h('button',{type:'button',class:'period-back',onClick:()=>cal.showPeriod({...cal.period,detail:false})},
+            '← Back to '+(cal.period.title||cal.selection?.label)),
+          cal.panel?h('div',{class:'sidescroll'},periodPanel(cal.panel)):kids(n.c,sc));
+      }
     }
     if(n.t==='htt-side-list')return recordList(sc);
     if(n.t==='htt-side-facts')return recordFacts(sc.sideFacts);

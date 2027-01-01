@@ -135,8 +135,10 @@ function layoutMilestones(track) {
     button.style.translate=(x-dateX)+'px '+row*gap+'px';
     lastX=x;
     if(!label)return;
-    const left=Math.max(0,Math.min(x-labelWidth/2,width-labelWidth));
-    const fits=!row && left>=labelEnd && labelWidth<=width;
+    const patient=track.closest('[data-patient-view="true"]');
+    const next=flags[i+1]?.dateX??width+17;
+    const left=patient?(x+17+labelWidth<=next-17?x+17:x-labelWidth-17):Math.max(0,Math.min(x-labelWidth/2,width-labelWidth));
+    const fits=!row && left>=labelEnd && labelWidth<=width && (!patient||left>=(flags[i-1]?.dateX??-17)+17);
     label.style.visibility=fits?'visible':'hidden';
     label.style.left=(fits?left:0)+'px';
     if(fits)labelEnd=left+labelWidth+6;
@@ -324,6 +326,10 @@ class Component extends DCLogic {
   }
   setState(update,callback) {
     const before=this.state;
+    if(before.period && update && typeof update==='object' && !('period' in update) &&
+        ['pid','mode','rFrom','rTo','picked','sDet','sTopic','mTab'].some(key=>key in update)){
+      update={...update,period:null};
+    }
     super.setState(update,callback);
     // Editing one medicine invalidates the comparison on every affected card.
     const previous=before.conf?.[before.pid], next=this.state.conf?.[before.pid];
@@ -621,7 +627,7 @@ class Component extends DCLogic {
   scrollSidebarSelection() {
     if (typeof document==='undefined' || !document.querySelector) return;
     const s=this.state, detail=s.sDet;
-    const key=JSON.stringify([s.pid,s.mTab,s.sTopic,s.rTab,s.rTab==='details'?s.picked:null,
+    const key=JSON.stringify([s.pid,s.period?.title,s.period?.month,s.period?.detail,s.mTab,s.sTopic,s.rTab,s.rTab==='details'?s.picked:null,
       detail?.kind,detail?.id,detail?.index,!!s.revOpen,s.revExp,!!s.addForm?.open,!!(this.owner||this).pendingSample]);
     if(this.lastSidebarSelection===key)return;
     const initial=!this.lastSidebarSelection;
@@ -631,6 +637,15 @@ class Component extends DCLogic {
        (s.editPop || s.confPop || s.formFor==='__medication_list__' || s.medReviewGuide))return;
     const pane=document.querySelector('#sidecard .sidescroll');
     if(!pane || !pane.getClientRects().length)return;
+    if(pane.querySelector('.period-panel,.stay-panel')||s.period?.detail){
+      pane.scrollTop=0;
+      const side=pane.closest('#sidecard');
+      if(window.matchMedia?.('(max-width: 900px)').matches)side.scrollIntoView?.({block:'start'});
+      if(!document.activeElement?.closest('.month-ticks,.period-panel header')){
+        side.querySelector('.period-back,.period-panel h2,.stay-panel h2')?.focus({preventScroll:true});
+      }
+      return;
+    }
     if(this.returnToEntry){
       const origin=this.returnToEntry;
       this.returnToEntry=null;
@@ -1325,7 +1340,7 @@ class Component extends DCLogic {
       const close=this.state.picked===id && this.state.rTab==='details' && !mobile;
       if(mobile) this.timelineOrigin=(event?.currentTarget || document.activeElement)?.closest('.tlrow')?.id;
       this.setState({
-        ...(mobile?{mTab:'meds'}:{}), ...(P&&targetTopic?{sTopic:targetTopic,sDet:null,revOpen:false}:{}),
+        ...(mobile?{mTab:P&&ACUTE.some(e=>e.type==='hosp'&&e.id===id)?'timeline':'meds'}:{}), ...(P&&targetTopic?{sTopic:targetTopic,sDet:null,revOpen:false}:{}),
         medReviewGuide:false, picked:close?null:id, selectedGrouping:null,
         hover:hid || id,respSent:null,resp:{choice:'',comment:''},rTab:'details'
       });
@@ -1708,6 +1723,7 @@ class Component extends DCLogic {
       conditions:ALL.filter(c=>!isUA(c)).map(c=>c.name), rows:clinicVisits,
       initial:original?.vals, save:vals=>saveVisit(original,vals)
     });
+    const periodVisits=new Map();
     const visitRow=(ctx,doctor)=>{
       const dots=[], lanes=[];
       const add=(v,id,personal)=>{
@@ -1718,12 +1734,14 @@ class Component extends DCLogic {
         if(!inR(month))return;
         const left=pos(month), notes=personal?[personal]:attachedTo(id);
         const tip=[!personal&&visits.describe(v),...notes.map(u=>'Added by you · Not from your records\n'+visits.describe(u.vals))].filter(Boolean).join('\n');
-        let lane=lanes.findIndex(l=>l.every(x=>Math.abs(x-left)>5));
+        let lane=doctor?0:lanes.findIndex(l=>l.every(x=>Math.abs(x-left)*(st.trackWidth||660)/100>=30));
+        if(doctor&&!lanes.length)lanes.push([]);
         if(lane<0){lane=lanes.length;lanes.push([])}
         lanes[lane].push(left);
-        const target=personal||notes[0];
+        const acute=ACUTE.find(e=>e.id===id);
+        const target=personal||(acute?.type!=='hosp'&&notes[0]);
         dots.push(dotBase(ctx+'-'+id,left,24,'white',tip,{
-          visitKind:visits.key(v.kind),addedVisit:personal?'yes':'',glowVisit:st.glowingVisit===id?'yes':'',lane,
+          visitId:id,visit:v,month,staySelected:acute?.type==="hosp"&&selEv?.id===id?"yes":null,visitKind:visits.key(v.kind),addedVisit:personal?'yes':'',glowVisit:st.glowingVisit===id?'yes':'',lane,
           pick:target?openVisitNote(target):id.startsWith('Encounter/') ? event=>{
             this.setState({sTopic:'visits',picked:null});
             openSD('fhir',id)(event);
@@ -1732,6 +1750,27 @@ class Component extends DCLogic {
       };
       for(const v of clinicVisits)add(v,v.id);
       for(const u of standaloneVisits)add(u.vals,u.id,u);
+      dots.sort((a,b)=>a.month-b.month);
+      if(P)for(const dot of dots)periodVisits.set(dot.visitId,dot);
+      if(P&&doctor){
+        const clusters=[];
+        for(const dot of dots){
+          const group=clusters.at(-1);
+          if(group&&(dot.left-group[0].left)*(st.trackWidth||660)/100<32)group.push(dot);
+          else clusters.push([dot]);
+        }
+        dots.length=0;
+        for(const group of clusters){
+          const first=group[0],last=group.at(-1);
+          if(group.length===1){dots.push(first);continue}
+          const a=Math.floor(first.month),b=Math.floor(last.month);
+          const title=group.length+' doctor visits'+(a===b?' in '+ML(a):', '+(Math.floor(a/12)===Math.floor(b/12)?MN[a%12]:ML(a))+'–'+ML(b));
+          const left=(first.left+last.left)/2;
+          dots.push({...first,...hover(ctx+'-group-'+a+'-'+left,left,title),left,count:group.length,
+            addedVisit:group.some(d=>d.addedVisit)?'yes':'',glowVisit:group.some(d=>d.glowVisit==='yes')?'yes':'',
+            pick:()=>showPeriod({title,group:group.map(d=>d.visitId)})});
+        }
+      }
       return R({domId:'row-'+ctx+(doctor?'-doctor-visits':'-acute-visits'),
         label:doctor?'Doctor visits':'Hospital, ER & urgent care',visitLine:true,lanes:lanes.length,dots});
     };
@@ -1838,10 +1877,13 @@ class Component extends DCLogic {
           const day = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(value);
           return day ? new Date(day[1]+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}) : value;
         };
-        const visible = history.filter(e=>inR(MI(e.at[0],e.at[1])));
+        const first=history.find(e=>e.kind==='onset')||history.find(e=>e.kind==='firstRecorded');
+        const diagnosed=first&&MI(...first.at);
+        const visible = history.filter(e=>inR(MI(e.at[0],e.at[1])) || (P&&e===first&&diagnosed<rFrom));
         // Combine same-month milestones in one marker so all remain accessible without overlap.
         const grouped = new Map();
         for(const e of visible) {const mm=MI(e.at[0],e.at[1]); if(!grouped.has(mm))grouped.set(mm,[]); grouped.get(mm).push(e);}
+        let prior;
         const dots = [...grouped].map(([mm,events])=>{
           const id=s.key+'-history-'+mm, left=pos(mm);
           const lines=events.flatMap(e=>e.entries.flatMap(x=>[[names[e.kind],(x.detail ? x.detail+' · ' : '')+x.date+' · '+x.source+' · '+x.field],...(x.evidence?.length?[['Supporting record references',x.evidence.join(', ')]]:[])]));
@@ -1869,12 +1911,17 @@ class Component extends DCLogic {
             displayDate:showDate(date)||'Date unavailable',openReport:reportId=>{this.setState({sTopic:P?'procs':'tests'});openSD('fhir',reportId)();}
           }));
           putDet(id,{milestones,t:s.name,c:'var(--link)',l:[], conditionUpdates:updates, sourceLines:lines, n:''},'dx:'+s.key);
+          const changed=events.some(e=>e===first||['stage','severity','ended'].includes(e.kind)||
+            e.kind==='status'&&e.entries.some(x=>x.detail?.includes('→')));
+          if(P&&mm<rFrom){prior={label:(first.kind==='onset'?'← Diagnosed ':'← First recorded ')+ML(mm),pick:pick(id)};return null}
           const onsetOnly=events.every(e=>e.kind==='onset'), endedOnly=events.every(e=>e.kind==='ended');
-          return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'var(--text-muted)':'var(--link)',tip),{milestoneName:milestoneValue(events),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid var(--link)':'1.5px solid #fff'});
-        });
+          return Object.assign(dotBase(id,left,10,onsetOnly?'#fff':endedOnly?'var(--text-muted)':'var(--link)',tip),{month:mm,notesOnly:P&&!changed,conditionName:s.name,
+            explanation:P?({'Class I':'no limits','Class II':'mild limits','Class III':'more limits','Class IV':'limits even at rest'})[milestoneValue(events)]:'',
+            milestoneName:milestoneValue(events),radius:'1px',rot:'45deg',border:onsetOnly?'2px solid var(--link)':'1.5px solid #fff'});
+        }).filter(Boolean);
         const months=history.map(e=>MI(e.at[0],e.at[1]));
         const sub=!months.length?'Date not available in your records':months.every(m=>m<rFrom)?'Changes before selected date range':months.every(m=>m>rTo)?'Changes after selected date range':'No changes in selected date range';
-        return R({isDiagnosisRow:true,label:label||diagnosisLabel,color:'var(--text)',bg:'#FFFFFF',domId:'row-'+ctx+'-dx-'+s.key,dots,badge:badgeFor('dx:'+s.key,ctx),pop:popFor('dx:'+s.key,ctx),hasSub:!dots.length,sub:!dots.length?sub:''});
+        return R({prior,isDiagnosisRow:true,label:label||diagnosisLabel,color:'var(--text)',bg:'#FFFFFF',domId:'row-'+ctx+'-dx-'+s.key,dots,badge:badgeFor('dx:'+s.key,ctx),pop:popFor('dx:'+s.key,ctx),hasSub:!dots.length,sub:!dots.length?sub:''});
       }
       const dots = s.dx.map(([at, codes, what, src, first], i) => {
         const mm = MI(at[0], at[1]), id = s.key + '-dx' + i, left = pos(mm);
@@ -1957,7 +2004,7 @@ class Component extends DCLogic {
         const kind = studyMarkerKind(group,entries);
         const hasReport = entries.some(entry=>entry.kind==='DiagnosticReport');
         const studyMarker = kind === 'procedure' ? kind : hasReport ? 'test-report' : 'test-no-report';
-        return dotBase(id,pos(m),24,'var(--text-muted)',displayName+' · '+ML(m)+'\n'+(entries.length>1?entries.length+' records · ':'')+'Select for details',{studyMarker});
+        return dotBase(id,pos(m),24,'var(--text-muted)',displayName+' · '+ML(m)+'\n'+(entries.length>1?entries.length+' records · ':'')+'Select for details',{studyMarker,month:m});
       });
       const rowType = group.key === 'coronary' ? 'Test or procedure'
         : studyMarkerKind(group,group.entries) === 'test' ? 'Test' : 'Procedure';
@@ -2047,7 +2094,7 @@ class Component extends DCLogic {
       let lo = Math.min.apply(null, nums), hi = Math.max.apply(null, nums);
       if (hi === lo) { hi += 1; lo -= 1; }
       // Center the range in each row, with room above the highest point for its value.
-      const H = 56, halfRange = 6;
+      const H = P?40:56, halfRange = 6;
       const yOf = v => Math.round((H / 2 + halfRange * (1 - 2 * (v - lo) / (hi - lo))) * 10) / 10;
       const lipidGuidance = window.HTT_CLINICAL_REFERENCE.lipidGuidance(l);
       const education = P && window.HTT_TEST_EDUCATION ? window.HTT_TEST_EDUCATION.lookup({...l,displayName:shortLabName}) : null;
@@ -2112,7 +2159,7 @@ class Component extends DCLogic {
         putDet(id, {t:shortLabName, c:'var(--text)',
           isLabPoint:true, lab:P?()=>labHistory(l,point):null, l:rows, n:''}, 'lab:' + k);
         return Object.assign(dotBase(id, left, 14, resultColor, resultText(v) + (l.unit ? ' '+String(l.unit).replace(/\{1\.73_m2\}/g,'1.73 m²') : '') + '\n' + ML(mm)),
-          { size: 8, top: cy, ml: 0, cy, tipTop: cy - 8, valTop: cy - 20, v: String(resultText(v)), showVal: i === vis.length - 1, labFlag:resultFlag, resultDate:resultDay(vis[i]), resultValue:withUnit(resultText(v)), aria:[shortLabName,withUnit(resultText(v)),resultDay(vis[i]),flagText,guide?'general reference for this example':''].filter(Boolean).join(', '), radius:'50%', rot:'0deg', border:resultFlag==='unknown'?'1.5px solid var(--lab-neutral)':'1.5px solid #fff' });
+          { month:mm,size:P?11:8, top: cy, ml: 0, cy, tipTop: cy - 8, valTop: P?cy:cy - 20, v: String(resultText(v)), showVal: i === vis.length - 1, labFlag:resultFlag, resultDate:resultDay(vis[i]), resultValue:withUnit(resultText(v)), aria:[shortLabName,withUnit(resultText(v)),resultDay(vis[i]),flagText,guide?'general reference for this example':''].filter(Boolean).join(', '), radius:'50%', rot:'0deg', border:resultFlag==='unknown'?'1.5px solid var(--lab-neutral)':'1.5px solid #fff' });
       });
 
       const summaryId = 'lab-summary:' + ctx + ':' + k;
@@ -2372,17 +2419,17 @@ class Component extends DCLogic {
         let lane=lanes.findIndex(right=>right<=seg.left+0.01);
         if(lane<0)lane=lanes.length;
         lanes[lane]=seg.actualRight ?? seg.left+seg.width;
-        seg.barTop=12+lane*pitch;
+        seg.barTop=(P?6:12)+lane*pitch;
       }
       for(const change of changes){
         const next=segments.find(b=>b.isSupply && b.orderId===change.orderId && b.left>=change.left-0.1);
-        change.barTop=(next?.barTop??12)+(height-13)/2;
+        change.barTop=(next?.barTop??(P?6:12))+(height-13)/2;
         if(next && Math.abs(next.left-change.left)<3){
           next.afterChange=true;
           if(next.needConf)next.reviewMarkStyle='left:18px';
         }
       }
-      const markerTop=12+lanes.length*pitch;
+      const markerTop=(P?6:12)+lanes.length*pitch;
       for(const seg of markers)seg.barTop=markerTop+2;
       const notesTop=markerTop+(markers.length?26:0);
       for(const dot of group.dots)dot.top=notesTop;
@@ -2396,7 +2443,7 @@ class Component extends DCLogic {
       if(keep && group.medHasSupply && !keep.reportedCaption && !keep.isDoseChange)keep.orderCaption=false;
       for(const seg of segments)seg.captionTop=captionTop;
       group.segs=segments;
-      group.h=Math.max(52,captionTop+(keep?.orderCaption?26:0)+6);
+      group.h=Math.max(P?40:52,captionTop+(keep?.orderCaption?26:0)+(P?0:6));
     }
 
     // condition tables
@@ -2474,7 +2521,9 @@ class Component extends DCLogic {
     const alphabeticMedicines=(a,b)=>medicineSortName(a).localeCompare(medicineSortName(b),'en',{sensitivity:'base',numeric:true}) || a.localeCompare(b,'en',{sensitivity:'base',numeric:true});
     // Section headings render their own dates; an unsectioned view keeps its standalone axis.
     const sectionKind = row => row.isEventSec ? 'events' : row.isSec ? 'medications' : row.isRecSec ? 'records' : '';
+    const timelineRows=new Map();
     const withSectionAxes = (rows, cardKey) => {
+      if(P)timelineRows.set(cardKey,rows);
       if (!rows.some(sectionKind)) return rows;
       let collapsed = false;
       let sectionAccent = '';
@@ -2491,7 +2540,10 @@ class Component extends DCLogic {
           return [{...row,sectionAccent,sectionOpen:!collapsed,sectionExpanded:String(!collapsed),
             sectionCaret:collapsed?'▸':'▾',toggleSection}];
         }
-        return collapsed || row.isAxis ? [] : [{...row,sectionAccent}];
+        if(collapsed||row.isAxis)return [];
+        if(P&&(row.isLab||row.isStudy||row.isDiagnosisRow))return [{...row,sectionAccent,hasSub:row.isStudy&&row.hasSub,
+          h:row.isDiagnosisRow?48:40,dots:row.dots.filter(d=>!d.notesOnly)}];
+        return [{...row,sectionAccent}];
       });
     };
     const {legendRow,eventLegend,medicationLegend,labLegend,studyLegend,contributionLegend}=(()=>{
@@ -2500,12 +2552,12 @@ class Component extends DCLogic {
       const swatch=(bg,border)=>'width:24px;height:10px;border-radius:4px;background:'+bg+';border:1px solid '+border;
       const circle=(bg,border)=>'width:12px;height:12px;border-radius:50%;background:'+bg+';border:1px solid '+border;
       const diamond=(bg,border)=>'width:10px;height:10px;border-radius:2px;transform:rotate(45deg);background:'+bg+';border:2px solid '+border;
-      // Both the condition cards and custom timelines use this clinician-only key.
-      const eventLegend = P ? [] : [{...legendRow([
+      const eventLegend = [{...legendRow([
         ...['hosp','er','uc','doctor'].map(visitKind=>({
           visitKind,label:visitKind==='doctor'?'Doctor visit':ENC[visitKind][0]
         })),
-        {...item('Diagnosis record','width:24px;height:24px'),kind:'event-milestone'}
+        ...(P?[{visitKind:'doctor',count:2,label:'Number of visits close together'}]:[]),
+        {...item(T('Diagnosis record','Change in your condition (diagnosed, better, worse, or ended)'),'width:24px;height:24px'),kind:'event-milestone'}
       ]),sectionAccent:'events'}];
       const medicationLegendEntries = [
         item(T('Recorded supply / taking reported','Taking'),swatch('var(--med-bar)','var(--med-bar-border)')),
@@ -2531,7 +2583,7 @@ class Component extends DCLogic {
           index===2 && !bars.some(bar=>bar.needConf) ? {...entry,style:circle('var(--card-bg)','var(--text-muted)')+';color:var(--text-muted);font-weight:800'} : entry
         );
       };
-      const labLegend = [item('Above normal','display:inline-block;width:11px;height:10px;background:var(--alert-red);clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('var(--lab-normal)','var(--lab-normal)')),item('Below normal','display:inline-block;width:10px;height:10px;background:var(--lab-low-icon) center / contain no-repeat'),item('Range varies',circle('#FFFFFF','var(--lab-neutral)')),item('Results over time','width:22px;height:2px;background:var(--lab-neutral)')];
+      const labLegend = [item('Above normal','display:inline-block;width:13px;height:12px;background:var(--alert-red);clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('var(--lab-normal)','var(--lab-normal)')+';width:11px;height:11px'),item('Below normal','display:inline-block;width:11px;height:11px;background:var(--lab-low-icon) center / contain no-repeat'),item('Range varies',circle('#FFFFFF','var(--lab-neutral)')),item('Results over time','width:22px;height:2px;background:var(--lab-neutral)')];
       const studyLegend = [
         {...item('Test with a report','width:22px;height:22px'),kind:'test-report'},
         {...item('Test done, no report found','width:22px;height:22px'),kind:'test-no-report'},
@@ -2576,16 +2628,16 @@ class Component extends DCLogic {
     };
     const eventRow = row => Object.assign({}, row, {
       eventRowKind:row.ptEncSub||row.visitLine?'visit':'milestone',
-      bg:'#FFFFFF', lblBg:'#FFFFFF', lblBorder:'4px solid var(--link)', color:'var(--text-2)', h:row.visitLine?Math.max(48,row.lanes*27+12):48,
+      bg:'#FFFFFF', lblBg:'#FFFFFF', lblBorder:'4px solid var(--link)', color:'var(--text-2)', h:row.visitLine?Math.max(40,row.lanes*32+8):48,
       dots:(row.dots||[]).map(d=>{
-        if(row.visitLine)return {...d,size:24,top:(row.lanes===1?12:6)+27*d.lane,ml:-12,eventMarker:'visit'};
+        if(row.visitLine){const size=d.visitKind==='hosp'?26:24;return {...d,size,top:20-size/2+32*d.lane,ml:-size/2,eventMarker:'visit'}}
         if (row.ptEncSub) {
-          const size=20;
+          const size=P?(d.visitKind==='hosp'?26:24):20;
           return {...d,size,top:24-size/2,ml:-size/2,tipTop:22-size/2,
             eventMarker:'visit',rot:'0deg',txt:'',op:1};
         }
-        const size = 20;
-        return {...d,size,top:31-size/2,ml:-size/2,tipTop:27-size/2,eventMarker:'milestone',rot:'0deg',
+        const size = P?24:20;
+        return {...d,size,top:(P?24:31)-size/2,ml:-size/2,tipTop:27-size/2,eventMarker:'milestone',rot:'0deg',
           milestoneLabel:d.milestoneName};
       })
     });
@@ -2612,7 +2664,7 @@ class Component extends DCLogic {
       const eventRows=[R({isEventSec:true,isLine:false,label:'Key health events'}),...loadErrors(['Encounter'])];
       if(P)eventRows.push(eventRow(visitRow(s.key,false)),eventRow(visitRow(s.key,true)));
       else if(!unavailable.includes('Encounter'))eventRows.push(eventRow(encRow(s.key,['hosp','er','uc'],true)));
-      if (s.dx.length || (recordSource && !s.custom && !s.unassigned)) eventRows.push(eventRow(P?{...dxRow(s),hasSub:true,sub:'When it was diagnosed, changed, or ended.'}:dxRow(s)));
+      if (s.dx.length || (recordSource && !s.custom && !s.unassigned)) eventRows.push(eventRow(dxRow(s)));
       if(P&&!deceased)eventRows.push({isVisitEnd:true,undated,addVisit:()=>editPatientVisit()});
       const rows = [R({ isAxis: true, isLine: false, label: 'Timeline', axRec: false })];
       const ownImg = (s.img || []).map((x) => x[0]);
@@ -4077,6 +4129,90 @@ class Component extends DCLogic {
     const series=SD?.kind==='series'?sideSeries.get(SD.id):null;
     if(series)series.sort(latestFirst);
 
+    // Keep calendar selection separate from the underlying records and detail IDs.
+    const period=P&&st.period;
+    const showPeriod=value=>this.setState({period:value,picked:null,hover:null,sDet:null,
+      mTab:'timeline',rTab:'meds',revOpen:false,confPop:null,medReviewGuide:false});
+    const clearPeriod=()=>{
+      const origin=this.calendarOrigin;
+      this.calendarOrigin=null;
+      showPeriod(null);
+      if(origin?.isConnected)origin.focus();
+    };
+    const selectMonth=(month,card)=>{
+      if(!inR(month))return;
+      const active=document.activeElement;
+      if(active?.matches?.('[data-month]'))this.calendarOrigin=active;
+      showPeriod({month,card});
+    };
+    const fullMonth=m=>new Date(Date.UTC(Math.floor(m/12),m%12,1)).toLocaleDateString('en-US',{month:'long',timeZone:'UTC'});
+    const shortDate=date=>visitDay(date).replace(/, \d{4}$/,'');
+    const dates=v=>(v.date.length===7?ML(MI(...parseM(v.date))):shortDate(v.date))+(v.end&&v.end!==v.date?'–'+(v.date.slice(0,7)===v.end.slice(0,7)?Number(v.end.slice(8)):shortDate(v.end)):'');
+    const stay=P&&selEv?.type==='hosp'&&inR(selEv.m)&&clinicVisits.find(v=>v.id===selEv.id);
+    const month=period?.month;
+    const ticks=Array.from({length:SPAN},(_,i)=>({m:rFrom+i,label:ML(rFrom+i)}));
+    let selection;
+    if(stay){
+      const day=(date,extra)=>{const [y,m,d]=date.split('-').map(Number);
+        return MI(y,m)+((d||1)-1+extra)/new Date(Date.UTC(y,m,0)).getUTCDate()};
+      const start=day(stay.date,0),end=day(stay.end||stay.date,1);
+      selection={stay:true,label:'Hospital stay · '+dates(stay),left:pos(start),width:Math.max(0,pos(end)-pos(start))};
+    }else if(month!=null&&inR(month))selection={label:ML(month),left:pos(month),width:100/SPAN};
+    const calendar={selection,ticks,selectMonth,clearPeriod,period,showPeriod,
+      resize:width=>{if(width&&this.state.trackWidth!==width)this.setState({trackWidth:width})}};
+    if(period&&!period.detail){
+      const title=period.title||fullMonth(month)+' '+Math.floor(month/12);
+      const panel=calendar.panel={title,close:clearPeriod,group:period.group,visits:[],conditions:[],meds:[],results:[]};
+      const openItem=action=>event=>{
+        action(event);
+        this.setState({period:{...period,detail:true},mTab:'timeline',hover:null});
+      };
+      const visitList=period.group?period.group.map(id=>periodVisits.get(id)).filter(Boolean):[...periodVisits.values()]
+        .filter(d=>Math.floor(d.month)===month).sort((a,b)=>a.month-b.month);
+      panel.visits=visitList.map(d=>({kind:d.visitKind,name:dates(d.visit),text:visitReason(d.visit.name||d.visit.diagnosis||d.visit.kind)+(d.addedVisit?' · Added by you':''),open:openItem(d.pick)}));
+      if(!period.group){
+        for(const step of [-1,1])if(inR(month+step))panel[step]={name:fullMonth(month+step),go:()=>selectMonth(month+step,period.card)};
+        const rows=timelineRows.get(period.card)||[];
+        const names=new Set();
+        for(const row of rows){
+          if(row.medSourceName)names.add(row.medSourceName);
+          for(const name of row.medMembers||[])names.add(name);
+          for(const seg of row.segs||[])if(seg.sourceName)names.add(seg.sourceName);
+          for(const dot of row.dots||[]){
+            if(dot.month!==month)continue;
+            const open=openItem(dot.pick);
+            if(row.isDiagnosisRow)panel.conditions.push({name:dot.notesOnly?'Follow-up notes':dot.conditionName,
+              text:[dot.milestoneName||dot.tip.split('\n')[0],dot.explanation].filter(Boolean).join(' · '),open});
+            if(row.isLab)panel.results.push({name:row.label,text:dot.resultValue+' on '+(dot.resultDate.replace(/^(\d\d)\/(\d\d)\/\d{4}$/,(_,m,d)=>MN[+m-1]+' '+Number(d)))+
+              ({high:' · above normal',low:' · below normal',normal:' · normal'}[dot.labFlag]||''),open});
+            if(row.isStudy)panel.results.push({name:row.label,text:'',open});
+          }
+        }
+        const dateMonth=date=>{const parts=parseM(date?.slice(0,7));return parts&&MI(...parts)};
+        for(const name of names){
+          const med=MEDS[name],product=medicineParts(name);
+          const orders=(med?.segs||[]).filter(s=>s[5]?.sourceType==='MedicationRequest');
+          for(const [id,start,end,sig,kind,info] of med?.segs||[]){
+            if(!start||kind==='gap'||!det[id])continue;
+            const order=info?.sourceType==='MedicationRequest';
+            if(!order&&orders.length)continue;
+            const add=text=>panel.meds.push({name:product.name,text,open:openItem(pick(id))});
+            if(MI(...start)===month){
+              const dose=[timelineDose(product,sig),plainFrequency(sig)].filter(Boolean).join(' ');
+              const restart=/^(restarted|resumed)\b/i.test(info?.orderNote||'');
+              const action=restart?(dose?'restarted at':'restarted'):info?.directionsChange?(dose?'changed to':'directions changed'):order?'prescribed':kind==='dispense'?'filled':'started';
+              add([action,dose].filter(Boolean).join(' '));
+            }
+            // Never use the prescription date or a supply end as a stop date.
+            const source=med.sourceOrders?.find(o=>o.resource.id===info?.sourceOrderId)?.resource;
+            if(order&&source?.status==='stopped'&&[...source.note||[],source.statusReason].some(n=>
+              dateMonth(n?.time||n?.text)===month&&/^(?:\d{4}-\d\d-\d\d: )?(?:stopped|discontinued)\b/i.test(n?.text)))add('stopped');
+            if(!recordSource&&end&&MI(...end)===month&&!med.segs.some(s=>MI(...s[1])===month))add('stopped');
+          }
+        }
+      }
+    }
+
     const listLab=series?.[0].lab || P && SD?.kind==='lab' && st.rTab!=='details' && LABS.find(l=>l.key===SD.id);
     if(listLab)sd={title:listLab.name,lines:[]};
     else if (SD && SD.kind === 'lab') { const L = LABS.find((x) => x.key === SD.id); if (L) { const v = lastVal(L);
@@ -5071,7 +5207,7 @@ class Component extends DCLogic {
       openStandaloneNote: () => openContribution(noCardKey),
       standaloneNotes: !visibleConditions.length && formFor === noCardKey ? [{name:'Missing health condition'}] : [],
       conditionEmptyText: conditionOptions.length ? 'No ongoing conditions are selected. You can choose conditions to display or use Show all recorded conditions to see other source entries.' : 'No condition records were returned. Check Record availability for details.',
-      tables: displayedTables, yearBackground, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose what to show'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
+      calendar:P?calendar:null, tables: displayedTables, yearBackground, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose what to show'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
           howBars: recordSource ? 'Colored bars estimate medication supply. Green: active order; red: stopped or cancelled order; gray: other or unknown order status. Markers without supply duration show dates only.' : 'Medication dates recorded in your history.', howDots: 'Visits and test results over time.', howTapK: 'Tap an item:', howTap: 'See its details.', chipHint: 'Tap a test to show or hide it. This only changes your view.', dotHint: 'Select a dot or medication for details.',
           legVisit: 'Visit', legDx: conditionChanges, legLab: 'Test result', legMed: 'Medication', sideTitle: 'Your health information', findMed: 'Find a medication', noMatch: 'No current medication matches',
           footTitle: 'Connected records', footLinked: 'sources linked', footExp: 'needs sign-in', footNote: 'Records may be incomplete or incorrect. Review them with your care team.', footBtn: 'Manage connections',
