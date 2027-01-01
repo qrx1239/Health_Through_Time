@@ -674,7 +674,7 @@ class Component extends DCLogic {
        (s.editPop || s.confPop || s.formFor==='__medication_list__' || s.medReviewGuide))return;
     const pane=document.querySelector('#sidecard .sidescroll');
     if(!pane || !pane.getClientRects().length)return;
-    if(pane.querySelector('.period-panel,.stay-panel')||s.period?.detail){
+    if(pane.querySelector('.period-panel,.acute-panel')||s.period?.detail){
       pane.scrollTop=0;
       const side=pane.closest('#sidecard');
       if(window.matchMedia?.('(max-width: 900px)').matches)side.scrollIntoView?.({block:'start'});
@@ -4292,8 +4292,35 @@ class Component extends DCLogic {
     const inDet = st.rTab === 'details', inSD = !inDet && !!sd, inRev = !inDet && !inSD && !!st.revOpen, inList = !inDet && !inSD && !inRev;
     const study=P && (inDet?d.study:sd?.study);
     const office=P&&inSD&&SD?.kind==='fhir'&&PT.otherVisits?.find(e=>e.id===SD.id);
-    const milestone=office?{visit:officeDetails(office),color:'#4a6378',backLabel:'← Back to hospitalizations and visits',
-      back:()=>{this.returnToEntry=this.sidebarOrigin;this.sidebarOrigin=null;this.setState({sDet:null,sTopic:'visits'});}
+    const personal=P&&inSD&&SD.kind==='uadd'&&personalVisits.find(u=>u.id===SD.id);
+    const patientVisitDetails=v=>{
+      const type=visits.key(v.kind),linked=clinicVisits.find(r=>r.id===v.link);
+      return {type,office:type==='doctor',added:true,dates:patientDate(v.date,v.end)||'Not listed in this record',
+        nights:type==='hosp'&&v.nights!==''&&v.nights!=null?Number(v.nights):null,
+        place:v.place,doctors:[],reasons:[v.condition].filter(Boolean),note:v.note,
+        linked:linked&&[linked.kind,patientDate(linked.date,linked.end)].filter(Boolean).join(' · '),
+        symptoms:[v.symptoms,v.other].filter(Boolean).map(sentence=>({sentence})),
+        diagnoses:v.dxUnknown==='yes'?[{name:'No diagnosis given'}]:v.name?[{name:v.name}]:[],instructions:[]};
+    };
+    const visit=personal?patientVisitDetails(personal.vals):office?officeDetails(office):P&&inDet&&d.visit?d.visit():null;
+    const milestone=visit?{
+      visit:{...visit,title:visit.office?'Doctor visit':ENC[visit.type][0]},
+      color:visit.office?'var(--records)':ENC[visit.type][1],
+      backLabel:SD?.kind==='story'?'← Back to your story':'← Back to hospitalizations and visits',
+      back:()=>{
+        if(SD?.kind==='story'){
+          this.setState({picked:null,hover:null,rTab:'meds',sTopic:'story',revOpen:false});
+          return;
+        }
+        if(inSD)this.returnToEntry=this.sidebarOrigin;
+        this.sidebarOrigin=null;
+        this.setState({sDet:null,sTopic:'visits',picked:null,hover:null,rTab:'meds',mTab:'meds',revOpen:false});
+      },
+      open:id=>this.setState({picked:id,hover:id,rTab:'details',sDet:null},()=>{
+        const panel=document.querySelector('.acute-panel');
+        panel?.closest('.sidescroll')?.scrollTo?.(0,0);
+        panel?.parentElement.querySelector('.sidebar-back button')?.focus();
+      })
     }:study ? {
       lab:studyHistory(study),key:study.id,backLabel:'← Back to tests and procedures',
       back:()=>{
@@ -4309,37 +4336,19 @@ class Component extends DCLogic {
         this.sidebarOrigin=null;
         this.setState({sDet:null});
       }
-    }:P && inDet && (d.visit||d.milestones||d.lab) ? {
+    }:P && inDet && (d.milestones||d.lab) ? {
       backLabel:'← Back to '+topicLabel0.toLowerCase(),
       back:()=>this.setState({rTab:'meds',picked:null,hover:null,sDet:SD?.kind==='story'?SD:null,revOpen:false}),
-      ...(d.lab?{lab:d.lab(),key:st.picked}:d.visit?{
-        visit:d.visit(),color:d.c,
-        open:id=>this.setState({picked:id,hover:id},()=>{
-          const panel=document.querySelector('.acute-panel');
-          panel?.closest('.sidescroll')?.scrollTo?.(0,0);
-          panel?.parentElement.querySelector('.sidebar-back button')?.focus();
-        })
-      }:{name:d.t,items:d.milestones()})
+      ...(d.lab?{lab:d.lab(),key:st.picked}:{name:d.t,items:d.milestones()})
     }:null;
     if(P&&!calendar.panel){
-      const visit=milestone?.visit;
-      const personal=inSD?personalVisits.find(u=>u.id===SD?.id):null;
-      if(visit||personal){
-        const label=personal?.vals.kind||(office?'Doctor visit':ENC[visit.type]?.[0]||visit.title);
-        const reason=visit?.reasons[0]&&visitReason(visit.reasons[0]);
-        const title=personal?.vals.name||reason||office?.name||visit?.title||label;
-        const subtitle=visit&&[visit.office&&visit.title!==title&&visit.title,visit.dates,
-          visit.nights&&visit.nights+(visit.nights===1?' night':' nights')].filter(Boolean).join(' · ');
-        calendar.header={tone:'events',label,title,subtitle};
-      }else if(milestone?.items)calendar.header={tone:'events',label:'Condition change',title:milestone.name};
-      else if(milestone?.lab){
+      if(milestone?.lab&&!milestone.lab.study){
         const lab=milestone.lab;
-        calendar.header={tone:'records',label:lab.study?.procedure?'Procedure':lab.study?'Test':'Lab result',title:lab.study?(lab.plain||lab.title):lab.title,
-          subtitle:lab.plain!==lab.title&&(lab.study?lab.title:lab.plain)};
-      }else if(inDet&&(dRef.startsWith('lab:')||d.isStudyDetail||dRef.startsWith('img:'))){
-        const lab=dRef.startsWith('lab:')&&LABS.find(l=>l.key===dRef.slice(4));
-        const title=lab?labTitle(lab):patientTestName(d.t);
-        calendar.header={tone:'records',label:lab?'Lab result':'Test',title,subtitle:title!==d.t&&d.t};
+        calendar.header={tone:'records',label:'Lab result',title:lab.title,subtitle:lab.plain!==lab.title&&lab.plain};
+      }else if(inDet&&dRef.startsWith('lab:')){
+        const lab=LABS.find(l=>l.key===dRef.slice(4));
+        const title=lab?labTitle(lab):d.t;
+        calendar.header={tone:'records',label:'Lab result',title,subtitle:title!==d.t&&d.t};
       }else if(inDet&&dRef.startsWith('med:')){
         const name=dRef.slice(4),product=medicationHeading(name);
         const sig=d.l.find(([key])=>key==='Directions')?.[1];
@@ -4369,7 +4378,7 @@ class Component extends DCLogic {
       const selected=PT.dated.tests.find(e=>e.id===SD.id);
       const rows=PT.dated.tests.filter(e=>studyKey(e)===studyKey(selected)).sort(latestFirst);
       sideFacts={title:sd.title,facts:rows.map(e=>[visitDay(e.date)||'Date not listed',e.result])};
-    }else if(P&&inSD&&(SD?.kind==='uadd'||(SD?.kind==='fhir'&&!study&&!office))){
+    }else if(P&&inSD&&!personal&&(SD?.kind==='uadd'||(SD?.kind==='fhir'&&!study&&!office))){
       sideFacts={title:sd.title,sub:sd.tag,facts:sd.lines.filter(([label])=>label!=='Source')};
     }
     const backTo = P && inDet ? topicLabel0.toLowerCase() : (inDet || inSD) && st.revOpen ? T('Reviews', 'Review') : topic === 'story' ? 'all stories' : topic === 'visits' ? 'hospitalizations and visits' : topicLabel0;

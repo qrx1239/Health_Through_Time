@@ -5061,7 +5061,7 @@ test('Condition check-in opens from the timeline, keeps details collapsed and re
    flag.click();await settle();
    const panel=d.querySelector('.ms-panel');
    assert.equal(d.querySelector('#topicSel').value,'conds');
-   assert.equal(d.querySelector('.detail-heading h2').textContent,'Chronic systolic heart failure');
+   assert.equal(panel.querySelector('h2').textContent,'Chronic systolic heart failure');
    assert.match(panel.textContent,/May 13, 2025Office visit.*Chronic disease follow-up.*Review of nausea and blood sugar.*SMART FHIR sandbox.*DoctorNot listed in this record.*Symptoms at this visit.*What your care team advised.*How it changed since May 2024.*What led to these changes.*More details/);
    assert.match(panel.textContent,/Symptoms show up with everyday activity/);
    assert.match(panel.querySelector('.ms-icon.stop').parentNode.textContent,/Nausea made meals difficult/);
@@ -5176,13 +5176,12 @@ test('Acute panel shows Eleanor’s two linked symptoms, diagnoses and only the 
    d.querySelector('[data-event-marker="visit"]').click();await settle();
    const panel=d.querySelector('.acute-panel');
    assert.equal(d.querySelector('#topicSel').value,'visits');
-   assert.match(d.querySelector('.detail-heading').textContent,/Hospital stay.*May 1–5, 2024 · 4 nights/i);
-   assert.match(panel.textContent,/Why you were thereYour heart failure got worse suddenlyYour record says: Acute decompensated heart failure.*Diabetes.*HospitalSMART FHIR sandbox/);
-   assert.equal(panel.querySelector('.ms-muted').textContent,'Not in this record: where you were admitted from and your doctor’s name.');
-   assert.doesNotMatch(panel.textContent,/Not listed in this record/);
-   assert.match(panel.textContent,/What you were feeling/);
-   assert.equal(panel.querySelectorAll('.ms-icon.stop').length,0);
-   assert.equal(panel.querySelectorAll('li').length,2);
+   assert.equal(panel.querySelector('h2').textContent,'+Hospital stay');
+   assert.equal(panel.querySelector('.ms-date').textContent,'May 1–5, 20244 nights');
+   assert.match(panel.textContent,/ReasonAcute decompensated heart failure.*Diabetes.*Admitted fromNot listed in this recordHospitalSMART FHIR sandboxDoctorNot listed in this record/);
+   assert.equal(panel.querySelectorAll('.ms-icon.stop').length,2);
+   assert.equal(panel.querySelectorAll('.ms-item').length,2);
+   assert.match(panel.textContent,/From your care team’s note · May 1, 2024/);
    assert.match(panel.textContent,/You gained eight pounds, your ankles swelled, and you had to sleep sitting up.*You went to the hospital for trouble breathing and fluid buildup/);
    assert.match(panel.textContent,/Chronic systolic heart failureI50.22Type 2 diabetesE11.9/);
    assert.deepEqual([...panel.querySelectorAll('.acute-directions strong')].map(x=>x.textContent),['New furosemide directions: 40 mg twice a day.']);
@@ -5201,14 +5200,13 @@ test('Acute panel opens a linked stay from an emergency visit',async()=>{
    button(w,'All time').click();await settle();
    d.querySelector('[data-event-marker="visit"][aria-label*="ER visit"]').click();await settle();
    const panel=d.querySelector('.acute-panel');
-   assert.equal(d.querySelector('.detail-heading').dataset.tone,'events');
-   assert.match(d.querySelector('.detail-heading').textContent,/ER visit.*Apr 1, 2023/i);
-   assert.match(panel.querySelector('.ms-muted').textContent,/Not in this record: .*directions/);
-   assert.equal(panel.querySelectorAll('.ms-muted').length,1);
+   assert.equal(panel.querySelector('h2').style.color,'var(--review-ink)');
+   assert.match(panel.textContent,/ER visitApr 1, 2023Reason/);
+   assert.match(panel.textContent,/Directions not available in this record/);
    assert(!panel.querySelector('.acute-directions'));
    assert(!panel.querySelector('.ms-date .ms-pill'));
    button(w,'Admitted to the hospital').click();await settle();
-   assert.match(d.querySelector('.detail-heading').textContent,/Hospital stay.*Apr 2–3, 2023 · 1 night/);
+   assert.match(d.querySelector('.acute-panel').textContent,/Hospital stayApr 2–3, 20231 night/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });
@@ -5220,9 +5218,9 @@ test('Acute panel uses the urgent care label, color and clinic field',async()=>{
    button(w,'Expand all').click();await settle();
    d.querySelector('[data-event-marker="visit"][aria-label*="Urgent care"]').click();await settle();
    const panel=d.querySelector('.acute-panel');
-   assert.match(d.querySelector('.detail-heading').textContent,/Urgent care/i);
-   assert.match(panel.textContent,/Why you were thereAcute bronchitis.*Not in this record: the clinic name/);
-   assert.equal(panel.querySelectorAll('h3').length,0);
+   assert.equal(panel.querySelector('h2').style.color,'var(--review-text)');
+   assert.match(panel.textContent,/Urgent care.*ReasonAcute bronchitisWhat happened next.*ClinicNot listed in this record/);
+   assert.equal(panel.querySelectorAll('h3').length,3);
    assert.doesNotMatch(panel.textContent,/Admitted from|nights/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
@@ -5485,9 +5483,9 @@ test('Patient details keep allergy review, condition stories and office visits a
     assert.match(card.querySelector('.record-card').textContent,/^Office visitNov 10, 2026/);
     assert.match(card.textContent,/Hospital stayMay 1–5, 2024.*4 nights/);
     await first();
-    assert.match(card.querySelector('.detail-heading').textContent,/Office visit/);
-    assert.match(card.querySelector('.acute-panel .ms-muted').textContent,/symptoms, and directions/);
-    assert.deepEqual([...card.querySelectorAll('.acute-panel h3')].map(x=>x.textContent),['Diagnoses']);
+    assert.match(card.querySelector('.acute-panel h2').textContent,/Doctor visit/);
+    assert.match(card.querySelector('.acute-panel').textContent,/No symptoms were written in this record/);
+    assert.deepEqual([...card.querySelectorAll('.acute-panel h3')].map(x=>x.textContent),['Symptoms','Diagnoses','Directions from this visit']);
     assert.doesNotMatch(card.textContent,/nights|Visit dates|What happened next/);
     assert.deepEqual(errors,[]);
   }finally{w.close();}
@@ -6050,7 +6048,8 @@ test('Patient timeline dates, labels, detail headers and date filters stay consi
     assert.match(el.title,pattern);
     assert.match(el.getAttribute('aria-label'),pattern);
     await click(el);
-    assert.equal(w.document.querySelector('.detail-heading').dataset.tone,tone);
+    if(tone==='events')assert(w.document.querySelector('.acute-panel'));
+    else assert.equal(w.document.querySelector('.detail-heading').dataset.tone,tone);
   }
   const initial=count();
   await click(button(w,'Last year'));
@@ -6086,9 +6085,14 @@ test('Patient panels show one heading after Back and review a current medication
     assert(item,selector);
     item.click();await settle();
     assert.equal(side.querySelectorAll('h2').length,1,label);
-    assert.equal(side.querySelector('.sidebar-back + .detail-heading small').textContent,label);
-    assert(!side.querySelector('.ms-panel h2'));
-    if(label==='Doctor visit')assert.match(side.textContent,/Office visit · Aug 15, 2023/);
+    if(['Lab result','Medication'].includes(label)){
+      assert.equal(side.querySelector('.sidebar-back + .detail-heading small').textContent,label);
+      assert(!side.querySelector('.ms-panel h2'));
+    }else{
+      assert(!side.querySelector('.detail-heading'));
+      assert(side.querySelector('.ms-panel h2'));
+    }
+    if(label==='Doctor visit')assert.match(side.textContent,/Doctor visitAug 15, 2023/);
   }
   assert.match(side.textContent,/40 mg tablet · twice a day/);
   assert.match(side.textContent,/Where this came from.*Pharmacy fill record/s);
@@ -6112,4 +6116,60 @@ test('Patient medication source labels keep raw resources unchanged',async t=>{
     assert.equal(w.patientMedicationLines([],type)[0][1],label);
     assert.equal(source[0][1],type+'/example');
   }
+});
+
+test('All four visit types and a patient-added visit use the original colored visit panel',async t=>{
+  const data=labCase();
+  for(const code of ['EMER','UC'])data.Encounter.push({
+    resourceType:'Encounter',id:'panel-'+code,subject:{reference:'Patient/'+data.Patient[0].id},status:'finished',class:{code},
+    period:{start:'2025-09-12'},reasonCode:[{text:'Cough'}]
+  });
+  const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+  t.after(()=>{w.close();assert.deepEqual(errors,[]);});
+  const d=w.document,side=await recordTopic(w,'visits');
+  const click=async el=>{assert(el);el.click();await settle();};
+  const check=(title,color,fields,added=false)=>{
+    const panel=side.querySelector('.acute-panel');
+    assert(panel,title);
+    assert(!side.querySelector('.detail-heading'));
+    assert.equal(side.querySelector('.sidebar-back button').textContent.trim(),'← Back to hospitalizations and visits');
+    assert.equal(side.querySelectorAll('h2').length,1);
+    assert.equal(panel.querySelector('h2').textContent,'+'+title);
+    assert.equal(panel.querySelector('h2').style.color,color);
+    assert.equal(panel.querySelector('h2 span').style.background,color);
+    assert.deepEqual([...panel.querySelectorAll('.ms-fields>b')].map(el=>el.textContent),fields);
+    assert.deepEqual([...panel.querySelectorAll('h3')].map(el=>el.textContent),
+      ['Symptoms','Diagnoses',title==='Doctor visit'?'Directions from this visit':'Directions when you went home']);
+    const pills=[...panel.querySelectorAll('.ms-date .ms-pill')].map(el=>el.textContent);
+    assert.equal(pills.includes('Added by you'),added);
+    assert.equal(pills.some(label=>label.includes('night')),title==='Hospital stay');
+    return panel;
+  };
+  const cases=[
+    ['hosp','Hospital stay','var(--visit)',['Reason','Admitted from','Hospital','Doctor']],
+    ['er','ER visit','var(--review-ink)',['Reason','What happened next','Hospital','Doctor']],
+    ['uc','Urgent care','var(--review-text)',['Reason','What happened next','Clinic','Doctor']],
+    ['doctor','Doctor visit','var(--records)',['Reason','Clinic','Doctor']]
+  ];
+  for(const [key,...args] of cases){
+    const icon=side.querySelector('.record-card [data-vkind="'+key+'"]');
+    assert(icon,key+' '+side.textContent.slice(-230));
+    await click(icon.closest('button'));
+    check(...args);
+    await click(side.querySelector('.sidebar-back button'));
+  }
+  await click(side.querySelector('.record-add'));
+  const form=d.querySelector('.visit-dialog');
+  await click(form.querySelector('[value="Urgent care"]'));
+  for(const [key,value] of Object.entries({date:'2025-02-06',place:'Outside clinic',reason:'Sprained ankle',other:'Ankle pain'})){
+    const field=form.querySelector('[name="'+key+'"]');
+    field.value=value;
+    field.dispatchEvent(new w.Event('input',{bubbles:true}));
+  }
+  await click(form.querySelector('.save'));
+  await click(side.querySelector('.personal-visit .record-card'));
+  const panel=check(...cases[2].slice(1),true);
+  assert.match(panel.textContent,/Feb 6, 2025Added by you.*ClinicOutside clinicDoctorNot listed in this record/);
+  assert.match(panel.textContent,/Ankle pain.*DiagnosesSprained ankle.*Directions when you went homeNot listed in this record/i);
+  assert.doesNotMatch(panel.textContent,/care team’s note/);
 });

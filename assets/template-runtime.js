@@ -326,8 +326,8 @@
         todayLine(cal.today),sc.row.prior&&h('button',{type:'button',class:'prior-date',onClick:sc.row.prior.pick},sc.row.prior.label));
       }
       if(n.a?.id==='sidecard'){
-        const back=cal.period?.detail, stay=sc.milestone?.visit?.type==='hosp';
-        return h('div',{...props(n,sc),'data-calendar-panel':cal.period||stay?'yes':null},
+        const back=cal.period?.detail, visit=sc.milestone?.visit;
+        return h('div',{...props(n,sc),'data-calendar-panel':cal.period||visit?'yes':null},
           h(CalendarKeys,{cal}),back&&h('button',{type:'button',class:'period-back',onClick:()=>cal.showPeriod({...cal.period,detail:false})},
             '← Back to '+(cal.period.title||cal.selection?.label)),
           cal.panel?h('div',{class:'sidescroll'},periodPanel(cal.panel)):kids(n.c,sc));

@@ -1879,7 +1879,7 @@ details[open]>.question-banner::after {content:'▾'}
   box-sizing:border-box;width:11px;height:11px;background:var(--card-bg)!important;border:2px solid var(--lab-low)
 }
 .pv[data-patient-view=true] .lab-latest-value{display:block;transform:translate(8px,-50%);font-size:12px;background:var(--card-bg);pointer-events:none}
-.period-panel,.visit-panel{font-size:1rem;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
+.period-panel{font-size:1rem;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
 .period-panel{padding:0 16px 16px}
 .period-panel header{margin:0 -16px 12px;background:var(--records);color:var(--card-bg);padding:14px 16px;border-radius:12px 12px 0 0;font-size:.8125rem}
 .period-panel h2{font-size:1.375rem;margin:0 0 8px}
@@ -1895,13 +1895,6 @@ details[open]>.question-banner::after {content:'▾'}
 .period-visits .period-item{padding-left:30px}
 .period-item:hover{text-decoration:underline}
 .period-back{border:0;text-align:left;padding:12px;background:var(--banner);color:var(--card-bg);cursor:pointer;font:inherit;text-decoration:underline}
-.visit-panel .stay-reason{padding:12px;background:var(--events-tint);border-radius:10px;margin:12px 0}
-.stay-reason strong{display:block;font-size:1.125rem}
-.visit-panel small{display:block;color:var(--text-2);font-size:.875rem}
-.visit-panel .stay-fact{padding:8px 0;border-block:1px solid var(--border)}
-.visit-panel .ms-section,.visit-panel .stay-fact small{text-transform:none;letter-spacing:normal}
-.visit-panel h2{color:var(--alert-red)}
-.visit-panel ul{padding-left:20px}
 @media(max-width:900px){
   .pv[data-mtab=timeline]:has([data-calendar-panel=yes]) .rcol{display:flex!important;position:static;max-height:none;overflow:visible}
   .pv:has([data-calendar-panel=yes]) .sidescroll{max-height:none!important}
@@ -1954,5 +1947,4 @@ details[open]>.question-banner::after {content:'▾'}
 
 .detail-subtitle{margin-top:4px;color:var(--text-2);font-size:.9rem;line-height:1.4;overflow-wrap:anywhere}
 .review-exclamation{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;border:1px solid var(--review-text);background:var(--review-bg);color:var(--review-ink);font-weight:800}
-#sidecard .visit-panel .ms-muted{color:var(--text-muted);font-size:.875rem;line-height:1.5}
 #sidecard .detail-heading + .med-confirm-prompt{margin:0!important;flex:none}
