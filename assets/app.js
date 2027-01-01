@@ -1684,7 +1684,7 @@ class Component extends DCLogic {
     };
     // Keep undated notes discoverable without assigning them a point on the axis.
     const undated=standaloneVisits.filter(u=>!parseM(u.vals.date)).map(u=>({
-      name:u.vals.kind+' · '+u.vals.name, kind:visits.key(u.vals.kind), pick:openVisitNote(u),
+      name:visits.visitTitle(u.vals), kind:visits.key(u.vals.kind), pick:openVisitNote(u),
       tip:'Added by you · Not from your records · '+visits.describe(u.vals), glow:st.glowingVisit===u.id?'yes':''
     }));
     const saveVisit=(original,vals)=>{
@@ -1705,7 +1705,7 @@ class Component extends DCLogic {
     };
     const editPatientVisit=original=>visits.open({
       conditions:ALL.filter(c=>!isUA(c)).map(c=>c.name), rows:clinicVisits,
-      reasons:SUGG['sg-visits'], initial:original?.vals, save:vals=>saveVisit(original,vals)
+      initial:original?.vals, save:vals=>saveVisit(original,vals)
     });
     const visitRow=(ctx,doctor)=>{
       const dots=[], lanes=[];
@@ -3658,7 +3658,7 @@ class Component extends DCLogic {
       'sg-tests': LABS.map((L) => L.name).concat(['A1c', 'Glucose', 'eGFR', 'Creatinine', 'Potassium', 'Sodium', 'LDL', 'HDL', 'Total Cholesterol', 'Triglycerides', 'Hemoglobin', 'Platelets', 'White Blood Cells', 'TSH', 'Vitamin D', 'Vitamin B12', 'INR', 'PSA', 'ALT', 'AST', 'Magnesium', 'Urine Albumin']).filter((v, i, a) => a.indexOf(v) === i),
       'sg-units': ['%', 'mg/dL', 'mmol/L', 'g/dL', 'K/µL', 'U/L', 'ng/mL', 'pg/mL', 'mL/min/1.73m²', 'mIU/L', 'seconds'],
       'sg-procs': ['Colonoscopy', 'Upper Endoscopy (EGD)', 'Cataract Surgery', 'Knee Replacement', 'Hip Replacement', 'Heart Stent', 'Cardiac Catheterization', 'Pacemaker', 'Implantable Defibrillator (ICD)', 'Port Placement', 'Insulin Pump', 'Continuous Glucose Monitor (CGM)', 'CPAP Machine', 'Hernia Repair', 'Gallbladder Removal', 'Appendectomy', 'Hysterectomy', 'C-Section', 'Biopsy', 'Mammogram', 'Bone Density Scan (DEXA)', 'Dialysis Access (Fistula)'],
-      'sg-visits': ['Pneumonia', 'Chest Pain', 'Shortness of Breath', 'Fall', 'Broken Bone', 'Flu', 'COVID-19', 'Urinary Tract Infection', 'Kidney Stone', 'Heart Failure Flare', 'High Blood Sugar', 'Low Blood Sugar', 'Dehydration', 'Stroke', 'Heart Attack', 'Allergic Reaction', 'Stomach Pain', 'Cut or Wound', 'Back Pain', 'Asthma Attack'] };
+      'sg-visits': window.HTT_VISIT_WORDS?.diagnoses || [] };
     const allergyEntries = (st.allergies || {})[pid] || [];
     const ALG = allergyEntries.filter(a=>!a.negative);
     const negativeAllergies = allergyEntries.filter(a=>a.negative && !a.past);
@@ -3701,7 +3701,7 @@ class Component extends DCLogic {
       conds: CHRONIC_CONDS.map((c) => { const so = statusOf(c), f = firstOf(c); return item({ name: c.name, sub: f != null ? T('From record: ', 'From your records: ') + ML(f) : T('No date in record', 'No date listed'), tag: so.icon + ' ' + so.label, tagStyle: so.style, edge: 'var(--text)', open: openSD('cond', c.key) }); }),
       tests: (LABS.length ? [head('Lab results')] : []).concat(LABS.map((L) => { const v = lastVal(L), fl = labFlag(L, v); return item({ name: L.name, sub: resultText(v[2]) + ' ' + L.unit + ' · ' + ML(MI(v[0], v[1])) + (L.ref && L.ref !== 'Not supplied' ? ' · Your lab’s range: ' + L.ref : ''), tag: fl, tagStyle: labStatusStyle(fl), edge: 'var(--records)', open: openSD('lab', L.key) }); }))
         .concat(IMGORDER.length ? [head(T('Imaging', 'Tests and procedures'))] : []).concat(IMGORDER.slice().sort((a, b) => IMGS[b].m - IMGS[a].m).map((id) => { const I = IMGS[id]; return item({ name: I.name, sub: ML(I.m) + (I.res ? ' · ' + (P && I.plain ? I.plain : I.res) : ''), edge: 'var(--text-muted)', open: openSD('img', id) }); })),
-      visits: uOf('visits').map((u) => item({ name: u.vals.kind + ': ' + u.vals.name, sub: (u.vals.date ? fullD(u.vals.date) : 'Date not given') + (u.vals.place ? ' · ' + u.vals.place : ''), tag: uTag(u), tagStyle: uTagStyle(u), edge: 'var(--link)', open: openSD('uadd', u.id) })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => item({ name: visitReason(e.name), sub: ENC[e.type][0] + ' · ' + (visitDates(e.visitStart,e.visitEnd) || ML(e.m)), edge: ENC[e.type][1], open: () => this.setState({ picked: e.id, hover: e.id, rTab: 'details', sDet: null }) }))),
+      visits: uOf('visits').map((u) => item({ name: visits.visitTitle(u.vals, ': '), sub: (u.vals.date ? fullD(u.vals.date) : 'Date not given') + (u.vals.place ? ' · ' + u.vals.place : ''), tag: uTag(u), tagStyle: uTagStyle(u), edge: 'var(--link)', open: openSD('uadd', u.id) })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => item({ name: visitReason(e.name), sub: ENC[e.type][0] + ' · ' + (visitDates(e.visitStart,e.visitEnd) || ML(e.m)), edge: ENC[e.type][1], open: () => this.setState({ picked: e.id, hover: e.id, rTab: 'details', sDet: null }) }))),
       allergies: allergyRows, procs: [], vax: [],
       story: CONDS.map((c) => item({ name: c.name, sub: P ? storyOf(c).teaser : storyOf(c).head, tag: P?'':'✦ Story', tagStyle: 'background:var(--page-bg);color:var(--text);border:1px solid var(--border)', edge: 'var(--text)', open: openSD('story', c.key) })) };
     for(const u of uOf('conds')){
@@ -3911,7 +3911,7 @@ class Component extends DCLogic {
           cards.push({visitKind:visits.key(v.kind),...(u.src==='pt'?{
             edit:()=>editPatientVisit(u),remove:()=>visits.remove(()=>saveVisit(u,null)),pill:'Added by you',
             detail:[v.link&&clinicVisits.some(r=>r.id===v.link)&&'Notes linked to a visit in your records',v.condition,v.symptoms,v.other].filter(Boolean).join(' · ')
-          }:{}),name:fullD(v.date)||'Date not given',type:v.kind,date:v.date,color,sub:v.name,meta:u.src==='pt'?v.place:join(v.place,uTag(u)),open});
+          }:{}),name:fullD(v.date)||'Date not given',type:v.name?v.kind:visits.visitTitle(v),date:v.date,color,sub:v.dxUnknown==='yes'?'No diagnosis given':v.name,meta:u.src==='pt'?v.place:join(v.place,uTag(u)),open});
         }else cards.push({...(u.src==='pt'?localActions(topic,u):{}),name:v.name,date:v.date,sub:join(v.note,v.detail,v.dose),value:[resultText(v.value),v.unit].filter(Boolean).join(' '),
           meta:join(fullD(v.date),u.src!=='pt'&&uTag(u)),tone:topic==='tests'?'neutral':'',open});
       }
@@ -3951,9 +3951,9 @@ class Component extends DCLogic {
       }};
       else sd = { title: c.name, color: 'var(--text)', tag: '✦ Story', tagStyle: 'background:var(--page-bg);color:var(--text);border:1px solid var(--border)', lines: [], story: so, goLabel: '', go: null }; } }
     if (SD && SD.kind === 'uadd') { const u = UADD.find((x) => x.id === SD.id); if (u) { const cfg = ADDCFG[u.topic];
-      sd = { visit:u.topic === 'visits', title: (u.vals.kind && u.topic === 'visits' ? u.vals.kind + ': ' : '') + u.vals.name, color: 'var(--text)', tag: uTag(u), tagStyle: uTagStyle(u), lines: cfg.fields.filter((f0) => f0.k !== 'name' && (u.topic !== 'visits' || u.vals[f0.k])).map((f0) => [f0.label.replace(/ \(optional\)$/, ''), f0.type === 'date' ? (fullD(u.vals[f0.k]) || 'Not given') : ((f0.k==='value'?resultText(u.vals[f0.k]):u.vals[f0.k]) || 'Not given')]).concat(u.topic === 'visits' ? [
+      sd = { visit:u.topic === 'visits', title: u.topic==='visits'?visits.visitTitle(u.vals, ': '):u.vals.name, color: 'var(--text)', tag: uTag(u), tagStyle: uTagStyle(u), lines: cfg.fields.filter((f0) => f0.k !== 'name' && (u.topic !== 'visits' || u.vals[f0.k])).map((f0) => [f0.label.replace(/ \(optional\)$/, ''), f0.type === 'date' ? (fullD(u.vals[f0.k]) || 'Not given') : ((f0.k==='value'?resultText(u.vals[f0.k]):u.vals[f0.k]) || 'Not given')]).concat(u.topic === 'visits' ? [
         ['Nights',u.vals.nights],['Health condition',u.vals.condition],['Symptoms',[u.vals.symptoms,u.vals.other].filter(Boolean).join(', ')],
-        ['Source','Added by you · Not from your records'],['Linked visit',u.vals.link&&clinicVisits.filter(r=>r.id===u.vals.link).map(visits.describe).join('')]
+        ['Diagnosis',u.vals.dxUnknown==='yes'?'No diagnosis given':''],['Source','Added by you · Not from your records'],['Linked visit',u.vals.link&&clinicVisits.filter(r=>r.id===u.vals.link).map(visits.describe).join('')]
       ].filter(pair=>pair[1]) : [[T('Entered by', 'Added by'), u.by], [T('Date entered', 'Date added'), u.when], ['Source', T('Entered in this app, not from the record', 'Added in this app, not from your records')]]), goLabel: '', go: null }; } }
     if (SD && SD.kind === 'allergy') { const a = ALG.find((x) => x.id === SD.id); if (a) sd = { title: a.name, color: 'var(--text-2)', tag: a.kind || 'Allergy', tagStyle: 'background:var(--med-stopped);color:var(--text-2);border:1px solid var(--med-stopped-border)', lines: [['Type', a.kind || 'Type not recorded'], ['Clinical status',a.status || 'Not recorded'], ['Verification',allergySource(a) || 'Not recorded'], [T('Reaction', 'Reaction'), a.reaction || 'Not recorded'], [T('Entered by', 'Added by'), a.by], [T('Date entered', 'Date added'), a.when], [T('Source', 'Source'), a.src === 'fhir' ? 'FHIR AllergyIntolerance' : a.src === 'pt' ? 'Patient reported' : 'Clinician entered']], goLabel: '', go: null }; }
     if (SD?.kind==='rangeLab') {
@@ -4040,7 +4040,7 @@ class Component extends DCLogic {
         extra:labContext(L,v),right:labFlag(L,v),color:labStatusInk(labFlag(L,v))
       }))))],
       ['procs', 'Procedures and devices', uOf('procs').filter(a=>a.src!=='pt').map((u) => ({ date:u.vals.date,added:true,name: u.vals.name, sub: [fullD(u.vals.date), u.vals.detail].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))], ['vax', 'Vaccinations', uOf('vax').filter(a=>a.src!=='pt').map((u) => ({ date:u.vals.date,dose:u.vals.dose,added:true,name: u.vals.name, sub: [fullD(u.vals.date), u.vals.dose].filter(Boolean).join(' · '), right: uTag(u), color: 'var(--link)' }))],
-      ['visits', 'Hospital stays and visits', uOf('visits').filter(u=>u.src!=='pt').map((u) => ({ date:u.vals.date,added:true,name: u.vals.kind + ': ' + u.vals.name, sub: fullD(u.vals.date), right: uTag(u), color: 'var(--link)' })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => ({ sources:fromRecord(PT.acute.find(row=>row.id===e.id)),name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m), right: '', color: 'var(--text-2)' })))]];
+      ['visits', 'Hospital stays and visits', uOf('visits').filter(u=>u.src!=='pt').map((u) => ({ date:u.vals.date,added:true,name: visits.visitTitle(u.vals, ': '), sub: fullD(u.vals.date), right: uTag(u), color: 'var(--link)' })).concat(ACUTE.slice().sort((a, b) => b.m - a.m).map((e) => ({ sources:fromRecord(PT.acute.find(row=>row.id===e.id)),name: e.name, sub: ENC[e.type][0] + ' · ' + ML(e.m), right: '', color: 'var(--text-2)' })))]];
     if(useReports.length||useUnavailable)SHARE_CATS.push(['medUse','Reported medication use',useReports.map(r=>({name:r.name,sub:r.sub,extra:r.extra,fromPatient:r.fromPatient,codes:r.codes,sources:fromRecord(r)}))]);
     // Imported non-numeric results and documented events have their own
     // selection rows. A prescription never implicitly selects its fills.

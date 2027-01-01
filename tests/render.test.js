@@ -4820,7 +4820,7 @@ test('Opt-in restores patient entries and questions after sign-out without resto
     await settle();
   };
   const d=w.document;
-  const examples={vax:'Flu',allergies:'Kiwi',tests:'Copper',visits:'Urgent',procs:'Surgery',conds:'Asthma'};
+  const examples={vax:'Flu',allergies:'Kiwi',tests:'Copper',visits:'Urgent care visit',procs:'Surgery',conds:'Asthma'};
   for(const [value,name] of Object.entries(examples)){
     await topic(w,value);
     await rememberClick([...d.querySelectorAll('#sidecard button')].find(el=>el.textContent.trim().startsWith('+ Add')));
@@ -4831,6 +4831,12 @@ test('Opt-in restores patient entries and questions after sign-out without resto
     field.dispatchEvent(new w.Event('input',{bubbles:true}));
     field.dispatchEvent(new w.Event('change',{bubbles:true}));
     await settle();
+    if(value==='visits'){
+      await rememberClick(d.querySelector('.visit-dialog [name=dxUnknown]'));
+      const date=d.querySelector('.visit-dialog [name=date]');
+      date.value='2023-02-15';
+      date.dispatchEvent(new w.Event('input',{bubbles:true}));
+    }
     await rememberClick(d.querySelector(value==='visits'?'.visit-dialog .save':'#sidecard .sidebar-save-actions button'));
     assert(d.querySelector('#sidecard').textContent.includes(name),value);
     if(value==='vax'){
@@ -4857,6 +4863,7 @@ test('Opt-in restores patient entries and questions after sign-out without resto
   assert(!medicationAnswers(next)?.['Example medicine A']);
   for(const [value,name] of Object.entries(examples)){
     await topic(next,value);
+    if(value==='visits')assert.match(next.document.querySelector('.personal-visit').textContent,/No diagnosis given/);
     assert(next.document.querySelector('#sidecard').textContent.includes(name),value);
   }
   await rememberClick(next.document.querySelector('#htt-visit-trigger'));

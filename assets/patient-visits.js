@@ -12,7 +12,9 @@
   }));
   const matches = (v,rows) => rows.filter(r=>r.kind===v.kind && r.date.length===10 && v.date?.length===10 &&
     Math.abs(Date.parse(v.date)-Date.parse(r.date))<=3*86400000);
-  const describe = v => [v.kind,v.name,v.date||'Date not given',v.end&&v.end!==v.date?'Through '+v.end:'',
+  const visitTitle = (v,separator=' · ') => v.name ? [v.kind,v.name].filter(Boolean).join(separator)
+    : v.kind==='Urgent care'?'Urgent care visit':v.kind||'Visit';
+  const describe = v => [visitTitle(v),v.dxUnknown==='yes'?'No diagnosis given':'',v.date||'Date not given',v.end&&v.end!==v.date?'Through '+v.end:'',
     v.place,v.nights && v.nights+(v.nights==='1'?' night':' nights'),v.condition,v.symptoms,v.other,v.note].filter(Boolean).join(' · ');
 
   function dialog(title,markup) {
@@ -74,7 +76,7 @@
     };
     next();
   }
-  function open({conditions,rows,reasons,initial,save}){
+  function open({conditions,rows,initial,save}){
     const title=initial?'Edit visit':'Add a visit';
     const d=dialog(title,`
       <header><div><h2>${title}</h2><span>Add a visit that isn't in your records. </span>This won't change your records.</div><button aria-label="Close">×</button></header>
@@ -85,13 +87,16 @@
         </fieldset>
         <div class="visit-cols">
           <div>
-            <label>Why did you go?<input name="reason" placeholder="e.g. Chest pain" list="visit-reasons" required></label><datalist id="visit-reasons"></datalist>
-            <label>When was it?<input name="date" type="date"></label>
+            <label>Were you diagnosed with anything? <span>(optional)</span>
+              <input name="reason" placeholder="What the doctor said, like Pneumonia">
+            </label>
+            <small class="visit-linked" role="status" hidden>Also picked as your health condition.</small>
+            <label class="visit-approx"><input type="checkbox" name="dxUnknown"> I wasn't told or don't remember</label>
+            <label>When was it?<input name="date" type="date" required></label>
             <small>Dates in the future can't be picked.</small>
             <label class="visit-approx"><input type="checkbox" name="approx"> I don't remember the exact day</label>
             <label hidden>Nights you stayed <span>(optional)</span><input name="nights" type="number" min="0" step="1"></label>
             <label>Where? <span>(optional)</span><input name="place" placeholder="e.g. Del Sol Medical Center" autocomplete="off"></label>
-            <div class="visit-places" hidden><small>From your records</small></div>
           </div>
           <div>
             <label>Was it for one of your health conditions? <span>(optional)</span>
@@ -104,7 +109,8 @@
             <fieldset><legend>What symptoms did you have? <span>(optional)</span></legend>
               <div class="visit-symptoms" aria-live="polite"></div>
             </fieldset>
-            <label>Something else?<input name="other" placeholder="In your own words"></label>
+            <div class="visit-symptoms visit-chips" aria-live="polite"></div>
+            <label>Something else?<input name="other" placeholder="Start typing, like Constipation"></label>
           </div>
         </div>
       </form>
@@ -116,7 +122,6 @@
     const cancel=()=>dirty?ask('Discard this visit?','What you typed will not be saved.','Discard','Keep editing',()=>close(d),undefined,true):close(d);
     $('header button').onclick=$('footer button').onclick=cancel;
     d.oncancel=e=>{e.preventDefault();cancel()};
-    for(const reason of reasons)$('#visit-reasons').append(new Option(reason,reason));
     for(const name of [...new Set(conditions)].sort((a,b)=>a.localeCompare(b)))f.condition.add(new Option(name,name));
     f.condition.add(new Option('Not sure','Not sure'));
     f.condition.add(new Option("Not listed, I'll type it",'custom'));
@@ -124,18 +129,25 @@
     if(v.condition&&(!f.condition.value||v.custom)){f.condition.value='custom';f.custom.value=v.condition}
     f.reason.value=v.name||''; f.kind.value=v.kind||'';
     for(const k of ['place','other','nights'])f[k].value=v[k]||'';
-    const picked=new Set(v.symptoms?.split(', ').filter(Boolean));
+    const options=()=>window.HTT_VISIT_SYMPTOMS.find(([pattern])=>pattern.test(f.condition.value))?.[1]?.slice(0,5);
+    // Only condition-specific buttons reset when switching conditions.
+    const picked=new Set(), chips=new Set();
+    for(const label of v.symptoms?.split(', ').filter(Boolean)||[]){
+      (options()?.includes(label)?picked:chips).add(label);
+    }
     function symptoms(){
-      const name=f.condition.value, box=$('.visit-symptoms');
+      const name=f.condition.value, box=$('.visit-symptoms'), extras=$('.visit-chips');
       f.custom.parentElement.hidden=name!=='custom';
       box.replaceChildren();
-      const options=window.HTT_VISIT_SYMPTOMS.find(([pattern])=>pattern.test(name))?.[1];
-      if(!name||options?.length===0){
+      extras.replaceChildren();
+      const choices=options();
+      if(!name||choices?.length===0){
         const hint=document.createElement('small');
         hint.textContent=name?'This condition often has no symptoms. Type any you noticed below.':'Pick a health condition to see common symptoms, or type your own below.';
         box.append(hint);
       }
-      for(const label of (options||[]).slice(0,5)){
+      for(const label of choices||[]){
+        if(chips.has(label))continue;
         const btn=document.createElement('button');
         btn.type='button';btn.textContent=label;btn.setAttribute('aria-pressed',picked.has(label));
         btn.onclick=()=>{
@@ -145,9 +157,25 @@
         };
         box.append(btn);
       }
+      for(const label of chips){
+        const btn=document.createElement('button');
+        btn.type='button';btn.textContent=label+' ×';
+        btn.setAttribute('aria-pressed','true');
+        btn.setAttribute('aria-label','Remove '+label);
+        btn.onclick=()=>{dirty=true;chips.delete(label);symptoms();f.other.focus()};
+        extras.append(btn);
+      }
     }
     symptoms();
-    f.condition.onchange=()=>{picked.clear();symptoms()};
+    const linked=$('.visit-linked');
+    f.condition.onchange=()=>{linked.hidden=true;picked.clear();symptoms()};
+    function diagnosis(){
+      f.reason.hidden=f.dxUnknown.checked;
+      if(f.reason.hidden){f.reason.value='';linked.hidden=true}
+    }
+    f.dxUnknown.checked=v.dxUnknown==='yes';
+    f.dxUnknown.onchange=diagnosis;
+    diagnosis();
     function precision(){
       const month=f.approx.checked, date=f.date.value;
       f.date.type=month?'month':'date';
@@ -158,33 +186,91 @@
       f.date.value=month?date.slice(0,7):'';
     }
     f.approx.checked=v.date?.length===7;precision();f.date.value=v.date||'';
-    f.approx.onchange=()=>{precision();f.date.setCustomValidity('')};
-    const places=$('.visit-places');
-    function suggest(){
-      const q=f.place.value.trim().toLowerCase();
-      places.querySelectorAll('button').forEach(b=>b.remove());
-      for(const place of new Set(rows.map(r=>r.place).filter(p=>q&&p?.toLowerCase().includes(q)&&p!==f.place.value))){
-        const b=document.createElement('button');b.type='button';b.textContent=place;
-        b.onclick=()=>{f.place.value=place;places.hidden=true;f.place.focus()};
-        places.append(b);
-      }
-      places.hidden=places.children.length===1;
+    f.approx.onchange=precision;
+    const words=window.HTT_VISIT_WORDS;
+    let activeList;
+    function dismiss(){
+      if(!activeList)return;
+      activeList.hidden=true;
+      activeList=null;
     }
-    for(const field of [f.reason,f.place,f.custom,f.other]){
+    d.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&activeList){
+        e.preventDefault();
+        const input=activeList.previousElementSibling.querySelector('input');
+        dismiss();
+        input.focus();
+      }
+    });
+    function suggest(field,label,values,select,exclude=()=>false){
+      const list=document.createElement('div');
+      list.className='visit-places';
+      list.hidden=true;
+      list.setAttribute('role','listbox');
+      list.setAttribute('aria-label',label+' suggestions');
+      field.parentElement.after(list);
+      field.autocomplete='off';
       field.setAttribute('autocapitalize','sentences');
+      function leave(e){
+        if(e.relatedTarget!==field&&!list.contains(e.relatedTarget)&&activeList===list)dismiss();
+      }
+      field.onblur=list.onfocusout=leave;
+      // Keep focus on the field through a pointer click, including on Safari.
+      list.onmousedown=e=>e.preventDefault();
       field.oninput=()=>{
+        dismiss();
+        if(field===f.reason)linked.hidden=true;
         const pos=field.selectionStart;
         field.value=field.value.replace(/^(\s*)(\p{L})/u,(_,s,l)=>s+l.toUpperCase());
         field.setSelectionRange(pos,pos);
-        if(field===f.place)suggest();
+        const q=field.value.trim().toLowerCase();
+        if(!/\p{L}/u.test(q))return;
+        list.replaceChildren();
+        const seen=new Set([q]);
+        for(const value of values){
+          const key=value.toLowerCase();
+          if(!key.includes(q)||seen.has(key)||exclude(value))continue;
+          seen.add(key);
+          const btn=document.createElement('button');
+          btn.type='button';btn.textContent=value;
+          btn.setAttribute('role','option');
+          if(field===f.reason&&conditions.includes(value)){
+            const tag=document.createElement('small');
+            tag.textContent='Your condition';
+            btn.append(tag);
+          }
+          btn.onclick=()=>{
+            dirty=true;dismiss();field.value=value;
+            select?.(value);
+            field.focus();
+          };
+          list.append(btn);
+          if(list.childElementCount===4)break;
+        }
+        if(list.childElementCount){list.hidden=false;activeList=list}
       };
+    }
+    suggest(f.reason,'Diagnosis',[...conditions,...words.diagnoses],value=>{
+      if(!conditions.includes(value))return;
+      if(f.condition.value!==value){f.condition.value=value;f.condition.onchange()}
+      linked.hidden=false;
+    });
+    suggest(f.place,'Location from your records',rows.map(r=>r.place).filter(Boolean));
+    suggest(f.custom,'Health condition',words.conditions);
+    suggest(f.other,'Symptom',words.symptoms,value=>{
+      chips.add(value);f.other.value='';symptoms();
+    },value=>picked.has(value)||chips.has(value));
+    function validDate(){
+      const date=f.date.value;
+      return date.length===f.date.max.length&&date<=f.date.max&&f.date.validity.valid&&
+        Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,date.length)===date;
     }
     function update(){
       f.nights.parentElement.hidden=f.kind.value!=='Hospital stay';
       f.nights.disabled=f.nights.parentElement.hidden;
       const missing=[];
       if(!f.kind.value)missing.push('pick the kind of visit');
-      if(!f.reason.value.trim())missing.push('tell us why you went');
+      if(!validDate())missing.push('add when it was');
       $('.save').disabled=!!missing.length;
       const message=$('footer div');
       message.textContent=missing.length?'To save: '+missing.join(' and ')+'.':'Saved as "Added by you" so your care team knows it came from you.';
@@ -197,13 +283,12 @@
       e.preventDefault();
       if($('.save').disabled)return;
       const date=f.date.value;
-      if(date&&(date>f.date.max||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,date.length)!==date)){
-        f.date.setCustomValidity('Choose a valid date up to today.');f.date.reportValidity();return;
-      }
-      const vals={...v,kind:f.kind.value,name:f.reason.value.trim(),date,place:f.place.value.trim(),
+      if(!validDate())return;
+      const vals={...v,kind:f.kind.value,name:f.reason.value.trim(),dxUnknown:f.dxUnknown.checked?'yes':'',
+        date,place:f.place.value.trim(),
         nights:f.nights.disabled?'':f.nights.value,custom:f.condition.value==='custom'?'yes':'',
         condition:f.condition.value==='custom'?f.custom.value.trim():f.condition.value,
-        symptoms:[...picked].join(', '),other:f.other.value.trim()};
+        symptoms:[...picked,...chips].join(', '),other:f.other.value.trim()};
       const finish=link=>{close(d);save({...vals,link})};
       if(v.link&&rows.some(r=>r.id===v.link)&&date===v.date&&vals.kind===v.kind)return finish(v.link);
       const candidates=matches(vals,rows);
@@ -214,8 +299,7 @@
       };
       check();
     };
-    f.date.oninput=()=>f.date.setCustomValidity('');
     show(d);
   }
-  window.HTT_VISITS={ask,open,remove,reconcile,records,describe,key,matches};
+  window.HTT_VISITS={ask,open,remove,reconcile,records,describe,visitTitle,key,matches};
 })();

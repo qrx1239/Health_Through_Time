@@ -125,7 +125,7 @@ As described in the [original course prompt](prompts/observations-and-ui.md), th
 | **Vaccinations** | Check vaccine names, dates, and available dose details, or add a missing vaccination. |
 | **Labs and vitals** | Browse lab results and vital signs, one card per test from A to Z, with the latest result and whether it's above, below, or within the normal range. Select a test to see all its results over time. |
 | **Tests and procedures** | Review heart ultrasounds, ECGs, X-rays, scans, pathology reports, and procedures, one card per kind from A to Z. Select one to read the report and see every time you had it, or add a missing entry. |
-| **Hospitalizations and visits** | Check hospital stays, emergency visits, urgent care visits, and office visits, newest first: why you went, your symptoms, diagnoses, and directions when you went home. Add care received elsewhere. |
+| **Hospitalizations and visits** | Check hospital stays, emergency visits, urgent care visits, and office visits, newest first: what you were diagnosed with, your symptoms, and directions when you went home. Add care received elsewhere. |
 
 </details>
 
