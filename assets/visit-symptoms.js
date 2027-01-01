@@ -9,7 +9,7 @@ window.HTT_VISIT_SYMPTOMS = [
 
 // Draft lists for the demo. Use a vetted source such as MedlinePlus or a standard code set in production.
 window.HTT_VISIT_WORDS = {
-  diagnoses: ['Pneumonia', 'Fall', 'Broken bone', 'Flu', 'COVID-19', 'Urinary tract infection',
+  diagnoses: ['Pneumonia', 'Concussion', 'Sprained ankle', 'Broken bone', 'Flu', 'COVID-19', 'Urinary tract infection',
     'Kidney stone', 'Heart failure flare', 'High blood sugar', 'Low blood sugar', 'Dehydration',
     'Stroke', 'Heart attack', 'Allergic reaction', 'Cut or wound', 'Asthma attack'],
   conditions: ['Asthma', 'Atrial fibrillation', 'COPD', 'Gout', 'High cholesterol', 'Hypothyroidism',
