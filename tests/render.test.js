@@ -5850,14 +5850,20 @@ test('Condition timeline add buttons use shared controls and keep patient record
     ['Add a test or procedure','A scan, heart test, or procedure done somewhere else'],
     ['Add something missing','A symptom, care you got elsewhere, or anything else']
   ];
+  const ids=[...d.querySelectorAll('.htt-add-button')].map(b=>b.getAttribute('aria-describedby'));
+  assert.equal(new Set(ids).size,ids.length);
   const buttons=[...card.querySelectorAll('.htt-add-button')];
   assert.equal(buttons.length,labels.length);
   buttons.forEach((b,i)=>{
     const [label,help]=labels[i];
     assert.equal(b.querySelector('strong').textContent,label);
-    assert.equal(b.querySelector('small').textContent,help);
+    assert.equal(b.title,help);
+    assert(!b.textContent.includes(help));
+    const description=d.getElementById(b.getAttribute('aria-describedby'));
+    assert(description.classList.contains('htt-add-help'));
+    assert.equal(description.textContent,help);
     assert.equal(b.querySelector('[aria-hidden=true]').textContent,'+');
-    assert.equal(b.getAttribute('aria-label'),label+'. '+help+'.');
+    assert(!b.hasAttribute('aria-label'));
   });
   for(const [kind,i,name] of [['lab',2,'Home reading'],['procedure',3,'Outside scan']]){
     await click(card.querySelector('.add-'+kind+'-inline'));

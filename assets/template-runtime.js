@@ -123,6 +123,19 @@
     componentWillUnmount(){yearEdges?.unobserve(this.base)}
     render({label}){return h('span',{},label)}
   }
+  // Each condition card repeats the same controls. Keep descriptions unique across cards.
+  let nextAddHelp=0;
+  class AddButton extends PComponent {
+    constructor(props){super(props);this.helpId='htt-add-help-'+(++nextAddHelp)}
+    render({kind,label,help,...attrs}){
+      return h(preact.Fragment,null,
+        h('button',{...attrs,type:'button',class:'htt-add-button add-'+kind+'-inline',
+          title:help,'aria-describedby':this.helpId},
+          h('span',{class:'htt-add-circle','aria-hidden':'true'},'+'),
+          h('strong',{},label)),
+        h('span',{id:this.helpId,class:'htt-add-help'},help));
+    }
+  }
   function node(n, sc){
     if (n.t==='select' && n.a.id==='topicSel' && typeof HTMLElement.prototype.showPopover==='function') {
       const groups=n.c.filter(c=>c.t==='optgroup').map(g=>({
@@ -160,13 +173,7 @@
       if(!band)return h('span',{class:'axis-month',style},label);
       return h('span',{class:'axis-band',style:{...style,width:band+'%'}},h(YearLabel,{label}));
     }
-    if(n.t==='htt-add-button'){
-      const {kind,label,help,...attrs}=props(n,sc);
-      return h('button',{...attrs,type:'button',class:'htt-add-button add-'+kind+'-inline',
-        'aria-label':label+'. '+help+'.'},
-        h('span',{class:'htt-add-circle','aria-hidden':'true'},'+'),
-        h('span',{},h('strong',{},label),h('small',{},help)));
-    }
+    if(n.t==='htt-add-button')return h(AddButton,props(n,sc));
     if(n.t==='htt-add-record')return addRecord(sc);
     if(n.t==='htt-story')return h(window.HTTStory,{...props(n,sc),DatePicker});
     if(n.t==='htt-medication-entry')return h(type,{...props(n,sc),DatePicker});
