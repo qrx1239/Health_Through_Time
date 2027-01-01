@@ -138,7 +138,7 @@
     }
   }
   // The sideways scroller is the sticky containing block, so express the
-  // viewport top in its coordinates. Each section bounds its own header.
+  // viewport top in its coordinates. The whole stack bounds the shared date bar.
   class TimelineScroll extends PComponent {
     componentDidMount(){
       this.sync=()=>{
@@ -179,27 +179,44 @@
       }
     }
     componentWillUnmount(){this.observer?.disconnect()}
-    render({cal,row,attrs,card,labels}){
-      const tone=attrs['data-section-tone'],icon={events:'stethoscope',medicines:'pill',records:'memo'}[tone];
-      const {ticks,selection:s}=cal;
-      const title=row.label.replace('Health Records','Health records');
+    render({cal,card,labels,period}){
+      const {ticks}=cal;
       const highlight=(i,on)=>{
         const root=this.track.closest('.pv');
         root.style.setProperty('--hover-start',100*i/ticks.length+'%');
         root.style.setProperty('--hover-width',on?100/ticks.length+'%':'0%');
       };
-      return h('div',{class:attrs.class+' calendar-heading','data-section-tone':tone,'data-section-heading':tone},
-        h('button',{type:'button',class:'axlbl dated-section-title','aria-expanded':row.sectionExpanded,'aria-label':title,onClick:row.toggleSection},
-          h('span',{'aria-hidden':true},row.sectionCaret),h('img',{src:'./assets/icons/'+icon+'_3d.png',width:20,height:20,alt:'','aria-hidden':true}),title),
+      return h('div',{class:'calendar-heading'},
+        h('div',{class:'calendar-label'},'Timeline · '+period),
         h('div',{class:'dated-section-years',ref:el=>this.track=el},labels,
           h('div',{class:'month-ticks','data-card':card},ticks.map(({m,label},i)=>h('button',{type:'button',key:m,'aria-label':label,'data-month':m,
             style:{'--tick':(m%12?14-m%12:18)+'px'},'data-jan':m%12===0?'yes':null,
             onMouseEnter:()=>highlight(i,true),onMouseLeave:()=>highlight(i,false),onFocus:()=>highlight(i,true),onBlur:()=>highlight(i,false),
             onClick:()=>cal.selectMonth(m,card)},h('span',{'aria-hidden':true,style:{left:i<3?'0':i>=ticks.length-3?'auto':'50%',right:i>=ticks.length-3?'0':'auto',transform:i<3||i>=ticks.length-3?'none':'translateX(-50%)'}},label)))),
-          todayLine(cal.today,true),
-          s&&h('button',{type:'button',class:'period-chip'+(s.stay?' hospital':''),style:{left:'clamp('+(s.stay?110:48)+'px,'+(s.left+s.width/2)+'%,calc(100% - '+(s.stay?110:48)+'px))'},
-            onClick:cal.clearPeriod,'aria-label':'Clear '+s.label},s.label+' ×')));
+          todayLine(cal.today,true)));
     }
+  }
+  function sectionHeading(row,attrs,hint,cal){
+    const tone=attrs['data-section-tone'],icon={events:'stethoscope',medicines:'pill',records:'memo'}[tone];
+    const title=row.label.replace('Health Records','Health records'),s=cal.selection;
+    return h('div',{class:attrs.class+' compact-heading','data-section-tone':tone,'data-section-heading':tone},
+      h('button',{type:'button',class:'dated-section-title','aria-expanded':row.sectionExpanded,'aria-label':title,onClick:row.toggleSection},
+        h('span',{'aria-hidden':true},row.sectionCaret),h('img',{src:'./assets/icons/'+icon+'_3d.png',width:18,height:18,alt:''}),
+        h('span',{class:'section-name'},title)),
+      s&&h('button',{type:'button',class:'period-chip'+(s.stay?' hospital':''),onClick:cal.clearPeriod,'aria-label':'Clear '+s.label},s.label+' ×'),
+      h('span',{class:'section-hint'},hint));
+  }
+  function sectionRows(children){
+    const rows=[];
+    for(const child of children){
+      if(typeof child==='string'&&!child.trim())continue;
+      const tone=child?.props?.['data-section-legend'];
+      if(tone&&rows.at(-1)?.props?.class==='htt-add-row'){
+        const add=rows.pop();
+        rows.push(h('div',{class:'timeline-footer','data-section-accent':tone},child,add));
+      }else rows.push(child);
+    }
+    return rows;
   }
   function periodPanel(panel){
     const {title,group,visits,conditions,meds,results}=panel;
@@ -267,16 +284,16 @@
     if(sc.detailReview&&n.a?.list==='{{row.cpop.card.details}}')return null;
     if (n.t === 'sc-if'){ var w = (n.a.value || '').match(WHOLE); var c = w ? lookup(w[1], sc) : n.a.value; return c ? kids(n.c, sc) : null; }
     if(n.t==='sc-for'&&sc.calendar&&n.a.as==='row'&&n.a.list==='{{sec.rows}}'){
-      const groups=[];
+      const groups=[],axis={};
       for(const row of sc.sec.rows){
         if(!groups.length||row.isEventSec||row.isSec||row.isRecSec)groups.push([]);
         const children=groups.at(-1);
         if(row.emptyPeriod){
           children.push(h('div',{class:'empty-period','data-section-accent':row.sectionAccent},
             'Nothing recorded in this time frame. ',h('button',{type:'button',class:'linkbtn',onClick:sc.calendar.allTime},'Show all time')));
-        }else children.push(...kids(n.c,Object.assign(Object.create(sc),{row})));
+        }else children.push(...kids(n.c,Object.assign(Object.create(sc),{row,axis})));
       }
-      return groups.map(children=>h('div',{class:'timeline-section'},children));
+      return h('div',{class:'timeline-stack'},axis.bar,groups.map(children=>h('div',{class:'timeline-section'},sectionRows(children))));
     }
     if (n.t === 'sc-for'){ var lw = (n.a.list || '').match(WHOLE), list = lw ? lookup(lw[1], sc) : null, as = n.a.as || 'item', out2 = [];
       if (list && list.length) for (var i = 0; i < list.length; i++){ var s2 = Object.create(sc); s2[as] = list[i]; s2.$index = i; out2.push.apply(out2, kids(n.c, s2)); }
@@ -312,8 +329,17 @@
         attrs.style+=';--dot-left:'+sc.dt.left+'%';
         return h('button',attrs,kids(n.c,sc),sc.dt.count&&h('span',{class:'cluster-target','aria-hidden':true}));
       }
+      if(sc.axis&&cls==='htt-category-horizontal-divider')return null;
+      if(sc.axis&&/^htt-action-hint htt-(event|med|test)-hint/.test(cls)){
+        sc.axis.hint=kids(n.c,sc);
+        return null;
+      }
       if(cls?.includes('dated-section-heading')){
-        return h(CalendarHeader,{cal,row:sc.row,card:sc.sec.ckey,attrs:props(n,sc),labels:kids(n.c[1].c,sc)});
+        if(!sc.axis.bar){
+          const period=sc.ptSpanBtns.find(b=>b.pressed==='true')?.label||'Custom dates';
+          sc.axis.bar=h(CalendarHeader,{cal,card:sc.sec.ckey,labels:kids(n.c[1].c,sc),period});
+        }
+        return sectionHeading(sc.row,props(n,sc),sc.axis.hint,cal);
       }
       if(cls==='timeline-track'){
         const s=cal.selection;

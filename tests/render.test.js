@@ -5890,7 +5890,7 @@ test('Condition timeline add buttons use shared controls and keep patient record
     input.value=name;
     input.dispatchEvent(new w.Event('input',{bubbles:true}));await settle();
     await click(form.querySelector('.am-actions button'));
-    const record=card.querySelector('.add-'+kind+'-inline').parentElement.previousElementSibling;
+    const record=card.querySelector('.add-'+kind+'-inline').closest('.timeline-footer').previousElementSibling;
     assert.equal(record.querySelector('strong').textContent,name);
     assert.equal(record.querySelector('.visit-tag').textContent,'Added by you');
     assert.equal([...d.querySelectorAll('.htt-own-record')].filter(r=>r.textContent.includes(name)).length,1);
@@ -5906,7 +5906,18 @@ test('Timeline years center on clipped bands while guides stay at January and th
   t.after(()=>{w.close();assert.deepEqual(errors,[])});
   const card=w.document.querySelector('.htt-timeline-card');
   const axes=card.querySelectorAll('.dated-section-years');
-  assert(axes.length>=3);
+  assert.equal(axes.length,1);
+  assert.equal(card.querySelector('.calendar-label').textContent,'Timeline · Last 5 years');
+  const sections=[...card.querySelectorAll('.timeline-section')];
+  assert.deepEqual(sections.map(s=>s.querySelector('.section-hint').textContent.trim().replace(/\s+/g,' ')),
+    ['3 Tap a visit for details','4 Tap a medication for details','5 Tap a result for details']);
+  assert.deepEqual(sections.map(s=>s.querySelectorAll('.timeline-footer').length),[1,1,2]);
+  for(const footer of card.querySelectorAll('.timeline-footer')){
+    assert(footer.firstElementChild.matches('[data-section-legend]'));
+    const add=footer.querySelector('.htt-add-button');
+    assert(add.title);
+    assert.equal(w.document.getElementById(add.getAttribute('aria-describedby')).textContent,add.title);
+  }
   for(const axis of axes){
     const labels=[...axis.querySelectorAll('.axis-band')];
     assert.deepEqual(labels.map(e=>e.textContent),['2022','2023','2024','2025','2026','2027']);
@@ -6037,7 +6048,7 @@ test('Patient timeline dates, labels, detail headers and date filters stay consi
   const click=async el=>{assert(el);el.click();await settle();};
   const count=()=>Number(card().querySelector('.dated-section-title').getAttribute('aria-label').match(/\((\d+)\)/)[1]);
   const today=()=>card().querySelectorAll('.calendar-heading .today-line').length;
-  assert.equal(today(),3);
+  assert.equal(today(),1);
   for(const [selector,tone,pattern] of [
     ['.dot[title^="NT-proBNP · 2,100"]','records',/^NT-proBNP · 2,100 pg.mL · May 14, 2024 · Above normal$/],
     ['.dot[data-vkind=hosp]','events',/^Hospital stay · .* · May 1–5, 2024$/],
@@ -6053,6 +6064,7 @@ test('Patient timeline dates, labels, detail headers and date filters stay consi
   }
   const initial=count();
   await click(button(w,'Last year'));
+  assert.equal(card().querySelector('.calendar-label').textContent,'Timeline · Last year');
   assert(count()<initial);
   await click(button(w,'Custom dates'));
   await changeEndpoint(w,'From',2026,12,1);
@@ -6062,7 +6074,7 @@ test('Patient timeline dates, labels, detail headers and date filters stay consi
   assert.match(card().querySelector('.empty-period').textContent,/Nothing recorded in this time frame\.\s*Show all time/);
   await click(card().querySelector('.empty-period button'));
   assert(count()>=initial);
-  assert.equal(today(),3);
+  assert.equal(today(),1);
 });
 
 test('Patient panels show one heading after Back and review a current medication only in the desktop sidebar',async t=>{
