@@ -21,9 +21,10 @@ function sectionCode(kind,title){
  return {coding:[codes[kind]?{system:'http://loinc.org',code:codes[kind]}:
    {system:'https://qrx1239.github.io/Health_Through_Time/sections',code:kind,display:title}]};
 }
-function displayTime(value){
+function displayTime(value,formatDay){
  const date=new Date(value);
- return date.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'})+' at '+
+ const day=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+ return (formatDay?formatDay(day):date.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'}))+' at '+
    date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'});
 }
 function summaryTime(value){

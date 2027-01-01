@@ -280,8 +280,8 @@ test('existing medicine suggestions are labeled on each table and can be removed
   const {dom,w,errors}=await open({data:{...input,MedicationRequest:[medicine]}});
   const card=w.document.querySelector('[id^="card-"]');assert.match(card.textContent,/Metformin/);
   assert.match(card.querySelector('.bar').getAttribute('aria-label'),/Suggested connection/);
-  const remove=[...card.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='Remove '+drug+' from this view');assert(remove);remove.click();await settle();
-  assert.equal(card.querySelector('.bar'),null);assert([...w.document.querySelectorAll('#sidecard .medication-card-button')].some(b=>b.title===drug));
+  const remove=[...card.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='Remove Metformin from this view');assert(remove);remove.click();await settle();
+  assert.equal(card.querySelector('.bar'),null);assert([...w.document.querySelectorAll('#sidecard .medication-card-button')].some(b=>b.title==='metformin 500 mg tablet'));
   [...card.querySelectorAll('button')].find(b=>b.textContent==='Restore hidden medications').click();await settle();assert.match(card.querySelector('.bar').getAttribute('aria-label'),/Suggested connection/);
   assert.deepEqual(errors,[]);dom.window.close();
 });
@@ -423,9 +423,9 @@ test('condition medication rows, sidebar cards and share preview sort by name ra
   assert.deepEqual([...w.document.querySelectorAll('#sidecard .medication-card-button')].map(x=>x.getAttribute('data-medication-name')),current);
   const aspirin=[...w.document.querySelectorAll('#sidecard .medication-card')].find(x=>x.querySelector('.medication-card-button').getAttribute('data-medication-name')===current[0]);
   assert.equal(aspirin.querySelector('.medication-name').textContent,'aspirin');
-  assert.equal(aspirin.querySelector('.medication-product').textContent,'81 MG Oral Tablet');
-  assert.equal(aspirin.querySelector('.medication-card-button').title,current[0]);
-  assert.equal(aspirin.querySelector('.medication-dose').textContent,'One tablet daily');
+  assert.equal(aspirin.querySelector('.medication-product').textContent,'81 mg tablet');
+  assert.equal(aspirin.querySelector('.medication-card-button').title,'aspirin 81 mg tablet');
+  assert.equal(aspirin.querySelector('.medication-dose').textContent,'One tablet daily · once a day');
   button(w,'Share my health information').click();await settle();
   const text=w.document.querySelector('[data-share-kind="meds"]').textContent;
   for(let i=1;i<current.length;i++) assert(text.indexOf(current[i-1])<text.indexOf(current[i]));
@@ -490,7 +490,7 @@ test('Editing directions requires missing dose details and accepts half a tablet
   const data={...input,MedicationRequest:[request]},before=JSON.stringify(data);
   const {dom,w,errors}=await open({data});
   const card=()=>w.document.querySelector('#sidecard .medication-card');
-  assert.match(card().querySelector('.medication-status').textContent,/Needs review/);
+  assert.match(card().querySelector('.medication-status').textContent,/! Needs your review/);
   card().querySelector('.medication-card-button').click();await settle();
   button(w,'Taking it differently? Tell us').click();await settle();
   const form=card().querySelector('[role="dialog"]');assert(form.querySelector('.dose-entry'));
@@ -516,7 +516,7 @@ test('Patient medication review puts original details before the question and cl
   const d=w.document;
   await groupClick(d.querySelector('.medication-card-button'));
   const card=d.querySelector('.med-confirm-prompt');
-  assert.deepEqual([...card.querySelector('.rx-box').children].map(e=>e.textContent),['Aspirin','81 MG Oral Tablet','Take 1 tablet BID']);
+  assert.deepEqual([...card.querySelector('.rx-box').children].map(e=>e.textContent),['Aspirin','81 mg tablet','Take 1 tablet BID · twice a day']);
   assert.match(card.textContent,/Written Mar 1, 2022.*Are you still taking this\?/s);
   assert.doesNotMatch(card.textContent,/How to take it|Save to record your answer as|Do you take/);
   assert.equal(d.querySelector('.medication-card').textContent.split('Take 1 tablet BID').length,2);
@@ -651,7 +651,7 @@ test('a complete recorded dose can be confirmed directly while an incomplete see
   assert.equal(w.document.querySelector('#sidecard .dose-entry'),null);assert.deepEqual(errors,[]);dom.window.close();
   ({dom,w,errors}=await open({fixtureOnly:true}));
   const card=[...w.document.querySelectorAll('#sidecard .medication-card')].find(c=>c.querySelector('.medication-name').textContent==='Entresto');
-  assert(card);assert.match(card.querySelector('.medication-status').textContent,/Needs review/);
+  assert(card);assert.match(card.querySelector('.medication-status').textContent,/! Needs your review/);
   assert.doesNotMatch(card.querySelector('.medication-status').textContent,/Confirmed/);
   assert.deepEqual(errors,[]);dom.window.close();
 });
@@ -962,7 +962,7 @@ for(const includeDoses of [true,false]){
      assert(d.querySelector('.tlrow .bar[aria-label^="Lisinopril"]'),'stopped medicine remains on timeline');
      assert(supply);
      supply.click();await settle();
-     assert.match(d.querySelector('#sidecard').textContent,/MedicationDispense/);
+     assert.match(d.querySelector('#sidecard').textContent,/Where this came from.*Pharmacy fill record/s);
      let doc;
      w.HTT_HEALTH_LINK.create=async(id,sections)=>{
        doc=w.HTT_HEALTH_LINK.bundle(id,sections);
@@ -1202,12 +1202,12 @@ test('secondary clinic stays separate, requires selection and carries provenance
  assert(!button(w,'+ Connect another'));
  button(w,'Add Riverbend Clinic (sample)').click();await settle();button(w,'Connect Riverbend Clinic').click();await settle();
  button(w,'View Riverbend Clinic (sample)').click();await settle();
- assert.match(side().textContent,/1000 MG/);assert.doesNotMatch(side().textContent,/500 MG/);
+ assert.match(side().textContent,/1000 mg/i);assert.doesNotMatch(side().textContent,/500 mg/i);
  assert.match(side().textContent,/Your prescription from Riverbend Clinic \(sample\) is still listed as active/);
  button(w,'See where my records come from →').click();await settle();
  assert(!button(w,'+ Connect another'));
  button(w,'View SMART FHIR sandbox').click();await settle();
- assert.match(side().textContent,/500 MG/);assert.doesNotMatch(side().textContent,/1000 MG/);
+ assert.match(side().textContent,/500 mg/i);assert.doesNotMatch(side().textContent,/1000 mg/i);
  assert.match(side().textContent,/Listed by both sources/);
  let qr;
  w.HTT_HEALTH_LINK.create=async(identity,sections,progress,now,retrieved)=>{
@@ -1592,7 +1592,7 @@ test('reported use is independently selectable and order comparisons never discl
   assert.match(panel.textContent,/Paused · Source: patient/);
   assert.match(panel.textContent,/Your prescription is still listed as active, but you reported that you paused this medicine\. Please confirm with your healthcare team whether you should be taking it\./);
   assert.match(panel.textContent,/Reported as taking · Source: clinician/);
-  assert.match(d.querySelector('#sidecard').textContent,/Active medication orders \(1\)/);
+  assert.match(d.querySelector('#sidecard').textContent,/Your medications \(1\)/);
   const click=async el=>{assert(el);el.click();await settle();};
   const action=label=>click(button(w,label));
   w.HTT_RECORD.shareIdentity={synthetic:true,name:'Teaching Patient'};
@@ -1955,10 +1955,10 @@ test('Story events open existing visit, milestone and medication details',async(
     button(w,'Read my story').click();await settle();
     for(const drug of ['carvedilol','furosemide']){
       button(w,drug).click();await settle();
-      assert.match(d.querySelector('#sidecard').textContent,new RegExp(drug+' .*medication order','i'));
+      assert.match(d.querySelector('#sidecard .detail-heading h2').textContent,new RegExp('^'+drug+'$','i'));
       d.querySelector('#sidecard .sidebar-back button').click();await settle();
     }
-    for(const [label,expected] of [['Hospital stay',/4 nights/],['Symptoms got worse',/May 14, 2024/],['Carvedilol',/25 MG Oral Tablet/]]){
+    for(const [label,expected] of [['Hospital stay',/4 nights/],['Symptoms got worse',/May 14, 2024/],['Carvedilol',/25 mg tablet/]]){
       [...d.querySelectorAll('.rs-event')].find(b=>b.textContent.includes(label)).click();await settle();
       assert(!d.querySelector('.rs-story'));
       assert.match(d.querySelector('#sidecard').textContent,expected);
@@ -2118,8 +2118,8 @@ test('A dated lab marker opens the complete series with the right topic and comp
   d.querySelector('[aria-label^="NT-proBNP · 840"]').click();await settle();
   const card=d.querySelector('#sidecard');
   assert.equal(d.querySelector('#topicSel').value,'tests');
-  assert.equal(card.querySelector('.lab-panel h2').textContent,'NT-proBNP');
-  assert.equal(card.querySelector('.lab-plain').textContent,'Heart strain test');
+  assert.equal(card.querySelector('.detail-heading h2').textContent,'NT-proBNP');
+  assert.equal(card.querySelector('.detail-subtitle').textContent,'Heart strain test');
   assert.match(card.querySelector('.ms-visit').textContent,/Your result · Nov 12, 2024.*840 pg.mL▲ Above normalDone atSMART FHIR sandbox/);
   assert.doesNotMatch(card.querySelector('.ms-visit').textContent,/Normal|Visit|Previous result/);
   assert.match(card.querySelector('.lab-panel a').href,/medlineplus.gov/);
@@ -2816,7 +2816,8 @@ test('release durations and dosage forms leave all ingredients visible from time
     for(const [original,label] of products){
       const card=d.querySelector('[data-medication-name="'+original+'"]');
       assert.equal(card.querySelector('.medication-name').textContent,label);
-      assert.ok(card.textContent.includes(original));
+      const [duration,first,second,form]=original.match(/^\d+ HR|\d+ MG|Tablet|Capsule/g);
+      for(const part of [duration,first,second,form])assert.ok(card.textContent.toLowerCase().includes(part.toLowerCase()));
       assert.ok([...d.querySelectorAll('.tlrow')].some(row=>row.textContent.includes(label)));
     }
     let doc;
@@ -2848,7 +2849,7 @@ test('patient record controls share one notice and only show relevant details',a
       assert.equal(d.querySelector('.htt-tight-header .htt-inline-records'),null);
       assert.equal(!!notice().querySelector('.refresh-now'),!options.fixtureOnly);
       if(!options.fixtureOnly) {
-        assert.match(notice().querySelector('.htt-record-retrieved').textContent,/Records retrieved:/);
+        assert.match(notice().querySelector('.htt-record-retrieved').textContent,/Records retrieved: [A-Z][a-z]{2} [1-9]\d?, \d{4} at /);
         assert.ok(notice().querySelector('.refresh-now + [role="status"]'));
       } else assert.equal(notice().querySelector('.htt-record-retrieved'),null);
       const toggle=notice().querySelector('.htt-notice-toggle');
@@ -2981,7 +2982,7 @@ for(const [field,expected] of [
       assert.match(card.textContent,/Active order/);
       card.click();
       await settle();
-      assert.match(d.querySelector('#sidecard').textContent,/MedicationRequest\/rx-a/);
+      assert.match(d.querySelector('#sidecard').textContent,/Where this came from.*Prescription/s);
       assert.doesNotMatch(d.body.textContent,/medications? to confirm|Are you taking|Do you take|Confirmed by you\?/i);
       assert.deepEqual(errors,[]);
     } finally { w.close(); }
@@ -4557,7 +4558,7 @@ test('What changed uses the latest completed fill and administration without inf
     assert.match(rows[1].textContent,/Last recorded fill/);
     assert.doesNotMatch(side.textContent,/Started|Restarted|Stopped|Order recorded/);
     rows[1].click();await settle();
-    assert.match(w.document.querySelector('#sidecard').textContent,/Fill .*MedicationDispense\/fill2/);
+    assert.match(w.document.querySelector('#sidecard').textContent,/Fill .*Pharmacy fill record/);
     assert.deepEqual(errors,[]);
   } finally {dom.window.close();}
 });
@@ -5060,7 +5061,7 @@ test('Condition check-in opens from the timeline, keeps details collapsed and re
    flag.click();await settle();
    const panel=d.querySelector('.ms-panel');
    assert.equal(d.querySelector('#topicSel').value,'conds');
-   assert.equal(panel.querySelector('h2').textContent,'Chronic systolic heart failure');
+   assert.equal(d.querySelector('.detail-heading h2').textContent,'Chronic systolic heart failure');
    assert.match(panel.textContent,/May 13, 2025Office visit.*Chronic disease follow-up.*Review of nausea and blood sugar.*SMART FHIR sandbox.*DoctorNot listed in this record.*Symptoms at this visit.*What your care team advised.*How it changed since May 2024.*What led to these changes.*More details/);
    assert.match(panel.textContent,/Symptoms show up with everyday activity/);
    assert.match(panel.querySelector('.ms-icon.stop').parentNode.textContent,/Nausea made meals difficult/);
@@ -5120,8 +5121,8 @@ test('Patient list keeps the medication, directions and action together and reve
   const d=w.document, card=d.querySelector('.medication-card');
   const action=()=>card.querySelector('.medication-action').textContent;
   assert.equal(card.querySelector('.medication-name').textContent,'Aspirin');
-  assert.equal(card.querySelector('.medication-product').textContent,'81 MG Oral Tablet');
-  assert.equal(card.querySelector('.medication-dose').textContent,'One tablet daily');
+  assert.equal(card.querySelector('.medication-product').textContent,'81 mg tablet');
+  assert.equal(card.querySelector('.medication-dose').textContent,'One tablet daily · once a day');
   assert.doesNotMatch(card.textContent,/From your records|Prescriber|Order:|Written|supply/);
   assert.equal(action(),'Review ›');
   await groupClick(card.querySelector('button'));
@@ -5175,9 +5176,9 @@ test('Acute panel shows Eleanor’s two linked symptoms, diagnoses and only the 
    d.querySelector('[data-event-marker="visit"]').click();await settle();
    const panel=d.querySelector('.acute-panel');
    assert.equal(d.querySelector('#topicSel').value,'visits');
-   assert(panel.querySelector('h2 .visit-icon[data-vkind=hosp]'));
-   assert.match(panel.textContent,/Hospital stayMay 1–5, 2024 · 4 nightsWhy you were thereYour heart failure got worse suddenlyYour record says: Acute decompensated heart failure.*Diabetes.*HospitalSMART FHIR sandbox/);
-   assert.equal(panel.querySelector('.ms-muted').textContent,'Not in your record: where you were admitted from and your doctor’s name.');
+   assert.match(d.querySelector('.detail-heading').textContent,/Hospital stay.*May 1–5, 2024 · 4 nights/i);
+   assert.match(panel.textContent,/Why you were thereYour heart failure got worse suddenlyYour record says: Acute decompensated heart failure.*Diabetes.*HospitalSMART FHIR sandbox/);
+   assert.equal(panel.querySelector('.ms-muted').textContent,'Not in this record: where you were admitted from and your doctor’s name.');
    assert.doesNotMatch(panel.textContent,/Not listed in this record/);
    assert.match(panel.textContent,/What you were feeling/);
    assert.equal(panel.querySelectorAll('.ms-icon.stop').length,0);
@@ -5200,12 +5201,14 @@ test('Acute panel opens a linked stay from an emergency visit',async()=>{
    button(w,'All time').click();await settle();
    d.querySelector('[data-event-marker="visit"][aria-label*="ER visit"]').click();await settle();
    const panel=d.querySelector('.acute-panel');
-   assert.equal(panel.firstElementChild.style.color,'var(--review-ink)');
-   assert.match(panel.textContent,/Emergency visitApr 1, 2023Reason/);
-   assert.match(panel.textContent,/Directions not available in this record/);
+   assert.equal(d.querySelector('.detail-heading').dataset.tone,'events');
+   assert.match(d.querySelector('.detail-heading').textContent,/ER visit.*Apr 1, 2023/i);
+   assert.match(panel.querySelector('.ms-muted').textContent,/Not in this record: .*directions/);
+   assert.equal(panel.querySelectorAll('.ms-muted').length,1);
+   assert(!panel.querySelector('.acute-directions'));
    assert(!panel.querySelector('.ms-date .ms-pill'));
    button(w,'Admitted to the hospital').click();await settle();
-   assert.match(d.querySelector('.acute-panel').textContent,/Hospital stayApr 2–3, 2023 · 1 night/);
+   assert.match(d.querySelector('.detail-heading').textContent,/Hospital stay.*Apr 2–3, 2023 · 1 night/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
 });
@@ -5217,8 +5220,9 @@ test('Acute panel uses the urgent care label, color and clinic field',async()=>{
    button(w,'Expand all').click();await settle();
    d.querySelector('[data-event-marker="visit"][aria-label*="Urgent care"]').click();await settle();
    const panel=d.querySelector('.acute-panel');
-   assert.equal(panel.firstElementChild.style.color,'var(--review-text)');
-   assert.match(panel.textContent,/Urgent care visit.*What happened next.*Clinic/);
+   assert.match(d.querySelector('.detail-heading').textContent,/Urgent care/i);
+   assert.match(panel.textContent,/Why you were thereAcute bronchitis.*Not in this record: the clinic name/);
+   assert.equal(panel.querySelectorAll('h3').length,0);
    assert.doesNotMatch(panel.textContent,/Admitted from|nights/);
    assert.deepEqual(errors,[]);
  }finally{w.close();}
@@ -5305,7 +5309,7 @@ test('Patient report history uses linked readings, dates and separate sidebar ca
     d.querySelector('[aria-label^="Heart ultrasound (echo) · Nov 12, 2024"]').click();await settle();
     assert.equal(d.querySelector('#topicSel').value,'procs');
     const panel=d.querySelector('.lab-panel');
-    assert.match(panel.textContent,/EchocardiogramHeart ultrasound \(echo\)Your report · Nov 12, 2024Pumping strength38%▼ Below normal/);
+    assert.match(panel.textContent,/Your report · Nov 12, 2024Pumping strength38%▼ Below normal/);
     assert.match(panel.textContent,/What the report saysThe main pumping chamber.*38%.*Done atSMART FHIR sandbox/);
     assert.match(panel.textContent,/Chronic systolic heart failure.*Normal pumping strength: 50–70%/);
     const rows=panel.querySelectorAll('tbody tr');
@@ -5348,7 +5352,7 @@ test('Patient CT and procedure views show only available narrative and reason',a
     button(w,'← Back to tests and procedures').click();await settle();
     [...d.querySelectorAll('[data-sidebar-entry]')].find(e=>e.textContent.includes('Right hemicolectomy')).click();await settle();
     const panel=d.querySelector('.lab-panel');
-    assert.match(panel.textContent,/Right hemicolectomyYour procedure.*ReasonRecorded reasonDone at/);
+    assert.match(panel.textContent,/Your procedure.*ReasonRecorded reasonDone at/);
     assert.doesNotMatch(panel.textContent,/What the report says|No result|Completed/);
     assert.deepEqual(errors,[]);
   }finally{w.close();}
@@ -5481,7 +5485,9 @@ test('Patient details keep allergy review, condition stories and office visits a
     assert.match(card.querySelector('.record-card').textContent,/^Office visitNov 10, 2026/);
     assert.match(card.textContent,/Hospital stayMay 1–5, 2024.*4 nights/);
     await first();
-    assert.match(card.querySelector('.acute-panel').textContent,/Office visit.*Symptoms.*Diagnoses.*Directions from this visit/);
+    assert.match(card.querySelector('.detail-heading').textContent,/Office visit/);
+    assert.match(card.querySelector('.acute-panel .ms-muted').textContent,/symptoms, and directions/);
+    assert.deepEqual([...card.querySelectorAll('.acute-panel h3')].map(x=>x.textContent),['Diagnoses']);
     assert.doesNotMatch(card.textContent,/nights|Visit dates|What happened next/);
     assert.deepEqual(errors,[]);
   }finally{w.close();}
@@ -5930,7 +5936,7 @@ test('Timeline years center on clipped bands while guides stay at January and th
   const short=card.querySelector('.bar[aria-label^="Spironolactone"]');
   short.click();await settle();
   const panel=w.document.querySelector('#sidecard').textContent;
-  assert.match(panel,/Timeline dose +12\.5 mg/);
+  assert.match(panel,/Dose +12\.5 mg/);
   assert.match(panel,/Take half a tablet daily/);
   button(w,'Last year').click();await settle();
   assert.equal(card.querySelectorAll('.dated-section-years')[0].querySelectorAll('.axis-month').length,12);
@@ -6058,4 +6064,52 @@ test('Patient timeline dates, labels, detail headers and date filters stay consi
   await click(card().querySelector('.empty-period button'));
   assert(count()>=initial);
   assert.equal(today(),3);
+});
+
+test('Patient panels show one heading after Back and review a current medication only in the desktop sidebar',async t=>{
+  const data=labCase();
+  const {w,errors}=await open({data,patientRecord:data.Patient[0]});
+  t.after(()=>{w.close();assert.deepEqual(errors,[]);});
+  const d=w.document,side=d.querySelector('#sidecard'),timeline=d.querySelector('.htt-timeline-card');
+  assert.match(side.textContent,/Your medications \(10\)/);
+  assert.match(side.querySelector('.medication-card').textContent,/! Needs your review.*81 mg tablet.*Take 1 tablet daily · once a day/s);
+  assert(side.querySelector('.htt-sidebar-add-med .htt-add-circle'));
+  for(const [selector,label] of [
+    ['.dot[data-vkind=hosp]','Hospital stay'],
+    ['.dot[title*="Cardiology follow-up"]','Doctor visit'],
+    ['[data-event-marker=milestone]','Condition change'],
+    ['.dot[title^="NT-proBNP"]','Lab result'],
+    ['.dot[title^="Heart ultrasound"]','Test'],
+    ['.bar[title^="Furosemide 40 mg twice"][title*="Filled"]','Medication']
+  ]){
+    const item=d.querySelector(selector);
+    assert(item,selector);
+    item.click();await settle();
+    assert.equal(side.querySelectorAll('h2').length,1,label);
+    assert.equal(side.querySelector('.sidebar-back + .detail-heading small').textContent,label);
+    assert(!side.querySelector('.ms-panel h2'));
+    if(label==='Doctor visit')assert.match(side.textContent,/Office visit · Aug 15, 2023/);
+  }
+  assert.match(side.textContent,/40 mg tablet · twice a day/);
+  assert.match(side.textContent,/Where this came from.*Pharmacy fill record/s);
+  assert.doesNotMatch(side.textContent,/MedicationDispense|MedicationRequest|Timeline dose|Indication not supplied|exclusive|\bMG\b/);
+  assert(!timeline.querySelector('.med-confirm-prompt'));
+  assert.match(side.querySelector('.med-confirm-prompt').textContent,/Are you still taking this/);
+  await groupClick(button(w,'✓ Yes'));
+  await saveMedAnswer(w);
+  assert(!side.querySelector('.med-confirm-prompt'));
+});
+
+test('Patient medication source labels keep raw resources unchanged',async t=>{
+  const {w}=await open();
+  t.after(()=>w.close());
+  for(const [type,label] of Object.entries({
+    MedicationRequest:'Prescription',MedicationDispense:'Pharmacy fill record',
+    MedicationAdministration:'Given at a clinic or hospital',MedicationStatement:'Medication list'
+  })){
+    const source=[['Source',type+'/example']];
+    assert.equal(w.patientMedicationLines(source,type)[0][1],label);
+    assert.equal(w.patientMedicationLines([],type)[0][1],label);
+    assert.equal(source[0][1],type+'/example');
+  }
 });

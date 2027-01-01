@@ -400,7 +400,6 @@ if(typeof window!=='undefined'){
     const level={I:'normal activity',II:'everyday activity',III:'lighter activity',IV:'even at rest'}[m.level];
     const compare=m.previous&&!!(m.status||m.changes.length||m.comparisons.length);
     return h('article',{class:'ms-panel',key:name+m.date},
-      el('h2','',name),
       box('ms-visit',box('ms-date',m.date,m.visitType&&el('b','ms-pill',m.visitType)),
         box('ms-fields',field('Reason',m.reasons),field('Clinic',[m.clinic].filter(Boolean)),field('Doctor',[m.clinician].filter(Boolean)))),
       !compare&&m.changes.map(x=>box('ms-change',el('strong','',x.label+' '),x.value)),
@@ -433,52 +432,32 @@ if(typeof window!=='undefined'){
         m.notes.flatMap(n=>n.links.map(l=>link(l.text,l.go))))
     );
   }
-  function visitPanel({visit:v,color,open}){
-    const field=(label,...values)=>h(preact.Fragment,null,el('b','',label),box('',values.some(Boolean)?
-      values.map(x=>box('',x)):el('i','','Not listed in this record')));
+  function visitPanel({visit:v,open}){
+    const hospital=v.type==='hosp',clinic=v.office||v.type==='uc';
+    const [reason,...others]=v.reasons;
+    const plain=reason?.replace(/^acute decompensated heart failure$/i,'Your heart failure got worse suddenly');
+    const missing=[!reason&&'the reason',!v.place&&(clinic?'the clinic name':'the hospital name'),
+      hospital&&!v.route&&'where you were admitted from',!v.doctors.length&&'your doctor’s name',
+      !v.symptoms.length&&'symptoms',!v.diagnoses.length&&'diagnoses',!v.instructions.length&&'directions'].filter(Boolean);
+    const fact=(label,value)=>value&&box('stay-fact',el('small','',label),value);
     const section=title=>el('h3','ms-section',title);
-    const missing=text=>box('ms-muted',text);
-    if(v.type==='hosp'){
-      const [reason,...others]=v.reasons;
-      const plain=reason?.replace(/^acute decompensated heart failure$/i,'Your heart failure got worse suddenly');
-      const missingFields=[!reason&&'why you were there',!v.place&&'hospital name',!v.route&&'where you were admitted from',!v.doctors.length&&'your doctor’s name'].filter(Boolean);
-      const sources=[...new Set(v.symptoms.map(x=>x.date))];
-      return h('article',{class:'ms-panel acute-panel stay-panel'},
-        h('h2',{tabIndex:-1},h('span',{class:'visit-icon','data-vkind':'hosp','aria-hidden':true}),v.title),
-        box('ms-date',v.dates,v.nights?' · '+v.nights+(v.nights===1?' night':' nights'):''),
-        plain&&box('stay-reason',el('b','','Why you were there'),el('strong','',plain),
-          plain!==reason&&el('small','','Your record says: '+reason),
-          others.length>0&&box('','Also listed: '+others.join(', '))),
-        v.place&&box('stay-fact',el('small','','Hospital'),v.place),
-        v.route&&box('stay-fact',el('small','','Admitted from'),v.route),
-        v.doctors.length>0&&box('stay-fact',el('small','','Doctor'),v.doctors.join(', ')),
-        missingFields.length>0&&missing('Not in your record: '+new Intl.ListFormat('en').format(missingFields)+'.'),
-        section('What you were feeling'),
-        v.symptoms.length?box('',el('ul','',v.symptoms.map(x=>el('li','',x.sentence.split(window.HTTMilestones.visitSymptoms).map((word,i)=>i%2?el('strong','',word):word)))),
-          el('small','','From your care team’s note · '+sources.join(', '))):missing('No symptoms were written in this record.'),
-        section('Diagnoses'),
-        v.diagnoses.length?v.diagnoses.map(x=>box('ms-row',x.name,x.code&&el('code','ms-pill',x.code))):missing('No diagnoses listed for this visit.'),
-        section('Directions when you went home'),
-        v.instructions.length?box('acute-directions',v.instructions.map(line=>el('strong','',line)),
-          el('small','','From your care team’s discharge note · '+v.discharge)):missing('Directions not available in this record'));
-    }
-    return h('article',{class:'ms-panel acute-panel',key:v.type+v.dates},
-      h('h2',{style:{color}},h('span',{'aria-hidden':true,style:{background:color}},'+'),v.title),
-      box('ms-visit',box('ms-date',v.dates,v.nights&&el('b','ms-pill',v.nights+(v.nights===1?' night':' nights'))),
-        box('ms-fields',field('Reason',...v.reasons),
-          !v.office&&field(v.type==='hosp'?'Admitted from':'What happened next',v.next?link('Admitted to the hospital',()=>open(v.next)):v.route),
-          field(v.office||v.type==='uc'?'Clinic':'Hospital',v.place),field('Doctor',...v.doctors))),
-      section('Symptoms'),
-      v.symptoms.length?v.symptoms.map(x=>box('ms-item',
-        h('span',{class:'ms-icon'+(x.alert?' stop':''),'aria-hidden':true},x.alert?'!':'•'),
-        box('',x.sentence.split(window.HTTMilestones.visitSymptoms).map((word,i)=>i%2?el('strong','',word):word),
-          el('small','','From your care team’s note · '+x.date)))):missing('No symptoms were written in this record.'),
-      section('Diagnoses'),
-      v.diagnoses.length?v.diagnoses.map(x=>box('ms-row',el('strong','',x.name),x.code&&el('code','ms-pill',x.code))):
-        missing('No diagnoses listed for this visit.'),
-      section(v.office?'Directions from this visit':'Directions when you went home'),
-      v.instructions.length?box('acute-directions',v.instructions.map(line=>el('strong','',line)),
-        el('small','',(v.office?'From your care team’s note · ':'From your care team’s discharge note · ')+v.discharge)):missing('Directions not available in this record'));
+    const dates=[...new Set(v.symptoms.map(x=>x.date).filter(Boolean))];
+    return h('article',{class:'ms-panel acute-panel visit-panel'+(hospital?' stay-panel':''),key:v.type+v.dates},
+      plain&&box('stay-reason',el('b','','Why you were there'),el('strong','',plain),
+        plain!==reason&&el('small','','Your record says: '+reason),
+        others.length>0&&box('','Also listed: '+others.join(', '))),
+      fact(clinic?'Clinic':'Hospital',v.place),
+      !v.office&&fact(hospital?'Admitted from':'What happened next',v.next?link('Admitted to the hospital',()=>open(v.next)):v.route),
+      fact('Doctor',v.doctors.join(', ')),
+      missing.length>0&&box('ms-muted','Not in this record: '+new Intl.ListFormat('en').format(missing)+'.'),
+      v.symptoms.length>0&&section('What you were feeling'),
+      v.symptoms.length>0&&box('',el('ul','',v.symptoms.map(x=>el('li','',x.sentence.split(window.HTTMilestones.visitSymptoms).map((word,i)=>i%2?el('strong','',word):word)))),
+        el('small','','From your care team’s note'+(dates.length?' · '+dates.join(', '):''))),
+      v.diagnoses.length>0&&section('Diagnoses'),
+      v.diagnoses.map(x=>box('ms-row',x.name,x.code&&el('code','ms-pill',x.code))),
+      v.instructions.length>0&&section(hospital?'Directions when you went home':'Directions from this visit'),
+      v.instructions.length>0&&box('acute-directions',v.instructions.map(line=>el('strong','',line)),
+        el('small','',(v.office?'From your care team’s note':'From your care team’s discharge note')+(v.discharge?' · '+v.discharge:''))));
   }
   class LabHistory extends preact.Component{
     render({lab},{expanded=false}){
@@ -493,10 +472,9 @@ if(typeof window!=='undefined'){
       const visible=expanded||!numeric?rows:rows.slice(-10);
       const source=education?.source;
       return el('article','ms-panel lab-panel',
-        el('h2','',title),plain&&box('lab-plain',plain),
         box('ms-visit',box('result-label','Your '+type+' · '+current.date),study?.status&&el('small','','Status: '+study.status),details&&el('small','',details),
           study?.metric&&box('report-metric',study.metric),
-          numeric&&box('result-value',el('strong','',[current.value,unit].filter(Boolean).join(' ')),flag(current,true)),
+          numeric&&box('result-value',el('strong','',[current.value,unit].filter(Boolean).join(unit==='%'?'':' ')),flag(current,true)),
           study?.report&&box('report-text',box('result-label','What the report says'),study.report),
           study?.reason&&box('report-text',box('result-label','Reason'),study.reason),
           box('ms-fields',el('b','','Done at'),place||el('i','','Not listed in this record'))),

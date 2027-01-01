@@ -20,6 +20,7 @@
       if (k === 'className') k = 'class'; if (k === 'htmlFor') k = 'for';
       if (/^hint-/.test(k)) continue;
       if (k === 'value' && v == null) v = '';
+      if(sc.patientProduct&&typeof v==='string'&&(k==='aria-label'||k==='title'))v=sc.patientProduct(v);
       o[k] = v;
     }
     return o;
@@ -127,9 +128,9 @@
   let nextAddHelp=0;
   class AddButton extends PComponent {
     constructor(props){super(props);this.helpId='htt-add-help-'+(++nextAddHelp)}
-    render({kind,label,help,...attrs}){
+    render({kind,label,help,sidebar,...attrs}){
       return h(preact.Fragment,null,
-        h('button',{...attrs,type:'button',class:'htt-add-button add-'+kind+'-inline',
+        h('button',{...attrs,type:'button',class:'htt-add-button add-'+kind+'-inline'+(sidebar?' htt-sidebar-add-med':''),
           title:help,'aria-describedby':this.helpId},
           h('span',{class:'htt-add-circle','aria-hidden':'true'},'+'),
           h('strong',{},label)),
@@ -160,10 +161,10 @@
     }
     render({attrs,children}){return h('div',attrs,children)}
   }
-  function detailHeading({tone,label,title}){
+  function detailHeading({tone,label,title,subtitle}){
     const icon={events:'stethoscope',medicines:'pill',records:'memo'}[tone];
     return h('header',{class:'detail-heading','data-tone':tone},
-      h('small',{},label),h('h2',{},h('img',{src:'./assets/icons/'+icon+'_3d.png',alt:'',width:20,height:20}),title));
+      h('small',{},label),h('h2',{},h('img',{src:'./assets/icons/'+icon+'_3d.png',alt:'',width:20,height:20}),title),subtitle&&h('div',{class:'detail-subtitle'},subtitle));
   }
   function todayLine(today,header=false){
     if(!today)return null;
@@ -256,12 +257,14 @@
       return h(TopicMenu,{field:props(n,sc),groups});
     }
     if (typeof n === 'string'){
+      if(sc.isPatient&&n==='Select a result for details.')return null;
       if (n.indexOf('{{') < 0) return n;
       var out = [], last = 0, m; HOLE.lastIndex = 0;
       while ((m = HOLE.exec(n))){ if (m.index > last) out.push(n.slice(last, m.index)); var v = lookup(m[1], sc); if (v != null && v !== false) out.push(String(v)); last = HOLE.lastIndex; }
       if (last < n.length) out.push(n.slice(last));
       return out;
     }
+    if(sc.detailReview&&n.a?.list==='{{row.cpop.card.details}}')return null;
     if (n.t === 'sc-if'){ var w = (n.a.value || '').match(WHOLE); var c = w ? lookup(w[1], sc) : n.a.value; return c ? kids(n.c, sc) : null; }
     if(n.t==='sc-for'&&sc.calendar&&n.a.as==='row'&&n.a.list==='{{sec.rows}}'){
       const groups=[];
@@ -293,7 +296,17 @@
     if(cal){
       const cls=n.a?.class;
       if(cls==='tlscroll')return h(TimelineScroll,{attrs:props(n,sc)},kids(n.c,sc));
-      if(cls==='sidescroll'&&cal.header)return h('div',props(n,sc),detailHeading(cal.header),kids(n.c,sc));
+      if(cls==='sidebar-back'&&cal.header){
+        const review=cal.review;
+        const scope=review&&Object.assign(Object.create(sc),{row:review,detailReview:true});
+        return h(preact.Fragment,null,cal.period?.detail?null:h('div',props(n,sc),kids(n.c,sc)),
+          detailHeading(cal.header),review&&kids(sc.reviewTemplates,scope));
+      }
+      if(cal.header && (n.c?.includes('{{dTitle}}')||n.c?.includes('{{sdTitle}}')))return null;
+      if(sc.detailReview&&cls==='rx-box')return null;
+      if(cls==='htt-sidebar-add-med')return h(AddButton,{...props(n,sc),kind:'medication',sidebar:true,label:'Add a medication',help:'Including vitamins and over-the-counter medicines'});
+      if(cls==='tag medication-status'&&sc.m.statusText==='! Needs your review')
+        return h('span',props(n,sc),h('span',{class:'review-exclamation','aria-hidden':true},'!'),' Needs your review');
       if(cls==='dot'){
         const attrs=props(n,sc);
         attrs.style+=';--dot-left:'+sc.dt.left+'%';
@@ -321,7 +334,7 @@
       }
     }
     if(n.t==='htt-side-list')return recordList(sc);
-    if(n.t==='htt-side-facts')return recordFacts(sc.sideFacts);
+    if(n.t==='htt-side-facts')return recordFacts(sc.sideFacts,sc.calendar?.header);
     if(n.t==='htt-row-name'){
       const {label,medSourceName}=sc.row;
       if(!medSourceName||!label.includes('/'))return label;
@@ -355,11 +368,11 @@
       }),
       caution&&h('small',{},'Some test details are missing, so some results may not be directly comparable.'));
   }
-  function recordFacts(m){
+  function recordFacts(m,header){
     const heading=text=>h('h3',{class:'ms-section'},text);
     const orders=list=>list.map(n=>h('div',{class:'ms-row'},h('strong',{},n)));
     return h('article',{class:'ms-panel record-facts'},
-      h('h2',{},m.title),m.sub&&h('small',{},m.sub),m.pill&&h('b',{class:'record-pill good'},m.pill),
+      !header&&h('h2',{},m.title),m.sub&&h('small',{},m.sub),m.pill&&h('b',{class:'record-pill good'},m.pill),
       h('div',{class:'ms-visit'},m.facts.map(([k,v])=>h('div',{class:'record-field'},h('b',{},k),v||h('i',{},'Not listed in this record')))),
       m.explanation&&heading('What it is'),m.explanation,
       m.active&&(m.active.length||m.past.length)>0&&heading('Medications for this condition'),
@@ -391,12 +404,21 @@
   DCLogic.prototype.setState = function(u, cb){ var p = typeof u === 'function' ? u(this.state, this.props) : u; if (p) this.state = Object.assign({}, this.state, p); if (this.__host) this.__host.forceUpdate(cb); };
   DCLogic.prototype.forceUpdate = function(cb){ if (this.__host) this.__host.forceUpdate(cb); };
   window.__dcMount = function(Comp, tree, el){
+    // Reuse the timeline confirmation and edit controls in the wide detail pane.
+    const reviewTemplates=[];
+    function collectReview(nodes){
+      for(const child of nodes){
+        if(child.t==='sc-if'&&['{{row.cpop.show}}','{{row.epop.show}}'].includes(child.a.value))reviewTemplates.push(child);
+        else if(child.c)collectReview(child.c);
+      }
+    }
+    collectReview(tree);
     function Host(){ PComponent.call(this); this.inst = new Comp({}); this.inst.__host = this; }
     Host.prototype = Object.create(PComponent.prototype); Host.prototype.constructor = Host;
     Host.prototype.componentDidMount = function(){ if (this.inst.componentDidMount) this.inst.componentDidMount(); };
     Host.prototype.componentWillUnmount = function(){ if (this.inst.componentWillUnmount) this.inst.componentWillUnmount(); };
     Host.prototype.componentDidUpdate = function(){ if (this.inst.componentDidUpdate) this.inst.componentDidUpdate(); };
-    Host.prototype.render = function(){ var vals = this.inst.renderVals() || {}; return h(preact.Fragment, null, kids(tree, vals)); };
+    Host.prototype.render = function(){ var vals = this.inst.renderVals() || {}; vals.reviewTemplates=reviewTemplates; return h(preact.Fragment, null, kids(tree, vals)); };
     render(h(Host), el);
   };
 })();

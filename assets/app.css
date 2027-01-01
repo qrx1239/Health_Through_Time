@@ -1725,7 +1725,7 @@ button.record-card:hover{box-shadow:0 2px 8px rgba(20,33,31,.18)}
 .htt-patient-notes ul{list-style:none;padding:0}
 .htt-patient-notes li+li{margin-top:0}
 .htt-patient-notes details{border-top:1px solid #f0ece5;margin-top:5px}
-#sidecard .htt-sidebar-add-med{background:#e3f1ef;color:#0f6e68;border:1.5px solid #0f6e68;border-radius:10px;font-weight:800}
+#sidecard .htt-sidebar-add-med.htt-add-button{width:max-content;max-width:100%;background:var(--card-bg);border:2px solid var(--meds);color:var(--meds)}
 .record-form,.record-add{flex-shrink:0}
 .record-form .am-heading small{color:#5f6b68;font-weight:400}
 .record-options{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
@@ -1879,7 +1879,7 @@ details[open]>.question-banner::after {content:'▾'}
   box-sizing:border-box;width:11px;height:11px;background:var(--card-bg)!important;border:2px solid var(--lab-low)
 }
 .pv[data-patient-view=true] .lab-latest-value{display:block;transform:translate(8px,-50%);font-size:12px;background:var(--card-bg);pointer-events:none}
-.period-panel,.stay-panel{font-size:1rem;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
+.period-panel,.visit-panel{font-size:1rem;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
 .period-panel{padding:0 16px 16px}
 .period-panel header{margin:0 -16px 12px;background:var(--records);color:var(--card-bg);padding:14px 16px;border-radius:12px 12px 0 0;font-size:.8125rem}
 .period-panel h2{font-size:1.375rem;margin:0 0 8px}
@@ -1895,13 +1895,13 @@ details[open]>.question-banner::after {content:'▾'}
 .period-visits .period-item{padding-left:30px}
 .period-item:hover{text-decoration:underline}
 .period-back{border:0;text-align:left;padding:12px;background:var(--banner);color:var(--card-bg);cursor:pointer;font:inherit;text-decoration:underline}
-.stay-panel .stay-reason{padding:12px;background:var(--events-tint);border-radius:10px;margin:12px 0}
+.visit-panel .stay-reason{padding:12px;background:var(--events-tint);border-radius:10px;margin:12px 0}
 .stay-reason strong{display:block;font-size:1.125rem}
-.stay-panel small{display:block;color:var(--text-2);font-size:.875rem}
-.stay-panel .stay-fact{padding:8px 0;border-block:1px solid var(--border)}
-.stay-panel .ms-section,.stay-panel .stay-fact small{text-transform:none;letter-spacing:normal}
-.stay-panel h2{color:var(--alert-red)}
-.stay-panel ul{padding-left:20px}
+.visit-panel small{display:block;color:var(--text-2);font-size:.875rem}
+.visit-panel .stay-fact{padding:8px 0;border-block:1px solid var(--border)}
+.visit-panel .ms-section,.visit-panel .stay-fact small{text-transform:none;letter-spacing:normal}
+.visit-panel h2{color:var(--alert-red)}
+.visit-panel ul{padding-left:20px}
 @media(max-width:900px){
   .pv[data-mtab=timeline]:has([data-calendar-panel=yes]) .rcol{display:flex!important;position:static;max-height:none;overflow:visible}
   .pv:has([data-calendar-panel=yes]) .sidescroll{max-height:none!important}
@@ -1951,3 +1951,8 @@ details[open]>.question-banner::after {content:'▾'}
 .empty-period button{color:var(--link);font:inherit;font-weight:700;text-decoration:underline}
 .detail-heading[data-tone=medicines] small{color:color-mix(in srgb,var(--meds) 90%,var(--text))}
 .pv[data-patient-view=true] .tlscroll .timeline-section :is(.dated-section-title,.rowlbl){width:max(190px,7rem)!important}
+
+.detail-subtitle{margin-top:4px;color:var(--text-2);font-size:.9rem;line-height:1.4;overflow-wrap:anywhere}
+.review-exclamation{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;border:1px solid var(--review-text);background:var(--review-bg);color:var(--review-ink);font-weight:800}
+#sidecard .visit-panel .ms-muted{color:var(--text-muted);font-size:.875rem;line-height:1.5}
+#sidecard .detail-heading + .med-confirm-prompt{margin:0!important;flex:none}

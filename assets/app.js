@@ -16,6 +16,26 @@ function patientDate(start,end){
 }
 window.HTT_patientDate=patientDate;
 
+function patientProduct(text){
+  return String(text??'').replace(/\bMG\b/g,'mg').replace(/(\d)MG\b/g,'$1mg')
+    .replace(/\bOral (Tablets?|Capsules?)\b/gi,(_,form)=>form.toLowerCase()).replace(/(\d) +%/g,'$1%');
+}
+const medicationSources={
+  MedicationRequest:'Prescription',MedicationDispense:'Pharmacy fill record',
+  MedicationAdministration:'Given at a clinic or hospital',MedicationStatement:'Medication list'
+};
+function patientMedicationLines(lines,type){
+  const rows=lines.slice();
+  if(medicationSources[type]&&!rows.some(([k])=>k==='Source'))rows.unshift(['Source',type]);
+  return rows.map(([key,value,...rest])=>{
+    const text=patientProduct(value).replace(/\b(MedicationRequest|MedicationDispense|MedicationAdministration|MedicationStatement)(?:\/[\w.-]+)?\b/g,(_,resource)=>medicationSources[resource])
+      .replace(/Indication not supplied/g,'Not listed in your record')
+      .replace(/^([a-z]+) \(\1\)$/i,'$1');
+    return [key,text,...rest];
+  });
+}
+
+
 
 // Patient-facing versions of the teaching cases. Require an exact match so
 // unfamiliar notes (including references to other people) stay verbatim.
@@ -659,7 +679,7 @@ class Component extends DCLogic {
       const side=pane.closest('#sidecard');
       if(window.matchMedia?.('(max-width: 900px)').matches)side.scrollIntoView?.({block:'start'});
       if(!document.activeElement?.closest('.month-ticks,.period-panel header')){
-        side.querySelector('.period-back,.period-panel h2,.stay-panel h2')?.focus({preventScroll:true});
+        side.querySelector('.period-back,.period-panel h2,.sidebar-back button')?.focus({preventScroll:true});
       }
       return;
     }
@@ -1687,7 +1707,9 @@ class Component extends DCLogic {
     };
     const PLAB = { egfr: 'Kidney function (eGFR)', a1c: 'Blood sugar (A1c)', bnp: 'Heart strain (BNP)', lvef: 'Heart pumping (Echo LVEF)', ldl: 'Cholesterol (LDL)', k: 'Potassium', crp: 'Inflammation (CRP)', phq: 'Depression score (PHQ-9)', alt: 'Liver (ALT)', psa: 'PSA', testo: 'Testosterone', cap: 'Calcium', plt: 'Platelets', anc: 'Infection-fighting cells (ANC)', mspike: 'Myeloma protein (M-spike)', hgb: 'Hemoglobin', cr: 'Creatinine' };
     const blankRow = { axRec: false, isAxis: false, isGrp: false, isSec: false, isRecSec: false, isEventSec: false, isLine: true, isLab: false, hasSub: false, hasTags: false, tags: [], badge: { show: false }, hasRel: false, showGroupingInfo:false, showRelBadge:false, showRelDetails:false, canHide: false, segs: [], ticks: [], dots: [], refLines: [], encLines: [], pts: '', bg: 'transparent', h: 40, color: 'var(--text)', sub: '', subColor: 'var(--text-2)', domId: '', ring: 'none', lblBg: 'transparent', lblBorder: '3px solid transparent', isOutside: false, canRemoveView: false, pop: { show: false }, cpop: { show: false }, epop: { show: false }, subEdit: false, subPlain: true };
-    const R = (o) => { const r = Object.assign({}, blankRow, o); if (r.ptEncSub) { r.hasSub = true; r.sub = P ? 'Hospital stays and visits' : 'Inpatient, ED & urgent care'; if (!P) r.label = 'Encounters'; r.subColor = r.subColor || 'var(--text-2)'; } r.notAxRec = !r.axRec; r.notLab = !r.isLab; r.compactName = !!(r.isLab || r.isStudy); r.notCompactName = !r.compactName; r.labLabelClass = r.isLab ? 'compact-lab' : r.isStudy ? 'compact-study' : ''; r.axBox = r.axRec ? 'margin: 0 16px; padding: 6px 0 6px; border-top: 1px solid var(--page-bg); border-bottom: 2px solid var(--text-2)' : 'padding: 6px 16px 0; border-top: 1px solid var(--page-bg)'; return r; };
+    const R = (o) => { const r = Object.assign({}, blankRow, o);
+      if(P&&r.canRemoveView&&(r.isStudy||r.isLab))r.removeAria='Remove '+r.label+' from this view';
+      if (r.ptEncSub) { r.hasSub = true; r.sub = P ? 'Hospital stays and visits' : 'Inpatient, ED & urgent care'; if (!P) r.label = 'Encounters'; r.subColor = r.subColor || 'var(--text-2)'; } r.notAxRec = !r.axRec; r.notLab = !r.isLab; r.compactName = !!(r.isLab || r.isStudy); r.notCompactName = !r.compactName; r.labLabelClass = r.isLab ? 'compact-lab' : r.isStudy ? 'compact-study' : ''; r.axBox = r.axRec ? 'margin: 0 16px; padding: 6px 0 6px; border-top: 1px solid var(--page-bg); border-bottom: 2px solid var(--text-2)' : 'padding: 6px 16px 0; border-top: 1px solid var(--page-bg)'; return r; };
     const dotBase = (id, left, size, bg, tip, extra) => Object.assign({ rot: '0deg', left, top: 20 - size / 2 - 2, size, ml: -(size / 2) - 2, bg, border: '2px solid #fff', radius: '50%', op: 1, txt: '', showVal: false, valTop: 0, tipTop: 20 - size / 2 - 4, pick: pick(id) }, hover(id, left, tip), extra || {});
 
     const additions=window.HTT_ADDITIONS;
@@ -1951,7 +1973,7 @@ class Component extends DCLogic {
 
       const education=P&&window.HTT_TEST_EDUCATION?window.HTT_TEST_EDUCATION.lookup({name}):null;
       putDet(summaryId,{t:name,c:'var(--text-2)',l:[['Recorded studies',String(ids.length)],['In selected dates',String(dots.length)],['Outside selected dates',String(ids.length-dots.length)]].concat(education?[['About this test or procedure',education.text]]:[]),n:'Select a marker on the timeline for its individual study details. Change the date range to see earlier studies.'},'img:'+ (ids.length===1?ids[0]:'all'));
-      return R(Object.assign({isStudy:true,label:name,fullLabel:name,labNamePick:pick(summaryId),labNameAria:'View study details for '+name,hasEducation:!!education,educationText:education?.text||'',educationId:'education-'+summaryId,educationSource:education?.source||'',color:'var(--text-2)',bg:'var(--card-bg)',dots,hasSub:true,sub:'Test'},rel||{}));
+      return R(Object.assign({isStudy:true,label:name,fullLabel:name,labNamePick:pick(summaryId),labNameAria:(P?'View details for ':'View study details for ')+name,hasEducation:!!education,educationText:education?.text||'',educationId:'education-'+summaryId,educationSource:education?.source||'',color:'var(--text-2)',bg:'var(--card-bg)',dots,hasSub:true,sub:'Test'},rel||{}));
     };
     // Keep the source wording in details and use familiar names on the patient timeline.
     const patientTestName = name => {
@@ -2022,7 +2044,7 @@ class Component extends DCLogic {
       const shown=[...byMonth.values()].reduce((n,es)=>n+es.length,0);
       const summaryId='study-summary:'+ctx+':'+group.key;
       putDet(summaryId,{topic:studyTopic(group.entries),study:P&&[...byMonth.values()].flat().sort((a,b)=>b.date.localeCompare(a.date))[0],t:displayName,c:'var(--text-2)',isStudyDetail:true,l:[['In selected dates',String(shown)],['Outside selected dates or undated',String(group.entries.length-shown)]].concat(education?[['About this test or procedure',education.text]]:[]),n:'Select a dot for details. Change the dates to see earlier records.'},'study:'+group.key);
-      return R(Object.assign({isStudy:true,label:displayName,fullLabel:group.label,labNamePick:pick(summaryId),labNameAria:'View study details for '+group.label,hasEducation:!!education,educationText:education?.text||'',educationId:'education-'+summaryId,educationSource:education?.source||'',color:'var(--text-2)',bg:'var(--card-bg)',dots,hasSub:true,sub:rowType,domId:'row-'+ctx+'-study-'+group.key},rel||{}));
+      return R(Object.assign({isStudy:true,label:displayName,fullLabel:group.label,labNamePick:pick(summaryId),labNameAria:P?'View details for '+displayName:'View study details for '+group.label,hasEducation:!!education,educationText:education?.text||'',educationId:'education-'+summaryId,educationSource:education?.source||'',color:'var(--text-2)',bg:'var(--card-bg)',dots,hasSub:true,sub:rowType,domId:'row-'+ctx+'-study-'+group.key},rel||{}));
     };
     const repRow = (list, label) => {
       const dots = list.map((r) => { const mm = MI(r.at[0], r.at[1]); return inR(mm) ? Object.assign(dotBase(r.id, pos(mm), 18, 'var(--link)', 'Patient report · ' + r.kind + '\n' + (r.approx ? 'About ' : '') + ML(mm) + '\n' + r.text), { txt: 'P' }) : null; }).filter(Boolean);
@@ -2111,7 +2133,7 @@ class Component extends DCLogic {
       const lipidGuidance = window.HTT_CLINICAL_REFERENCE.lipidGuidance(l);
       const education = P && window.HTT_TEST_EDUCATION ? window.HTT_TEST_EDUCATION.lookup({...l,displayName:shortLabName}) : null;
       const unit = String(l.unit || '').replace(/\{1\.73_m2\}/g, '1.73 m²');
-      const withUnit = value => [value, unit].filter(part => part !== '').join(' ');
+      const withUnit = value => [value, unit].filter(part => part !== '').join(P&&unit==='%'?'':' ');
       const lineNote=l.demoLine?'The line connects sample results by date. Some test details are missing, so the results may not be directly comparable.':l.comparisonNote;
       const dots = vis.map(([y, m, v, recordedFlag], i) => {
         const mm = MI(y, m), id = 'lab-' + k + '-' + i, cy = yOf(v);
@@ -2177,8 +2199,8 @@ class Component extends DCLogic {
 
       const summaryId = 'lab-summary:' + ctx + ':' + k;
       const lastDate = l.vals[l.vals.length - 1];
-      putDet(summaryId, {t:l.name,c:'var(--records)',l:[['Latest result',resultText(last)+(l.unit?' '+l.unit:'')],['Latest recorded',resultDay(lastDate)],['Result details',labContext(l,lastDate)],...(lineNote?[['Comparison',lineNote]]:[]),['Reference range',l.ref || 'Not supplied'],...lipidGuidance].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
-      return R(Object.assign({ isLab: true, h: H, bg: '#FFFFFF', label: shortLabName+(l.seriesLabel?' · '+l.seriesLabel:''), fullLabel: l.name === fullLabName ? fullLabName : l.name + ' — ' + fullLabName, labNamePick:pick(summaryId), labNameAria:'View test details for '+(l.sourceName || l.name), hasEducation:!!education, educationText:education?.text||'', educationId:'education-'+ctx+'-'+k, educationSource:education?.source||'', color: 'var(--text)',
+      putDet(summaryId, {t:l.name,c:'var(--records)',l:[['Latest result',withUnit(resultText(last))],['Latest recorded',resultDay(lastDate)],['Result details',labContext(l,lastDate)],...(lineNote?[['Comparison',lineNote]]:[]),['Reference range',l.ref || 'Not supplied'],...lipidGuidance].concat(education ? [['What is this test?',education.text],['Education source',education.source]] : []).concat(l.sourceName && l.sourceName!==l.name ? [['Original test name',l.sourceName]] : []).concat(l.code ? [['Test code',l.code]] : []),n:'Select a result on the timeline for its individual details.'}, 'lab:'+k);
+      return R(Object.assign({ isLab: true, h: H, bg: '#FFFFFF', label: shortLabName+(l.seriesLabel?' · '+l.seriesLabel:''), fullLabel: l.name === fullLabName ? fullLabName : l.name + ' — ' + fullLabName, labNamePick:pick(summaryId), labNameAria:P?'View details for '+shortLabName:'View test details for '+(l.sourceName || l.name), hasEducation:!!education, educationText:education?.text||'', educationId:'education-'+ctx+'-'+k, educationSource:education?.source||'', color: 'var(--text)',
         dots, pts: dots.length<2 || (l.noTrend && !l.demoLine)?'':dots.map((d) => d.left + ',' + d.cy).join(' '), refLines: [], encLines: ACUTE.filter((e) => inR(e.m)).map((e) => ({ left: pos(e.m), color: ENC[e.type][1] })), badge: badgeFor('lab:' + k, ctx), pop: popFor('lab:' + k, ctx), domId: 'row-' + ctx + '-lab-' + k }, rel || {}));
     };
     const TAG = { off: ['Off-label', 'background:var(--selected-bg);color:var(--link)'], hand: ['Added by hand', 'background:var(--page-bg);color:var(--text-2)'], linked: ['Linked here', 'background:var(--selected-bg);color:var(--link)'], pat: ['Patient-reported', 'background:var(--selected-bg);color:var(--link)'] };
@@ -2367,7 +2389,7 @@ class Component extends DCLogic {
         const supplyInk = stoppedSupply ? 'var(--text-muted)' : 'var(--med-bar-text)';
         const supplyBorder = stoppedSupply ? '1px solid var(--med-stopped-border)' : '1px solid var(--med-bar-border)';
         return Object.assign({ left, width, mid: Math.round((left + width / 2) * 10) / 10, needConf, dotBg, dotBorder, reviewMarkStyle: orderMark ? 'left:50%;transform:translate(-50%,-50%)'+(d.directionsChange?' rotate(-45deg)':'') : '', aria: tip.replace(/\n/g, ', ') + (needConf ? ', Needs your review' : ''),
-          pick: event => { pick(id)(event); if (canReview) this.setState({ confPop: ctx + '|' + name, editPop: null, cf: reviewDraft(name), cfErr: '', mTab: narrowNow()?'meds':'timeline' }); }, label: orderMark ? '' : barLabel, orderId:d?.sourceOrderId, orderCaption: false, caption: displaySig, sourceName:name, sourceId:id, isSupply:(disp && !!d.hasSupply)||admin, isOrderMarker:orderMark, isDoseChange:change, isAdministration:admin, statusNotRecorded:neutral && !orderMark && !admin && !(disp && d.hasSupply) && !gap, markerStyle:orderMark ? (needConf && !d.directionsChange ? 'width:16px;height:16px;border-radius:50%;transform:translate(-50%,0);padding:0;min-width:0;overflow:visible' : d.directionsChange?'width:13px;height:13px;border-radius:2px;transform:translate(-50%,0) rotate(45deg);padding:0;min-width:0;overflow:visible;z-index:4':'width:12px;height:12px;border-radius:50%;transform:translate(-50%,1px);padding:0;min-width:0') : '', actualRight:right, captionAlign: left > 65 ? 'right: ' + (100-left) + '%; transform: translateX(-6px)' : 'left: ' + left + '%; transform: translateX(6px)', barDisplay:'block',captionTop:8,
+          pick: event => { pick(id)(event); if (canReview) this.setState({ confPop: (narrowNow()?ctx:'detail') + '|' + name, editPop: null, cf: reviewDraft(name), cfErr: '', mTab: 'timeline' }); }, label: orderMark ? '' : barLabel, orderId:d?.sourceOrderId, orderCaption: false, caption: displaySig, sourceName:name, sourceId:id, isSupply:(disp && !!d.hasSupply)||admin, isOrderMarker:orderMark, isDoseChange:change, isAdministration:admin, statusNotRecorded:neutral && !orderMark && !admin && !(disp && d.hasSupply) && !gap, markerStyle:orderMark ? (needConf && !d.directionsChange ? 'width:16px;height:16px;border-radius:50%;transform:translate(-50%,0);padding:0;min-width:0;overflow:visible' : d.directionsChange?'width:13px;height:13px;border-radius:2px;transform:translate(-50%,0) rotate(45deg);padding:0;min-width:0;overflow:visible;z-index:4':'width:12px;height:12px;border-radius:50%;transform:translate(-50%,1px);padding:0;min-width:0') : '', actualRight:right, captionAlign: left > 65 ? 'right: ' + (100-left) + '%; transform: translateX(-6px)' : 'left: ' + left + '%; transform: translateX(6px)', barDisplay:'block',captionTop:8,
           shadow: (near(sm) || (b && near(em))) ? '0 0 0 2px #fff, 0 0 0 5px ' + BRICK : 'none',
           bg: orderMark && needConf && !d.directionsChange ? 'var(--review-bg)' : change ? changeFill : admin ? 'var(--med-bar)' : disp&&d.hasSupply ? supplyColor : orderMark ? 'var(--page-bg)' : gap ? 'repeating-linear-gradient(45deg,var(--border) 0 4px,#fff 4px 8px)' : neutral ? 'var(--border)' : man ? (active ? 'var(--med-bar)' : 'var(--med-stopped)') : active ? 'var(--med-bar)' : 'var(--med-stopped)',
           fg: orderMark&&d.directionsChange ? 'var(--review-ink)' : admin ? 'var(--selected-text)' : disp&&d.hasSupply ? supplyInk : orderMark ? 'var(--text-2)' : neutral ? 'var(--text-2)' : active ? 'var(--med-bar-text)' : 'var(--text-muted)', border: orderMark && needConf && !d.directionsChange ? '1px solid var(--review-text)' : change ? '2px solid '+changeBorder : admin ? '1px solid var(--med-bar-border)' : disp&&d.hasSupply ? supplyBorder : orderMark ? '1px solid var(--text-muted)' : gap ? (AV ? '2px solid var(--link)' : '1px solid var(--med-stopped-border)') : AV ? '2px solid var(--link)' : pe ? '2px solid var(--link)' : neutral ? '1px solid var(--med-stopped-border)' : man ? (active ? '2px dashed var(--med-bar-border)' : '2px dashed var(--med-stopped-border)') : active ? '1px solid var(--med-bar-border)' : '1px solid var(--med-stopped-border)' }, hover(ctx + '-' + id, left + width / 2, tip));
@@ -2408,7 +2430,7 @@ class Component extends DCLogic {
         bg: fl ? 'var(--review-bg)' : 'transparent', ring: fl ? 'inset 0 0 0 2px var(--review-text)' : 'none',
         isOutside: !!AV && segs.length === 0,
         fitDates: () => allM.length && this.setState({ customRange:null, rFrom: Math.max(MI(PT.since, 1), spanLo - 2), rTo: Math.min(NOWM, spanHi + 2), focus: null }),
-        canRemoveView: typeof (view && view.remove)==='function', removeView: (view && view.remove) || null, removeAria: 'Remove ' + name + ' from this view' }, rel || {}));
+        canRemoveView: typeof (view && view.remove)==='function', removeView: (view && view.remove) || null, removeAria: 'Remove ' + (P?displayMed.name:name) + ' from this view' }, rel || {}));
       const outR = Object.assign({}, rowObj);
       outR.isMedSuggestion = !!(recordSource && M.links.some(l=>l.key===ctx && l.rel==='sug'));
       outR.medSourceName=name;
@@ -2792,7 +2814,7 @@ class Component extends DCLogic {
           const selected = this.state.picked;
           if (selected && det[selected]) this.setState({selectedGrouping:{id:selected,condition:s.name,label:grouping,reason:r.relReason || ''}});
         };
-        const compactLink = {doc:'✓ Documented connection',sug:'Suggested connection',added:'Added by you',unk:'No direct link recorded'}[r.relType] || grouping;
+        const compactLink = {doc:P?'Linked to this condition in your records.':'✓ Documented connection',sug:'Suggested connection',added:'Added by you',unk:'No direct link recorded'}[r.relType] || grouping;
         const annotate = (items, compact=false) => (items || []).map(item=>Object.assign({},item,{tip:(item.tip || '')+(compact?'':suffix),tipLink:compact?compactLink:'',aria:(item.aria || item.tip || '')+(compact?', '+compactLink:suffix.replace(/\n/g,', ')),pick:contextualPick(item.pick)}));
         return Object.assign({},r,{showGroupingInfo:false,showRelBadge:false,showRelDetails:false,
           fullLabel:(r.fullLabel || r.label || '')+suffix, labNamePick:contextualPick(r.labNamePick),
@@ -3100,8 +3122,13 @@ class Component extends DCLogic {
         return {...fill,text:prefix+fill.text,short:prefix+fill.short};
       });
     };
+    const displayFill=fill=>{
+      if(!P)return fill;
+      const format=text=>text?.replace(/^Order (\d{4}-\d\d-\d\d):/,(_,date)=>'Order '+patientDate(date)+':');
+      return {...fill,text:format(fill.text),short:format(fill.short)};
+    };
     const detailFills=dRef.startsWith('med:') && (!d.orderStatus || d.orderStatus==='active') ?
-      fillLines(MEDS[dRef.slice(4)],d.sourceOrderId):[];
+      fillLines(MEDS[dRef.slice(4)],d.sourceOrderId).map(displayFill):[];
     const fillAfter=d.l.some(([key])=>key==='Order date')?'Order date':
       d.l.some(([key])=>key==='Order')?'Order':'First fill';
     const dRev = dRef && dRef.indexOf('rel:') !== 0 ? revFor(dRef) : null;
@@ -3387,8 +3414,15 @@ class Component extends DCLogic {
     const doseOf = (n) => { const M = MEDS[n], PE0 = (st.pedit[pid] || {})[n]; if (PE0) return (M.orderList ? 'Patient reported: ' : '') + (pfd(PE0.dose) || 'Dose not given'); if (M.orderList) return orderText(M.orderList); const sg = M.segs.filter((g2) => g2[4] !== 'gap'); const l0 = sg[sg.length - 1]; const original=M.currentDirections || (l0 && l0[3]) || M.sub; return !P && /^Directions not supplied/i.test(original) ? 'Directions not documented' : pfd(original); };
     const isCurrent = (n) => { const M=MEDS[n], PE0 = (st.pedit[pid] || {})[n]; return !M.historyOnly && (!P && recordSource ? (M.routineActive ?? M.active) : PE0 ? PE0.status === 'active' : (M.routineActive ?? M.active)); };
     // Keep the source name as the identity; separate its product strength/form for typography only.
+    const patientDirections = text => {
+      if(!P || !text)return text;
+      const frequency=text.includes('\n')?'':plainFrequency(text);
+      return patientProduct(text)+(frequency&&!text.toLowerCase().includes(frequency)?' · '+frequency:'');
+    };
     const medicationHeading = (source) => {
+      if(P)source=patientProduct(source);
       const product = medicineParts(source);
+      if(P && product.combination)return {displayName:product.name,productText:[product.strength,product.formulation].filter(Boolean).join(' ')};
       if (product.combination) return {displayName:product.name, productText:source};
       const duration=source.match(/^\s*\d+(?:[.,]\d+)?\s*(?:hr|hours?|days?|weeks?)\b\s*/i);
       const name=duration ? source.slice(duration[0].length) : source;
@@ -3452,7 +3486,7 @@ class Component extends DCLogic {
       const add=(label,value,note='',muted=false,gap=false)=>details.push({label,value,note,muted,gap});
       const absent=pres==='Prescriber not listed';
       add('Prescribed by',absent?'Not listed in your records':pres,'',absent);
-      const fills=fillLines(med);
+      const fills=fillLines(med).map(displayFill);
       if(med.orderList)add('Order',orderSummary(med));
       else if(order){
         const date=order.resource.authoredOn?.split('T')[0];
@@ -3472,8 +3506,8 @@ class Component extends DCLogic {
       if(reviewReason(n))add('Review',reviewReason(n));
       const missingDose=!med.orderList && (!directions || directions==='Directions not supplied');
       return {...medicationHeading(n), origin:medicationOrigin(n), statusStyle:status.style,
-        status:status.text.replace('Needs your review','Needs review').replace('Confirmed by you','Confirmed'),
-        missingDose,directions:orderText(med.orderList) || (missingDose?missing:directions),details};
+        status:status.text.replace(/^○ Needs (your )?review/,'! Needs your review').replace('Confirmed by you','Confirmed'),
+        missingDose,directions:patientDirections(orderText(med.orderList) || (missingDose?missing:directions)),details};
     }
     const mkItem = (n) => {
       const open = st.confPop === 'list|' + n, stx = statusOf2(n);
@@ -3485,12 +3519,12 @@ class Component extends DCLogic {
         putDet('undated-'+ref, {t:n, c:'var(--text)', l:[['Order',orderSummary(MEDS[n])],['Directions',doseOf(n)]]}, ref);
       }
       const group=groupByName.get(n);
-      const fills=fillLines(MEDS[n]);
+      const fills=fillLines(MEDS[n]).map(displayFill);
       const cleared=!CONF[n] && st.cleared?.get(n);
       const clearedNote=cleared?'Your answer from '+cleared.split(' · ')[0]+' was cleared because this prescription was updated.':'';
       return { showSummary:!(P && cpop.show), hideSummary:P && cpop.show, clearedNote, fills, hasFills:!!fills.length, ingredientBadge:group && 'Same ingredient · '+group.status, openIngredient:group?.open,
         ingredientBadgeClass:group?.status==='Answered'?'ingredient-badge answered':'ingredient-badge',
-        replacementNote:replacementNotes.get(n), reviewReason:reviewReason(n), orderSummary:orderSummary(MEDS[n]), displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + doseOf(n), pres: MEDS[n].orderList ? '' : (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: group && !CONF[n] ? 'display:none' : stx.style, edge: stx.edge, bg: open || editing ? 'var(--page-bg)' : '#fff', cpop, epop,
+        replacementNote:replacementNotes.get(n), reviewReason:reviewReason(n), orderSummary:orderSummary(MEDS[n]), displayName:heading.displayName, productText:heading.productText, hasProduct:!!heading.productText, medicationOrigin:stx.text==='Added by you' ? '' : medicationOrigin(n), medicationOriginManual:!recordedMedNames.has(n), isMed: true, isHead: false, isToggle: false, name: n, caFlagged: !P && !!FLG['med:' + n], caNoted: !P && !!(CAN['med:' + n] || []).length, dose: (MEDS[n].historyOnly ? MEDS[n].sub + ' · ' : '') + patientDirections(doseOf(n)), pres: MEDS[n].orderList ? '' : (() => { const pv = presNow(n); return /not listed/i.test(pv) ? pv : 'Prescribed by ' + pv; })(), peHas: pi.has && pi.differs, peNote: pi.has ? (/\(verified at med rec\)/.test(pi.by||'') ? 'Clinician-preview update' : T('Patient reported', 'You reported')) + (pi.when ? ' ' + pi.when : '') : '', recNote: pi.has ? T('From the record: ', 'From your records: ') + pi.recDose : '', statusText: stx.text, statusStyle: group && !CONF[n] ? 'display:none' : stx.style, edge: stx.edge, bg: open || editing ? 'var(--page-bg)' : '#fff', cpop, epop,
         open: open || editing, openStr: String(open || editing),
         toggle: deceased ? pick(refFirst[ref]) : () => this.setState(open || editing ? { confPop: null, editPop: null }
           : P && isPatientEnteredMed(n) ? {confPop:null,editPop:'list|' + n,peErr:'',pe:peInit(n)}
@@ -3570,8 +3604,8 @@ class Component extends DCLogic {
     const pendingGroups=ingredientGroups.filter(g=>g.needsAnswer).length;
     const confirmCount=deceased ? 0 : pendingGroups+MEDORDER.filter(n=>inMedicationHistory(n)&&needsConfirmation(n)).length;
     const pastHit=MQ?pastNames.filter(n=>n.toLowerCase().includes(MQ)):pastNames;
-    const activeItem=n=>{const x=mkItem(n);return Object.assign({},x,{statusText:P?x.statusText.replace('Needs your review','Needs review').replace('Confirmed by you','Confirmed'):x.statusText,pres:MEDS[n].orderList?'':presNow(n),chev:'›'});};
-    const medItems=[{isHead:true,isMed:false,isToggle:false,label:deceased || !curNames.length && recordSource?'Medication records':(recordSource?(curNames.some(n=>MEDS[n].orderList || MEDS[n].manBy==='Patient')?'Current medication records (':'Active medication orders ('):(P?'Current medications (':'Current medications ('))+curNames.length+')'}]
+    const activeItem=n=>{const x=mkItem(n);return Object.assign({},x,{statusText:P?x.statusText.replace(/^○ Needs (your )?review/,'! Needs your review').replace('Confirmed by you','Confirmed'):x.statusText,pres:MEDS[n].orderList?'':presNow(n),chev:'›'});};
+    const medItems=[{isHead:true,isMed:false,isToggle:false,label:deceased || !curNames.length && recordSource?'Medication records':P?'Your medications ('+curNames.length+')':(recordSource?(curNames.some(n=>MEDS[n].orderList || MEDS[n].manBy==='Patient')?'Current medication records (':'Active medication orders ('):(P?'Current medications (':'Current medications ('))+curNames.length+')'}]
       .concat(groupedMedItems(curHit,true,activeItem))
       .concat(pastHit.length?[{isToggle:true,isMed:false,isHead:false}]:[])
       .concat(st.showPast?groupedMedItems(pastHit,false,n=>Object.assign({},mkItem(n),{chev:'›'})):[]);
@@ -3588,7 +3622,7 @@ class Component extends DCLogic {
           if(!latest && start)item.listDate=(med.reportedApprox?'Started about ':'Started ')+
             fmtD(med.reportedApprox?start.slice(0,7):start);
           if(med.reportedStrength && !item.hasProduct && !item.dose.includes(med.reportedStrength)){
-            item.productText=med.reportedStrength;
+            item.productText=patientProduct(med.reportedStrength);
             item.hasProduct=true;
           }
         }
@@ -4136,7 +4170,7 @@ class Component extends DCLogic {
     }
     if (SD && SD.kind === 'cond') { const c = ALL.find((x) => x.key === SD.id); if (c) { const so = statusOf(c), f = firstOf(c), oe = (st.onsetEd[pid] || {})[c.key];
       const meds = MEDORDER.filter((n) => MEDS[n].links.some((l) => l.key === c.key));
-      sd = { title: c.name, color: 'var(--text)', tag: so.icon + ' ' + so.label, tagStyle: so.style, lines: [[T('Status', 'Status'), so.label], [T('First recorded', 'First in your records'), f != null ? ML(f) : '—'], [(recordSource ? 'Onset from source' : T('Patient-stated onset', 'You said it started')), oe || c.onset || '—'], [recordSource ? 'Active medication orders' : T('Current meds', 'Current medications'), meds.filter(isCurrent).join(', ') || '—'], [recordSource ? 'Other medication orders' : T('Past meds', 'Past medications'), meds.filter((n) => !isCurrent(n)).join(', ') || '—']].concat((c.sourceRecords || []).flatMap(r => [['Source entry', r.id], ['Original record wording', r.name], ['Recorded', r.date], ['Clinical status', r.clinical], ['Verification status', r.verification], ['Onset from source', r.onset]].concat(r.stage ? [['Stage from source',r.stage]] : []).concat(r.notes ? [['Source notes',r.notes]] : []))),
+      sd = { title: c.name, color: 'var(--text)', tag: so.icon + ' ' + so.label, tagStyle: so.style, lines: [[T('Status', 'Status'), so.label], [T('First recorded', 'First in your records'), f != null ? ML(f) : '—'], [(recordSource ? 'Onset from source' : T('Patient-stated onset', 'You said it started')), oe || c.onset || '—'], [P?'Your medications':recordSource ? 'Active medication orders' : T('Current meds', 'Current medications'), meds.filter(isCurrent).join(', ') || '—'], [recordSource ? 'Other medication orders' : T('Past meds', 'Past medications'), meds.filter((n) => !isCurrent(n)).join(', ') || '—']].concat((c.sourceRecords || []).flatMap(r => [['Source entry', r.id], ['Original record wording', r.name], ['Recorded', r.date], ['Clinical status', r.clinical], ['Verification status', r.verification], ['Onset from source', r.onset]].concat(r.stage ? [['Stage from source',r.stage]] : []).concat(r.notes ? [['Source notes',r.notes]] : []))),
         goLabel: 'Show on timeline', go: () => revealCondition(c.key) }; } }
     if (SD && SD.kind === 'story') { const c = ALL.find((x) => x.key === SD.id); if (c) { const so = storyOf(c);
       if(P)sd={title:c.name,lines:[],patientStory:{
@@ -4292,12 +4326,27 @@ class Component extends DCLogic {
       const personal=inSD?personalVisits.find(u=>u.id===SD?.id):null;
       if(visit||personal){
         const label=personal?.vals.kind||(office?'Doctor visit':ENC[visit.type]?.[0]||visit.title);
-        calendar.header={tone:'events',label,title:personal?.vals.name||visit?.reasons[0]&&visitReason(visit.reasons[0])||office?.name||label};
+        const reason=visit?.reasons[0]&&visitReason(visit.reasons[0]);
+        const title=personal?.vals.name||reason||office?.name||visit?.title||label;
+        const subtitle=visit&&[visit.office&&visit.title!==title&&visit.title,visit.dates,
+          visit.nights&&visit.nights+(visit.nights===1?' night':' nights')].filter(Boolean).join(' · ');
+        calendar.header={tone:'events',label,title,subtitle};
       }else if(milestone?.items)calendar.header={tone:'events',label:'Condition change',title:milestone.name};
       else if(milestone?.lab){
         const lab=milestone.lab;
-        calendar.header={tone:'records',label:lab.study?.procedure?'Procedure':lab.study?'Test':'Lab result',title:lab.study?(lab.plain||lab.title):lab.title};
-      }else if(inDet&&dRef.startsWith('med:'))calendar.header={tone:'medicines',label:'Medication',title:medicineParts(dRef.slice(4)).name};
+        calendar.header={tone:'records',label:lab.study?.procedure?'Procedure':lab.study?'Test':'Lab result',title:lab.study?(lab.plain||lab.title):lab.title,
+          subtitle:lab.plain!==lab.title&&(lab.study?lab.title:lab.plain)};
+      }else if(inDet&&(dRef.startsWith('lab:')||d.isStudyDetail||dRef.startsWith('img:'))){
+        const lab=dRef.startsWith('lab:')&&LABS.find(l=>l.key===dRef.slice(4));
+        const title=lab?labTitle(lab):patientTestName(d.t);
+        calendar.header={tone:'records',label:lab?'Lab result':'Test',title,subtitle:title!==d.t&&d.t};
+      }else if(inDet&&dRef.startsWith('med:')){
+        const name=dRef.slice(4),product=medicationHeading(name);
+        const sig=d.l.find(([key])=>key==='Directions')?.[1];
+        calendar.header={tone:'medicines',label:'Medication',title:product.displayName,
+          subtitle:[product.productText,plainFrequency(sig||'')].filter(Boolean).join(' · ')};
+        if(MEDS[name])calendar.review={cpop:confPopFor(name,'detail'),epop:editPopFor(name,'detail')};
+      }
     }
     let sideFacts;
     if(P&&inSD&&SD?.kind==='cond'){
@@ -4307,7 +4356,7 @@ class Component extends DCLogic {
       sideFacts={title:c.name,pill:confirmed(c),facts:[
         ['First mentioned in your records',mentioned(c)],['Status',status?.replace(/^./,x=>x.toUpperCase())],
         ['From',recordSource?.sourceName],...records.filter(r=>r.name&&r.name!==c.name).map(r=>['Original record wording',r.name])],
-        explanation:storyOf(c).intro,active:orders.filter(isCurrent),past:orders.filter(n=>!isCurrent(n)),
+        explanation:storyOf(c).intro,active:orders.filter(isCurrent).map(patientProduct),past:orders.filter(n=>!isCurrent(n)).map(patientProduct),
         story:()=>this.setState({sTopic:'story',sDet:{kind:'story',id:c.key}})};
     }
     if(P&&inSD&&SD?.kind==='allergy'){
@@ -4966,7 +5015,7 @@ class Component extends DCLogic {
         host.peer=null;
         host.setState({...resetSource,sTopic:'sources'});
       },
-      isDemo: !recordSource, hasFHIRRecord: !!recordSource, retrievedLabel: recordSource?.retrievedAt ? 'Records retrieved: '+window.HTT_HEALTH_LINK.displayTime(recordSource.retrievedAt) : '', recordAvailability: recordSource?.availabilityMessages || [], recordBrief: recordSource?.isClassroomFile ? 'Fictional classroom case · Eleanor’s heart failure and diabetes history.' : recordSource ? (recordSource.unavailable?.length ? 'Some records unavailable · ' : '')+'Sandbox records · Review with your care team. Sharing is a prototype.' : 'Fictional sample records for demonstration.', recordNotice: recordSource ? (recordSource.unavailable?.length ? 'Some record sections are unavailable; see Record availability. ' : '') + 'Sandbox records · Medication bars estimate supply from recorded fills; markers without days’ supply show recorded dates only. Neither confirms use. Saving answers does not change your clinic’s records or send them to your care team. Sharing uses a public demo service.' : 'Sample preview · Fictional patients. Reviews, edits, connections, and sharing are demonstration features.',
+      isDemo: !recordSource, hasFHIRRecord: !!recordSource, retrievedLabel: recordSource?.retrievedAt ? 'Records retrieved: '+window.HTT_HEALTH_LINK.displayTime(recordSource.retrievedAt,P?patientDate:null) : '', recordAvailability: recordSource?.availabilityMessages || [], recordBrief: recordSource?.isClassroomFile ? 'Fictional classroom case · Eleanor’s heart failure and diabetes history.' : recordSource ? (recordSource.unavailable?.length ? 'Some records unavailable · ' : '')+'Sandbox records · Review with your care team. Sharing is a prototype.' : 'Fictional sample records for demonstration.', recordNotice: recordSource ? (recordSource.unavailable?.length ? 'Some record sections are unavailable; see Record availability. ' : '') + 'Sandbox records · Medication bars estimate supply from recorded fills; markers without days’ supply show recorded dates only. Neither confirms use. Saving answers does not change your clinic’s records or send them to your care team. Sharing uses a public demo service.' : 'Sample preview · Fictional patients. Reviews, edits, connections, and sharing are demonstration features.',
       recordFooter: recordSource ? 'Read-only FHIR sandbox connection. Only retrieved records are shown. Missing data is not proof that an event did not happen.' : 'Fictional sample records for a classroom demonstration.',
       sTopic: topic, topicOpts: TOPICS.map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsInfo: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) >= 0).map(([v, label]) => ({ v, label, sel: v === topic })), topicOptsTools: TOPICS.filter((t) => TOPIC_INFO.indexOf(t[0]) < 0).map(([v, label]) => ({ v, label, sel: v === topic })), optInfoLabel: T('Health information', 'Your health information'), topicLabel: P ? backTo.toLowerCase() : backTo,
       onTopic: (e) => {
@@ -5256,7 +5305,7 @@ class Component extends DCLogic {
       openStandaloneNote: () => openContribution(noCardKey),
       standaloneNotes: !visibleConditions.length && formFor === noCardKey ? [{name:'Missing health condition'}] : [],
       conditionEmptyText: conditionOptions.length ? 'No ongoing conditions are selected. You can choose conditions to display or use Show all recorded conditions to see other source entries.' : 'No condition records were returned. Check Record availability for details.',
-      calendar:P?calendar:null, tables: displayedTables, yearBackground, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose what to show'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
+      calendar:P?calendar:null, patientProduct:P?patientProduct:null, tables: displayedTables, yearBackground, axisLines, axisLabels, selLine, howToOpen: !!st.howTo, howToStr: String(!!st.howTo), toggleHowTo: () => this.setState({ howTo: !this.state.howTo }), lblLabChips: T('Add to timeline:', 'Choose what to show'), w: P ? { title: 'Your health at a glance', viewTag: 'Patient view', overTitle: 'My health timeline', overSub: 'Explore your health history', overSub2: 'Select items to see details', overSub3: 'Choose tests to display',
           howBars: recordSource ? 'Colored bars estimate medication supply. Green: active order; red: stopped or cancelled order; gray: other or unknown order status. Markers without supply duration show dates only.' : 'Medication dates recorded in your history.', howDots: 'Visits and test results over time.', howTapK: 'Tap an item:', howTap: 'See its details.', chipHint: 'Tap a test to show or hide it. This only changes your view.', dotHint: 'Select a dot or medication for details.',
           legVisit: 'Visit', legDx: conditionChanges, legLab: 'Test result', legMed: 'Medication', sideTitle: 'Your health information', findMed: 'Find a medication', noMatch: 'No current medication matches',
           footTitle: 'Connected records', footLinked: 'sources linked', footExp: 'needs sign-in', footNote: 'Records may be incomplete or incorrect. Review them with your care team.', footBtn: 'Manage connections',
@@ -5360,11 +5409,14 @@ class Component extends DCLogic {
       canAddCond: !P && !isBuild && formFor !== 'cond', showPatCondNote: P && !isBuild, condOpen: formFor === 'cond' && !P && !isBuild,
       openCond: () => this.setState({ formFor: 'cond', fErr: '', f: Object.assign({}, BLANK) }),
       fillNote:window.HTT_HEALTH_LINK?.fillNote,hasDetailFills:!!detailFills.length,
-      conditionUpdates:d.conditionUpdates || [], hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), eventHeading:P && (d.isEvent ? 'Visit' : d.conditionUpdates || String(d.ref || '').startsWith('dx:') ? conditionChanges : ''), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: d.l.map(([k, v0, kind, meta, tone]) => {
+      conditionUpdates:d.conditionUpdates || [], hasConditionSource: !!d.sourceLines?.length, conditionLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block; text-align:left; margin:3px 0; line-height:1.5;' : '', conditionRowLayout: d.sourceLines || d.isEvent || d.isLabPoint || d.isStudyDetail ? 'display:block;' : '', conditionSource: (d.sourceLines || []).map(([label,text])=>({label,text})), eventHeading:P && (d.isEvent ? 'Visit' : d.conditionUpdates || String(d.ref || '').startsWith('dx:') ? conditionChanges : ''), dTitle: d.t, dColor: d.c, dNote: d.n, dLines: (P&&dRef.startsWith('med:')?patientMedicationLines(d.l,d.sourceType):d.l).map(([k, v0, kind, meta, tone]) => {
         const v=k==='Source'?srcOrg(v0):P&&typeof v0==='string'?patientDate(v0):v0;
-        return { k:P&&typeof k==='string'?k.replace(/^(Fill|Dose) (\d{4}-\d\d-\d\d)$/,(_,label,date)=>label+' '+patientDate(date)):k,
+        const labels={'Timeline dose':'Dose','First fill':'First filled','Source':'Where this came from',
+          'Estimated supply end (exclusive)':/^\d{4}-/.test(v0)?'Your supply should last until about':'Estimated end of supply'};
+        const displayKey=P&&dRef.startsWith('med:')?(labels[k]||patientDate(k)):k;
+        return { k:P&&typeof displayKey==='string'?displayKey.replace(/^(Fill|Dose) (\d{4}-\d\d-\d\d)$/,(_,label,date)=>label+' '+patientDate(date)):k,
         labStyle:d.isLabPoint?'lab-field lab-'+(kind||'detail'):'',
-        labMeta:d.isLabPoint && meta, labTone:d.isLabPoint && tone || 'date', fills:k===fillAfter ? detailFills:[], v: P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: d.sourceLines && k === 'Recorded' ? 'condition-update-date' : String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' };
+        labMeta:d.isLabPoint && meta, labTone:d.isLabPoint && tone || 'date', fills:k===fillAfter ? detailFills:[], v: P&&k==='Directions'&&dRef.startsWith('med:')?patientDirections(v):P && /^Dose|^Doses|^Sig/i.test(k) && typeof v === 'string' ? pfd(v) : v, groupingReason: d.sourceLines && k === 'Recorded' ? 'condition-update-date' : String(st.picked || '').startsWith('rel:') && k==='Why it is shown' ? 'grouping-reason' : '' };
       }),
       dIsEvent: !!d.isEvent, dFocus: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, false); }, dBuildAround: () => { const e = ACUTE.find((x) => x.id === this.state.picked); if (e) focusOn(e, true); },
       dBuildLabel: T('Open in Build my view with nearby items', 'What changed around this visit?'),

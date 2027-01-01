@@ -48,7 +48,7 @@ test('condition cards show dated suggested procedures and allow hiding them',()=
   assert.equal(typeof lab.labNamePick,'function');
   lab.labNamePick();
   const labSummary=app.renderVals();
-  assert(labSummary.dLines.some(x=>x.k==='Latest result' && x.v==='7 %'));
+  assert(labSummary.dLines.some(x=>x.k==='Latest result' && x.v==='7%'));
   assert(labSummary.dLines.some(x=>x.k==='Reference range'));
   assert(labSummary.dLines.some(x=>x.k==='Condition grouping' && x.v.includes('Suggested association')));
   assert(labSummary.dLines.some(x=>x.k==='Why it is shown' && x.v.includes('does not explicitly link')));
