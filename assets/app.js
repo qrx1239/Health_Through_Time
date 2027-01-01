@@ -5256,7 +5256,7 @@ class Component extends DCLogic {
         window.HTT_PRIVACY.confirmSignOut(()=>pages.forEach(page=>window.HTT_REMEMBER.forget(page.record)));
       },
       viewBarBg: P ? 'var(--link)' : 'var(--text)', viewBarFill: '#FFFFFF', viewTitle: P ? 'Patient view' : 'Clinician view', viewIcon: P ? '' : '🩺',
-      pidBtns, viewBtns, showRecordViewSwitch:false, modeTabs, ptName: PT.name, ptShort: PT.name.split(' · ')[0], ptInitials: PT.name.split(' · ')[0].trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>Array.from(n)[0].toLocaleUpperCase()).join('') || '—', ptAge: PT.ageLabel || 'Age ' + (PT.name.split(' · ')[1] || ''), syntheticDemoPatient: !recordSource || !!PT.syntheticDemo, chips: [ALL.filter((c) => !c.unassigned && c.key !== 'ua').length + ' conditions', deceased ? (curNames.length + pastNames.length) + ' medication records' : curNames.length + ' current meds · ' + pastNames.length + ' past', PT.chips[2]],
+      pidBtns, viewBtns, showRecordViewSwitch:false, modeTabs, ptName: PT.name, ptShort: PT.name.split(' · ')[0], ptAge: PT.ageLabel || 'Age ' + (PT.name.split(' · ')[1] || ''), syntheticDemoPatient: !recordSource || !!PT.syntheticDemo, chips: [ALL.filter((c) => !c.unassigned && c.key !== 'ua').length + ' conditions', deceased ? (curNames.length + pastNames.length) + ' medication records' : curNames.length + ' current meds · ' + pastNames.length + ' past', PT.chips[2]],
       eyebrow: T('Longitudinal clinical history · Synthetic patient', 'Your health timeline · Sample patient (synthetic data)'),
       noticeOpen: !!st.noticeOpen, noticeExpanded: String(!!st.noticeOpen),
       sectionsUnavailable: !!recordSource?.unavailable?.length,

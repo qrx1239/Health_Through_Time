@@ -2875,7 +2875,8 @@ test('patient header aligns the name with the actions and emphasizes only remind
     assert(header.querySelector(':scope > .htt-header-identity + .htt-compact-header-bottom'));
     assert(header.querySelector('.htt-compact-share-cell + .htt-patient-notice'));
     assert.equal(style('.htt-header-identity').alignSelf,'flex-start');
-    assert.equal(style('.htt-header-identity').gap,'14px');
+    assert(header.querySelector('.htt-header-identity > :first-child > h1'));
+    assert.equal(header.querySelector('.htt-header-identity > span[aria-hidden=true]'),null);
     assert.equal(style('.htt-compact-header-bottom').gap,'10px');
     assert.equal(style('.htt-patient-notice').gap,'6px');
     assert.equal(style('.htt-notice-message').fontWeight,'500');
