@@ -713,8 +713,8 @@ button{font-family:inherit}
   display: inline-grid;
   place-items: center;
   flex: none;
-  inline-size: 1.5em;
-  block-size: 1.5em;
+  inline-size: 1.75em;
+  block-size: 1.75em;
   border-radius: 50%;
   background: var(--primary);
   color: white;
@@ -1858,7 +1858,6 @@ details[open]>.question-banner::after {content:'▾'}
 .compact-heading .dated-section-title:after{content:"";position:absolute;inset:0}
 .compact-heading .dated-section-title>span:first-child{font-size:11px}
 .timeline-hint{margin:0 16px 6px}
-.timeline-hint .htt-prompt-number{background:var(--banner)}
 .compact-heading:has(.htt-add-row){min-height:38px}
 .timeline-section [data-record-subkind]:has(.htt-add-row){display:flex;align-items:center;padding:4px 12px 4px 8px!important}
 .timeline-section .htt-add-row{position:relative;left:auto;z-index:1;width:auto;flex:none;margin-left:auto;padding:0;background:none}
