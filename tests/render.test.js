@@ -5894,6 +5894,11 @@ test('Condition timeline add buttons use shared controls and keep patient record
     assert.equal(record.querySelector('strong').textContent,name);
     assert.equal(record.querySelector('.visit-tag').textContent,'Added by you');
     assert.equal([...d.querySelectorAll('.htt-own-record')].filter(r=>r.textContent.includes(name)).length,1);
+    const remove=record.querySelector('.row-remove-view');
+    assert.equal(remove.getAttribute('aria-label'),'Remove '+name+' from this view');
+    await click(remove);
+    assert(![...card.querySelectorAll('.htt-own-record')].some(r=>r.textContent.includes(name)));
+    // The saved entry must still be available in the opt-in sharing topics below.
   }
   await click(button(w,'Share my health information'));
   for(const topic of ['personal-tests','personal-procs']){

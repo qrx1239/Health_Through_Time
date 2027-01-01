@@ -169,12 +169,25 @@
   function todayLine(today,header=false){
     if(!today)return null;
     return h('span',{class:'today-line','aria-hidden':true,style:{left:today.left+'%'}},
-      header&&h('span',{title:'Today, '+today.label,style:today.left<10?{left:'3px',right:'auto'}:{}},'Today'));
+      header&&h('span',{title:'Today, '+today.label},'Today'));
   }
   class CalendarHeader extends PComponent {
+    fitToday(){
+      const cap=this.track.querySelector('.today-line span')?.getBoundingClientRect();
+      const overlap=cap&&Array.from(this.track.querySelectorAll('.axis-band > span,.axis-month')).some(label=>{
+        const box=label.getBoundingClientRect();
+        return box.width && box.left<cap.right+2 && box.right>cap.left-2;
+      });
+      this.track.classList.toggle('today-overlap',!!overlap);
+    }
+    componentDidUpdate(){this.fitToday()}
     componentDidMount(){
+      this.fitToday();
       if(window.ResizeObserver){
-        this.observer=new ResizeObserver(()=>this.props.cal.resize(this.track.clientWidth));
+        this.observer=new ResizeObserver(()=>{
+          this.fitToday();
+          this.props.cal.resize(this.track.clientWidth);
+        });
         this.observer.observe(this.track);
       }
     }

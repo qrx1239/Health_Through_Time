@@ -336,12 +336,12 @@ button{font-family:inherit}
 /* Compact, display-only remove control at the top right of the row heading. */
 .row-heading{display:flex;align-items:flex-start;gap:4px;min-width:0;width:100%}
 .row-heading>.row-title{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-.rowlbl:has(.row-remove-view){position:relative;padding-right:30px}
+.rowlbl:has(.row-remove-view){position:relative;padding-right:22px}
 .tlrow[data-section-accent=medicines]>.rowlbl{justify-content:center;padding-block:4px}
 .tlrow[data-section-accent=medicines] .row-title{font-size:15px!important;font-weight:700!important;line-height:1.25}
-.row-remove-view{display:inline-flex;position:absolute;top:5px;right:5px;width:20px;height:20px;box-sizing:border-box;align-items:center;justify-content:center;padding:0;border:1px solid var(--med-stopped-border);border-radius:5px;background:var(--card-bg);color:var(--text-2);cursor:pointer;margin:0}
-.row-remove-view svg{width:20px;height:20px;flex:none}
-.row-remove-view::before{content:'';position:absolute;inset:-3px}
+.row-remove-view{display:inline-flex;position:absolute;top:3px;right:3px;width:16px;height:16px;box-sizing:border-box;align-items:center;justify-content:center;padding:0;border:1px solid var(--med-stopped-border);border-radius:4px;background:var(--card-bg);color:var(--text-2);cursor:pointer;margin:0}
+.row-remove-view svg{width:10px;height:10px;flex:none}
+.row-remove-view::before{content:'';position:absolute;inset:-5px}
 @media(max-width:900px){
   .tlrow[data-section-accent=medicines] .row-title{font-size:13px!important}
 }
@@ -355,6 +355,7 @@ button{font-family:inherit}
 .htt-add-row,.htt-own-record{position:sticky;left:0;box-sizing:border-box;width:100%;padding:12px 16px;background:var(--card-bg)}
 .htt-add-row{padding:9px 16px 10px 32px}
 .htt-timeline-card .add-missing-inline{margin-left:16px;max-width:calc(100% - 16px)}
+.htt-own-record .own-record-name{position:relative;box-sizing:border-box;width:max(190px,7rem);padding:3px 22px 3px 12px}
 .htt-own-record{display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere;color:var(--text);font-size:.94rem}
 .htt-add-button{
   --add-ink:var(--primary);--add-tint:var(--selected-bg);
@@ -1856,7 +1857,6 @@ details[open]>.question-banner::after {content:'▾'}
 .timeline-footer .htt-add-button{min-height:32px;padding:3px 8px}
 .timeline-section [data-record-subkind]{margin-top:0!important}
 .timeline-section>div:has(>div>.test-picker-toggle){padding-block:1px 2px!important}
-.calendar-heading .today-line span{pointer-events:none;background:var(--meds-tint)}
 .compact-heading .dated-section-title:focus-visible:after{outline:2px solid currentColor;outline-offset:-3px}
 .month-ticks{display:flex;position:absolute;inset:0}
 .month-ticks button{flex:1;min-width:0;padding:0;color:var(--section-ink);border:none;background:transparent;position:relative;cursor:pointer}
@@ -1947,7 +1947,12 @@ details[open]>.question-banner::after {content:'▾'}
 #sidecard:has(.stay-panel) .sidebar-back{margin:0;padding:0;background:var(--card-bg)}
 #sidecard:has(.stay-panel) .sidebar-back button{color:var(--link)}
 .today-line{position:absolute;inset-block:0;border-left:2px dashed var(--primary);z-index:6;pointer-events:none}
-.today-line span{position:absolute;bottom:1px;right:3px;background:var(--card-bg);border-radius:4px;color:var(--text);padding:0 3px;font:700 11px/14px system-ui;pointer-events:auto}
+.calendar-heading .today-line{border:0;width:2px}
+.calendar-heading .today-line::before{content:"";position:absolute;inset:16px 0 0;border-left:2px dashed var(--primary)}
+.today-line span{position:absolute;top:2px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);background:var(--meds-tint);border-radius:4px;color:var(--text);padding:0 3px;font:700 11px/14px system-ui}
+/* Keep the year and ticks legible when a short year band puts Today over its label. */
+.calendar-heading .dated-section-years.today-overlap{min-height:59px}
+.calendar-heading .today-overlap :is(.axis-band,.axis-month){top:19px;z-index:7}
 .timeline-track:has(.today-line) .lab-latest-value{z-index:7;paint-order:stroke fill;-webkit-text-stroke:3px var(--card-bg)}
 .empty-period{margin:0 16px;padding:12px 16px;border-left:5px solid var(--section-fill);font-size:15px;color:var(--text-muted)}
 .empty-period[data-section-accent=events]{border-color:var(--events-title)}

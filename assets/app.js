@@ -2550,6 +2550,7 @@ class Component extends DCLogic {
     const setPid = (field, val) => Object.assign({}, this.state[field], { [pid]: val });
     const itemLabel = (key) => { const [t, ...r] = key.split(':'); const v = r.join(':');
       if (t === 'cond') return condName(v); if (t === 'med') return v; if (t === 'lab') { const l = LABS.find((x) => x.key === v); return l ? l.name : v; }
+      if (t === 'personal') return st.uAdds?.[pid]?.find(a=>a.id===v)?.vals.name || 'Added by you';
       if (t === 'study') return STUDIES[v]?.label || v;
        if (t === 'img') return v === 'all' ? T('All imaging', 'All scans') : (IMGS[v] ? IMGS[v].name + ' · ' + ML(IMGS[v].m) : v);
       if (t === 'enc') return ({ hosp: 'Hospital stays', er: 'ER visits', uc: 'Urgent care visits' })[v] || v; if (t === 'rep') return T('Patient contributions', 'What you told us'); if (t === 'note') return T('Clinical notes', 'Care team notes'); return key; };
@@ -2602,9 +2603,9 @@ class Component extends DCLogic {
     const {legendRow,eventLegend,medicationLegend,labLegend,studyLegend,contributionLegend}=(()=>{
       const legendRow = entries => ({isLocalLegend:true,isLine:false,legendEntries:entries});
       const item = (label,style,mark='')=>({label,style,mark,notVisit:true});
-      const swatch=(bg,border)=>'width:24px;height:10px;border-radius:4px;background:'+bg+';border:1px solid '+border;
-      const circle=(bg,border)=>'width:12px;height:12px;border-radius:50%;background:'+bg+';border:1px solid '+border;
-      const diamond=(bg,border)=>'width:10px;height:10px;border-radius:2px;transform:rotate(45deg);background:'+bg+';border:2px solid '+border;
+      const swatch=(bg,border,w=24,h=10)=>'width:'+w+'px;height:'+h+'px;border-radius:4px;background:'+bg+';border:1px solid '+border;
+      const circle=(bg,border,size=12)=>'width:'+size+'px;height:'+size+'px;border-radius:50%;background:'+bg+';border:1px solid '+border;
+      const diamond=(bg,border)=>'width:18px;height:18px;border-radius:2px;transform:rotate(45deg);background:'+bg+';border:2px solid '+border;
       const eventLegend = [{...legendRow([
         ...['hosp','er','uc','doctor'].map(visitKind=>({
           visitKind,label:visitKind==='doctor'?'Doctor visit':ENC[visitKind][0]
@@ -2613,9 +2614,9 @@ class Component extends DCLogic {
         {...item(T('Diagnosis record','Change in your condition (diagnosed, better, worse, or ended)'),'width:24px;height:24px'),kind:'event-milestone'}
       ]),sectionAccent:'events'}];
       const medicationLegendEntries = [
-        item(T('Recorded supply / taking reported','Taking'),swatch('var(--med-bar)','var(--med-bar-border)')),
-        item(T('Discontinued / no longer taking','Stopped'),swatch('var(--med-stopped)','var(--med-stopped-border)')),
-        item('Needs your review',circle('var(--review-bg)','var(--review-text)')+';color:var(--review-ink);font-weight:800','!'),
+        item(T('Recorded supply / taking reported','Taking'),swatch('var(--med-bar)','var(--med-bar-border)',32,14)),
+        item(T('Discontinued / no longer taking','Stopped'),swatch('var(--med-stopped)','var(--med-stopped-border)',32,14)),
+        item('Needs your review',circle('var(--review-bg)','var(--review-text)',18)+';color:var(--review-ink);font-weight:800','!'),
         item('Directions changed',diamond(changeFill,changeBorder)),
         item('Medication order',circle('var(--page-bg)','var(--text-muted)')),
         item('Recorded administration',swatch('var(--med-bar)','var(--med-bar-border)')),
@@ -2633,10 +2634,16 @@ class Component extends DCLogic {
           bar=>String(bar.bg).includes('repeating-linear-gradient')
         ];
         return medicationLegendEntries.filter((_, index)=>index<4||bars.some(used[index-4])).map((entry, index)=>
-          index===2 && !bars.some(bar=>bar.needConf) ? {...entry,style:circle('var(--card-bg)','var(--text-muted)')+';color:var(--text-muted);font-weight:800'} : entry
+          index===2 && !bars.some(bar=>bar.needConf) ? {...entry,style:circle('var(--card-bg)','var(--text-muted)',18)+';color:var(--text-muted);font-weight:800'} : entry
         );
       };
-      const labLegend = [item('Above normal','display:inline-block;width:13px;height:12px;background:var(--alert-red);clip-path:polygon(50% 0,100% 100%,0 100%)'),item('Normal',circle('var(--lab-normal)','var(--lab-normal)')+';width:11px;height:11px'),item('Below normal','display:inline-block;width:11px;height:11px;background:var(--lab-low-icon) center / contain no-repeat'),item('Range varies',circle('#FFFFFF','var(--lab-neutral)')),item('Results over time','width:22px;height:2px;background:var(--lab-neutral)')];
+      const labLegend = [
+        item('Above normal','display:inline-block;width:16px;height:16px;background:var(--alert-red);clip-path:polygon(50% 0,100% 100%,0 100%)'),
+        item('Normal',circle('var(--lab-normal)','var(--lab-normal)',16)),
+        item('Below normal','display:inline-block;width:16px;height:16px;background:var(--lab-low-icon) center / contain no-repeat'),
+        item('Range varies',circle('#FFFFFF','var(--lab-neutral)',16)),
+        item('Results over time','width:24px;height:2px;background:var(--lab-neutral)')
+      ];
       const studyLegend = [
         {...item('Test with a report','width:22px;height:22px'),kind:'test-report'},
         {...item('Test done, no report found','width:22px;height:22px'),kind:'test-no-report'},
@@ -2651,26 +2658,27 @@ class Component extends DCLogic {
       labs:{topic:'tests',kind:'lab',help:'A result from another lab, or a reading you took at home'},
       procedures:{topic:'procs',kind:'procedure',help:'A scan, heart test, or procedure done somewhere else'}
     };
-    const cardRecords=(kind,cardKey,items)=>{
+    const cardRecords=(kind,cardKey,removable)=>{
       const action=recordActions[kind];
       if(!P||!cardKey||!action)return [];
       const {topic,help}=action;
-      const own=localEntries(topic).filter(a=>a.vals.timelineCard===cardKey)
-        .map(a=>({personalRecord:true,recordText:additions.describe({...a,vals:{...a.vals,date:patientDate(a.vals.date)}})}));
+      const hidden=hiddenAll[cardKey]||[];
+      const own=localEntries(topic).filter(a=>a.vals.timelineCard===cardKey&&!hidden.includes('personal:'+a.id))
+        .map(a=>({...removable('personal:'+a.id,a.vals.name),personalRecord:true,recordText:additions.describe({...a,vals:{...a.vals,date:patientDate(a.vals.date)}})}));
       if(!deceased){
         own.push({addRecord:()=>openRecordForm(topic,cardKey),addKind:action.kind,
           addTitle:topic==='tests'?'Add a lab or vital':'Add a test or procedure',addHelp:help});
       }
       return own;
     };
-    const withRecordLegends = (rows, conditionCard) => {
+    const withRecordLegends = (rows, conditionCard, removable) => {
       const records = rows.map(withLabPicker);
       const groups = [
         ['Labs and vitals','labs',records.filter(r=>r.isLab).concat(conditionCard ? loadErrors(['Observation']) : []),labLegend],
         ['Tests and procedures','procedures',records.filter(r=>r.isStudy).concat(conditionCard ? loadErrors(['DiagnosticReport','Procedure']) : []),studyLegend],
         ['Patient contributions','contributions',records.filter(r=>r.isContribution),contributionLegend]
       ];
-      for(const [,kind,items] of groups)items.push(...cardRecords(kind,conditionCard,items));
+      for(const [,kind,items] of groups)items.push(...cardRecords(kind,conditionCard,removable));
       const assigned = new Set(groups.flatMap(group=>group[2]));
       return [
         ...groups.flatMap(([label,recordSubkind,items,entries]) => items.length || (!records.length && recordSubkind==='labs')
@@ -2860,7 +2868,7 @@ class Component extends DCLogic {
       const medEnd=displayRows.findIndex(r=>r.isMedicationEnd);
       if(medEnd>=0&&displayRows.some(r=>r.isSec))displayRows.splice(medEnd+1,0,legendRow(medicationLegend(displayRows)));
       const recStart=displayRows.findIndex(r=>r.isRecSec);
-      if(recStart>=0)displayRows.push(...withRecordLegends(displayRows.splice(recStart+1),s.key));
+      if(recStart>=0)displayRows.push(...withRecordLegends(displayRows.splice(recStart+1),s.key,removable));
       const medHeader=displayRows.find(r=>r.isSec);
       if(medHeader && recordSource && !missingMeds.length)medHeader.label='Medications (' + grouped.size + ')';
       return {
