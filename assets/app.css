@@ -787,6 +787,15 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
 .htt-tight-header .htt-compact-header-bottom:has(.htt-patient-notice) { padding-block:0; gap:10px; }
 .htt-compact-header-bottom:has(.htt-patient-notice) .htt-compact-share-cell { gap:8px; }
 .htt-compact-header-bottom:has(.htt-patient-notice) .htt-visit-shortcut { margin:0; }
+.htt-header-identity:has(> .htt-attention-line) {
+  display:grid!important; grid-template-columns:auto minmax(0,1fr); row-gap:8px!important;
+}
+.htt-header-identity > .htt-attention-line {
+  grid-column:2; justify-content:flex-start; font-size:13.5px; line-height:1.4; color:var(--text);
+}
+@media(max-width:600px){
+  .htt-header-identity > .htt-attention-line {grid-column:1/-1}
+}
 .htt-attention-line strong { font-weight:700; }
 .htt-compact-header:not(:has(.htt-inline-records)) .htt-compact-share-cell:has(.htt-visit-status:empty) { padding-bottom: 0; }
 
@@ -847,7 +856,7 @@ button.chip:has(+ #standalone-note):hover { background:var(--selected-bg); color
   .htt-notice-line { width: 100%; }
   #htt-notice-details { left: 0; }
   .htt-patient-notice .refresh-status { text-align: left; }
-  .htt-patient-notice button { min-height: 36px; }
+  .htt-patient-notice button, .htt-attention-line button { min-height: 36px; }
   .htt-notice-close { width: 36px; }
   #htt-notice-details p:first-of-type { padding-right: 35px; }
 }
@@ -995,7 +1004,7 @@ button.dated-section-heading:focus-visible,.condition-title-toggle:focus-visible
 .htt-sharing-dialog {overscroll-behavior:contain;overflow-wrap:anywhere;scroll-padding-block:12px}
 .htt-sharing-dialog > * {flex-shrink:0}
 .htt-sharing-dialog :is(.htt-share-grid,.htt-share-content){min-height:auto}
-.htt-sharing-dialog :is(button,a,summary,select),.mswitch button,.htt-tight-header button:not(:where(.htt-patient-notice *)),.htt-floating-sources-button {
+.htt-sharing-dialog :is(button,a,summary,select),.mswitch button,.htt-tight-header button:not(:where(.htt-patient-notice *, .htt-attention-line *)),.htt-floating-sources-button {
   min-height:44px!important;white-space:normal;box-sizing:border-box;
 }
 .htt-sharing-header button {flex:none;min-width:64px}

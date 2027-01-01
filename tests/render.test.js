@@ -2894,7 +2894,7 @@ test('patient header aligns the name with the actions and emphasizes only remind
   }finally{w.close();}
 });
 
-test('patient reminders follow the controls and disappear as their counts clear',async()=>{
+test('medication review appears under the patient name while other reminders follow the controls',async()=>{
   for(const options of [{data:{}},{},{fixtureOnly:true}]){
     const {w}=await open(options);
     try {
@@ -2904,7 +2904,14 @@ test('patient reminders follow the controls and disappear as their counts clear'
       if(!options.fixtureOnly)assert(stack.firstElementChild.matches('.htt-record-retrieved'));
       assert.match(stack.querySelector('.htt-notice-line').textContent,/Some of your health information may not appear\.About your records/);
       const actions=()=>[...stack.querySelectorAll('.htt-notice-line ~ .htt-attention-line button')].map(b=>b.textContent);
-      assert.deepEqual(actions(),options.fixtureOnly?['Answer →','Review →','Sign in →']:options.data?[]:['Review →']);
+      assert.deepEqual(actions(),options.fixtureOnly?['Answer →','Sign in →']:[]);
+      const reminder=d.querySelector('.htt-header-identity > .htt-attention-line');
+      assert.equal(!!reminder,!options.data);
+      if(reminder){
+        assert(reminder.previousElementSibling.querySelector('h1'));
+        assert.match(reminder.textContent,/medications? to confirm/);
+        assert.equal(reminder.querySelector('button').textContent,'Review →');
+      }
       if(options.fixtureOnly){
         stack.querySelector('.htt-attention-line:last-child button').click();await settle();
         assert.match(d.querySelector('#sidecard').textContent,/Westside Pharmacy/);

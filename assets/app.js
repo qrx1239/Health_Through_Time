@@ -5451,14 +5451,15 @@ class Component extends DCLogic {
       dCanRemove: !!d.rm, dRemove: () => this.setState({ added: setPid('added', added.filter((a) => a.id !== d.rm)), reports: setPid('reports', reports.filter((r) => r.id !== d.rm)), picked: null }),
       ...(() => { const nAns = pcounts.need, nConf = confirmCount, nExp = CONN0.filter((c) => connOf(c) === 'expired').length;
         const attentionState = entries => ({
-          showReviewBanner: !P && !deceased, patientAttention: P && !deceased ? entries : [], attItems: entries, attNone: !entries.length,
+          showReviewBanner: !P && !deceased, patientAttention: P && !deceased ? entries.filter(item=>!item.medication) : [],
+          medicationAttention: P && !deceased ? entries.filter(item=>item.medication) : [], attItems: entries, attNone: !entries.length,
           attState: entries.length ? 'flagged' : 'clear',
           attIconPath: entries.length ? 'M12 7.5v6M12 16.5v.5' : 'M7.5 12l3 3 6-6'
         });
         const goTopic = (t) => () => { this.setState({ sTopic: t, sDet: null, rTab: 'meds', revOpen: false, mTab: 'meds' });  };
         const Y = 'background:var(--review-bg);color:var(--review-ink);border-color:var(--review-text)';
         const items = [nAns ? { act: 'Answer', label: nAns + (nAns === 1 ? ' question to answer' : ' questions to answer'), style: Y, go: () => { this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'need' });  } } : null,
-          nConf ? { act: 'Review', label: nConf + (nConf === 1 ? ' medication to confirm' : ' medications to confirm'), style: Y, go: () => this.openMedicationReviewGuide() } : null,
+          nConf ? { medication:true, act: 'Review', label: nConf + (nConf === 1 ? ' medication to confirm' : ' medications to confirm'), style: Y, go: () => this.openMedicationReviewGuide() } : null,
           nExp ? { act: 'Sign in', label: nExp + (nExp === 1 ? ' record source to reconnect' : ' record sources to reconnect'), style: Y, go: goTopic('sources') } : null].filter(Boolean);
         if (!P) { const nRev = counts.open, nPt = Object.keys(DXA).length + Object.values(CONF).filter((c) => c && !/\((verified at med rec|checked with patient)\)/.test(c.by || '')).length + (reports || []).length, cItems = [nRev ? { act: 'Review', label: nRev + (nRev === 1 ? ' item needs review' : ' items need review'), go: () => { this.setState({ revOpen: true, rTab: 'meds', sDet: null, mTab: 'meds', revFilter: 'open' });  } } : null,
             nPt ? { act: 'See changes', label: nPt + (nPt === 1 ? ' patient-reported update' : ' patient-reported updates'), go: goTopic('changed') } : null,
