@@ -1353,9 +1353,12 @@ class Component extends DCLogic {
     const view = topicAvailable(this.state.sTopic) ? this.state : {
       ...this.state, sTopic:'meds', sDet:null, rTab:'meds', revOpen:false, changed:false, revFilter:'all'
     };
+    // A start date alone is not a dose edit or an answer about current use.
+    const savedEdits=view.pedit[pid]||{};
+    const doseEdits=Object.fromEntries(Object.entries(savedEdits).filter(([,edit])=>edit.status));
     // Display only the source medicines, without modifying saved reviews.
     const st = deceased ? {...view, conf:{}, pedit:{}, added:{[pid]:[]},
-      confPop:null, editPop:null, medReviewGuide:false} : view;
+      confPop:null, editPop:null, medReviewGuide:false} : {...view,pedit:{...view.pedit,[pid]:doseEdits}};
     const MI = (y, m) => y * 12 + (m - 1);
     const MD = (y, m, d) => MI(y, m) + ((d || 1) - 1) / 31;
     const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1462,10 +1465,17 @@ class Component extends DCLogic {
       return pfd(l0[3] || M.sub) + ', ' + ML(MI(f0[1][0], f0[1][1])) + ' – ' + (l0[2] ? ML(MI(l0[2][0], l0[2][1])) : 'now'); };
     const peInfo = (name) => { const M = MEDS[name], PE0 = (st.pedit[pid] || {})[name]; if (!M || !PE0) return { has: false };
       const sg = M.segs.filter((g2) => g2[4] !== 'gap'), l0 = sg[sg.length - 1], recDose = M.orderList || (l0 && l0[3]) || M.sub;
-      const you = (pfd(PE0.dose) || 'Dose not given') + (PE0.status === 'stopped' ? ', not taking' + (PE0.stop ? ' (stopped ' + fmtD(PE0.stop) + ')' : '') : '') + (PE0.start ? ' · started ' + fmtD(PE0.start) : '');
+      const you = (pfd(PE0.dose) || 'Dose not given') + (PE0.status === 'stopped' ? ', not taking' + (PE0.stop ? ' (stopped ' + fmtD(PE0.stop) + ')' : '') : '') + (PE0.start ? ' · started ' + (PE0.start.length===7?'about ':'') + fmtD(PE0.start) : '');
       const differs = (PE0.dose || '') !== recDose || (PE0.status === 'active') !== !!M.active;
       return { has: true, differs, recDose: orderText(M.orderList) || pfd(recDose), recFull: origOf(M), youDose: pfd(PE0.dose) || 'Dose not given', youFull: you, when: (PE0.when || '').split(' · ')[0], by: PE0.by }; };
     const fmtD = v=>patientDate(v)||'unknown';
+    const startFor=name=>deceased?'':savedEdits[name]?.start ?? MEDS[name].reportedStart ?? '';
+    const saveStart=(name,start)=>{
+      if(!start||start>window.HTT_ADDITIONS.today())return;
+      const edits=this.state.pedit, current=edits[pid]?.[name];
+      this.setState({healthLink:'',healthLinkMessage:'',
+        pedit:{...edits,[pid]:{...edits[pid],[name]:{...current,start}}}});
+    };
     const peInit = (name) => { const M = MEDS[name], PE0 = (st.pedit[pid] || {})[name];
       const doseEntry = window.HTT_DOSE_ENTRY;
       if (PE0) return Object.assign({}, PE0.dosage || doseEntry.parse(PE0.dose), {status: PE0.status, start: PE0.start, stop: PE0.stop});
@@ -1479,7 +1489,7 @@ class Component extends DCLogic {
       // Unparsed source SIGs stay in the read-only record introduction. Do not
       // copy them into a new patient update alongside a newly entered dose.
       if (!fields.amount && !fields.frequency) fields.directions = '';
-      return Object.assign({}, fields, { status: M.reportedStatus || (M.active ? 'active' : 'stopped'), start: M.reportedStart || (recordSource ? '' : f0 ? toStr(MI(f0[1][0], f0[1][1])) + '-01' : ''), stop: M.reportedStop || (recordSource ? '' : l0 && l0[2] ? toStr(MI(l0[2][0], l0[2][1])) + '-01' : '') }); };
+      return Object.assign({}, fields, { status: M.reportedStatus || (M.active ? 'active' : 'stopped'), start: startFor(name) || (recordSource ? '' : f0 ? toStr(MI(f0[1][0], f0[1][1])) + '-01' : ''), stop: M.reportedStop || (recordSource ? '' : l0 && l0[2] ? toStr(MI(l0[2][0], l0[2][1])) + '-01' : '') }); };
     const hasCompleteDose = name => !!MEDS[name] && !window.HTT_DOSE_ENTRY.validate(Object.assign({},peInit(name),{status:'active'}));
     // An explicit answer confirms the prescription even when its directions are free text.
     const needsDoseDetails = name => CONF[name]?.via!=='tap' && !hasCompleteDose(name);
@@ -1512,6 +1522,7 @@ class Component extends DCLogic {
         close: () => this.setState({ editPop: null, peErr: '' }),
         undo: () => { const np = Object.assign({}, this.state.pedit[pid]); delete np[name]; this.setState({ healthLink:'',healthLinkMessage:'',pedit: Object.assign({}, this.state.pedit, { [pid]: np }), editPop: null }); },
         save: () => { const E = this.state.pe;
+          if(P&&E.start>window.HTT_ADDITIONS.today()){this.setState({peErr:'Choose a start date no later than today.'});return;}
           const error = doseEntry.validate(E);
           if (error) { this.setState({peErr:error}); return; }
           if (E.start && E.stop && E.status === 'stopped' && E.stop < E.start) { this.setState({ peErr: 'The stop date is before the start date.' }); return; }
@@ -3431,9 +3442,20 @@ class Component extends DCLogic {
     // Keep the source name as the identity; separate its product strength/form for typography only.
     const patientDirections = text => {
       if(!P || !text)return text;
-      const frequency=text.includes('\n')?'':plainFrequency(text);
-      return patientProduct(text)+(frequency&&!text.toLowerCase().includes(frequency)?' · '+frequency:'');
+      const sig=text.replace(/\b(?:q\.o\.d|q\.d|b\.i\.d|t\.i\.d|q\.i\.d|q\.h\.s|p\.r\.n|p\.o|h\.s)\b\.?/gi,code=>code.replace(/\./g,''));
+      if(/[;\n]|\b(?:then|or|except|alternat\w*|taper|up to)\b/i.test(sig))return text;
+      const shorthand={qd:'once a day',bid:'twice a day',tid:'three times a day',qid:'four times a day',
+        qhs:'at bedtime',hs:'at bedtime',prn:'as needed',qod:'every other day',q24h:'every 24 hours',q12h:'every 12 hours'};
+      const codes=sig.toLowerCase().match(/\b(?:qd|bid|tid|qid|qhs|hs|prn|qod|q24h|q12h)\b/g)||[];
+      const words=codes.length===1?shorthand[codes[0]]:!codes.length&&/\bpo\b/i.test(sig)&&!/\bby mouth\b/i.test(sig)?'by mouth':'';
+      return words&&!sig.toLowerCase().includes(words)&&!plainFrequency(sig.replace(/\b(?:bid|tid|prn)\b/ig,''))?text+' · '+words:text;
     };
+    function labelDirections(med,fallback){
+      if(!P)return fallback;
+      const latest=(med.sourceDispenses||[]).filter(f=>f.handedOver&&Number.isFinite(Date.parse(f.handedOver)))
+        .sort((a,b)=>Date.parse(b.handedOver)-Date.parse(a.handedOver))[0];
+      return patientDirections(latest?.ownDirections||fallback);
+    }
     const medicationHeading = (source) => {
       if(P)source=patientProduct(source);
       const product = medicineParts(source);
@@ -3505,8 +3527,9 @@ class Component extends DCLogic {
       if(med.orderList)add('Order',orderSummary(med));
       else if(order){
         const date=order.resource.authoredOn?.split('T')[0];
-        add('Order',order.statusText,date?'Written '+fmtD(date):'Date not recorded');
+        add('Order',order.statusText,date?'Written: '+fmtD(date):'Date not recorded');
       }
+      if(P)details.push({label:'When you started',start:startFor(n),saveStart:value=>saveStart(n,value),name:n});
       for(const fill of fills){
         const [value,...note]=fill.text.split(' · ');
         add(fills.length>1?'Fill history':fill.clinicDose?'Last dose given':'Last filled',
@@ -3519,10 +3542,11 @@ class Component extends DCLogic {
       else if(st.cleared?.has(n))add('Previous answer','Your answer from '+st.cleared.get(n).split(' · ')[0]+' was cleared because this prescription was updated.');
       if(replacementNotes.has(n))add('Replacement',replacementNotes.get(n));
       if(reviewReason(n))add('Review',reviewReason(n));
-      const missingDose=!med.orderList && (!directions || directions==='Directions not supplied');
+      const displayDirections=labelDirections(med,orderText(med.orderList) || directions || '');
+      const missingDose=!displayDirections || displayDirections==='Directions not supplied';
       return {...medicationHeading(n), origin:medicationOrigin(n), statusStyle:status.style,
         status:status.text.replace(/^○ Needs (your )?review/,'! Needs your review').replace('Confirmed by you','Confirmed'),
-        missingDose,directions:patientDirections(orderText(med.orderList) || (missingDose?missing:directions)),details};
+        missingDose,directions:missingDose?missing:displayDirections,details};
     }
     const mkItem = (n) => {
       const open = st.confPop === 'list|' + n, stx = statusOf2(n);
@@ -3629,20 +3653,28 @@ class Component extends DCLogic {
       if(P){
         const name=item.name, med=MEDS[name];
         const latest=item.fills.reduce((last,fill)=>!last || (fill.date||'')>(last.date||'') ? fill : last,null);
-        item.listDate=latest?.date ? (latest.clinicDose?'Last dose given ':'Last filled ')+fmtD(latest.date) : latest?.text || '';
+        item.lastFill=latest?.date?fmtD(latest.date):'';
+        item.fillLabel=latest?.clinicDose?'Last dose given':'Last filled';
+        const start=startFor(name);
+        const approximate=start&&(start.length===7||med.reportedApprox&&start===med.reportedStart);
+        item.started=start?(approximate?'about '+fmtD(start.slice(0,7)):fmtD(start)):'';
+        const order=orderForDisplay(med);
+        if(recordedMedNames.has(name)){
+          const original=orderText(med.orderList)||order?.instructions||med.currentDirections;
+          item.dose=(med.historyOnly?med.sub+' · ':'')+labelDirections(med,original||doseOf(name));
+        }
         item.fillGap=latest?.gap;
         item.addedByPatient=isPatientEnteredMed(name);
         if(item.addedByPatient){
-          const start=st.pedit[pid]?.[name]?.start || med.reportedStart;
-          if(!latest && start)item.listDate=(med.reportedApprox?'Started about ':'Started ')+
-            fmtD(med.reportedApprox?start.slice(0,7):start);
           if(med.reportedStrength && !item.hasProduct && !item.dose.includes(med.reportedStrength)){
             item.productText=patientProduct(med.reportedStrength);
             item.hasProduct=true;
           }
         }
-        const pending=groupByName.get(name)?.needsAnswer || needsConfirmation(name);
-        item.listAction=!deceased && !item.addedByPatient && pending?'Review ›':'Details ›';
+        item.needsReview=!deceased&&!item.addedByPatient&&/Needs (your )?review/.test(item.statusText);
+        if(!item.addedByPatient&&doseEdits[name]?.dose&&item.dose!==doseEdits[name].dose)
+          item.reportedDose=doseEdits[name].dose;
+        item.edge=item.needsReview?'var(--review-text)':'var(--meds)';
       }
       item.cardClick=item.openIngredient || (event => {
         if (!deceased && !item.open) this.rememberMedicationPosition(event?.currentTarget);
@@ -5231,7 +5263,7 @@ class Component extends DCLogic {
       togglePast: event => {
         const trigger=event?.currentTarget;
         this.setState({showPast:!this.state.showPast},()=>this.reveal(trigger));
-      }, pastStr: String(st.showPast), pastLabel: recordSource ? (st.showPast ? '▾ Hide treatment and medication history' : '▸ Show treatment and medication history (' + pastNames.length + ')') : (st.showPast ? '▾ Hide past medications' : '▸ Show past medications (' + pastNames.length + ')'),
+      }, pastStr: String(st.showPast), pastLabel: P ? (st.showPast?'▾':'▸')+' Past medications ('+pastNames.length+')' : recordSource ? (st.showPast ? '▾ Hide treatment and medication history' : '▸ Show treatment and medication history (' + pastNames.length + ')') : (st.showPast ? '▾ Hide past medications' : '▸ Show past medications (' + pastNames.length + ')'),
       visitDraftOpen:P && st.visitDraftOpen && !st.shareOpen, visitOpenStr:String(!!st.visitDraftOpen && !st.shareOpen),
       visitButtonLabel:'Questions for my next visit'+(questions.length?' · '+questions.length:''),
       visitPrivacy:st.remember?'Saved on this device until you delete it.':'Saved on this device until you sign out.',

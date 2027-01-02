@@ -429,7 +429,7 @@
       const t=dayMs(r.whenHandedOver), days=supplyDays(r.daysSupply);
       const id='MedicationDispense/'+(r.id||'unknown');
       med.sourceDispenses ||= [];
-      med.sourceDispenses.push({resource:r,orderId:order?.id||'',directions:sig,handedOver:r.whenHandedOver||'',days});
+      med.sourceDispenses.push({resource:r,orderId:order?.id||'',directions:sig,ownDirections:ownSig,handedOver:r.whenHandedOver||'',days});
       if(t===null){unavailable('MedicationDispense',r);continue;}
       remember(r.whenHandedOver);
       med.fillPeriods ||= [];

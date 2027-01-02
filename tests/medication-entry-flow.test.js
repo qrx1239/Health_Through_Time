@@ -60,9 +60,9 @@ test('sidebar medication addition keeps catalog identity, fractional use, and or
    assert.equal(reloaded.state.pedit.dol[added.name].dose,p.app.state.pedit.dol[added.name].dose);
    assert.equal(added.name,'Example catalog medicine (Oral Pill)');
    const card=p.w.document.querySelector('[data-medication-name="Example catalog medicine (Oral Pill)"]');
-   assert.equal(card.querySelector('.htt-medication-origin').textContent,'Added by you');
-   assert.equal(card.querySelector('.refill-line').textContent,'Started about Dec 2026');
-   assert.equal(card.querySelector('.medication-action').textContent,'Details ›');
+   assert.equal(card.querySelector('.rx-origin').textContent,'You entered this');
+   assert.equal(card.querySelector('.medication-foot').textContent,'Started about Dec 2026');
+   assert.equal(card.querySelector('.medication-action'),null);
    assert.equal(added.strength,'50 mg Tab');assert.equal(added.medicationCoding.code,'5678');
    assert.match(added.dose,/^0\.5 tablet · Twice daily/);
    assert.match(added.dose,/Strength and form: 50 mg Tab/);

@@ -59,6 +59,66 @@
           h('div',{class:'htt-date-footer'},p.monthOnly&&h('button',{type:'button',disabled:!!max&&new Date(s.y,s.m,1)>now,onClick:e=>this.choose(s.y+'-'+String(s.m+1).padStart(2,'0'),e)},'Use month only'),h('button',{type:'button',onClick:e=>this.choose('',e)},'Clear'),h('button',{type:'button',onClick:e=>this.choose(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),e)},'Today'))));
     }
   }
+  const monthNames='January February March April May June July August September October November December'.split(' ');
+  function startLabel(date){
+    const [year,month,day]=date.split('-');
+    return (day?'':'About ')+monthNames[Number(month)-1]+(day?' '+Number(day)+',':'')+' '+year;
+  }
+  class MedicationStart extends PComponent {
+    render({detail},{editing,date}){
+      const today=window.HTT_ADDITIONS.today(),year=Number(today.slice(0,4));
+      const begin=()=>this.setState({editing:true,date:detail.start||''});
+      const [y='',m='']=(date||'').split('-');
+      const update=(yr,mo)=>this.setState({date:yr+'-'+(yr+'-'+mo>today?'':mo)});
+      const valid=/^\d{4}-\d\d(-\d\d)?$/.test(date)&&date<=today;
+      const first=Math.min(year-40,Number(detail.start?.slice(0,4))||year);
+      return h('div',{class:'rx-detail rx-start'},
+        h('div',{class:'rx-label'},'When you started'),
+        editing?h('div',{class:'rx-editor',role:'group','aria-label':'About when did you start taking it?'},
+          h('strong',{},'About when did you start taking it?'),
+          h('div',{class:'rx-month'},
+            h('select',{'aria-label':'Start month',value:m,onChange:e=>update(y,e.target.value)},
+              h('option',{value:''},'Month'),monthNames.map((label,i)=>{
+                const value=String(i+1).padStart(2,'0');
+                return h('option',{value,disabled:y+'-'+value>today},label);
+              })),
+            h('select',{'aria-label':'Start year',value:y,onChange:e=>update(e.target.value,m)},
+              h('option',{value:''},'Year'),Array.from({length:year-first+1},(_,i)=>h('option',{value:year-i},year-i)))),
+          h(DatePicker,{value:valid?date:'',pastOnly:true,placeholder:'+ I know the exact day','aria-label':'I know the exact day',
+            onInput:e=>this.setState({date:e.target.value||y+'-'+m})}),
+          h('div',{},h('button',{type:'button',class:'rx-save',disabled:!valid,onClick:()=>{detail.saveStart(date);this.setState({editing:false})}},'Save'),
+            h('button',{type:'button',class:'rx-cancel',onClick:()=>this.setState({editing:false})},'Cancel'))):
+        detail.start?h('div',{},startLabel(detail.start),h('div',{class:'rx-note'},'Added by you · ',h('button',{type:'button',class:'linkbtn',onClick:begin},'Edit'))):
+        h('div',{},h('div',{'data-missing':'true'},"You haven't added this yet"),
+          h('button',{type:'button',class:'rx-add-start',onClick:begin},'✎ Add when you started'),
+          h('div',{class:'rx-note'},'Your prescription date and the day you started can be different.')));
+    }
+  }
+  function sourceTag(own){
+    return h('span',{class:'rx-origin','data-personal':String(own)},own?'You entered this':'From your records');
+  }
+  function reviewBadge(banner){
+    return h('span',{class:banner?'rx-banner':'tag medication-status rx-pending'},
+      h('span',{class:'review-exclamation','aria-hidden':true},'!'),' Needs your review');
+  }
+  function patientCard(m){
+    return [
+      m.needsReview?reviewBadge(false):!m.addedByPatient&&m.statusText&&!/Needs (your )?review/.test(m.statusText)?
+        h('span',{class:'tag medication-status',style:m.statusStyle},m.statusText):null,
+      h('strong',{class:'medication-name'},m.displayName),
+      m.hasProduct&&h('span',{class:'medication-product'},m.productText),
+      m.reviewReason&&h('span',{class:'order-review'},m.reviewReason),
+      h('span',{class:'medication-dose'},m.dose),
+      m.reportedDose&&h('span',{class:'reported-dose'},'You reported: '+m.reportedDose),
+      m.clearedNote&&h('span',{class:'med-cleared-note'},m.clearedNote),
+      m.ingredientBadge&&h('span',{class:m.ingredientBadgeClass},m.ingredientBadge),
+      m.replacementNote&&h('span',{class:'ingredient-report'},m.replacementNote),
+      sourceTag(m.addedByPatient),
+      h('span',{class:'medication-foot'},
+        h('span',{},'Started ',h('span',{'data-empty':String(!m.started)},m.started||'—')),
+        m.lastFill&&h('span',{class:'refill-line','data-gap':m.fillGap},m.fillLabel+' ',h('span',{},m.lastFill)))
+    ];
+  }
   // Native pickers can pin the last selection to the trigger and clip the first
   // options above the screen. Keep both topic groups in one top-layer menu.
   function TopicMenu({field, groups}) {
@@ -297,7 +357,10 @@
       if (last < n.length) out.push(n.slice(last));
       return out;
     }
-    if(sc.detailReview&&n.a?.list==='{{row.cpop.card.details}}')return null;
+    if(sc.detailReview&&n.a?.list==='{{row.cpop.card.details}}'){
+      const detail=sc.row.cpop.card.details.find(d=>d.saveStart);
+      return detail&&h(MedicationStart,{key:detail.name,detail});
+    }
     if (n.t === 'sc-if'){ var w = (n.a.value || '').match(WHOLE); var c = w ? lookup(w[1], sc) : n.a.value; return c ? kids(n.c, sc) : null; }
     if(n.t==='sc-for'&&sc.calendar&&n.a.as==='row'&&n.a.list==='{{sec.rows}}'){
       const groups=[],axis={};
@@ -339,10 +402,30 @@
           detailHeading(cal.header),review&&kids(sc.reviewTemplates,scope));
       }
       if(cal.header && (n.c?.includes('{{dTitle}}')||n.c?.includes('{{sdTitle}}')))return null;
+      if(cls==='review-med-name'&&sc.isPatient&&sc.m?.addedByPatient)
+        return h('div',{class:'rx-box'},h('div',{class:'rx-name'},h('strong',{},sc.m.displayName),sourceTag(true)));
+      if(cls==='medication-card-button'&&sc.isPatient){
+        return h('button',props(n,sc),sc.m.showSummary&&patientCard(sc.m));
+      }
+      if(cls==='rx-top'){
+        const pop=(sc.row?.cpop?.show?sc.row:sc.m).cpop;
+        return h('div',{class:cls},pop.card.status==='! Needs your review'&&reviewBadge(true),
+          h('button',{type:'button',class:'rx-close','aria-label':'Close',onClick:pop.close},'✕'));
+      }
+      if(cls==='rx-box'&&!sc.detailReview){
+        const card=(sc.row?.cpop?.show?sc.row:sc.m).cpop.card;
+        return h('div',{class:cls},h('div',{class:'rx-name'},h('strong',{},card.displayName),sourceTag(card.origin==='You added')),
+          card.productText&&h('div',{class:'rx-strength'},card.productText),
+          h('div',{'data-missing':String(card.missingDose)},card.directions));
+      }
+      if(cls==='rx-detail'){
+        if(sc.detail.saveStart)return h(MedicationStart,{key:sc.detail.name,detail:sc.detail});
+        const order=sc.detail.label==='Order'?sc.detail.value:null;
+        return h('div',{class:cls,'data-order':order},kids(n.c,sc));
+      }
+      if(n.a?.value==='{{pe.start}}'&&sc.isPatient)return h(DatePicker,{...props(n,sc),monthOnly:true,pastOnly:true});
       if(sc.detailReview&&cls==='rx-box')return null;
       if(cls==='htt-sidebar-add-med')return h(AddButton,{...props(n,sc),kind:'medication',sidebar:true,label:'Add a medication',help:'Including vitamins and over-the-counter medicines'});
-      if(cls==='tag medication-status'&&sc.m.statusText==='! Needs your review')
-        return h('span',props(n,sc),h('span',{class:'review-exclamation','aria-hidden':true},'!'),' Needs your review');
       if(cls==='dot'){
         const attrs=props(n,sc);
         attrs.style+=';--dot-left:'+sc.dt.left+'%';

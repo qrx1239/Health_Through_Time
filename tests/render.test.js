@@ -347,7 +347,7 @@ test('hospital medicines stay out of default tables, current list and share whil
   const shared=w.document.querySelector('[data-share-kind="meds"]');
   assert.doesNotMatch(shared.textContent,/Bivalirudin|Alteplase/);assert.match(shared.textContent,/Example ongoing IV infusion/);
   button(w,'Close ✕').click();await settle();
-  const history=[...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Show treatment and medication history'));
+  const history=[...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Past medications'));
   assert(history);history.click();await settle();
   assert.match(w.document.getElementById('sidecard').textContent,/Bivalirudin/);assert.match(w.document.getElementById('sidecard').textContent,/Acute or procedure medication/);
   // Excluding hospital orders from current use must not change their source status.
@@ -403,9 +403,9 @@ test('sidebar displays the active order date separately from review and past ord
   const {dom,w,errors}=await open({data:{...input,MedicationRequest:orders}});
   const d=w.document;
   await groupClick(d.querySelector('.medication-card-button'));
-  assert.match(d.querySelector('.med-confirm-prompt').textContent,/ActiveWritten Apr 9, 2026/);
+  assert.match(d.querySelector('.med-confirm-prompt').textContent,/ActiveWritten: Apr 9, 2026/);
   await groupClick(d.querySelector('.rx-close'));
-  await groupClick([...d.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Show treatment and medication history')));
+  await groupClick([...d.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Past medications')));
   await groupClick(d.querySelector('[data-medication-name="Past medicine"]'));
   assert.match(d.querySelector('.med-confirm-prompt').textContent,/FinishedDate not recorded/);
   assert.deepEqual(errors,[]);dom.window.close();
@@ -425,12 +425,12 @@ test('condition medication rows, sidebar cards and share preview sort by name ra
   assert.equal(aspirin.querySelector('.medication-name').textContent,'aspirin');
   assert.equal(aspirin.querySelector('.medication-product').textContent,'81 mg tablet');
   assert.equal(aspirin.querySelector('.medication-card-button').title,'aspirin 81 mg tablet');
-  assert.equal(aspirin.querySelector('.medication-dose').textContent,'One tablet daily · once a day');
+  assert.equal(aspirin.querySelector('.medication-dose').textContent,'One tablet daily');
   button(w,'Share my health information').click();await settle();
   const text=w.document.querySelector('[data-share-kind="meds"]').textContent;
   for(let i=1;i<current.length;i++) assert(text.indexOf(current[i-1])<text.indexOf(current[i]));
   button(w,'Close ✕').click();await settle();
-  [...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Show treatment and medication history')).click();await settle();
+  [...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Past medications')).click();await settle();
   assert.deepEqual([...w.document.querySelectorAll('#sidecard .medication-card-button')].map(x=>x.getAttribute('data-medication-name')),current.concat(['Acyclovir','24 HR diltiazem','Zolpidem']));
   assert.deepEqual(errors,[]);dom.window.close();
 });
@@ -457,7 +457,7 @@ test('dose editor separates amount, unit and frequency and saves a normalized pa
   }
   assert([...w.document.getElementById(form.querySelector('.dose-unit').getAttribute('list')).options].some(x=>x.value==='mg'));
   [...form.querySelectorAll('button')].find(b=>b.textContent==='Save & complete review').click();await settle();
-  assert.equal(card().querySelector('.medication-dose').textContent,'2.5 mg once a day');
+  assert.equal(card().querySelector('.reported-dose').textContent,'You reported: 2.5 mg once a day');
   button(w,'Emergency wallet card').click();
   assert.equal(w.document.querySelector('.wc-med span').textContent,'2.5 mg once a day');
   assert.match(w.document.querySelector('.wc-paper').textContent,/Reported taking/);
@@ -505,7 +505,7 @@ test('Editing directions requires missing dose details and accepts half a tablet
   assert.equal(form.querySelector('output').textContent,'0.5 tablet once a day');
   button(w,'Save & complete review').click();await settle();
   assert.equal(card().querySelector('[role="dialog"]'),null);assert.match(card().querySelector('.medication-status').textContent,/Confirmed/);
-  assert.equal(card().querySelector('.medication-dose').textContent,'0.5 tablet once a day');
+  assert.equal(card().querySelector('.reported-dose').textContent,'You reported: 0.5 tablet once a day');
   assert.equal(JSON.stringify(data),before);assert.deepEqual(errors,[]);dom.window.close();
 });
 
@@ -516,8 +516,8 @@ test('Patient medication review puts original details before the question and cl
   const d=w.document;
   await groupClick(d.querySelector('.medication-card-button'));
   const card=d.querySelector('.med-confirm-prompt');
-  assert.deepEqual([...card.querySelector('.rx-box').children].map(e=>e.textContent),['Aspirin','81 mg tablet','Take 1 tablet BID · twice a day']);
-  assert.match(card.textContent,/Written Mar 1, 2022.*Are you still taking this\?/s);
+  assert.deepEqual([...card.querySelector('.rx-box').children].map(e=>e.textContent),['AspirinFrom your records','81 mg tablet','Take 1 tablet BID · twice a day']);
+  assert.match(card.textContent,/Written: Mar 1, 2022.*Are you still taking this\?/s);
   assert.doesNotMatch(card.textContent,/How to take it|Save to record your answer as|Do you take/);
   assert.equal(d.querySelector('.medication-card').textContent.split('Take 1 tablet BID').length,2);
   const close=card.querySelector('[aria-label="Close"]');
@@ -531,7 +531,7 @@ test('Missing strength and directions leave a name and a plain explanation',asyn
  const {w}=await open({data:{MedicationRequest:[{...input.MedicationRequest[0],dosageInstruction:[]}]}});
  try{
   await groupClick(w.document.querySelector('.medication-card-button'));
-  assert.deepEqual([...w.document.querySelector('.rx-box').children].map(e=>e.textContent),['Example medicine A','Directions not listed in your records']);
+  assert.deepEqual([...w.document.querySelector('.rx-box').children].map(e=>e.textContent),['Example medicine AFrom your records','Directions not listed in your records']);
  }finally{w.close();}
 });
 test('Clinician medication confirmation keeps verification and history actions',async()=>{
@@ -661,7 +661,7 @@ test('switching to Not taking in the dose editor does not demand a dose',async()
   const {dom,w,errors}=await open({data:{...input,MedicationRequest:[request]}});
   w.document.querySelector('#sidecard .medication-card-button').click();await settle();button(w,'Taking it differently? Tell us').click();await settle();
   w.document.querySelector('[role="dialog"] input[value="stopped"]').click();await settle();button(w,'Save & complete review').click();await settle();
-  const history=[...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Show treatment and medication history'));
+  const history=[...w.document.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Past medications'));
   assert(history);history.click();await settle();
   assert.match(w.document.querySelector('#sidecard .medication-status').textContent,/not taking/);
   assert.equal(request.status,'active','Reporting stopped use does not alter the source order');
@@ -3675,8 +3675,9 @@ test('Refill lines distinguish unavailable pharmacy data from an empty search',a
    try{
      const card=w.document.querySelector('[data-medication-name="Example medicine A"]');
      const line=card.querySelector('.refill-line');
-     assert.equal(line.textContent,failed?'Pharmacy fills not available from this clinic.':'No pharmacy fills found for this order.');
-     assert(!line.matches('[data-gap="true"]'));
+     assert.equal(line,null);
+     await groupClick(card);
+     assert(w.document.querySelector('.med-confirm-prompt').textContent.includes(failed?'Pharmacy fills not available from this clinic.':'No pharmacy fills found for this order.'));
      assert.deepEqual(errors,[]);
    }finally{w.close();}
  }
@@ -5127,16 +5128,17 @@ test('Patient list keeps the medication, directions and action together and reve
  const {w,errors}=await open({data:{MedicationRequest:[rx]}});
  try{
   const d=w.document, card=d.querySelector('.medication-card');
-  const action=()=>card.querySelector('.medication-action').textContent;
+  const action=()=>card.querySelector('.medication-action');
   assert.equal(card.querySelector('.medication-name').textContent,'Aspirin');
   assert.equal(card.querySelector('.medication-product').textContent,'81 mg tablet');
-  assert.equal(card.querySelector('.medication-dose').textContent,'One tablet daily · once a day');
-  assert.doesNotMatch(card.textContent,/From your records|Prescriber|Order:|Written|supply/);
-  assert.equal(action(),'Review ›');
+  assert.equal(card.querySelector('.medication-dose').textContent,'One tablet daily');
+  assert.equal(card.querySelector('.rx-origin').textContent,'From your records');
+  assert.doesNotMatch(card.textContent,/Prescriber|Order:|Written|supply/);
+  assert.equal(action(),null);
   await groupClick(card.querySelector('button'));
-  assert.match(card.textContent,/From your records.*Prescribed by.*Written Mar 1, 2022/s);
+  assert.match(card.textContent,/From your records.*Prescribed by.*Written: Mar 1, 2022/s);
   await groupClick(button(w,'✓ Yes'));await saveMedAnswer(w);
-  assert.equal(action(),'Details ›');
+  assert.equal(action(),null);
   assert.deepEqual(errors,[]);
  }finally{w.close();}
 });
@@ -6107,7 +6109,7 @@ test('Patient panels show one heading after Back and review a current medication
   t.after(()=>{w.close();assert.deepEqual(errors,[]);});
   const d=w.document,side=d.querySelector('#sidecard'),timeline=d.querySelector('.htt-timeline-card');
   assert.match(side.textContent,/Your medications \(10\)/);
-  assert.match(side.querySelector('.medication-card').textContent,/! Needs your review.*81 mg tablet.*Take 1 tablet daily · once a day/s);
+  assert.match(side.querySelector('.medication-card').textContent,/! Needs your review.*81 mg tablet.*Take 1 tablet daily/s);
   assert(side.querySelector('.htt-sidebar-add-med .htt-add-circle'));
   for(const [selector,label] of [
     ['.dot[data-vkind=hosp]','Hospital stay'],
@@ -6208,4 +6210,67 @@ test('All four visit types and a patient-added visit use the original colored vi
   assert.match(panel.textContent,/Feb 6, 2025Added by you.*ClinicOutside clinicDoctorNot listed in this record/);
   assert.match(panel.textContent,/Ankle pain.*DiagnosesSprained ankle.*Directions when you went homeNot listed in this record/i);
   assert.doesNotMatch(panel.textContent,/care team’s note/);
+});
+
+test('Medication start can be saved before answering and edited to an exact day',async t=>{
+  const {w,errors}=await open({data:{...input,MedicationRequest:[input.MedicationRequest[0]]}});
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const find=selector=>w.document.querySelector('#sidecard '+selector);
+  const click=selector=>groupClick(find(selector));
+  await click('.medication-card-button');
+  await click('.rx-add-start');
+  assert.ok(find('.rx-save').disabled);
+  for(const [field,value] of [['month','04'],['year','2021']]){
+    const select=find('[aria-label="Start '+field+'"]');
+    select.value=value;
+    select.dispatchEvent(new w.Event('change',{bubbles:true}));
+    await settle();
+  }
+  await click('.rx-save');
+  assert.match(find('.rx-start').textContent,/About April 2021/);
+  await click('.rx-close');
+  assert.match(find('.medication-foot').textContent,/about Apr 2021/);
+  assert.ok(find('.rx-pending'));
+  await click('.medication-card-button');
+  await click('.rx-start .linkbtn');
+  await click('.rx-editor .htt-date-trigger');
+  await click('[aria-label="April 12, 2021"]');
+  await click('.rx-save');
+  assert.match(find('.rx-start').textContent,/April 12, 2021/);
+  await groupClick(button(w,'Taking it differently? Tell us'));
+  assert.match(find('.med-review-editor').textContent,/04\/12\/2021/);
+});
+
+test('Medication cards and panels use only the latest fill’s own directions, otherwise the order',async t=>{
+  const rx={...input.MedicationRequest[0],dosageInstruction:[{text:'Take 1 tablet daily'}]};
+  const fill={resourceType:'MedicationDispense',status:'completed',subject:rx.subject,medicationCodeableConcept:rx.medicationCodeableConcept,
+    authorizingPrescription:[{reference:'MedicationRequest/'+rx.id}]};
+  for(const text of ['1 tab PO BID','']){
+    const {w,errors}=await open({data:{...input,MedicationRequest:[rx],MedicationDispense:[
+      {...fill,id:'recent',whenHandedOver:'2024-04-01',dosageInstruction:text?[{text}]:[]},
+      {...fill,id:'older',whenHandedOver:'2024-03-01',dosageInstruction:[{text:'Old directions'}]}]}});
+    t.after(()=>{w.close();assert.deepEqual(errors,[])});
+    const card=w.document.querySelector('#sidecard .medication-card');
+    const expected=text?'1 tab PO BID · twice a day':'Take 1 tablet daily';
+    assert.equal(card.querySelector('.medication-dose').textContent,expected);
+    await groupClick(card.querySelector('.medication-card-button'));
+    assert.equal(card.querySelector('.rx-box').lastElementChild.textContent,expected);
+  }
+});
+
+test('Past medications retain stopped and cancelled order labels',async t=>{
+  const orders=['stopped','cancelled'].map(status=>({...input.MedicationRequest[0],id:status,status,medicationCodeableConcept:{text:status+' medicine'}}));
+  const {w,errors}=await open({data:{...input,MedicationRequest:[input.MedicationRequest[0],...orders]}});
+  t.after(()=>{w.close();assert.deepEqual(errors,[])});
+  const d=w.document;
+  const history=()=>[...d.querySelectorAll('#sidecard button')].find(b=>b.textContent.includes('Past medications'));
+  assert.match(history().textContent,/▸ Past medications \(2\)/);
+  await groupClick(history());
+  assert.match(history().textContent,/▾ Past medications \(2\)/);
+  for(const label of ['Stopped','Cancelled before starting']){
+    const name=label.split(' ')[0].toLowerCase()+' medicine';
+    await groupClick([...d.querySelectorAll('.medication-card-button')].find(b=>b.textContent.toLowerCase().includes(name)));
+    assert.equal(d.querySelector('.rx-detail[data-order]').dataset.order,label);
+    await groupClick(d.querySelector('.rx-close'));
+  }
 });
